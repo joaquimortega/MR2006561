@@ -60,6 +60,10 @@ theorem measure_ball_two_pow_le (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ
 theorem reverse_doubling (h : IsDoublingMeasure μ Cd) (z : ℂ) (t : ℝ) :
     (1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹) * μ (ball z t) ≤ μ (ball z (2 * t)) := sorry
 
+/-- Iterated reverse doubling: `(1 + Cd⁻³)^k μ(D(z, t)) ≤ μ(D(z, 2^k t))`. -/
+theorem reverse_doubling_pow (h : IsDoublingMeasure μ Cd) (z : ℂ) (t : ℝ) (k : ℕ) :
+    (1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹) ^ k * μ (ball z t) ≤ μ (ball z (2 ^ k * t)) := sorry
+
 /-- Circles are null (paper, p. 862: "doubling measures have no mass on circles"). -/
 theorem measure_sphere (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : μ (sphere z r) = 0 := sorry
 

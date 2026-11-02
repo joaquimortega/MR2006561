@@ -1,0 +1,561 @@
+# M02 — Global doubling measures (paper §2.1, pp. 868–869)
+
+**Lean file:** `MarcoMassanedaOrtega/Doubling/Basic.lean` (imports `Basic.lean` and `Bridge.lean`, hence the
+vendored `OrtegaCerdaMultipliers`).
+
+**Paper:** p. 868 (Definition 5, Lemma 1, Remark 1 (4), (5)), p. 869 ((6), Lemma 2, Corollary 3).
+
+**Statements covered:** `IsDoublingWeight.isDoublingMeasure`, `IsDoublingWeight.exists_isDoublingMeasure`;
+in namespace `IsDoublingMeasure`: `mono`, `one_le_const`, `measure_ball_pos`, `measure_closedBall_lt_top`,
+`isLocallyFiniteMeasure`, `sigmaFinite`, `measure_ball_two_pow_le`, `reverse_doubling`, `reverse_doubling_pow`,
+`measure_sphere`, `measure_re_eq`, `measure_im_eq`, `measure_singleton`, `measure_closedBall_eq`,
+`continuous_measure_ball`, `continuousOn_measure_ball`, `strictMonoOn_measure_ball`, `tendsto_measure_ball_atTop`,
+`massRadius_pos`, `measure_ball_massRadius`, `measure_closedBall_massRadius`, `measure_rhoBall_one`,
+`measure_ball_lt_one_iff`, `one_le_measure_ball_iff`, `lipschitzWith_massRadius`, `continuous_massRadius`, `smul`;
+top level: `measure_ball_le_rpow`, `rpow_le_measure_ball`, `lemma1`, `measure_rhoBall_bounds`, `lemma2`,
+`corollary3`, `massRadius_comparison`, `remark1_five`, `massRadius_smul_comparison`.
+
+**Depends on:**
+- M00: `IsDoublingWith`, `IsDoubling`, `IsDoublingWeight`, `massRadius`, `IsDoublingMeasure`, `rhoBall`, `qdist`;
+  `Bridge.lean`: `isDoubling_iff_oc` (`Iff.rfl`), `massRadius_eq_oc` (`rfl`), `isSubharmonicWeight_iff_oc`.
+- M01 (vendored OC, `OrtegaCerdaMultipliers/Doubling/{Abstract,Plane,Export}.lean`, all proved):
+  - `OC.IsDoubling.isLocallyDoubling : OC.IsDoubling μ → OC.IsLocallyDoubling μ`;
+    `OC.isLocallyDoubling_iff : IsLocallyDoubling μ ↔ IsLocDoublingM μ` (`Iff.rfl`); `OC.massRadius_eq : massRadius μ = massRadiusM μ` (`rfl`);
+  - `OC.measure_sphere_plane (hd : IsLocallyDoubling μ) (hfin : ∀ z r, μ (ball z r) < ∞) (z) (r) : μ (sphere z r) = 0`;
+  - `OC.measure_eq_zero_of_isPorous_plane (hd) (hfin) {E} (hE : IsPorous E) : μ E = 0` and
+    `OC.isPorous_line (p v : ℂ) : IsPorous {z : ℂ | ∃ t : ℝ, z = p + t * v}`;
+  - `OC.continuous_measure_ball_plane (hd) (hfin) (z) : Continuous fun r : ℝ ↦ μ (ball z r)`;
+  - `OC.IsLocDoublingM.massRadiusM_pos (hd) (hfin) {x} (hne : ∃ r, 0 < r ∧ 1 ≤ μ (ball x r)) : 0 < massRadiusM μ x`;
+  - `OC.IsLocDoublingM.measure_ball_massRadiusM (hd) (hfin) {x} (hne) : μ (ball x (massRadiusM μ x)) = 1`;
+  - `OC.measure_ball_lt_one_of_lt_massRadiusM {μ} {x} {r} (hr : r < massRadiusM μ x) : μ (ball x r) < 1` (no hypotheses);
+  - `OC.lipschitzWith_massRadiusM (hne : ∀ x, ∃ r, 0 < r ∧ 1 ≤ μ (ball x r)) : LipschitzWith 1 (massRadiusM μ)`;
+  - `OC.IsSubharmonicWeight.measure_ball_lt_top (h : IsSubharmonicWeight univ φ μ) (z r) : μ (ball z r) < ∞`;
+  - `OC.rpow_logb_comm (ha : 0 < a) (hq : 0 < q) : a ^ Real.logb 2 q = q ^ Real.logb 2 a`.
+
+  **Do not use** the `Export.lean` lemmas with the hypothesis `hm : ∃ R > 0, ∀ z, 1 ≤ μ (ball z R)`
+  (`OC.massRadius_pos`, `OC.measure_ball_massRadius`, `OC.lipschitzWith_massRadius`, `OC.lemma3_plane`, …): `hm` says
+  that `ρ` is bounded, which fails for general doubling measures (e.g. `|z|^{-1} dm`, where `ρ(z) ≃ |z|^{1/2}`).
+  Use the abstract `…M` versions with the pointwise hypothesis `hne`, which we get from `tendsto_measure_ball_atTop`.
+- Mathlib (names checked with `grep` in `.lake/packages/mathlib/Mathlib`): `Metric.ball_disjoint_ball`,
+  `Metric.ball_union_sphere`, `Metric.sphere_zero`, `Metric.iUnion_ball_nat`, `Metric.closedBall_subset_ball`,
+  `measure_union`, `measure_mono`, `measure_mono_null`, `measure_union_le`, `measure_iUnion_null_iff`,
+  `MeasureTheory.Measure.measure_univ_eq_zero`, `MeasureTheory.Measure.smul_apply`,
+  `MeasureTheory.sigmaFinite_of_locallyFinite`, `ENNReal.lt_add_right`, `ENNReal.mul_inv_cancel`,
+  `ENNReal.ofReal_le_ofReal`, `ENNReal.ofReal_mul`, `ENNReal.toReal_mono`, `ENNReal.continuousOn_toReal`,
+  `ENNReal.tendsto_nhds_top`, `Real.rpow_logb`, `Real.rpow_natCast`, `Real.rpow_le_rpow_of_exponent_le`,
+  `Real.rpow_le_rpow`, `Real.self_le_rpow_of_le_one`, `Real.sInf_nonneg`, `Nat.ceil_lt_add_one`, `Nat.le_ceil`,
+  `Nat.floor_le`, `Nat.lt_floor_add_one`, `one_add_mul_le_pow`, `LipschitzWith.of_le_add`, `LipschitzWith.continuous`,
+  `Complex.re_add_im`.
+
+**Used by:** every later module. In particular M03 (all), M04 (Lemma 1, Corollary 3, null circles), M05 (null lines,
+continuity, `remark1_five`), M06–M10 (`massRadius_comparison`, `corollary3`, `measure_rhoBall_bounds`), M11
+(`lipschitzWith_massRadius`), M12 (`remark1_five` for limit weights), M14/M19 (`massRadius_smul_comparison`),
+M21 (`massRadius_comparison`).
+
+---
+
+## 1. The paper
+
+Throughout §2.1 "μ is a positive doubling measure non-identically zero" (p. 868).
+
+- **Definition 5** (p. 868). `μ(D(z,2r)) ≤ C μ(D(z,r))` for all `z ∈ ℂ`, `r > 0`; `C_μ` is the infimum of such `C`.
+- **Lemma 1** (p. 868, [Chr91, Lemma 2.1]). "Let μ be a doubling measure in ℂ. There exists γ > 0 such that for any
+  disks D, D′ of respective radius r(D) > r(D′) with D ∩ D′ ≠ ∅:
+  `(μ(D)/μ(D′))^γ ≲ r(D)/r(D′) ≲ (μ(D)/μ(D′))^{1/γ}`."
+- **Remark 1** (p. 868). "This implies that for all z ∈ ℂ and r > 1, `r^γ ≲ μ(D^r(z)) ≲ r^{1/γ}`. (4)
+  … Therefore, there exist η, C₀ > 0 and β ∈ (0,1) such that `C₀⁻¹|z|^{-η} ≤ ρ(z) ≤ C₀|z|^β`, `|z| > 1`. (5)"
+- **(6)** (p. 869). "`|ρ(z) − ρ(ζ)| ≤ |z − ζ|`, z, ζ ∈ ℂ. To see this there is no loss of generality in assuming that
+  z, ζ ∈ ℝ, ζ < z and ρ(ζ) < ρ(z). Then ζ − ρ(ζ) < z − ρ(z), since otherwise D(ζ) ⊂ D(z), contradicting the fact that
+  μ(D(z)) = μ(D(ζ)) = 1."
+- **Lemma 2** (p. 869, [Chr91, p. 205]). "If ζ ∉ D(z) then `ρ(z)/ρ(ζ) ≲ (|z−ζ|/ρ(ζ))^{1−δ}` for some δ ∈ (0,1)
+  depending only on the doubling constant C_μ." (Only cited; no proof in the paper.)
+- **Corollary 3** (p. 869). "As a consequence of Lemma 1 and (5) we have: For every r > 1 there exists γ > 0 such
+  that if ζ ∈ D^r(z) then `1/r^γ ≲ ρ(z)/ρ(ζ) ≲ r^γ`."
+
+### Issues found
+
+- **[NOTEBOOK] (S) Lemma 1, hypotheses.** The strict inequality `r(D) > r(D′)` is not needed (`r(D) ≥ r(D′)` works), and
+  the proof gives `γ ≤ 1`, which is used implicitly in (4) (`r^γ ≤ r^{1/γ}` for `r ≥ 1`). The constants depend only
+  on `C_μ`, and the statement holds at **all** scales (the doubling hypothesis is global). The "in particular, the support
+  of μ has positive Hausdorff dimension" is not formalized (not used).
+- **[NOTEBOOK] (S) Remark 1, (4) for small r.** For `0 < r ≤ 1` the same argument gives `r^{1/γ} ≲ μ(D^r(z)) ≲ r^γ`;
+  we state both ranges (`measure_rhoBall_bounds`). Lemma 5(b) in the paper uses `μ(D^{1/t}(z)) ≲ t^{-k}` only for `t < 1`.
+- **[NOTEBOOK] (S/G) (6).** The reduction "no loss of generality in assuming z, ζ ∈ ℝ" needs a rigid motion of the
+  plane *and of the measure* (legitimate, since the claim is about an arbitrary doubling μ, but unexplained); the
+  contradiction "D(ζ) ⊂ D(z) contradicts μ(D(z)) = μ(D(ζ)) = 1" needs that `D(z) \ D(ζ)` contains a disc of positive
+  mass, i.e. strict monotonicity of `r ↦ μ(D(z,r))`. A direct argument needs neither the reduction nor doubling:
+  `D(z,r) ⊆ D(ζ, r + |z−ζ|)`, so `μ(D(z,r)) ≥ 1 ⇒ ρ(ζ) ≤ r + |z−ζ|`; taking the infimum over `r`,
+  `ρ(ζ) ≤ ρ(z) + |z−ζ|`, and symmetrically (§4.3.12).
+- **[NOTEBOOK] (S) Lemma 2.** The paper only cites Christ. A complete proof (§4.4.2) gives the more natural form
+  `ρ(z) ≤ A |z−ζ|^{1−δ} ρ(ζ)^δ` whenever `|z−ζ| ≥ ρ(ζ)` (hypothesis on `ρ(ζ)`, not `ρ(z)`); the printed form follows,
+  and the general form `ρ(z)/ρ(ζ) ≤ A(1 + |z−ζ|/ρ(ζ))^{1−δ}` holds for **all** z, ζ. The printed orientation (hypothesis
+  `ζ ∉ D(z)`, denominators `ρ(ζ)`) is correct as printed (this settles the item "orientation of Lemma 2" left open in
+  `fixed/SOURCE_DIFFERENCES.md` §3c). Its proof only uses Lemma 1 (both inequalities); `δ = δ₀/s` where `s` is the
+  doubling exponent and `δ₀` the reverse-doubling exponent.
+- **[NOTEBOOK] (T) Corollary 3, reference.** "As a consequence of Lemma 1 and (5)" should be "(4)": Corollary 3 is a
+  local, scale-invariant statement, and (5) has constants depending on `ρ(0)`. *Confirmed independently by the
+  page-by-page check, `fixed/SOURCE_DIFFERENCES.md` B22.*
+- **[NOTEBOOK] (S) Corollary 3, quantifiers.** "For every r > 1 there exists γ > 0" — with γ allowed to depend on r the
+  statement is just `ρ(z) ≃_r ρ(ζ)`. In fact γ can be taken **independent of r** (and the implicit constants depend
+  only on `C_μ`): `γ = max(η, 1 − δ)` with `δ, η` from Lemma 2 / (5) in scale-invariant form (`massRadius_comparison`).
+  This uniform form is what later uses need (e.g. Lemma 9, Theorem 14).
+
+## 2. Design decisions
+
+1. **The structure `IsDoublingMeasure μ Cd`** (M00 §3.1) packages "doubling with constant `Cd`, nonzero, finite on
+   balls". Finiteness on balls is *not* a consequence of the other two: `∞ · vol` is doubling. For a doubling weight
+   `(φ, μ)` it comes from `IsSubharmonicWeight.finite_of_compact` (`IsDoublingWeight.isDoublingMeasure`).
+2. **Uniform constants** (README §2.6): every quantitative statement has the shape `∀ Cd, ∃ consts, ∀ μ,
+   IsDoublingMeasure μ Cd → …`. Constants are explicit functions of `Cd` only (and of `r`, `c`, … when these are
+   parameters). Inside a proof we use `D := max (Cd : ℝ) 2 ≥ 2` as a doubling constant (`mono`), so that
+   `s := Real.logb 2 D ≥ 1`, and `η₀ := (max (Cd:ℝ) 1)^{-3} ∈ (0,1]`; for an actual doubling measure `Cd ≥ 1`
+   (`one_le_const`) so `η₀ = Cd⁻³`.
+3. **Measures of balls are `ℝ≥0∞`**; the inequalities are multiplicative (`≤ ENNReal.ofReal A * μ …`). Lemma 1 is the
+   only statement with a ratio; it uses `toReal` of measures that are positive and finite (by `measure_ball_pos` and
+   `measure_ball_lt_top`).
+4. **Qualitative facts via OC.** Global doubling implies local doubling (`OC.IsDoubling.isLocallyDoubling`), so the
+   proved OC theory of null porous sets, continuity of `r ↦ μ(D(z,r))` and of the mass radius applies verbatim. The
+   bridging is definitional: `IsDoublingWith μ Cd` is the body of `OC.IsDoubling μ`, and `massRadius = OC.massRadiusM`
+   is `rfl`. Throughout §4 we write
+   - `hloc : OC.IsLocallyDoubling μ := OC.IsDoubling.isLocallyDoubling ⟨Cd, h.doublingWith⟩`,
+   - `hfin : ∀ z r, μ (ball z r) < ∞ := h.measure_ball_lt_top`,
+   - `hne z : ∃ r, 0 < r ∧ 1 ≤ μ (ball z r)` (from `tendsto_measure_ball_atTop`, §4.1.11).
+5. **The quantitative facts are proved directly and globally**, with the OC arguments simplified: since doubling holds
+   at every scale there is no "scale-up" lemma and every constant is scale invariant.
+6. **Change to a pre-agreed statement (flagged).** `measure_ball_lt_one_iff` had a hypothesis `(hr : 0 < r)` which no
+   proof needs (for `r ≤ 0` the ball is empty and `ρ > 0`, so both sides hold); it would be an unused variable after
+   implementation (the linter fires on unused *top-level* binders even when the proof is a tactic block; we checked
+   this on a test file). It is removed: callers must drop the argument `hr`. No other pre-agreed statement changed.
+7. **Additions** (not pre-agreed, for downstream convenience): `mono`, `sigmaFinite`, `measure_ball_two_pow_le`,
+   `reverse_doubling`, `reverse_doubling_pow`, `measure_closedBall_eq`, `continuous_measure_ball`,
+   `measure_rhoBall_one`, `one_le_measure_ball_iff`.
+
+## 3. Constants (all depend only on `Cd`)
+
+| name | value | where |
+|---|---|---|
+| `D` | `max Cd 2` | doubling constant used in proofs, `D ≥ 2` |
+| `s` | `logb 2 D ≥ 1` | doubling exponent (`measure_ball_le_rpow`) |
+| `A_up` | `D²` | `measure_ball_le_rpow` |
+| `η₀` | `(max Cd 1)⁻³ ∈ (0,1]` | reverse doubling |
+| `δ₀` | `logb 2 (1 + η₀) ∈ (0,1]` | reverse-doubling exponent |
+| `A_low` | `2D` | `rpow_le_measure_ball` |
+| `γ` | `min (1/s) δ₀ ≤ 1` | `lemma1`, `measure_rhoBall_bounds` |
+| `A₁` | `max (1, 2 A_up^{1/s}, (A_low D²)^{1/γ})` | `lemma1` |
+| `A₄` | `A₁^{1/γ}` | `measure_rhoBall_bounds` |
+| `δ₂` | `min (δ₀/s) (1/2)` | `lemma2` |
+| `A₂` | `2 (A_low A_up)^{1/s}` | Lemma 2 core (L2*) |
+| `η` | `(1−δ₂)/δ₂ ≥ 1` | `massRadius_comparison` |
+| `A_c` | `max (2, A₂, A₂^{1/δ₂})` | `massRadius_comparison` |
+
+## 4. Detailed proofs
+
+Notation: `B(x,r) = ball x r`, `ρ = massRadius μ`, `d = dist z ζ = |z − ζ|`, `t = qdist μ z ζ = d/ρ(z)`.
+`h : IsDoublingMeasure μ Cd` is fixed in §4.1–4.3.
+
+### 4.1 Elementary facts
+
+**4.1.1 `IsDoublingWeight.isDoublingMeasure`.** `doublingWith := hd`, `ne_zero := hφ.ne_zero`,
+`measure_ball_lt_top z r := (measure_mono ball_subset_closedBall).trans_lt
+(hφ.weight.finite_of_compact _ (subset_univ _) (isCompact_closedBall z r))` (or `OC.IsSubharmonicWeight.measure_ball_lt_top`
+through `isSubharmonicWeight_iff_oc`). **`exists_isDoublingMeasure`:** `obtain ⟨Cd, hd⟩ := hφ.doubling`.
+
+**4.1.2 `mono`.** `μ(B(z,2r)) ≤ Cd μ(B(z,r)) ≤ Cd' μ(B(z,r))` (`ENNReal.coe_le_coe.2 hC`, `mul_le_mul_right'`).
+
+**4.1.3 `measure_ball_two_pow_le`.** Induction on `k`. `k = 0`: `2^0 r = r`, `Cd^0 = 1`. Step: if `r ≤ 0` then
+`2^{k+1} r ≤ 0` and `B(z, 2^{k+1} r) = ∅` (`ball_eq_empty`), so the left side is `0`. If `r > 0`, apply the doubling
+inequality at radius `2^k r > 0`: `μ(B(z, 2·2^k r)) ≤ Cd μ(B(z,2^k r)) ≤ Cd · Cd^k μ(B(z,r))` (`pow_succ`, `mul_assoc`).
+
+**4.1.4 `measure_ball_pos`.** `ℂ = ⋃ₙ B(0,n)` (`Metric.iUnion_ball_nat`); if all `μ(B(0,n)) = 0` then
+`μ univ = 0` (`measure_iUnion_null_iff`) and `μ = 0` (`Measure.measure_univ_eq_zero`), contradicting `h.ne_zero`. Fix
+`n` with `μ(B(0,n)) ≠ 0`. Given `z`, `r > 0`, choose `k` with `n + ‖z‖ ≤ 2^k r` (`pow_unbounded_of_one_lt`). Then
+`B(0,n) ⊆ B(z, 2^k r)` (if `|w| < n`, `|w − z| ≤ |w| + |z| < n + |z|`), so
+`0 < μ(B(0,n)) ≤ μ(B(z,2^k r)) ≤ Cd^k μ(B(z,r))` (4.1.3), and `μ(B(z,r)) ≠ 0`.
+
+**4.1.5 `one_le_const`.** Let `a := μ(B(0,1))`; `0 < a < ∞` (4.1.4, `measure_ball_lt_top`). `a ≤ μ(B(0,2)) ≤ Cd a`,
+so `1 · a ≤ Cd · a` and `1 ≤ Cd` (`ENNReal.mul_le_mul_right` with `a ≠ 0`, `a ≠ ∞`; `ENNReal.one_le_coe_iff`).
+
+**4.1.6 `measure_closedBall_lt_top`, `isLocallyFiniteMeasure`, `sigmaFinite`.** `closedBall z r ⊆ ball z (r+1)`
+(`closedBall_subset_ball (lt_add_one r)`). Local finiteness: the neighbourhood `ball z 1` has finite mass.
+σ-finiteness: `sigmaFinite_of_locallyFinite` (ℂ is second countable).
+
+**4.1.7 `reverse_doubling`.** If `t ≤ 0`, `B(z,t) = ∅` and the left side is `0`. Let `t > 0`, `y := z + (3t/2 : ℝ)`, so
+`dist z y = 3t/2`.
+1. `Disjoint (B(z,t)) (B(y,t/2))` by `ball_disjoint_ball` (`t + t/2 ≤ 3t/2`).
+2. `B(z,t) ∪ B(y,t/2) ⊆ B(z,2t)`: for `w ∈ B(y,t/2)`, `|w − z| ≤ |w − y| + 3t/2 < 2t`.
+3. Hence `μ(B(z,t)) + μ(B(y,t/2)) = μ(B(z,t) ∪ B(y,t/2)) ≤ μ(B(z,2t))` (`measure_union`, `measurableSet_ball`).
+4. `B(z,t) ⊆ B(y,4t)` (`|w − y| < t + 3t/2`), and `4t = 2³ (t/2)`, so by 4.1.3 `μ(B(z,t)) ≤ Cd³ μ(B(y,t/2))`.
+5. `Cd³ ≠ 0` (`one_le_const`) and `≠ ∞`, so `(Cd³)⁻¹ μ(B(z,t)) ≤ (Cd³)⁻¹ Cd³ μ(B(y,t/2)) = μ(B(y,t/2))`
+   (`ENNReal.mul_inv_cancel`).
+6. `(1 + (Cd³)⁻¹) μ(B(z,t)) = μ(B(z,t)) + (Cd³)⁻¹ μ(B(z,t)) ≤ μ(B(z,t)) + μ(B(y,t/2)) ≤ μ(B(z,2t))`.
+
+No finiteness of `μ` is used. The point `y` at distance exactly `3t/2` is where the geometry of ℂ enters.
+
+**4.1.8 `reverse_doubling_pow`.** Induction on `k`, applying 4.1.7 at radius `2^k t`:
+`(1+η)^{k+1} μ(B(z,t)) ≤ (1+η) μ(B(z,2^k t)) ≤ μ(B(z,2^{k+1}t))`.
+
+**4.1.9 Null sets** (`measure_sphere`, `measure_re_eq`, `measure_im_eq`, `measure_singleton`,
+`measure_closedBall_eq`). With `hloc`, `hfin` of §2.4:
+- `measure_sphere z r := OC.measure_sphere_plane hloc hfin z r`.
+- `measure_re_eq x`: `{w | w.re = x} ⊆ {w | ∃ t : ℝ, w = (x : ℂ) + t * I}` (`w = w.re + w.im · I`,
+  `Complex.re_add_im`); conclude with `measure_mono_null` and
+  `OC.measure_eq_zero_of_isPorous_plane hloc hfin (OC.isPorous_line x I)`.
+- `measure_im_eq y`: `{w | w.im = y} ⊆ {w | ∃ t : ℝ, w = (y * I) + t * 1}` (`w = y I + w.re`), same conclusion.
+- `measure_singleton z`: `{z} = sphere z 0` (`Metric.sphere_zero`).
+- `measure_closedBall_eq z r`: `closedBall z r = ball z r ∪ sphere z r` (`Metric.ball_union_sphere`), so
+  `μ(closedBall) ≤ μ(ball) + μ(sphere) = μ(ball)` (`measure_union_le`) and `μ(ball) ≤ μ(closedBall)` (`measure_mono`).
+
+*Why porosity.* (Summary of OC's proof, `M03_Doubling.md` §3.9 of MR1949832.) A set `E` is porous if every `y ∈ E`
+has, at every small scale `s`, a point `y'` with `|y − y'| ≤ s` and `B(y', κs) ∩ E = ∅`. Covering a bounded porous `E`
+at scale `s` by a maximal `4s`-separated family and using doubling, `μ(E) ≤ C^k μ(Sh(s))` where
+`Sh(s) = {κs/2 ≤ dist(·,E) < 2s}`; the shells at scales `s₀(κ/4)ⁿ` are disjoint inside a ball of finite mass, so
+`μ(E) = 0`. Lines and circles are porous with `κ = 1`. (The naive covering argument fails: it gives `n^{1−γ}`.)
+
+**4.1.10 Continuity and strict monotonicity.**
+- `continuous_measure_ball z := OC.continuous_measure_ball_plane hloc hfin z`. (OC's proof: the left limit at `r` is
+  `μ(B(z,r))` by continuity from below, the right limit is `μ(closedBall z r)` by continuity from above (finite by
+  `hfin`), equal by `measure_closedBall_eq`.)
+- `continuousOn_measure_ball z`: compose with `ENNReal.toReal`, continuous on `{a | a ≠ ∞}`
+  (`ENNReal.continuousOn_toReal`), which contains the range by `hfin`.
+- `strictMonoOn_measure_ball z`: let `0 < r < r'`, `y := z + ((r+r')/2 : ℝ)`, `ε := (r'−r)/2 > 0`. Then
+  `B(y,ε) ⊆ B(z,r')` (`|w − z| < (r+r')/2 + ε = r'`) and `Disjoint (B(z,r)) (B(y,ε))` (`r + ε = dist z y`). So
+  `μ(B(z,r')) ≥ μ(B(z,r)) + μ(B(y,ε)) > μ(B(z,r))` by `ENNReal.lt_add_right` (`μ(B(z,r)) ≠ ∞`, `μ(B(y,ε)) ≠ 0`
+  by 4.1.4).
+
+**4.1.11 `tendsto_measure_ball_atTop`.** `r ↦ μ(B(z,r))` is monotone. Let `a := μ(B(z,1))`, `0 < a < ∞`, and
+`η := (Cd³)⁻¹ > 0` as a real number. By 4.1.8 and Bernoulli (`one_add_mul_le_pow`),
+`μ(B(z,2^k)) ≥ (1+η)^k a ≥ (1 + kη) a`. Given `M : ℝ≥0`, choose `k > M/(η a.toReal)`; then for `r ≥ 2^k`,
+`μ(B(z,r)) ≥ μ(B(z,2^k)) > M`. Conclude with `ENNReal.tendsto_nhds_top`.
+
+*Consequence used below (`hne`):* for every `z` there is `r > 0` with `1 ≤ μ(B(z,r))` (eventually `1 < μ(B(z,r))`
+along `atTop`, intersected with `eventually_gt_atTop 0`).
+
+### 4.2 The mass radius
+
+**4.2.1 `massRadius_pos z`** `:= OC.IsLocDoublingM.massRadiusM_pos hloc hfin (hne z)`. (OC's proof: `μ(B(z,1/(n+1))) →
+μ{z} = 0` by continuity from above, so some `r₀ > 0` has `μ(B(z,r₀)) < 1`; every admissible radius exceeds `r₀`,
+so `ρ(z) ≥ r₀` by `le_csInf`, the set being nonempty by `hne`.)
+
+**4.2.2 `measure_ball_massRadius z`** `:= OC.IsLocDoublingM.measure_ball_massRadiusM hloc hfin (hne z)`. (OC: `≤ 1` by
+continuity from below along radii `< ρ(z)`, `μ(closedBall z ρ) ≥ 1` by continuity from above, and
+`closedBall = ball` up to the null sphere.) **`measure_closedBall_massRadius`:** `measure_closedBall_eq` and 4.2.2.
+**`measure_rhoBall_one`:** `rhoBall μ z 1 = ball z (1 * ρ z)`, `one_mul`, 4.2.2.
+
+**4.2.3 `measure_ball_lt_one_iff z`** (all `r`). (⇐) `OC.measure_ball_lt_one_of_lt_massRadiusM`. (⇒) If
+`ρ(z) ≤ r`, then `B(z,ρ(z)) ⊆ B(z,r)`, so `1 = μ(B(z,ρ(z))) ≤ μ(B(z,r))` (4.2.2), contradicting `< 1`.
+**`one_le_measure_ball_iff`:** the negation of both sides (`not_lt`).
+
+**4.2.4 `lipschitzWith_massRadius`** `:= OC.lipschitzWith_massRadiusM hne`. Direct proof (to be put in the doc of the
+implementation; it needs no doubling): let `S_x = {r > 0 | 1 ≤ μ(B(x,r))}`. If `r ∈ S_z` then
+`B(z,r) ⊆ B(ζ, r + d)`, so `r + d ∈ S_ζ` and `ρ(ζ) ≤ r + d`; taking the infimum over `r ∈ S_z` (nonempty by `hne`)
+gives `ρ(ζ) ≤ ρ(z) + d`; symmetrically `ρ(z) ≤ ρ(ζ) + d`; conclude with `LipschitzWith.of_le_add`.
+**`continuous_massRadius`:** `LipschitzWith.continuous`.
+
+**4.2.5 `smul`.** `(c • μ) s = c * μ s` (`Measure.smul_apply`, `smul_eq_mul`).
+Doubling: `c μ(B(z,2r)) ≤ c (Cd μ(B(z,r))) = Cd (c μ(B(z,r)))` (`mul_left_comm`). Nonzero: if `c • μ = 0` then
+`c • μ univ = c * μ univ = 0`, so `μ univ = 0` (`hc`) and `μ = 0`. Finite: `ENNReal.mul_lt_top` with `hc'`.
+
+### 4.3 Lemma 1 at all scales
+
+**4.3.1 `measure_ball_le_rpow`** (constants `A_up = D²`, `s = logb 2 D`). Let `0 < r ≤ R`, `dist z z' ≤ R`.
+1. `B(z',R) ⊆ B(z,2R)` (`|w − z| ≤ |w − z'| + |z' − z| < 2R`).
+2. Let `x := 2R/r ≥ 2` and `k := ⌈logb 2 x⌉₊`. Then `2R ≤ 2^k r` (`Nat.le_ceil`, `Real.rpow_logb`) and
+   `k < logb 2 x + 1 = logb 2 (R/r) + 2` (`Nat.ceil_lt_add_one`, `logb 2 x ≥ 1 ≥ 0`).
+3. By 4.1.3 (with `Cd ≤ D`): `μ(B(z',R)) ≤ μ(B(z,2^k r)) ≤ D^k μ(B(z,r))`.
+4. `D^k ≤ D^{logb 2 (R/r) + 2} = D² · D^{logb 2 (R/r)} = D² (R/r)^{logb 2 D}` (`Real.rpow_natCast`,
+   `Real.rpow_le_rpow_of_exponent_le` since `D ≥ 1`, `Real.rpow_add`, `OC.rpow_logb_comm`).
+5. In `ℝ≥0∞`: `(Cd : ℝ≥0∞)^k ≤ ENNReal.ofReal (D^k) ≤ ENNReal.ofReal (D² (R/r)^s)`.
+
+`s = logb 2 D ≥ 1 > 0` since `D ≥ 2`. (If `Cd < 1` there is no `μ` at all, by `one_le_const`; the constants are
+still well defined.)
+
+**4.3.2 `rpow_le_measure_ball`** (constants `A_low = 2D`, `δ₀ = logb 2 (1 + η₀)`). Let `0 < r`, `B(z,r) ⊆ B(z',R)`.
+1. **Geometry.** `z ∈ B(z,r)` gives `dist z z' < R`. Also `r ≤ R`: otherwise pick `u` with `|u| = 1` and
+   `z − z' = |z − z'| u` (any `u` if `z = z'`), and `w := z + τ u` with `max(0, R − |z−z'|) ≤ τ < r` (possible as
+   `R − |z − z'| < R < r`); then `|w − z| = τ < r` but `|w − z'| = |z − z'| + τ ≥ R`, contradicting the inclusion.
+2. Let `k := ⌊logb 2 (R/r)⌋₊` (`R/r ≥ 1`). Then `2^k r ≤ R` (`Nat.floor_le`, `Real.rpow_logb`) and
+   `k > logb 2 (R/r) − 1` (`Nat.lt_floor_add_one`).
+3. 4.1.8: `(1+η₀)^k μ(B(z,r)) ≤ μ(B(z,2^k r)) ≤ μ(B(z,R))`.
+4. `B(z,R) ⊆ B(z',2R)` (step 1), so `μ(B(z,R)) ≤ μ(B(z',2R)) ≤ Cd μ(B(z',R))`.
+5. `(R/r)^{δ₀} = (1+η₀)^{logb 2 (R/r)} ≤ (1+η₀)^{k+1}` (`OC.rpow_logb_comm`, monotonicity in the exponent since
+   `1 + η₀ ≥ 1`). Hence `(R/r)^{δ₀} μ(B(z,r)) ≤ (1+η₀) Cd μ(B(z',R)) ≤ 2D μ(B(z',R))`.
+
+Degenerate cases: if `R ≤ 0` the inclusion is impossible (`B(z,r) ∋ z`, `B(z',R) = ∅`); the proof never divides by
+`R`. `δ₀ ∈ (0,1]` since `η₀ ∈ (0,1]`.
+
+**4.3.3 `lemma1`** (constants `γ = min (1/s) δ₀`, `A₁`). Let `0 < r' ≤ r`, `w₀ ∈ B(z,r) ∩ B(z',r')`. Put
+`a := μ(B(z,r)).toReal`, `a' := μ(B(z',r')).toReal`, both `> 0` (4.1.4 and finiteness), `Q := a/a'`.
+Geometry: `|z − z'| ≤ |z − w₀| + |w₀ − z'| < r + r' ≤ 2r`.
+- **Upper.** 4.3.1 with small disc `B(z',r')`, big disc `B(z,2r)` (`r' ≤ 2r`, `dist z' z ≤ 2r`):
+  `μ(B(z,r)) ≤ μ(B(z,2r)) ≤ A_up (2r/r')^s μ(B(z',r'))`, i.e. `Q ≤ A_up 2^s (r/r')^s` (pass to reals with
+  `ENNReal.toReal_mono`, `ENNReal.toReal_mul`, `ENNReal.toReal_ofReal`). If `Q ≥ 1`:
+  `Q^γ ≤ Q^{1/s} ≤ (A_up 2^s)^{1/s} (r/r') = 2 A_up^{1/s} (r/r')` (`Real.rpow_le_rpow_of_exponent_le`, `Real.rpow_le_rpow`).
+  If `Q < 1`: `Q^γ ≤ 1 ≤ r/r'`. So `Q^γ ≤ A₁ (r/r')`.
+- **Lower.** `B(z',r') ⊆ B(z,3r)` (`|w − z| < r' + |z' − z| < 3r`). 4.3.2: `(3r/r')^{δ₀} μ(B(z',r')) ≤ A_low μ(B(z,3r))`,
+  and `μ(B(z,3r)) ≤ μ(B(z,4r)) ≤ D² μ(B(z,r))`. So `(r/r')^{δ₀} ≤ K Q` with `K := A_low D²` (dropping `3^{δ₀} ≥ 1`),
+  and in particular `Q ≥ q₀ := K⁻¹` (as `r/r' ≥ 1`). Then `r/r' ≤ K^{1/δ₀} Q^{1/δ₀}`, and since `1/δ₀ ≤ 1/γ` and `Q ≥ q₀`
+  with `q₀ ≤ 1`: `Q^{1/δ₀} = Q^{1/γ} Q^{1/δ₀ − 1/γ} ≤ Q^{1/γ} q₀^{1/δ₀ − 1/γ}` (exponent `≤ 0`;
+  `Real.rpow_le_rpow_of_nonpos`). Hence `r/r' ≤ K^{1/δ₀} K^{1/γ − 1/δ₀} Q^{1/γ} = K^{1/γ} Q^{1/γ} ≤ A₁ Q^{1/γ}`.
+- `0 < γ ≤ δ₀ ≤ 1`.
+
+**4.3.4 `measure_rhoBall_bounds`** (constants `γ` of 4.3.3, `A₄ = A₁^{1/γ}`). Let `r > 0`, `m := μ(D^r(z)).toReal > 0`.
+- `r ≥ 1`: apply 4.3.3 to `D = D^r(z)`, `D' = B(z,ρ(z))` (concentric, radii `rρ ≥ ρ`, `μ(D') = 1` by 4.2.2):
+  `m^γ ≤ A₁ r` and `r ≤ A₁ m^{1/γ}`, so `A₁^{-γ} r^γ ≤ m ≤ A₁^{1/γ} r^{1/γ}`. Here `min(r^γ, r^{1/γ}) = r^γ` and
+  `max = r^{1/γ}` since `γ ≤ 1 ≤ 1/γ`, `r ≥ 1`.
+- `0 < r ≤ 1`: apply 4.3.3 to `D = B(z,ρ(z))`, `D' = D^r(z)`: `m^{-γ} ≤ A₁ r^{-1}`, `r^{-1} ≤ A₁ m^{-1/γ}`, so
+  `A₁^{-1/γ} r^{1/γ} ≤ m ≤ A₁^γ r^γ`; now `min = r^{1/γ}`, `max = r^γ`.
+- Since `A₁ ≥ 1`: `A₁^{-1/γ} ≤ A₁^{-γ}` and `A₁^γ ≤ A₁^{1/γ}`, so `A₄ = A₁^{1/γ}` works in both ranges. Convert to
+  `ℝ≥0∞` with `ENNReal.ofReal_toReal` (finite) and `ENNReal.ofReal_le_ofReal`.
+
+### 4.4 Lemma 2, the global comparison of ρ, Corollary 3, (5)
+
+**4.4.1 Core inequality (L2\*)**: for all `z, ζ` with `d := |z − ζ| ≥ ρ(ζ)`:
+`ρ(z) ≤ A₂ d^{1−δ₂} ρ(ζ)^{δ₂}`.
+1. `B(ζ,ρ(ζ)) ⊆ B(ζ,d)`; 4.3.2: `(d/ρ(ζ))^{δ₀} = (d/ρ(ζ))^{δ₀} μ(B(ζ,ρ(ζ))) ≤ A_low μ(B(ζ,d))`.
+2. `B(ζ,d) ⊆ B(z,2d)` (`|w − z| < d + d`).
+3. For `0 < τ ≤ 2d`, 4.3.1 (concentric at `z`): `μ(B(z,2d)) ≤ A_up (2d/τ)^s μ(B(z,τ))`.
+4. Let `τ₀ := 2 (A_low A_up)^{1/s} d^{1 − δ₀/s} ρ(ζ)^{δ₀/s}`, chosen so that `A_up (2d/τ₀)^s = (d/ρ(ζ))^{δ₀}/A_low`.
+   - If `τ₀ ≤ 2d`: by 1–3, `A_up (2d/τ₀)^s μ(B(z,τ₀)) ≥ μ(B(z,2d)) ≥ μ(B(ζ,d)) ≥ (d/ρ(ζ))^{δ₀}/A_low
+     = A_up (2d/τ₀)^s`, so `μ(B(z,τ₀)) ≥ 1` and `ρ(z) ≤ τ₀` (`one_le_measure_ball_iff`).
+   - If `τ₀ > 2d`: `μ(B(z,2d)) ≥ μ(B(ζ,d)) ≥ μ(B(ζ,ρ(ζ))) = 1`, so `ρ(z) ≤ 2d < τ₀`.
+5. Since `ρ(ζ)/d ≤ 1` and `δ₂ ≤ δ₀/s`: `d^{1−δ₀/s} ρ(ζ)^{δ₀/s} = d (ρ(ζ)/d)^{δ₀/s} ≤ d (ρ(ζ)/d)^{δ₂}`
+   (`Real.rpow_le_rpow_of_exponent_ge` for a base in `(0,1]`). So `ρ(z) ≤ A₂ d^{1−δ₂} ρ(ζ)^{δ₂}`.
+
+`δ₂ = min(δ₀/s, 1/2) ∈ (0, 1/2]`, so `δ₂ < 1`.
+
+**4.4.2 `lemma2`** (constants `A = max A₂ 1`, `δ = δ₂`). Let `ρ(z) ≤ d`.
+- If `d ≥ ρ(ζ)`: by (L2\*), `ρ(z)/ρ(ζ) ≤ A₂ d^{1−δ₂} ρ(ζ)^{δ₂ − 1} = A₂ (d/ρ(ζ))^{1−δ₂}`.
+- If `d < ρ(ζ)`: `x := d/ρ(ζ) ∈ [0,1)` and `ρ(z)/ρ(ζ) ≤ x ≤ x^{1−δ₂}` (`Real.self_le_rpow_of_le_one`), `≤ A x^{1−δ₂}`.
+The hypothesis `ρ(z) ≤ d` is used in the second case.
+
+**4.4.3 `massRadius_comparison`** (constants `A_c`, `δ = δ₂`, `η = (1−δ₂)/δ₂`). Fix `z, ζ`, `t = d/ρ(z)`.
+- *First inequality* `ρ(ζ) ≤ A_c ρ(z)(1+t)^{1−δ₂}`. If `d ≥ ρ(z)`: (L2\*) with the roles of `z, ζ` exchanged:
+  `ρ(ζ) ≤ A₂ d^{1−δ₂} ρ(z)^{δ₂} = A₂ ρ(z) t^{1−δ₂} ≤ A₂ ρ(z)(1+t)^{1−δ₂}`. If `d < ρ(z)`: (6) gives
+  `ρ(ζ) ≤ ρ(z) + d < 2ρ(z) ≤ 2ρ(z)(1+t)^{1−δ₂}`.
+- *Second inequality* `ρ(z) ≤ A_c ρ(ζ)(1+t)^η`. Let `u := d/ρ(ζ)`, so `u/t = ρ(z)/ρ(ζ)` (if `d = 0` the claim is
+  `ρ(z) ≤ A_c ρ(z)`). If `d ≥ ρ(ζ)`: (L2\*) gives `u/t ≤ A₂ u^{1−δ₂}`, i.e. `u^{δ₂} ≤ A₂ t`, so
+  `u ≤ (A₂ t)^{1/δ₂}` and `ρ(z)/ρ(ζ) ≤ A₂ u^{1−δ₂} ≤ A₂ (A₂ t)^{η} = A₂^{1/δ₂} t^η ≤ A₂^{1/δ₂} (1+t)^η`. If
+  `d < ρ(ζ)`: `ρ(z) ≤ ρ(ζ) + d < 2ρ(ζ)`.
+- `η = (1−δ₂)/δ₂ ≥ 1 > 0`.
+
+**4.4.4 `corollary3`** (constants `γ₃ := max(η, 1 − δ₂) = η`, `A₃ := A_c 2^{γ₃}`). Let `r ≥ 1`, `d ≤ rρ(z)`, so
+`t ≤ r` and `1 + t ≤ 2r`.
+- Upper: `ρ(z)/ρ(ζ) ≤ A_c (1+t)^η ≤ A_c (2r)^η = A_c 2^η r^η`.
+- Lower: `ρ(ζ)/ρ(z) ≤ A_c (2r)^{1−δ₂} ≤ A_c 2^{γ₃} r^{γ₃}` (`r ≥ 1`), so `ρ(z)/ρ(ζ) ≥ A₃⁻¹ r^{−γ₃}`.
+Here the hypothesis `1 ≤ r` is used (`(1+t) ≤ 2r`, and `r^{1−δ₂} ≤ r^{γ₃}`).
+
+**4.4.5 `remark1_five`** (constants depend on `ρ(0)`). Apply 4.4.3 to the pair `(0, z)`, `dist 0 z = ‖z‖`
+(`dist_zero_left`), `t = ‖z‖/ρ(0)`. For `‖z‖ > 1`: `1 + t ≤ (1 + 1/ρ(0)) ‖z‖`. Then
+`ρ(z) ≤ A_c ρ(0)(1 + 1/ρ(0))^{1−δ₂} ‖z‖^{1−δ₂}` and
+`ρ(z) ≥ ρ(0) / (A_c (1+1/ρ(0))^η ‖z‖^η)`. Take `β := 1 − δ₂ ∈ (0,1)`, `η` as in 4.4.3 and
+`C₀ := max (A_c ρ(0)(1+1/ρ(0))^{1−δ₂}) (A_c (1+1/ρ(0))^η / ρ(0))`.
+
+**4.4.6 `massRadius_smul_comparison`** (constant `A := max 1 K`, `K := (A_low · max(c, c⁻¹))^{1/δ₀}`). Let
+`ν := ENNReal.ofReal c • μ`; `ν` is doubling with `Cd` (`smul`, `ENNReal.ofReal_pos.2 hc`, `ENNReal.ofReal_ne_top`), and
+`ν s = ENNReal.ofReal c * μ s`. Note `K^{δ₀} = A_low max(c,c⁻¹)`.
+- *`c ≥ 1`.* `ν(B(z,ρ_μ(z))) = c ≥ 1` so `ρ_ν(z) ≤ ρ_μ(z) ≤ A ρ_μ(z)`. Conversely let `r := ρ_ν(z) > 0`; `ν(B(z,r)) = 1`
+  so `μ(B(z,r)) = c⁻¹`; 4.3.2 (concentric, `K ≥ 1`): `μ(B(z,Kr)) ≥ K^{δ₀} μ(B(z,r))/A_low ≥ c · c⁻¹ = 1`, so
+  `ρ_μ(z) ≤ K r`, i.e. `A⁻¹ ρ_μ ≤ ρ_ν`.
+- *`c < 1`.* `μ(B(z,ρ_ν(z))) = c⁻¹ ≥ 1`, so `ρ_μ ≤ ρ_ν`, hence `A⁻¹ρ_μ ≤ ρ_ν`. Let `r := ρ_μ(z)`:
+  `ν(B(z,Kr)) = c μ(B(z,Kr)) ≥ c K^{δ₀}/A_low ≥ c c⁻¹ = 1`, so `ρ_ν ≤ Kr ≤ A ρ_μ`.
+- `hc` is needed: for `c ≤ 0`, `ofReal c • μ = 0` and `massRadius 0 z = sInf ∅ = 0`, so `A⁻¹ρ_μ ≤ 0` fails.
+
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Doubling/Basic.lean`)
+
+```lean
+namespace MMO
+
+/-! ## Qualitative facts -/
+
+theorem IsDoublingWeight.isDoublingMeasure {φ : ℂ → ℝ} {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hφ : IsDoublingWeight φ μ) (hd : IsDoublingWith μ Cd) : IsDoublingMeasure μ Cd := sorry
+
+theorem IsDoublingWeight.exists_isDoublingMeasure {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) : ∃ Cd : ℝ≥0, IsDoublingMeasure μ Cd := sorry
+
+namespace IsDoublingMeasure
+
+variable {μ : Measure ℂ} {Cd : ℝ≥0}
+
+/-- A doubling measure with constant `Cd` is doubling with every larger constant. -/
+theorem mono {Cd' : ℝ≥0} (h : IsDoublingMeasure μ Cd) (hC : Cd ≤ Cd') :
+    IsDoublingMeasure μ Cd' := sorry
+
+theorem one_le_const (h : IsDoublingMeasure μ Cd) : 1 ≤ Cd := sorry
+
+theorem measure_ball_pos (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} (hr : 0 < r) :
+    0 < μ (ball z r) := sorry
+
+theorem measure_closedBall_lt_top (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) :
+    μ (closedBall z r) < ∞ := sorry
+
+theorem isLocallyFiniteMeasure (h : IsDoublingMeasure μ Cd) : IsLocallyFiniteMeasure μ := sorry
+
+theorem sigmaFinite (h : IsDoublingMeasure μ Cd) : SigmaFinite μ := sorry
+
+/-- Iterated doubling: `μ(D(z, 2^k r)) ≤ Cd^k μ(D(z, r))` (every `r`; both sides vanish if
+`r ≤ 0`). -/
+theorem measure_ball_two_pow_le (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) (k : ℕ) :
+    μ (ball z (2 ^ k * r)) ≤ (Cd : ℝ≥0∞) ^ k * μ (ball z r) := sorry
+
+/-- **Reverse doubling** at every scale: `(1 + Cd⁻³) μ(D(z, t)) ≤ μ(D(z, 2t))`
+(for `t ≤ 0` both sides vanish). -/
+theorem reverse_doubling (h : IsDoublingMeasure μ Cd) (z : ℂ) (t : ℝ) :
+    (1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹) * μ (ball z t) ≤ μ (ball z (2 * t)) := sorry
+
+/-- Iterated reverse doubling: `(1 + Cd⁻³)^k μ(D(z, t)) ≤ μ(D(z, 2^k t))`. -/
+theorem reverse_doubling_pow (h : IsDoublingMeasure μ Cd) (z : ℂ) (t : ℝ) (k : ℕ) :
+    (1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹) ^ k * μ (ball z t) ≤ μ (ball z (2 ^ k * t)) := sorry
+
+/-- Circles are null (paper, p. 862: "doubling measures have no mass on circles"). -/
+theorem measure_sphere (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : μ (sphere z r) = 0 := sorry
+
+/-- Vertical lines are null (needed for the partition into rectangles, M05). -/
+theorem measure_re_eq (h : IsDoublingMeasure μ Cd) (x : ℝ) : μ {w : ℂ | w.re = x} = 0 := sorry
+
+/-- Horizontal lines are null. -/
+theorem measure_im_eq (h : IsDoublingMeasure μ Cd) (y : ℝ) : μ {w : ℂ | w.im = y} = 0 := sorry
+
+theorem measure_singleton (h : IsDoublingMeasure μ Cd) (z : ℂ) : μ {z} = 0 := sorry
+
+/-- Closed and open discs have the same mass. -/
+theorem measure_closedBall_eq (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) :
+    μ (closedBall z r) = μ (ball z r) := sorry
+
+/-- `r ↦ μ(D(z, r))` is continuous (as an `ℝ≥0∞`-valued function on all of `ℝ`). -/
+theorem continuous_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Continuous fun r : ℝ ↦ μ (ball z r) := sorry
+
+/-- `r ↦ μ(D(z, r))` is continuous on `(0, ∞)`. -/
+theorem continuousOn_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    ContinuousOn (fun r : ℝ ↦ (μ (ball z r)).toReal) (Ioi 0) := sorry
+
+/-- `r ↦ μ(D(z, r))` is strictly increasing on `(0, ∞)`. -/
+theorem strictMonoOn_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    StrictMonoOn (fun r : ℝ ↦ μ (ball z r)) (Ioi 0) := sorry
+
+/-- `μ(ℂ) = ∞`; more precisely `μ(D(z, r)) → ∞` as `r → ∞`. -/
+theorem tendsto_measure_ball_atTop (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Tendsto (fun r : ℝ ↦ μ (ball z r)) atTop (𝓝 ∞) := sorry
+
+theorem massRadius_pos (h : IsDoublingMeasure μ Cd) (z : ℂ) : 0 < massRadius μ z := sorry
+
+/-- `μ(D(z, ρ(z))) = 1` (paper, p. 862). -/
+theorem measure_ball_massRadius (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    μ (ball z (massRadius μ z)) = 1 := sorry
+
+theorem measure_closedBall_massRadius (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    μ (closedBall z (massRadius μ z)) = 1 := sorry
+
+/-- `μ(D^1(z)) = 1`. -/
+theorem measure_rhoBall_one (h : IsDoublingMeasure μ Cd) (z : ℂ) : μ (rhoBall μ z 1) = 1 := sorry
+
+/-- `μ(D(z, r)) < 1 ↔ r < ρ(z)`.  (For `r ≤ 0` both sides hold.  The pre-agreed version had a
+superfluous hypothesis `0 < r`, removed because it would be an unused variable.) -/
+theorem measure_ball_lt_one_iff (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} :
+    μ (ball z r) < 1 ↔ r < massRadius μ z := sorry
+
+/-- `1 ≤ μ(D(z, r)) ↔ ρ(z) ≤ r` (the contrapositive form of `measure_ball_lt_one_iff`). -/
+theorem one_le_measure_ball_iff (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} :
+    1 ≤ μ (ball z r) ↔ massRadius μ z ≤ r := sorry
+
+/-- **(6), p. 869**: `ρ` is 1-Lipschitz, `|ρ(z) - ρ(ζ)| ≤ |z - ζ|`. -/
+theorem lipschitzWith_massRadius (h : IsDoublingMeasure μ Cd) : LipschitzWith 1 (massRadius μ) :=
+  sorry
+
+theorem continuous_massRadius (h : IsDoublingMeasure μ Cd) : Continuous (massRadius μ) := sorry
+
+/-- Scaling the measure: `c μ` is doubling with the same constant. -/
+theorem smul (h : IsDoublingMeasure μ Cd) {c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞) :
+    IsDoublingMeasure (c • μ) Cd := sorry
+
+end IsDoublingMeasure
+
+/-! ## Lemma 1 and its consequences (uniform constants) -/
+
+/-- **Upper doubling bound**: for discs `D(z, r) ⊆ D(z', R)`-like configurations,
+`μ(D(z', R)) ≤ A (R/r)^s μ(D(z, r))` whenever `r ≤ R` and `|z - z'| ≤ R`. -/
+theorem measure_ball_le_rpow (Cd : ℝ≥0) :
+    ∃ A s : ℝ, 0 < A ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z z' : ℂ) (r R : ℝ), 0 < r → r ≤ R → dist z z' ≤ R →
+        μ (ball z' R) ≤ ENNReal.ofReal (A * (R / r) ^ s) * μ (ball z r) := sorry
+
+/-- **Reverse doubling bound**: `(R/r)^δ μ(D(z, r)) ≤ A μ(D(z', R))` whenever
+`D(z, r) ⊆ D(z', R)`. -/
+theorem rpow_le_measure_ball (Cd : ℝ≥0) :
+    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z z' : ℂ) (r R : ℝ), 0 < r → ball z r ⊆ ball z' R →
+        ENNReal.ofReal ((R / r) ^ δ) * μ (ball z r) ≤ ENNReal.ofReal A * μ (ball z' R) := sorry
+
+/-- **Lemma 1** (paper, p. 868; [Chr91, Lemma 2.1]) in the printed form: there is `γ > 0` such that
+for discs `D = D(z, r)`, `D' = D(z', r')` with `r ≥ r'` and `D ∩ D' ≠ ∅`,
+`(μ(D)/μ(D'))^γ ≲ r/r' ≲ (μ(D)/μ(D'))^{1/γ}`. -/
+theorem lemma1 (Cd : ℝ≥0) :
+    ∃ γ A : ℝ, 0 < γ ∧ γ ≤ 1 ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z z' : ℂ) (r r' : ℝ), 0 < r' → r' ≤ r → (ball z r ∩ ball z' r').Nonempty →
+        ((μ (ball z r)).toReal / (μ (ball z' r')).toReal) ^ γ ≤ A * (r / r') ∧
+          r / r' ≤ A * ((μ (ball z r)).toReal / (μ (ball z' r')).toReal) ^ (1 / γ) := sorry
+
+/-- **Remark 1, (4)** (p. 868): `r^γ ≲ μ(D^r(z)) ≲ r^{1/γ}` for `r ≥ 1`, and
+`r^{1/γ} ≲ μ(D^r(z)) ≲ r^γ` for `0 < r ≤ 1`, uniformly in `z`. -/
+theorem measure_rhoBall_bounds (Cd : ℝ≥0) :
+    ∃ γ A : ℝ, 0 < γ ∧ γ ≤ 1 ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z : ℂ) (r : ℝ), 0 < r →
+        ENNReal.ofReal (A⁻¹ * min (r ^ γ) (r ^ (1 / γ))) ≤ μ (rhoBall μ z r) ∧
+          μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * max (r ^ γ) (r ^ (1 / γ))) := sorry
+
+/-- **Lemma 2** (p. 869; [Chr91, p. 205]): if `ζ ∉ D(z)` then
+`ρ(z)/ρ(ζ) ≲ (|z - ζ|/ρ(ζ))^{1-δ}` for some `δ ∈ (0, 1)` depending only on `Cd`. -/
+theorem lemma2 (Cd : ℝ≥0) :
+    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ z ζ : ℂ, massRadius μ z ≤ dist z ζ →
+        massRadius μ z / massRadius μ ζ ≤ A * (dist z ζ / massRadius μ ζ) ^ (1 - δ) := sorry
+
+/-- **Corollary 3** (p. 869): for every `r ≥ 1` there are `A, γ` with
+`r^{-γ}/A ≤ ρ(z)/ρ(ζ) ≤ A r^γ` whenever `ζ ∈ D^r(z)`.  We state it with an explicit power of `r`
+and constants depending only on `Cd` (one `γ` for all `r`). -/
+theorem corollary3 (Cd : ℝ≥0) :
+    ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z ζ : ℂ) (r : ℝ), 1 ≤ r → dist z ζ ≤ r * massRadius μ z →
+        A⁻¹ * r ^ (-γ) ≤ massRadius μ z / massRadius μ ζ ∧
+          massRadius μ z / massRadius μ ζ ≤ A * r ^ γ := sorry
+
+/-- **Global comparison of `ρ`** (scale-invariant form of Remark 1, (5), p. 868, and of
+Lemma 2): `ρ(ζ) ≤ A ρ(z) (1 + |z-ζ|/ρ(z))^{1-δ}` and `ρ(z) ≤ A ρ(ζ) (1 + |z-ζ|/ρ(z))^η`. -/
+theorem massRadius_comparison (Cd : ℝ≥0) :
+    ∃ A δ η : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ 0 < η ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ z ζ : ℂ,
+        massRadius μ ζ ≤ A * massRadius μ z * (1 + qdist μ z ζ) ^ (1 - δ) ∧
+          massRadius μ z ≤ A * massRadius μ ζ * (1 + qdist μ z ζ) ^ η := sorry
+
+/-- **Remark 1, (5)** (p. 868) as printed: `C₀⁻¹ |z|^{-η} ≤ ρ(z) ≤ C₀ |z|^β` for `|z| > 1`, with
+`β < 1` (here the constants depend on `μ`, through `ρ(0)`). -/
+theorem remark1_five {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingMeasure μ Cd) :
+    ∃ C₀ η β : ℝ, 0 < C₀ ∧ 0 < η ∧ 0 < β ∧ β < 1 ∧ ∀ z : ℂ, 1 < ‖z‖ →
+      C₀⁻¹ * ‖z‖ ^ (-η) ≤ massRadius μ z ∧ massRadius μ z ≤ C₀ * ‖z‖ ^ β := sorry
+
+/-- Scaling: for `c ≥ 1`, `ρ_{cμ} ≤ ρ_μ ≤ A(c) ρ_{cμ}`, and for `0 < c ≤ 1`,
+`ρ_μ ≤ ρ_{cμ} ≤ A(c) ρ_μ` (the weights `(1 ± ε)φ`). -/
+theorem massRadius_smul_comparison (Cd : ℝ≥0) (c : ℝ) (hc : 0 < c) :
+    ∃ A : ℝ, 1 ≤ A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
+      A⁻¹ * massRadius μ z ≤ massRadius (ENNReal.ofReal c • μ) z ∧
+        massRadius (ENNReal.ofReal c • μ) z ≤ A * massRadius μ z := sorry
+
+end MMO
+```
+
+## 6. Implementation notes
+
+- Suggested private helpers: `hloc`, `hfin`, `hne` as in §2.4 (`exists_one_le_measure_ball`); a real-valued version
+  `measure_ball_toReal_pos`; `massRadius_nonneg` (`Real.sInf_nonneg`, no hypotheses).
+- `IsDoublingWith μ Cd` unfolds to the body of `OC.IsDoubling μ`, so `⟨Cd, h.doublingWith⟩ : OC.IsDoubling μ` should
+  typecheck by `exact`; if elaboration complains, use `isDoubling_iff_oc.1 ⟨Cd, h.doublingWith⟩`.
+- `massRadius μ = OC.massRadiusM μ` is `rfl` (`OC.massRadius_eq`, `MMO.massRadius_eq_oc`): the OC lemmas about
+  `massRadiusM` apply after `show` or `rw [massRadius_eq_oc, OC.massRadius_eq]`.
+- In 4.3.1–4.3.3 keep everything in `ℝ≥0∞` as long as possible and pass to reals only for the exponent juggling
+  of Lemma 1; all measures of balls of positive radius are in `(0, ∞)`.
+- The pre-agreed signature of `measure_ball_lt_one_iff` lost the argument `(hr : 0 < r)` (§2.6).
+- Every top-level hypothesis of every statement is used by the proofs above (checked individually: `hr` of
+  `measure_ball_pos`, `hc hc'` of `smul`, `hc` of `massRadius_smul_comparison`, `hC` of `mono`); remember that the
+  unused-variables linter requires *explicit* references (a hypothesis consumed only by `linarith` or `simp [*]`
+  counts as unused).
