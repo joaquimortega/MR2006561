@@ -1,0 +1,13 @@
+.lake/
+*.olean
+/build
+
+# Source papers are kept locally only (copyright).
+literature/
+*.pdf
+
+# The corrected version of the paper is NOT committed (author's request).
+fixed/
+
+# Scratch files
+scratch/

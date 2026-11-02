@@ -1,0 +1,91 @@
+import MarcoMassanedaOrtega.Doubling.Basic
+
+/-!
+# M03 — Integrability of doubling measures and sums over separated sequences
+(paper, §2.1, pp. 870–871): core API
+
+Pre-agreed interface (blueprint `M00_Defs.md` §4, `M03_Integrals.md`).  The paper's
+`1/(1 + d_φ(z, ζ)^m)` is replaced by `(1 + |z - ζ|/ρ(z))^{-m}` (blueprint §2.5).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-- **Lemma 5(a)** (p. 870; [Chr91, Lemma 2.3]), at every scale:
+`∫_{D(z,r)} log(2r/|z - ζ|) dμ(ζ) ≤ C μ(D(z, r))`. -/
+theorem lemma5a (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
+      ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist z ζ)) ∂μ ≤
+        ENNReal.ofReal C * μ (ball z r) := sorry
+
+/-- **Lemma 5(b)** (p. 870): for `m` large, `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dμ(ζ) < ∞`. -/
+theorem lemma5b (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := sorry
+
+/-- **Lemma 5(b)** with the decay measured from the variable of integration:
+`sup_z ∫ (1 + |z-ζ|/ρ(ζ))^{-m} dμ(ζ) < ∞`. -/
+theorem lemma5b' (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := sorry
+
+/-- **Lemma 5(b) for `dσ = ρ⁻² dm`**: `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dσ(ζ) < ∞`, and the same with
+`ρ(ζ)`.  (The paper uses `σ ≃ Δφ` for regularised weights; this form holds for every doubling
+weight.) -/
+theorem lemma5b_sigma (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂(sigmaMeasure μ) ≤ ENNReal.ofReal C ∧
+          ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂(sigmaMeasure μ) ≤
+            ENNReal.ofReal C := sorry
+
+/-- `σ(D^r(z)) ≃ r²` for `r ≤ R₀` (bounded scales): `ρ` is comparable to `ρ(z)` on `D^r(z)`. -/
+theorem sigma_rhoBall_bounds (Cd : ℝ≥0) (R₀ : ℝ) (hR₀ : 1 ≤ R₀) :
+    ∃ A : ℝ, 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
+      r ≤ R₀ → ENNReal.ofReal (A⁻¹ * r ^ 2) ≤ sigmaMeasure μ (rhoBall μ z r) ∧
+        sigmaMeasure μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * r ^ 2) := sorry
+
+/-- **Remark 2, (b')** (p. 870): `lim_{r → ∞} sup_z ∫_{|ζ - z| ≥ rρ(z)} (ρ(z)/|z-ζ|)^m dμ(ζ) = 0`,
+in the form: for every `ε > 0` there is `R` with the tail integral `≤ ε` for all `z` and all `μ`. -/
+theorem remark2 (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
+      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ in (rhoBall μ z R)ᶜ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤
+          ENNReal.ofReal ε := sorry
+
+/-- Separation with an explicit constant `δ`. -/
+def IsRhoSeparatedWith (μ : Measure ℂ) (δ : ℝ) (Λ : Set ℂ) : Prop :=
+  ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ * max (massRadius μ a) (massRadius μ b) ≤ dist a b
+
+/-- **Lemma 6** (p. 870): for a `ρ`-separated `Λ` and `m` large,
+`sup_z ∑_{λ ∈ Λ} (1 + |z-λ|/ρ(z))^{-m} < ∞` (and the same with `ρ(λ)`); the bound depends only
+on `Cd`, `δ`, `m`. -/
+theorem lemma6 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ,
+        ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤ ENNReal.ofReal C ∧
+          ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal C := sorry
+
+/-- **Corollary 7** (p. 871): the tails of the sums of Lemma 6 tend to `0` uniformly. -/
+theorem corollary7 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
+      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
+        ∀ z : ℂ, ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤
+          ENNReal.ofReal ε := sorry
+
+/-- Counting for separated sequences: `#(Λ ∩ D̄^r(z)) ≤ C r^s` for `r ≥ 1`. -/
+theorem countRho_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ C s : ℝ, 0 < C ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r →
+        (countRho μ Λ z r : ℝ≥0∞) ≤ ENNReal.ofReal (C * r ^ s) := sorry
+
+theorem isRhoSeparated_iff (μ : Measure ℂ) (Λ : Set ℂ) :
+    IsRhoSeparated μ Λ ↔ ∃ δ : ℝ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ := sorry
+
+end MMO

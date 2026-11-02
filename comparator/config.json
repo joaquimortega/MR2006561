@@ -1,0 +1,24 @@
+{
+  "challenge_module": "MMOChallenge",
+  "solution_module": "MMOSolution",
+  "theorem_names": [
+    "MMO.theoremA",
+    "MMO.theoremA_top",
+    "MMO.theoremB",
+    "MMO.theoremC",
+    "MMO.theoremC_uniform",
+    "MMO.theorem31",
+    "MMO.theorem14",
+    "MMO.theorem17",
+    "MMO.theorem18",
+    "MMO.remark6",
+    "MMO.theorem35",
+    "MMO.theorem36",
+    "MMO.weightedSpace"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

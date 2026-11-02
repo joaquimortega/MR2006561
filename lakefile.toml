@@ -1,0 +1,29 @@
+name = "MarcoMassanedaOrtega"
+version = "0.1.0"
+defaultTargets = ["MarcoMassanedaOrtega"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+# Vendored subset of the library of the companion project (Ortega-Cerdà 2002,
+# github.com/joaquimortega/MR1949832, commit 0b811f4): ∂̄ calculus, Pompeiu, Weyl, potentials,
+# log-modulus, rectangle partitions, quadrature, Schur test.  See OrtegaCerdaMultipliers/VENDORED.md.
+[[lean_lib]]
+name = "OrtegaCerdaMultipliers"
+
+[[lean_lib]]
+name = "MarcoMassanedaOrtega"
+
+# Self-contained statements file and its solution, checked by `comparator` (see comparator/).
+[[lean_lib]]
+name = "MMOChallenge"
+
+[[lean_lib]]
+name = "MMOSolution"

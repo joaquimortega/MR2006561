@@ -1,0 +1,27 @@
+-- Vendored subset of github.com/joaquimortega/MR1949832 (commit 0b811f4). See VENDORED.md.
+import OrtegaCerdaMultipliers.Defs
+import OrtegaCerdaMultipliers.Doubling.Abstract
+import OrtegaCerdaMultipliers.Doubling.Export
+import OrtegaCerdaMultipliers.Doubling.HypDisc
+import OrtegaCerdaMultipliers.Doubling.Line
+import OrtegaCerdaMultipliers.Doubling.Plane
+import OrtegaCerdaMultipliers.Foundations.Basic
+import OrtegaCerdaMultipliers.Foundations.DiscGeometry
+import OrtegaCerdaMultipliers.Foundations.HyperbolicExtra
+import OrtegaCerdaMultipliers.Foundations.Hyperbolic
+import OrtegaCerdaMultipliers.Foundations.LocalEstimates
+import OrtegaCerdaMultipliers.Foundations.Polar
+import OrtegaCerdaMultipliers.Foundations.Pompeiu
+import OrtegaCerdaMultipliers.Foundations.Separated
+import OrtegaCerdaMultipliers.Foundations.Weyl
+import OrtegaCerdaMultipliers.Foundations.Wirtinger
+import OrtegaCerdaMultipliers.LogModulus
+import OrtegaCerdaMultipliers.LogModulusWeak
+import OrtegaCerdaMultipliers.ModelKernels
+import OrtegaCerdaMultipliers.Partition.Rectangles
+import OrtegaCerdaMultipliers.Potential.Fundamental
+import OrtegaCerdaMultipliers.Potential.GlobalKernels
+import OrtegaCerdaMultipliers.Potential.Local
+import OrtegaCerdaMultipliers.Potential.Radial
+import OrtegaCerdaMultipliers.Potential.Weyl
+import OrtegaCerdaMultipliers.Quadrature
