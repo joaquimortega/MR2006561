@@ -23,8 +23,7 @@
 - M07: `norm_le_fockNorm`.
 - Vendored OC: `OC.IsWeakLogModulus`, `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus` (`LogModulusWeak.lean`).
 - Mathlib (names checked):
-  - `dslope`, `dslope_same`, `dslope_of_ne`, `sub_smul_dslope`, `continuousAt_dslope_same`, `Differentiable.dslope`
-    (via `differentiableOn_dslope`);
+  - `dslope`, `dslope_same`, `dslope_of_ne`, `sub_smul_dslope`, `continuousAt_dslope_same`, `differentiableOn_dslope` (with `univ ∈ 𝓝 a`);
   - `Metric.infDist`, `infDist_le_dist_of_mem`, `continuous_infDist_pt`, `IsCompact.exists_isMinOn`;
   - `Set.exists_subset_encard_eq`, `Summable.tsum_subtype_add_tsum_subtype_compl`, `analyticOrderAt`, `le_of_tendsto`;
   - `measure_iUnion`, `Measure.count`.

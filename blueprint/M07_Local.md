@@ -207,7 +207,7 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
 
 **`fockNorm_const_mul`.**
 - `p = ∞`: `ofReal(‖c f(z)‖e^{−φ(z)}) = ‖c‖ₑ · ofReal(‖f(z)‖e^{−φ(z)})`, by `ENNReal.ofReal_mul` (norms are `≥ 0`) and
-  `ofReal_norm_eq_enorm`. Then `⨆_z ‖c‖ₑ · a_z = ‖c‖ₑ · ⨆_z a_z` by `ENNReal.mul_iSup`.
+  `ofReal_norm`. Then `⨆_z ‖c‖ₑ · a_z = ‖c‖ₑ · ⨆_z a_z` by `ENNReal.mul_iSup`.
 - `p < ∞`: `(c f(z)) e^{−φ(z)} = c • (f(z) e^{−φ(z)})`, so `eLpNorm_const_smul` applies.
 
 The case `p = 0` is included: both sides are `0`.
@@ -711,7 +711,7 @@ If M02 prefers not to add `massRadius_le_add_dist`, its proof (§4.9) can live i
   measurable set of the form `D(c,s) ∖ D(c,r')` (`0 ≤ r' < s`), and get both 19(a) (`r' = 0`) and 19(c) from it.
 - **ENNReal bookkeeping.**
   - State intermediate inequalities in `ℝ≥0∞` throughout.
-  - `ENNReal.ofReal (‖f z‖ * exp (-φ z)) = ‖f z * exp(-φ z)‖ₑ` (`ofReal_norm_eq_enorm`, `norm_mul`,
+  - `ENNReal.ofReal (‖f z‖ * exp (-φ z)) = ‖f z * exp(-φ z)‖ₑ` (`ofReal_norm`, `norm_mul`,
     `Complex.norm_real`), which makes `eLpNorm_mono` and `le_iSup` directly applicable.
 - **`p = ∞` in `lemma19a`.** `eLpNorm F ∞ (σ|D) = essSup`. Step 0 gives `|G(c)| ≤ ‖G‖_{L^∞(dm|D)}`, and
   `dm|D ≪ σ|D ≪ dm|D` (positive finite density on `D`), so the essential suprema agree. Alternatively, treat `p = ∞`
