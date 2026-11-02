@@ -39,7 +39,9 @@ theorem encard_inter_rhoClosedBall_le_one (Cd : ℝ≥0) (R : ℝ) :
 
 /-- **The auxiliary sequence of §8.**  Given a `δ`-separated `Λ`, there is `δ' > 0` such that for
 every `R` there is a sequence `Γ`, disjoint from `Λ`, `R`-separated, of positive lower density,
-with `Λ ∪ Γ` `δ'`-separated; `δ'` does not depend on `R`.  (The paper uses a net for `2εφ`.) -/
+with `Λ ∪ Γ` `δ'`-separated; `δ'` does not depend on `R`.  (The paper uses a net for `2εφ`.)
+The proof gives `δ' = min(δ, 1/(12 N₀ + 13))`, where `N₀ = ⌊C₀⌋₊` and `C₀` is the constant of
+`countRho_le Cd δ` at radius `1` (blueprint M18 §4.3). -/
 theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ) (hΛ : IsRhoSeparatedWith μ δ Λ) :
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ R : ℝ, ∃ Γ : Set ℂ, Disjoint Λ Γ ∧

@@ -481,7 +481,8 @@ Let `(φ, μ)` be a doubling weight, `hμ : IsDoublingMeasure μ Cd` (`IsDoublin
 - If `s_k/e ≥ 1`: `A₁⁻¹(s_k/e)^γ ≤ μ'(D^{s_k/e}(c_k)) ≤ 2πN`, so `s_k ≤ e(2πNA₁)^{1/γ}`; otherwise `s_k < e`.
 So `A_N⁻¹ ≤ s_k ≤ A_N` with `A_N := max(e(2πNA₁)^{1/γ}, e, 2e(A₁/(2πN))^γ)`.
 
-*Step 5 (count per cell).* `s_k ≥ s₀`, `α_k ∈ [a, a⁻¹]`, so `#(Λ ∩ R_k) ≤ (θ/2π) μ'(R_k) = ofReal(θN)`.
+*Step 5 (count per cell).* `s_k ≥ s₀`, `α_k ∈ [a, a⁻¹]`, so `#(Λ ∩ R_k) ≤ ofReal(θ/2π) μ'(R_k) =
+ofReal(θ/2π) ofReal(2πN) = ofReal(θN)` (`ENNReal.ofReal_mul`, which uses `θ/2π ≥ 0`: here `θ ≥ 1/2`).
 
 *Step 6 (nodes).* `exists_nodes_signed` (hypotheses: Steps 4–5 and `δ_Λ`) gives `Z_k` (finite) with
 `Λ ∩ R_k ⊆ Z_k`, `|z − c_k| ≤ Aρ'(c_k)` on `Z_k`, the `Z_k` pairwise disjoint,
