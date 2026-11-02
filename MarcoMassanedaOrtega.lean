@@ -5,3 +5,7 @@ import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Metric
+import MarcoMassanedaOrtega.Corona
+import MarcoMassanedaOrtega.Partition
+import MarcoMassanedaOrtega.CellPotentials
+import MarcoMassanedaOrtega.Discretization
