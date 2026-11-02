@@ -5,7 +5,8 @@ import MarcoMassanedaOrtega.Doubling.Basic
 (paper, §2.1, pp. 870–871): core API
 
 Pre-agreed interface (blueprint `M00_Defs.md` §4, `M03_Integrals.md`).  The paper's
-`1/(1 + d_φ(z, ζ)^m)` is replaced by `(1 + |z - ζ|/ρ(z))^{-m}` (blueprint §2.5).
+`1/(1 + d_φ(z, ζ)^m)` is replaced by `(1 + |z - ζ|/ρ(z))^{-m}` (blueprint §2.5).  All constants
+depend only on the doubling constant `Cd` and the explicit parameters.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -15,12 +16,31 @@ noncomputable section
 
 namespace MMO
 
+/-! ## Lemma 5 (a): the logarithmic integral -/
+
 /-- **Lemma 5(a)** (p. 870; [Chr91, Lemma 2.3]), at every scale:
 `∫_{D(z,r)} log(2r/|z - ζ|) dμ(ζ) ≤ C μ(D(z, r))`. -/
 theorem lemma5a (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
       ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist z ζ)) ∂μ ≤
         ENNReal.ofReal C * μ (ball z r) := sorry
+
+/-- **Lemma 5(a), off-centre**: for `w ∈ D̄(z, r)`,
+`∫_{D(z,r)} log(2r/|w - ζ|) dμ(ζ) ≤ C μ(D(z, r))` (used for Green functions and log-potentials
+of pieces of `μ`, M06). -/
+theorem lemma5a_offCenter (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z w : ℂ) (r : ℝ),
+      w ∈ closedBall z r →
+        ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist w ζ)) ∂μ ≤
+          ENNReal.ofReal C * μ (ball z r) := sorry
+
+/-- `ζ ↦ log |w - ζ|` is locally integrable for a doubling measure (log-potentials of compactly
+supported pieces of `μ` are well defined). -/
+theorem IsDoublingMeasure.locallyIntegrable_log_norm_sub {μ : Measure ℂ} {Cd : ℝ≥0}
+    (h : IsDoublingMeasure μ Cd) (w : ℂ) :
+    LocallyIntegrable (fun ζ ↦ Real.log ‖w - ζ‖) μ := sorry
+
+/-! ## Lemma 5 (b) and Remark 2 -/
 
 /-- **Lemma 5(b)** (p. 870): for `m` large, `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dμ(ζ) < ∞`. -/
 theorem lemma5b (Cd : ℝ≥0) :
@@ -51,6 +71,10 @@ theorem sigma_rhoBall_bounds (Cd : ℝ≥0) (R₀ : ℝ) (hR₀ : 1 ≤ R₀) :
       r ≤ R₀ → ENNReal.ofReal (A⁻¹ * r ^ 2) ≤ sigmaMeasure μ (rhoBall μ z r) ∧
         sigmaMeasure μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * r ^ 2) := sorry
 
+/-- `σ = ρ⁻² dm` is finite on discs (so it is locally finite and σ-finite). -/
+theorem IsDoublingMeasure.sigmaMeasure_ball_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
+    (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : sigmaMeasure μ (ball z r) < ∞ := sorry
+
 /-- **Remark 2, (b')** (p. 870): `lim_{r → ∞} sup_z ∫_{|ζ - z| ≥ rρ(z)} (ρ(z)/|z-ζ|)^m dμ(ζ) = 0`,
 in the form: for every `ε > 0` there is `R` with the tail integral `≤ ε` for all `z` and all `μ`. -/
 theorem remark2 (Cd : ℝ≥0) :
@@ -59,9 +83,27 @@ theorem remark2 (Cd : ℝ≥0) :
         ∫⁻ ζ in (rhoBall μ z R)ᶜ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤
           ENNReal.ofReal ε := sorry
 
+/-! ## Separated sequences: Lemma 6, Corollary 7, counting -/
+
 /-- Separation with an explicit constant `δ`. -/
 def IsRhoSeparatedWith (μ : Measure ℂ) (δ : ℝ) (Λ : Set ℂ) : Prop :=
   ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ * max (massRadius μ a) (massRadius μ b) ≤ dist a b
+
+theorem isRhoSeparated_iff (μ : Measure ℂ) (Λ : Set ℂ) :
+    IsRhoSeparated μ Λ ↔ ∃ δ : ℝ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ := sorry
+
+theorem IsRhoSeparatedWith.mono {μ : Measure ℂ} {δ δ' : ℝ} {Λ Λ' : Set ℂ}
+    (h : IsRhoSeparatedWith μ δ Λ) (hδ : δ' ≤ δ) (hΛ : Λ' ⊆ Λ) : IsRhoSeparatedWith μ δ' Λ' :=
+  sorry
+
+/-- The discs `D^{δ/2}(λ)`, `λ ∈ Λ`, are pairwise disjoint. -/
+theorem IsRhoSeparatedWith.pairwiseDisjoint {μ : Measure ℂ} {δ : ℝ} {Λ : Set ℂ}
+    (h : IsRhoSeparatedWith μ δ Λ) : Λ.PairwiseDisjoint fun a ↦ rhoBall μ a (δ / 2) := sorry
+
+/-- A `ρ`-separated sequence is countable. -/
+theorem IsRhoSeparatedWith.countable {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ} {Λ : Set ℂ}
+    (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) (h : IsRhoSeparatedWith μ δ Λ) : Λ.Countable :=
+  sorry
 
 /-- **Lemma 6** (p. 870): for a `ρ`-separated `Λ` and `m` large,
 `sup_z ∑_{λ ∈ Λ} (1 + |z-λ|/ρ(z))^{-m} < ∞` (and the same with `ρ(λ)`); the bound depends only
@@ -85,7 +127,10 @@ theorem countRho_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r →
         (countRho μ Λ z r : ℝ≥0∞) ≤ ENNReal.ofReal (C * r ^ s) := sorry
 
-theorem isRhoSeparated_iff (μ : Measure ℂ) (Λ : Set ℂ) :
-    IsRhoSeparated μ Λ ↔ ∃ δ : ℝ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ := sorry
+/-- **Bounded overlap**: a point lies in at most `N(Cd, δ, r)` of the discs `D^r(λ)`,
+`λ ∈ Λ` (used for Bessel-type inequalities `∑_λ ∫_{D^r(λ)} ≤ N ∫`). -/
+theorem encard_setOf_mem_rhoBall_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) (r : ℝ) :
+    ∃ N : ℕ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ,
+      IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ, {a ∈ Λ | z ∈ rhoBall μ a r}.encard ≤ N := sorry
 
 end MMO

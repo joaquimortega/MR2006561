@@ -106,6 +106,13 @@ statements but must not rename these.
   `massRadius_comparison`, `remark1_five`, `massRadius_smul_comparison`.
 - `Integrals.lean` (M03): `lemma5a`, `lemma5b`, `lemma5b'`, `lemma5b_sigma`, `sigma_rhoBall_bounds`, `remark2`,
   `IsRhoSeparatedWith`, `lemma6`, `corollary7`, `countRho_le`, `isRhoSeparated_iff`.
+- *Changes made by M02/M03 (blueprint agent bp-core):* `IsDoublingMeasure.measure_ball_lt_one_iff` lost its
+  superfluous hypothesis `(hr : 0 < r)` (it holds for every `r`; the hypothesis would be an unused variable).
+  Additions: M02 `mono`, `sigmaFinite`, `measure_ball_two_pow_le`, `reverse_doubling`, `reverse_doubling_pow`,
+  `measure_closedBall_eq`, `continuous_measure_ball`, `measure_rhoBall_one`, `one_le_measure_ball_iff`;
+  M03 `lemma5a_offCenter`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub`, `IsDoublingMeasure.sigmaMeasure_ball_lt_top`,
+  `IsRhoSeparatedWith.{mono, pairwiseDisjoint, countable}`, `encard_setOf_mem_rhoBall_le`.
+  New file `Foundations/NormalFamily.lean` (M01, proved) and `Metric.lean` (M21).
 
 ## 5. Template for module documents
 
