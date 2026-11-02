@@ -1,0 +1,387 @@
+# M03 — Integrability of doubling measures; sums over separated sequences (paper §2.1, pp. 870–871)
+
+**Lean file:** `MarcoMassanedaOrtega/Integrals.lean` (imports `Doubling/Basic.lean`).
+
+**Paper:** p. 870 (Lemma 5, Remark 2, Lemma 6), p. 871 (proof of Lemma 6, Corollary 7).
+
+**Statements covered:** `lemma5a`, `lemma5a_offCenter`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub`,
+`lemma5b`, `lemma5b'`, `lemma5b_sigma`, `sigma_rhoBall_bounds`, `IsDoublingMeasure.sigmaMeasure_ball_lt_top`,
+`remark2`, `IsRhoSeparatedWith` (def), `isRhoSeparated_iff`, `IsRhoSeparatedWith.mono`,
+`IsRhoSeparatedWith.pairwiseDisjoint`, `IsRhoSeparatedWith.countable`, `lemma6`, `corollary7`, `countRho_le`,
+`encard_setOf_mem_rhoBall_le`.
+
+**Depends on:**
+- M00: `massRadius`, `sigmaMeasure`, `IsRhoSeparated`, `rhoBall`, `rhoClosedBall`, `countRho`, `qdist`,
+  `IsDoublingMeasure`.
+- M02 (`Doubling/Basic.lean`): `IsDoublingMeasure.{measure_ball_pos, measure_ball_lt_top (field),
+  measure_ball_two_pow_le, reverse_doubling_pow, measure_ball_massRadius, measure_rhoBall_one, massRadius_pos,
+  lipschitzWith_massRadius, continuous_massRadius, one_le_const}`, `measure_rhoBall_bounds`, `massRadius_comparison`,
+  `corollary3`.
+- M01 (vendored OC): `OC.ofReal_log_le_tsum_indicator (x y : X) {R : ℝ} (hR : 0 < R) :
+  ENNReal.ofReal (Real.log (R / dist x y)) ≤ ∑' k : ℕ, (ball x (R / 2 ^ k)).indicator (fun _ ↦ ENNReal.ofReal (Real.log 2)) y`
+  (`Doubling/Abstract.lean`, any metric space, no hypotheses);
+  `OC.IsLocDoublingM.integrableOn_log_dist (hd : IsLocDoublingM μ) (hfin : ∀ x r, μ (ball x r) < ∞) (x : X) (R : ℝ) :
+  IntegrableOn (fun y ↦ Real.log (dist x y)) (ball x R) μ`.
+- Mathlib (checked): `lintegral_mono`, `setLIntegral_mono`, `setLIntegral_const`, `lintegral_tsum`,
+  `lintegral_indicator`, `lintegral_add_left`, `lintegral_biUnion_finset`, `MeasureTheory.Measure.restrict_apply`,
+  `MeasureTheory.withDensity_apply`, `Complex.volume_ball`, `ENNReal.tsum_geometric`, `ENNReal.tsum_eq_iSup_sum`,
+  `ENNReal.tsum_mul_left`, `ENNReal.ofReal_le_ofReal`, `ENNReal.ofReal_mul`, `Set.PairwiseDisjoint.countable_of_isOpen`,
+  `Set.exists_subset_encard_eq`, `Metric.ball_disjoint_ball`, `Metric.isOpen_ball`, `Real.rpow_le_rpow_of_nonpos`,
+  `Real.rpow_le_rpow`, `Real.rpow_natCast`, `Real.rpow_neg`,
+  `IsCompact.exists_isMinOn`, `MeasureTheory.LocallyIntegrable`, `MeasureTheory.IntegrableOn.mono_set`.
+
+**Used by:** M04–M10 (Lemma 5(b), Lemma 6 and their `σ` versions in every kernel estimate), M06 (Lemma 5(a),
+`lemma5a_offCenter`, `locallyIntegrable_log_norm_sub` for the cellwise log-potentials), M07 (Bessel inequality via
+`encard_setOf_mem_rhoBall_le`; `sigma_rhoBall_bounds`), M09–M10 (`lemma5b_sigma`, `remark2`, Corollary 7), M12–M18
+(`countRho_le`, `IsRhoSeparatedWith.countable`), M13 (`corollary7`).
+
+---
+
+## 1. The paper
+
+- **Lemma 5** (p. 870). "Let μ be a doubling measure. There exist C > 0 and m ∈ ℕ depending on C_μ such that for any
+  r > 0 (a) `∫_{D(z,r)} log(2r/|z−ζ|) dμ(ζ) ≤ C μ(D(z,r))`, z ∈ ℂ. (b) `sup_{z∈ℂ} ∫_ℂ dμ(ζ)/(1 + d_φ^m(z,ζ)) < ∞`."
+  *Proof.* "(a) is [C, Lemma 2.3]. (b) According to Lemma 4 it is enough to consider the integral on |z−ζ| ≥ rρ(z).
+  Applying Fubini's theorem … `≤ m ∫_0^{1/r} t^{m−1} μ(D^{1/t}(z)) dt`. Then by (4) `μ(D^{1/t}(z)) ≲ 1/t^k` for some
+  k > 0. Hence the integral is bounded if m > k. This and Lemma 4(b) show that the result holds for m large enough."
+- **Remark 2** (p. 870). "(b′) `lim_{r→∞} sup_z ∫_{ζ∉B(z,r)} dμ(ζ)/d_φ^m(z,ζ) = 0`."
+- **Lemma 6** (p. 870). "Let Λ be a ρ-separated sequence. There exists m ∈ ℕ such that
+  `sup_z Σ_{λ∈Λ} 1/(1 + d_φ^m(z,λ)) < ∞`." *Proof* (p. 871): "By the separation and Lemma 4, it is enough to see that
+  for m large enough `sup_z Σ_{λ∉B(z,r)} (ρ(λ)/|z−λ|)^m < ∞`. Take δ > 0 such that the balls `{B(λ,δ)}` are pairwise
+  disjoint. By Corollary 3 `Σ_{λ∉B(z,r)} (ρ(λ)/|z−λ|)^m ≲ Σ_{λ∉B(z,r)} ∫_{B(λ,δ)} (ρ(ζ)/|z−ζ|)^m dμ(ζ) ≲
+  ∫_{λ∉B(z,r)} (ρ(ζ)/|z−ζ|)^m dμ(ζ)`. Lemma 5(b) implies that the integral is bounded."
+- **Corollary 7** (p. 871). "Let Λ be a ρ-separated sequence. There exists m ∈ ℕ such that
+  `lim_{r→∞} sup_z Σ_{λ∉B(z,r)} 1/d_φ^m(z,λ) = 0`."
+
+Here `B(z,r)` is the `d_φ`-ball (p. 870), which this project does not use (README §2.5).
+
+### Issues found
+
+- **[NOTEBOOK] (G) Lemma 6, proof.** Three implicit steps, none affecting the result:
+  1. The comparison `(ρ(λ)/|z−λ|)^m ≲ (ρ(ζ)/|z−ζ|)^m` for `ζ ∈ B(λ,δ)` needs `|z − λ| ≫ δρ(λ)`, i.e. `r` large
+     compared with `δ` (then `|z−ζ| ≃ |z−λ|` and `ρ(ζ) ≃ ρ(λ)` by Lemma 4(a) and Corollary 3), and `μ(B(λ,δ)) ≳ 1`
+     (Lemma 4(a) and (4)).
+  2. The last integral is over `⋃_{λ∉B(z,r)} B(λ,δ) ⊆ {ζ ∉ B(z, r−δ)}`, not over "λ ∉ B(z,r)" (the integration variable
+     is ζ). *Confirmed independently: `fixed/SOURCE_DIFFERENCES.md` B23.*
+  3. The integrand `(ρ(ζ)/|z−ζ|)^m` measures the decay from the variable ζ, whereas Lemma 5(b) (and its proof) is
+     about `ρ(z)/|z−ζ|`, the decay measured from the fixed point. Passing from one to the other needs the symmetry of
+     `d_φ` together with Lemma 4(b) at ζ, or Lemma 2; either way the exponent changes (`m ↦ mδ`). We state both forms
+     (`lemma5b`, `lemma5b'`).
+  Our proof (§4.4) uses the Euclidean discs `D^{δ/2}(λ)`, which are disjoint by the definition of ρ-separation, and
+  `qdist μ z ·` with `ρ(z)` fixed, so step 1 reduces to the Lipschitz property (6) and step 3 disappears for the first
+  sum (the second sum uses `lemma5b'`).
+- **[NOTEBOOK] (S) Lemma 5(a).** The paper cites [Chr91, Lemma 2.3]; we give a two-line proof by dyadic annuli and
+  reverse doubling, valid at all scales with `C = log 2 · (2 + C_μ³)` (§4.1). The phrase "for any r > 0" refers to (a)
+  only. The exponent `m` in (b) can be any `m > 1/γ` (in Lemma 6, any `m` larger than a threshold depending only on
+  `C_μ`), and the bound in Lemma 6 depends only on `C_μ`, the separation constant and `m` — this uniformity is used in §4.
+- **[NOTEBOOK] (S) Lemma 5(b), proof.** Fubini can be replaced by the dyadic decomposition
+  `ℂ = D^1(z) ∪ ⋃_k (D^{2^{k+1}}(z) \ D^{2^k}(z))`; the reference "(4)" is used for `μ(D^{1/t}(z))` with `1/t > r`, i.e.
+  only the large-radius half of (4).
+
+## 2. Design decisions
+
+1. **`d_φ` replaced by `qdist`** (README §2.5). The paper's `1/(1 + d_φ^m(z,ζ))` becomes
+   `(1 + |z − ζ|/ρ(z))^{−m}` (`qdist μ z ζ = dist z ζ / massRadius μ z`); by Lemma 4 (M21) these are comparable up to
+   changing `m`, and every use in the paper is "for m large enough". Since `d_φ` is symmetric but `qdist` is not, each
+   estimate is stated in both orientations when it is used both ways (`lemma5b`/`lemma5b'`, the two sums of `lemma6`,
+   the two parts of `lemma5b_sigma`).
+2. **Exponents `m : ℝ`** with `m ≥ m₀`, and integrands `ENNReal.ofReal ((1 + q)^(-m))` (real `rpow`; the base is
+   `≥ 1`, so no junk). Sums over Λ are `∑' a : Λ` in `ℝ≥0∞` (no summability side conditions).
+3. **Uniform constants**: `∀ Cd (δ) , ∃ m₀ > 0, ∀ m ≥ m₀, ∃ C > 0, ∀ μ, IsDoublingMeasure μ Cd → …`.
+4. **`IsRhoSeparatedWith μ δ Λ`** records the separation constant (needed for uniformity); `isRhoSeparated_iff` links
+   it to the statement-level `IsRhoSeparated`.
+5. **`σ = ρ⁻² dm`.** For a general doubling weight `σ` and `μ` are not comparable; the paper only uses `σ ≃ Δφ` for
+   regularised weights (Theorem 14). We prove the `σ`-versions directly (`lemma5b_sigma`, `sigma_rhoBall_bounds`,
+   `sigmaMeasure_ball_lt_top`) so that M07–M10 need no regularity.
+6. **Additions** (not pre-agreed): `lemma5a_offCenter`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub`,
+   `IsDoublingMeasure.sigmaMeasure_ball_lt_top`, `IsRhoSeparatedWith.{mono, pairwiseDisjoint, countable}`,
+   `encard_setOf_mem_rhoBall_le`. No pre-agreed statement was changed.
+
+## 3. Constants
+
+From M02 (all depending on `Cd` only): `γ, A₄` of `measure_rhoBall_bounds` (`μ(D^R(z)) ≤ A₄ R^{1/γ}` for `R ≥ 1`,
+`μ(D^r(z)) ≥ A₄⁻¹ r^{1/γ}` for `r ≤ 1`); `A_c, δ_c, η_c` of `massRadius_comparison`; `A₃, γ₃` of `corollary3`;
+`η₀ = Cd⁻³`. Write `s₄ := 1/γ ≥ 1`.
+
+| statement | `m₀` | `C` |
+|---|---|---|
+| `lemma5a` | — | `log 2 · (2 + max(Cd,1)³)` |
+| `lemma5a_offCenter` | — | `C_{5a} · max(Cd,1)²` |
+| `lemma5b` | `s₄ + 1` | `1 + 2 A₄ 2^{s₄}` |
+| `lemma5b'` | `(s₄ + 1)/δ_c` | `A_c^m · C_{5b}(m δ_c)` |
+| `lemma5b_sigma` | `(3 + 2η_c)/δ_c` | `max(C_σ(m), A_c^m C_σ(m δ_c))`, `C_σ(m) = π A_c² 2^{2η_c}(1 + 2·2^{2+2η_c})` |
+| `remark2` | `s₄ + 1` | — (`R = 2^K`, `A₄ 2^{s₄} 2^{1−K} ≤ ε`) |
+| `lemma6` | `max(m₀(5b), m₀(5b'))` | `max((3/2)^m C_{5b}(m), 2^m C_{5b'}(m)) / c_δ` |
+| `corollary7` | `m₀(5b)` | — (`R = 2R' + 1`, `R'` from `remark2` with `ε c_δ (3/2)^{−m}`) |
+| `countRho_le` | — | `C = A₄ 2^{s₄}/c_δ`, `s = s₄` |
+
+with `δ' := min δ 1` and `c_δ := A₄⁻¹ (δ'/2)^{s₄}` (a lower bound for `μ(D^{δ'/2}(λ))`).
+
+## 4. Detailed proofs
+
+Notation as in M02 (`B`, `ρ`, `d`, `t = qdist μ z ζ`); `f_z(ζ) := ENNReal.ofReal ((1 + qdist μ z ζ)^(-m))`.
+
+### 4.1 Lemma 5(a)
+
+**`lemma5a`.** Fix `μ`, `z`, `r > 0`; `η := (Cd³)⁻¹`, `q := (1+η)⁻¹ < 1` in `ℝ≥0∞`.
+1. Pointwise, for every `ζ`: `ENNReal.ofReal (log (2r/dist z ζ)) ≤ ∑' k, (B(z, 2r/2^k)).indicator (fun _ ↦ ofReal (log 2)) ζ`
+   (`OC.ofReal_log_le_tsum_indicator z ζ (by positivity : 0 < 2 * r)`). (At `ζ = z` the left side is `ofReal (log 0) = 0`.)
+2. Integrate over `B(z,r)` (`lintegral_mono`, `lintegral_tsum` — each indicator is measurable — and
+   `lintegral_indicator`, `Measure.restrict_apply`): the integral is `≤ ∑_k log 2 · μ(B(z,r) ∩ B(z, 2r/2^k))`.
+3. `k = 0`: `μ(B(z,r) ∩ B(z,2r)) = μ(B(z,r))`. `k = j + 1`: `B(z, 2r/2^{j+1}) = B(z, 2^{-j} r)` and, by
+   `reverse_doubling_pow` at `t = 2^{-j} r` (`2^j · 2^{-j} r = r`), `(1+η)^j μ(B(z,2^{-j}r)) ≤ μ(B(z,r))`, i.e.
+   `μ(B(z, 2^{-j} r)) ≤ q^j μ(B(z,r))`.
+4. Sum: `≤ log 2 · (1 + ∑_j q^j) μ(B(z,r)) = log 2 · (1 + (1 − q)⁻¹) μ(B(z,r))` (`ENNReal.tsum_geometric`), and
+   `(1 − q)⁻¹ = (1+η)/η = 1 + Cd³`. So `C = log 2 · (2 + Cd³)`; uniformly `log 2 · (2 + max(Cd,1)³)`.
+
+The hypothesis `0 < r` is used in step 1. No finiteness of μ is needed.
+
+**`lemma5a_offCenter`.** Let `w ∈ D̄(z,r)`. If `r ≤ 0` the ball `B(z,r)` is empty. Let `r > 0`.
+1. `B(z,r) ⊆ B(w,2r)` (`|ζ − w| ≤ |ζ − z| + |z − w| < 2r`).
+2. For `ζ` with `dist w ζ > 0`: `log(2r/dist w ζ) ≤ log(2·(2r)/dist w ζ)` (`Real.log_le_log`); at `dist w ζ = 0` both
+   sides are `log 0 = 0`.
+3. Hence the integral is `≤ ∫_{B(w,2r)} ofReal(log(2(2r)/dist w ζ)) dμ ≤ C_{5a} μ(B(w,2r))` (`lemma5a` at `(w, 2r)`;
+   `lintegral_mono_set`).
+4. `B(w,2r) ⊆ B(z,3r) ⊆ B(z,4r)`, `μ(B(z,4r)) ≤ Cd² μ(B(z,r))` (`measure_ball_two_pow_le` with `k = 2`).
+
+**`IsDoublingMeasure.locallyIntegrable_log_norm_sub`.** For `x : ℂ` let `R := ‖x − w‖ + 1`; `ball x 1 ⊆ ball w R`.
+`OC.IsLocDoublingM.integrableOn_log_dist hloc hfin w R` gives integrability of `ζ ↦ log (dist w ζ) = log ‖w − ζ‖`
+(`dist_eq_norm`) on `ball w R`, hence on `ball x 1` (`IntegrableOn.mono_set`), a neighbourhood of `x`.
+(`hloc`, `hfin` as in M02 §2.4.)
+
+### 4.2 Lemma 5(b), its variants, Remark 2
+
+**Pointwise dyadic bound (D).** For `m ≥ 0`, all `z, ζ`:
+`f_z(ζ) ≤ 1_{D^1(z)}(ζ) + ∑_{k≥0} ofReal(2^{−km}) 1_{D^{2^{k+1}}(z)}(ζ)`.
+Proof: if `t < 1` then `ζ ∈ D^1(z)` and `f_z(ζ) ≤ 1`. If `t ≥ 1`, let `k := ⌊logb 2 t⌋₊`, so `2^k ≤ t < 2^{k+1}`,
+`ζ ∈ D^{2^{k+1}}(z)` (`dist ζ z = t ρ(z) < 2^{k+1}ρ(z)`), and `(1+t)^{−m} ≤ t^{−m} ≤ 2^{−km}`
+(`Real.rpow_le_rpow_of_nonpos`). The same argument restricted to `t ≥ 2^K` gives (D_K):
+`f_z(ζ) 1_{t ≥ 2^K} ≤ ∑_{k≥K} ofReal(2^{−km}) 1_{D^{2^{k+1}}(z)}(ζ)`.
+
+**`lemma5b`** (`m₀ = s₄ + 1`, `C = 1 + 2A₄2^{s₄}`). Integrate (D): `μ(D^1(z)) = 1` (`measure_rhoBall_one`) and
+`μ(D^{2^{k+1}}(z)) ≤ A₄ 2^{(k+1)s₄}` (`measure_rhoBall_bounds`, `R = 2^{k+1} ≥ 1`). So
+`∫ f_z dμ ≤ 1 + A₄ 2^{s₄} ∑_k 2^{k(s₄ − m)} ≤ 1 + A₄ 2^{s₄} ∑_k 2^{−k} = 1 + 2A₄2^{s₄}` for `m ≥ s₄ + 1`.
+(`lintegral_add_left`, `lintegral_tsum`, `lintegral_indicator`, `ENNReal.tsum_geometric` with ratio `1/2`.)
+
+**`remark2`** (`m₀ = s₄ + 1`). `(rhoBall μ z R)ᶜ = {ζ | R ρ(z) ≤ dist ζ z} = {t ≥ R}` (`dist_comm`). With `R = 2^K`
+and (D_K): `∫_{(D^R(z))ᶜ} f_z dμ ≤ A₄ 2^{s₄} ∑_{k≥K} 2^{−k} = A₄ 2^{s₄} 2^{1−K}`. Given `ε > 0` choose `K` with
+`A₄ 2^{s₄} 2^{1−K} ≤ ε`; `R = 2^K > 0`.
+
+**Comparison lemma (C′).** For all `z, ζ`, with `A_c ≥ 1`, `δ_c` from `massRadius_comparison`:
+`(1 + t)^{δ_c} ≤ A_c (1 + qdist μ ζ z)`. Proof: `ρ(ζ) ≤ A_c ρ(z)(1+t)^{1−δ_c}`, so
+`qdist μ ζ z = d/ρ(ζ) ≥ t/(A_c(1+t)^{1−δ_c})`, and `t/(1+t)^{1−δ_c} = (1+t)^{δ_c} − (1+t)^{δ_c−1} ≥ (1+t)^{δ_c} − 1`;
+hence `1 + qdist μ ζ z ≥ 1 + ((1+t)^{δ_c} − 1)/A_c ≥ (1+t)^{δ_c}/A_c` (as `A_c ≥ 1`). Consequently, for `m ≥ 0`,
+`(1 + qdist μ ζ z)^{−m} ≤ A_c^m (1 + t)^{−m δ_c}` (`Real.rpow_le_rpow_of_nonpos`, `Real.mul_rpow`).
+
+**`lemma5b'`** (`m₀' = m₀/δ_c`). For `m ≥ m₀'`, `mδ_c ≥ m₀`; by (C′) and `lemma5b` with exponent `mδ_c`:
+`∫ ofReal((1 + qdist μ ζ z)^{−m}) dμ(ζ) ≤ A_c^m C_{5b}(mδ_c)`.
+
+**`sigma_rhoBall_bounds`** (`R₀ ≥ 1`). Let `0 < r ≤ R₀`, `ζ ∈ D^r(z)`, so `dist z ζ ≤ R₀ ρ(z)`; `corollary3` with
+`r := R₀` (this uses `hR₀`) gives `A₃⁻¹ R₀^{−γ₃} ≤ ρ(z)/ρ(ζ) ≤ A₃ R₀^{γ₃}`, hence
+`ρ(z)^{−2} A₃^{−2} R₀^{−2γ₃} ≤ ρ(ζ)^{−2} ≤ ρ(z)^{−2} A₃² R₀^{2γ₃}`. By `withDensity_apply` (`measurableSet_ball`)
+`σ(D^r(z)) = ∫_{B(z, rρ(z))} ofReal(ρ⁻²) dm`, and `vol(B(z, rρ(z))) = π r² ρ(z)²` (`Complex.volume_ball`). So
+`π A₃^{−2}R₀^{−2γ₃} r² ≤ σ(D^r(z)) ≤ π A₃² R₀^{2γ₃} r²`; `A := max(π A₃² R₀^{2γ₃}, A₃² R₀^{2γ₃}/π)`.
+
+**`sigmaMeasure_ball_lt_top`.** If `r ≤ 0` the ball is empty. Otherwise `ρ` is continuous and positive
+(`continuous_massRadius`, `massRadius_pos`), so it attains a minimum `ρ_min > 0` on the compact `closedBall z r`
+(`IsCompact.exists_isMinOn`); the density is `≤ ρ_min^{−2}` on `ball z r`, so `σ(ball z r) ≤ ρ_min^{−2} vol(ball z r) < ∞`.
+
+**`lemma5b_sigma`.** *First part.* On `D^{R}(z)`, `R ≥ 1`: the second inequality of `massRadius_comparison` gives
+`ρ(ζ) ≥ ρ(z)/(A_c (1+R)^{η_c}) ≥ ρ(z)/(A_c 2^{η_c} R^{η_c})`, so, as above,
+`σ(D^R(z)) ≤ π R² ρ(z)² · A_c² 2^{2η_c} R^{2η_c}/ρ(z)² = π A_c² 2^{2η_c} R^{2+2η_c}`. Integrate (D) against `σ`:
+`∫ f_z dσ ≤ π A_c² 2^{2η_c} (1 + 2^{2+2η_c} ∑_k 2^{k(2+2η_c−m)})`, which is `≤ C_σ(m)` for `m ≥ 3 + 2η_c`.
+*Second part.* (C′) and the first part with exponent `mδ_c`. With `m₀ := (3+2η_c)/δ_c` (`≥ 3 + 2η_c`), both
+parts hold for `m ≥ m₀` with `C := max(C_σ(m), A_c^m C_σ(mδ_c))`.
+
+### 4.3 Separation
+
+**`isRhoSeparated_iff`.** Both sides unfold to the same formula (`Iff.rfl` after unfolding `IsRhoSeparated`,
+`IsRhoSeparatedWith`).
+
+**`IsRhoSeparatedWith.mono`.** For `a ≠ b` in `Λ' ⊆ Λ`: `δ' M ≤ δ M ≤ dist a b` where `M = max(ρ(a), ρ(b)) ≥ 0`
+(`Real.sInf_nonneg`: `massRadius` is an infimum of positive reals) — no doubling needed.
+
+**`IsRhoSeparatedWith.pairwiseDisjoint`.** For `a ≠ b` in `Λ`: if `δ ≥ 0`,
+`(δ/2)ρ(a) + (δ/2)ρ(b) ≤ δ max(ρ(a),ρ(b)) ≤ dist a b`; if `δ < 0` the left side is `≤ 0 ≤ dist a b`. Conclude with
+`Metric.ball_disjoint_ball`.
+
+**`IsRhoSeparatedWith.countable`.** The discs `D^{δ/2}(a)` are open, pairwise disjoint and nonempty (radius
+`(δ/2)ρ(a) > 0` by `hδ` and `massRadius_pos`), so `Set.PairwiseDisjoint.countable_of_isOpen` (ℂ separable).
+
+### 4.4 Lemma 6, Corollary 7, counting
+
+Fix `μ`, `Λ` with `IsRhoSeparatedWith μ δ Λ`, `δ > 0`; let `δ' := min δ 1` (so Λ is `δ'`-separated by `mono`) and
+`E_a := D^{δ'/2}(a)` for `a ∈ Λ`. Facts:
+- (E1) the `E_a` are pairwise disjoint (`pairwiseDisjoint`);
+- (E2) `μ(E_a) ≥ c_δ := A₄⁻¹(δ'/2)^{s₄} > 0` (`measure_rhoBall_bounds` with `r = δ'/2 ≤ 1/2`: `min(r^γ, r^{1/γ}) = r^{1/γ}`);
+- (E3) for `ζ ∈ E_a`: `|ζ − a| < (δ'/2)ρ(a) ≤ ρ(a)/2`, `ρ(ζ) ≥ ρ(a)/2` and `ρ(a) ≤ ρ(z) + dist z a` (6).
+- (E4) *finite-sum principle:* for `g ≥ 0` measurable-free, `∑' a : Λ, ∫_{E_a} g dμ ≤ ∫ g dμ`: for every finite
+  `F ⊆ Λ`, `∑_{a∈F} ∫_{E_a} g = ∫_{⋃_{a∈F} E_a} g ≤ ∫ g` (`lintegral_biUnion_finset`, the `E_a` are measurable and
+  disjoint), and the `ℝ≥0∞`-sum is the supremum of the finite sums (`ENNReal.tsum_eq_iSup_sum`). No countability or
+  measurability of `g` is needed beyond what `lintegral_biUnion_finset` requires (it needs only measurable sets).
+  (Alternatively use `IsRhoSeparatedWith.countable` and `lintegral_iUnion`.)
+
+**`lemma6`, first sum.** For `ζ ∈ E_a`: `dist z ζ ≤ dist z a + ρ(a)/2 ≤ dist z a + (ρ(z) + dist z a)/2`, so
+`1 + qdist μ z ζ ≤ (3/2)(1 + qdist μ z a)` and `f_z(a) ≤ (3/2)^m f_z(ζ)`. Averaging over `E_a` with (E2):
+`f_z(a) ≤ (3/2)^m c_δ⁻¹ ∫_{E_a} f_z dμ` (`setLIntegral_const`, `setLIntegral_mono`). Sum with (E4) and `lemma5b`:
+`∑' a : Λ, f_z(a) ≤ (3/2)^m c_δ⁻¹ C_{5b}(m)`.
+
+**`lemma6`, second sum.** For `ζ ∈ E_a`: `dist ζ z ≤ dist a z + ρ(a)/2` and `ρ(ζ) ≥ ρ(a)/2`, so
+`qdist μ ζ z ≤ 2 qdist μ a z + 1` and `(1 + qdist μ a z)^{−m} ≤ 2^m (1 + qdist μ ζ z)^{−m}`. Average, sum (E4), and
+`lemma5b'`: `∑' a, ofReal((1 + qdist μ a z)^{−m}) ≤ 2^m c_δ⁻¹ C_{5b'}(m)`.
+
+`hδ` is used for `c_δ > 0`; it is necessary: if `δ ≤ 0` every set is `δ`-separated, e.g. `Λ = ℂ`, and the sums are `∞`.
+
+**`corollary7`** (`m₀ = m₀(5b)`). Given `ε > 0`, apply `remark2` with `ε' := ε c_δ (3/2)^{−m}` to get `R' > 0`; put
+`R := 2R' + 1`. For `a ∈ Λ \ D^R(z)`: `dist z a ≥ R ρ(z)`; for `ζ ∈ E_a`,
+`dist z ζ ≥ dist z a − (ρ(z) + dist z a)/2 = (dist z a − ρ(z))/2 ≥ R' ρ(z)`, so `E_a ⊆ (D^{R'}(z))ᶜ`. As in the
+first sum, `∑' a : Λ \ D^R(z), f_z(a) ≤ (3/2)^m c_δ⁻¹ ∫_{(D^{R'}(z))ᶜ} f_z dμ ≤ (3/2)^m c_δ⁻¹ ε' = ε`.
+
+**`countRho_le`** (`s = s₄`, `C = A₄ 2^{s₄}/c_δ`). Let `r ≥ 1`. For `a ∈ Λ ∩ D̄^r(z)` and `ζ ∈ E_a`:
+`dist ζ z < r ρ(z) + (ρ(z) + rρ(z))/2 ≤ 2rρ(z)`, so `E_a ⊆ D^{2r}(z)`. For a finite `F ⊆ Λ ∩ D̄^r(z)`,
+`#F · c_δ ≤ ∑_{a∈F} μ(E_a) = μ(⋃_{a∈F} E_a) ≤ μ(D^{2r}(z)) ≤ A₄ (2r)^{s₄}` (`measure_biUnion_finset`), so
+`#F ≤ C r^{s₄}`. If `countRho μ Λ z r > C r^{s₄}`, `Set.exists_subset_encard_eq` gives a finite subset of cardinality
+`⌊C r^{s₄}⌋₊ + 1`, a contradiction. Cast: `(countRho … : ℝ≥0∞) ≤ ENNReal.ofReal (C r^{s₄})`.
+
+**`encard_setOf_mem_rhoBall_le`** (`N := ⌈C_{cnt} R'^{s₄}⌉₊`, `R' := max 1 ((1 + max r 0 · A_c)^{1/δ_c})`). If
+`z ∈ D^r(a)` then `r > 0` and `dist z a < r ρ(a) ≤ r A_c ρ(z)(1 + t_a)^{1−δ_c}` (`massRadius_comparison`, first
+inequality for the pair `(z, a)`), `t_a := qdist μ z a`. Hence `1 + t_a < (1 + rA_c)(1+t_a)^{1−δ_c}`, i.e.
+`(1+t_a)^{δ_c} < 1 + rA_c`, so `t_a < R'` and `a ∈ Λ ∩ D̄^{R'}(z)`. Conclude with `countRho_le` at radius `R' ≥ 1`.
+
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Integrals.lean`)
+
+```lean
+namespace MMO
+
+/-! ## Lemma 5 (a): the logarithmic integral -/
+
+/-- **Lemma 5(a)** (p. 870; [Chr91, Lemma 2.3]), at every scale:
+`∫_{D(z,r)} log(2r/|z - ζ|) dμ(ζ) ≤ C μ(D(z, r))`. -/
+theorem lemma5a (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
+      ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist z ζ)) ∂μ ≤
+        ENNReal.ofReal C * μ (ball z r) := sorry
+
+/-- **Lemma 5(a), off-centre**: for `w ∈ D̄(z, r)`,
+`∫_{D(z,r)} log(2r/|w - ζ|) dμ(ζ) ≤ C μ(D(z, r))` (used for Green functions and log-potentials
+of pieces of `μ`, M06). -/
+theorem lemma5a_offCenter (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z w : ℂ) (r : ℝ),
+      w ∈ closedBall z r →
+        ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist w ζ)) ∂μ ≤
+          ENNReal.ofReal C * μ (ball z r) := sorry
+
+/-- `ζ ↦ log |w - ζ|` is locally integrable for a doubling measure (log-potentials of compactly
+supported pieces of `μ` are well defined). -/
+theorem IsDoublingMeasure.locallyIntegrable_log_norm_sub {μ : Measure ℂ} {Cd : ℝ≥0}
+    (h : IsDoublingMeasure μ Cd) (w : ℂ) :
+    LocallyIntegrable (fun ζ ↦ Real.log ‖w - ζ‖) μ := sorry
+
+/-! ## Lemma 5 (b) and Remark 2 -/
+
+/-- **Lemma 5(b)** (p. 870): for `m` large, `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dμ(ζ) < ∞`. -/
+theorem lemma5b (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := sorry
+
+/-- **Lemma 5(b)** with the decay measured from the variable of integration:
+`sup_z ∫ (1 + |z-ζ|/ρ(ζ))^{-m} dμ(ζ) < ∞`. -/
+theorem lemma5b' (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := sorry
+
+/-- **Lemma 5(b) for `dσ = ρ⁻² dm`**: `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dσ(ζ) < ∞`, and the same with
+`ρ(ζ)`.  (The paper uses `σ ≃ Δφ` for regularised weights; this form holds for every doubling
+weight.) -/
+theorem lemma5b_sigma (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂(sigmaMeasure μ) ≤ ENNReal.ofReal C ∧
+          ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂(sigmaMeasure μ) ≤
+            ENNReal.ofReal C := sorry
+
+/-- `σ(D^r(z)) ≃ r²` for `r ≤ R₀` (bounded scales): `ρ` is comparable to `ρ(z)` on `D^r(z)`. -/
+theorem sigma_rhoBall_bounds (Cd : ℝ≥0) (R₀ : ℝ) (hR₀ : 1 ≤ R₀) :
+    ∃ A : ℝ, 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
+      r ≤ R₀ → ENNReal.ofReal (A⁻¹ * r ^ 2) ≤ sigmaMeasure μ (rhoBall μ z r) ∧
+        sigmaMeasure μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * r ^ 2) := sorry
+
+/-- `σ = ρ⁻² dm` is finite on discs (so it is locally finite and σ-finite). -/
+theorem IsDoublingMeasure.sigmaMeasure_ball_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
+    (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : sigmaMeasure μ (ball z r) < ∞ := sorry
+
+/-- **Remark 2, (b')** (p. 870): `lim_{r → ∞} sup_z ∫_{|ζ - z| ≥ rρ(z)} (ρ(z)/|z-ζ|)^m dμ(ζ) = 0`,
+in the form: for every `ε > 0` there is `R` with the tail integral `≤ ε` for all `z` and all `μ`. -/
+theorem remark2 (Cd : ℝ≥0) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
+      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
+        ∫⁻ ζ in (rhoBall μ z R)ᶜ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤
+          ENNReal.ofReal ε := sorry
+
+/-! ## Separated sequences: Lemma 6, Corollary 7, counting -/
+
+/-- Separation with an explicit constant `δ`. -/
+def IsRhoSeparatedWith (μ : Measure ℂ) (δ : ℝ) (Λ : Set ℂ) : Prop :=
+  ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ * max (massRadius μ a) (massRadius μ b) ≤ dist a b
+
+theorem isRhoSeparated_iff (μ : Measure ℂ) (Λ : Set ℂ) :
+    IsRhoSeparated μ Λ ↔ ∃ δ : ℝ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ := sorry
+
+theorem IsRhoSeparatedWith.mono {μ : Measure ℂ} {δ δ' : ℝ} {Λ Λ' : Set ℂ}
+    (h : IsRhoSeparatedWith μ δ Λ) (hδ : δ' ≤ δ) (hΛ : Λ' ⊆ Λ) : IsRhoSeparatedWith μ δ' Λ' :=
+  sorry
+
+/-- The discs `D^{δ/2}(λ)`, `λ ∈ Λ`, are pairwise disjoint. -/
+theorem IsRhoSeparatedWith.pairwiseDisjoint {μ : Measure ℂ} {δ : ℝ} {Λ : Set ℂ}
+    (h : IsRhoSeparatedWith μ δ Λ) : Λ.PairwiseDisjoint fun a ↦ rhoBall μ a (δ / 2) := sorry
+
+/-- A `ρ`-separated sequence is countable. -/
+theorem IsRhoSeparatedWith.countable {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ} {Λ : Set ℂ}
+    (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) (h : IsRhoSeparatedWith μ δ Λ) : Λ.Countable :=
+  sorry
+
+/-- **Lemma 6** (p. 870): for a `ρ`-separated `Λ` and `m` large,
+`sup_z ∑_{λ ∈ Λ} (1 + |z-λ|/ρ(z))^{-m} < ∞` (and the same with `ρ(λ)`); the bound depends only
+on `Cd`, `δ`, `m`. -/
+theorem lemma6 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ,
+        ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤ ENNReal.ofReal C ∧
+          ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal C := sorry
+
+/-- **Corollary 7** (p. 871): the tails of the sums of Lemma 6 tend to `0` uniformly. -/
+theorem corollary7 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
+      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
+        ∀ z : ℂ, ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤
+          ENNReal.ofReal ε := sorry
+
+/-- Counting for separated sequences: `#(Λ ∩ D̄^r(z)) ≤ C r^s` for `r ≥ 1`. -/
+theorem countRho_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ C s : ℝ, 0 < C ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r →
+        (countRho μ Λ z r : ℝ≥0∞) ≤ ENNReal.ofReal (C * r ^ s) := sorry
+
+/-- **Bounded overlap**: a point lies in at most `N(Cd, δ, r)` of the discs `D^r(λ)`,
+`λ ∈ Λ` (used for Bessel-type inequalities `∑_λ ∫_{D^r(λ)} ≤ N ∫`). -/
+theorem encard_setOf_mem_rhoBall_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) (r : ℝ) :
+    ∃ N : ℕ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ,
+      IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ, {a ∈ Λ | z ∈ rhoBall μ a r}.encard ≤ N := sorry
+
+end MMO
+```
+
+## 6. Implementation notes
+
+- Measurability: `fun ζ ↦ ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m))` is continuous (ρ continuous and positive), hence
+  measurable; but most bounds are obtained by `lintegral_mono` against explicit indicator series, which needs no
+  measurability of the integrand.
+- `rhoBall μ z R = ball z (R * massRadius μ z)`, and membership is `dist ζ z < R ρ(z)`; `qdist μ z ζ` uses
+  `dist z ζ`: insert `dist_comm` where needed.
+- The paper's `m ∈ ℕ` becomes `m : ℝ`, `m ≥ m₀`; integer exponents are recovered with `Real.rpow_natCast`.
+- In `lemma6` the two estimates use different integral lemmas (`lemma5b` vs `lemma5b'`); the common `m₀` is the max.
+- Every top-level binder is used: `hδ` (positivity of `c_δ`), `hR₀` (Corollary 3 needs `1 ≤ R₀`), `hμ` and `hδ` in
+  `countable`, `hδ` and `hΛ` in `mono`; `r` in `encard_setOf_mem_rhoBall_le` has no hypothesis (for `r ≤ 0` the set
+  is empty).
