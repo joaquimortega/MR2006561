@@ -328,7 +328,7 @@ with `ε` and `p'` concludes. (NOTEBOOK 6: one step, any `p, p'`.) ∎
   zeros, `π'(λ_j) = Π_{k≠j}(λ_j - λ_k) ≠ 0`). By §4.1, `f = Q π` with `Q` entire. `Q ∈ F^p_φ`:
   let `R₀ := 2 max_j |λ_j| + 1`; on `closedBall 0 R₀`, `|Q| e^{-φ}` is continuous, hence bounded, and
   `σ(closedBall 0 R₀) < ∞`; for `|z| ≥ R₀`, `|z - λ_j| ≥ |z|/2`, so `|Q(z)| e^{-φ(z)} ≤ ‖f‖_∞ 2^m |z|^{-m}` and
-  `|z|^{-mp} ≤ |z|^{-m₅} ≤ C_0 (1 + |z|/ρ(0))^{-m₅}` for `|z| ≥ 1` (with `C_0 = (1+ρ(0))^{m₅}`), whose `σ`-integral is
+  `|z|^{-mp} ≤ |z|^{-m₅} ≤ C_0 (1 + |z|/ρ(0))^{-m₅}` for `|z| ≥ 1` (with `C_0 = (1 + 1/ρ(0))^{m₅}`, since `1 + |z|/ρ(0) ≤ |z|(1 + 1/ρ(0))` for `|z| ≥ 1`), whose `σ`-integral is
   `≤ C_0 C₅` (`lemma5b_sigma`, first conjunct, center `0`). By `corollary32`†, `Λ' := Λ ∖ {λ_j} ∈ Samp F^p_φ`; `Q = 0` on
   `Λ'` (`f = 0` there and `π ≠ 0`), so `‖Q‖ ≤ L'·0 = 0`. Then `Q e^{-φ} = 0` `σ`-a.e.; `σ` has an a.e. positive density
   (`ρ` finite) and `Q` is continuous, so `Q ≡ 0` (`Continuous.ae_eq_iff_eq` for Lebesgue measure). Hence `f = Qπ = 0`. ∎
