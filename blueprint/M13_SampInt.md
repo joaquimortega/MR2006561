@@ -317,8 +317,9 @@ Notation `μ_i, ρ_i, σ_i, ‖·‖_i` and `μ', ρ', σ', ‖·‖'`.
 **Step 0 (uniform facts).** By M12 §4.6, `ρ_i → ρ'` locally uniformly; `ρ' > 0` is continuous. Hence on any compact
 `L`, eventually `ρ_i ≤ 2ρ'`, `|φ_i − φ'| ≤ θ`, and `e^{−pφ_i}ρ_i^{−2} ≤ (1 + θ) e^{−pφ'}ρ'^{−2}`,
 `e^{−pφ'}ρ'^{−2} ≤ (1+θ) e^{−pφ_i}ρ_i^{−2}` (for any `θ > 0`); for `p = ∞`, `e^{−φ_i} ≤ e^{θ}e^{−φ'}` and conversely.
-Growth: eventually `ρ_i(0) ≤ 2ρ'(0) =: b`, so for `|z| ≥ 1`, `ρ_i(z) ≤ b + |z|`, and by `massRadius_comparison`
-`ρ_i(z) ≤ C_g |z|^{1−δ_c}` for `|z| ≥ 1` with `C_g = C_g(Cd, b)`; the same for `ρ'`.
+Growth: eventually `ρ'(0)/2 ≤ ρ_i(0) ≤ 2ρ'(0) =: b` (`ρ_i(0) → ρ'(0) > 0`), so for `|z| ≥ 1`, `ρ_i(z) ≤ b + |z|`, and
+by `massRadius_comparison` (first inequality at `(0, z)`: `ρ_i(z) ≤ A_c ρ_i(0)(1 + |z|/ρ_i(0))^{1−δ_c}`, which uses
+both bounds on `ρ_i(0)`) `ρ_i(z) ≤ C_g |z|^{1−δ_c}` for `|z| ≥ 1` with `C_g = C_g(Cd, ρ'(0))`; the same for `ρ'`.
 
 **Step 1 (radii).** Choose `η₁, η₂ > 0` small (fixed at the end) and `R₁ > max(4, 4R + 4, …)` so large that:
 (i) (`p < ∞`) `‖1_{\{|z| ≥ R₁/4\}} f e^{−φ'}‖_{L^p(σ')} ≤ η₁` (tail of a finite integral; monotone convergence);

@@ -32,10 +32,11 @@ Also the kernel `κ` of §3.4, p. 886 (used in the proof of Lemma 24).
 - M11 (agent "regular"): `scaledTransl`, `translSet`, `translDensity`, `IsRegularWeight.transl`,
   `massRadius_translDensity_zero`, `isRhoSeparatedWith_transl_iff`, `densityQuot_transl` (§7).
 - Mathlib (checked with `grep` in `.lake/packages/mathlib/Mathlib`): `Metric.hausdorffDist_le_of_infDist`,
-  `Metric.exists_dist_lt_of_hausdorffDist_lt`, `EMetric.hausdorffEDist_ne_top_of_nonempty_of_bounded`,
+  `Metric.exists_dist_lt_of_hausdorffDist_lt`, `Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded`,
   `frontier_closedBall`, `nonempty_frontier_iff`, `exists_mem_frontier_infDist_compl_eq_dist`,
   `finite_approx_of_totallyBounded`, `StrictMono.tendsto_atTop`, `TendstoLocallyUniformly.comp`,
-  `TendstoLocallyUniformly.tendsto_comp`, `tendstoLocallyUniformlyOn_iff_forall_isCompact`,
+  `TendstoLocallyUniformly.tendsto_comp`, `tendstoLocallyUniformlyOn_iff_forall_isCompact` (with `isOpen_univ`),
+  `tendstoLocallyUniformlyOn_univ`,
   `tendstoLocallyUniformly_iff_forall_tendsto`, `EquicontinuousOn.tendsto_uniformOnFun_iff_pi`,
   `ContinuousMap.tendsto_iff_tendstoLocallyUniformly`, `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_univ_re_eq`,
   `lintegral_liminf_le`, `lintegral_withDensity_eq_lintegral_mul`, `ENNReal.limsup_mul_le`, `Filter.map_add_atTop_eq`,
@@ -208,7 +209,7 @@ finite (at most `(2R/s_R + 1)²` points; or `IsRhoSeparatedWith.countable` plus 
 Write `A_i(K) = (Λs i ∩ K) ∪ frontier K`, `B(K) = (Λ' ∩ K) ∪ frontier K`. For `K = ∅` both are empty and
 `hausdorffDist ∅ ∅ = 0`. For `K` compact nonempty, `frontier K ≠ ∅` (`nonempty_frontier_iff`, `K ≠ univ` since `ℂ` is
 not compact), and `frontier K ⊆ K` (`K` closed), so `A_i(K)`, `B(K)` are nonempty and bounded and
-`hausdorffEDist A_i B ≠ ∞` (`hausdorffEDist_ne_top_of_nonempty_of_bounded`).
+`hausdorffEDist A_i B ≠ ∞` (`Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded`).
 
 *Segment fact.* If `y ∈ K` and `y' ∉ K` then `infDist y (frontier K) ≤ dist y y'`: by
 `exists_mem_frontier_infDist_compl_eq_dist` there is `u ∈ frontier K` with `dist y u = infDist y Kᶜ ≤ dist y y'`.
@@ -273,7 +274,7 @@ Summing over the finite set and using injectivity:
 `∑_a ofReal (g i a) ≤ ∑_{z ∈ Λ' ∩ closedBall 0 (R+1)} ofReal (g' z) + N · ofReal (2η') ≤ … + ofReal η`. ∎
 
 ### 4.6 `tendstoLocallyUniformly_massRadius`
-*Masses of balls.* Fix `z`, `r > 0` and `θ > 0`. By `tendstoLocallyUniformly_iff_forall_isCompact` applied to the compact
+*Masses of balls.* Fix `z`, `r > 0` and `θ > 0`. By `tendstoLocallyUniformlyOn_iff_forall_isCompact` (on `univ`, via `tendstoLocallyUniformlyOn_univ`) applied to the compact
 `closedBall z r`, eventually `|w_i − w'| ≤ θ` there, hence `ofReal w_i ≤ ofReal w' + ofReal θ` and conversely, and
 (`withDensity_apply`, `lintegral_mono`, `lintegral_add_right` with a constant)
 `μ_i(D(z, r)) ≤ μ'(D(z, r)) + ofReal θ · vol(D(z, r))`, `μ'(D(z, r)) ≤ μ_i(D(z, r)) + ofReal θ · vol(D(z, r))`.
