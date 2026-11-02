@@ -38,7 +38,7 @@ Before writing a proof from scratch, **search these projects** (`grep -rn` over 
 6. `comparator` check of the main results against the self-contained `MMOChallenge.lean`.
 7. `formalization.yaml`, `NOTEBOOK.md`, corrected TeX in `fixed/` (gitignored).
 
-**Status:** blueprint in preparation.
+**Status (2026-11-02):** blueprint and scaffold of all modules M01–M21 written (357 `sorry`s); independent review round 1 in progress (`reviews/`).
 
 ## 1. What is formalized
 
@@ -96,40 +96,43 @@ with the exceptions listed in §4.
 | # | Doc | Lean (under `MarcoMassanedaOrtega/`) | Content | Paper |
 |---|---|---|---|---|
 | M00 | `M00_Defs.md` | `Defs.lean`, `Basic.lean`, `Bridge.lean` | definitions; main statements; regular class | pp. 862–865 |
-| M01 | `M01_Foundations.md` | `Foundations/*.lean` + vendored `OC` | what is reused: ∂̄ calculus, Pompeiu, Weyl (∂̄ and Δ), potentials, `LogModulus`, rectangles, quadrature, Schur test, Montel (copied from OCS) | — |
-| M02 | `M02_Doubling.md` | `Doubling/*.lean` | global doubling: Lemma 1, Remark 1 (4)–(5), Lipschitz (6), null circles/lines, `μ(D(z,ρ(z))) = 1`, Lemma 2, Corollary 3, scaling `μ ↦ cμ` | pp. 868–869 |
-| M03 | `M03_Integrals.md` | `Integrals.lean` | Lemma 5(a) [Chr91, Lemma 2.3] at all scales, Lemma 5(b), Remark 2, Lemma 6, Corollary 7, counting for separated sets | pp. 870–871 |
-| M04 | `M04_Corona.md` | `Corona.lean` | Lemma 9, Lemma 11, Lemma 12, Remark 4 (rectangles) | pp. 873–875 |
+| M01 | `M01_Foundations.md` | `Foundations/NormalFamily.lean` + vendored `OC` | reused API: ∂̄ calculus, Pompeiu, Weyl (∂̄ and Δ), potentials, `LogModulus`, rectangles, quadrature, Schur test; Montel and Arzelà–Ascoli (proved) | — |
+| M02 | `M02_Doubling.md` | `Doubling/Basic.lean` | global doubling: Lemma 1, Remark 1 (4)–(5), Lipschitz (6), null circles/lines, `μ(D(z,ρ(z))) = 1`, Lemma 2, Corollary 3, scaling | pp. 868–869 |
+| M03 | `M03_Integrals.md` | `Integrals.lean` | Lemma 5(a)(b), Remark 2, Lemma 6, Corollary 7, σ-versions, counting | pp. 870–871 |
+| M04 | `M04_Corona.md` | `Corona.lean` | Lemma 9, Lemma 11, Lemma 12, Remark 4 (gauge balls, rectangles `rhoRect`) | pp. 873–875 |
 | M05 | `M05_Partition.md` | `Partition.lean` | Theorem 8, Remark 3, Corollary 10 | pp. 871–873 |
-| M06 | `M06_CellPotentials.md` | `CellPotentials.lean`, `Discretization.lean` | Lemma 15; the cellwise log-potential machinery shared by Theorems 14, 17, 41 (moment cancellation, far/near field, distributional Laplacian, `LogModulus`) | pp. 876–879, 880–881, 906–908 |
-| M07 | `M07_Local.md` | `Local.lean` | Lemma 13; Lemma 19(a)(c) + oscillation; Lemma 20; `F^p ⊆ F^∞`; Bessel inequality for separated sets; completeness and normal families in `F^p_φ` | pp. 875, 883–885 |
-| M08 | `M08_Regularization.md` | `Regularization.lean`, `Transfer.lean` | Theorem 14, Remark 5; transfer of `Int`/`Samp`/separation/densities between comparable weights | pp. 876–879 |
-| M09 | `M09_Multiplier.md` | `Multiplier.lean`, `Peak.lean` | Theorem 17 (with counting bound, prescribed zero, avoidance of a separated set), Theorem 18, Lemma 21/Remark 6 | pp. 880–883, 886 |
-| M10 | `M10_TheoremC.md` | `TheoremC.lean` | Theorem C (Schur test instead of Marcinkiewicz) | pp. 885–886 |
-| M11 | `M11_Translations.md` | `Translations.lean` | §3.4: kernel `κ`, `K[f]`, `τ_x`, `φ_x`, `T_x`, Lemma 22, Lemma 23; regular class invariance | pp. 886–888 |
-| M12 | `M12_WeakLimits.md` | `WeakLimits.lean` | §3.5: Definitions 6–7, Lemma 24, Corollary 25, Lemma 26 (for families of regular weights) | pp. 888–891 |
-| M13 | `M13_SampInt.md` | `SampInt.lean`, `NoSampInt.lean` | §4.1–4.3: Lemma 27, Proposition 28, Lemma 29, Corollary 30, Theorem 31, Corollary 32, Lemma 33 | pp. 891–897 |
+| M06 | `M06_CellPotentials.md` | `CellPotentials.lean`, `Discretization.lean` | Lemma 15; balanced cells, far/near field, Laplacian, multiplier via `LogModulus` (used by Theorems 17, 41) | pp. 876–877, 880–881, 906–908 |
+| M07 | `M07_Local.md` | `Local.lean` | Lemma 13; Lemma 19(a)(c) + oscillation; Lemma 20; inclusions `F^p ⊆ F^q`; Bessel; completeness, Fatou, normal families | pp. 875, 883–885 |
+| M08 | `M08_Regularization.md` | `Transfer.lean`, `Regularization.lean` | transfer between comparable weights, densities with general radius functions, `D^±_{cμ} = c⁻¹D^±_μ`; Theorem 14 (by smoothing `μ`), Remark 5 | pp. 876–879 |
+| M09 | `M09_Multiplier.md` | `Multiplier.lean`, `Peak.lean` | Theorem 17 (strong uniform form: avoidance, counting), Theorem 18 (with lower bound), Lemma 21/Remark 6 | pp. 880–883, 886 |
+| M10 | `M10_TheoremC.md` | `TheoremC.lean` | Theorem C (Schur test) | pp. 884–886 |
+| M11 | `M11_Translations.md` | `Translations.lean` | §3.4: `τ_x`, pull-back, (11), kernel `κ`, `K[f]`, `φ_x`, `T_x`, Lemma 22, Lemma 23 | pp. 886–888 |
+| M12 | `M12_WeakLimits.md` | `WeakLimits.lean` | §3.5: Definitions 6–7, Lemma 24, Corollary 25, Lemma 26 | pp. 888–891 |
+| M13 | `M13_SampInt.md` | `SampInt.lean`, `NoSampInt.lean` | §4.1–4.3: Lemma 27, interpolation constant, Proposition 28, Lemma 29, Corollary 30, Theorem 31, Corollary 32, Lemma 33 | pp. 891–897 |
 | M14 | `M14_Inclusions.md` | `Inclusions.lean`, `Nets.lean` | §4.4–4.6: Lemma 34, Theorem 35, Theorem 36, Lemma 37, Lemma 38 | pp. 897–903 |
-| M15 | `M15_SamplingSufficiency.md` | `SamplingSufficiency.lean` | §5 (Jensen) | p. 903 |
+| M15 | `M15_SamplingSufficiency.md` | `SamplingSufficiency.lean` | §5 (Riesz–Jensen) | p. 903 |
 | M16 | `M16_SamplingNecessity.md` | `SamplingNecessity.lean` | §6: Lemma 40 (dimension argument), Theorem 39 | pp. 903–905 |
 | M17 | `M17_InterpolationSufficiency.md` | `InterpolationSufficiency.lean` | §7: Lemma 42, Theorem 43, Theorem 41 | pp. 905–908 |
-| M18 | `M18_InterpolationNecessity.md` | `InterpolationNecessity.lean` | §8: Theorem 44, Lemmas 45–46, strict inequality | pp. 908–911 |
-| M19 | `M19_Main.md` | `Main.lean` | Theorems A and B (regular weights, then general via M08) | p. 865 |
-| M20 | `M20_WeightedSpaces.md` | `WeightedSpaces.lean` | §2.3: Lemma 16 and `weightedSpace` (P3) | pp. 863, 879 |
-| M21 | `M21_Metric.md` | `Metric.lean` | the metric `d_φ` and Lemma 4 (P4, optional) | p. 869 |
+| M18 | `M18_InterpolationNecessity.md` | `InterpolationNecessity.lean` | §8: Theorem 44, Lemmas 45–46 (corrected), strict inequality | pp. 908–911 |
+| M19 | `M19_Main.md` | `Main.lean` | Theorems A and B | p. 865 |
+| M20 | `M20_WeightedSpaces.md` | `WeightedSpaces.lean` | §2.3: Lemma 16 and `weightedSpace` | pp. 863, 879–880 |
+| M21 | `M21_Metric.md` | `Metric.lean` | the metric `d_φ` (polygonal paths) and Lemma 4 (corrected) | pp. 869–870 |
+
+Provisional interface files (to be removed when reconciled): `Interface/InterpolationSufficiency.lean`, `Interface/M14.lean`, `Interface/WeakLimits.lean`.
 
 ### Dependency graph
 
 ```
-M00 ── M01 ── M02 ─┬─ M03 ─┬─ M04
-                   │       ├─ M05 ── M06 ─┬─ M08 (Thm 14, transfer) ◄─ M04
-                   │       └─ M07 ────────┼─ M09 (Thm 17, 18) ── M10 (Thm C)
-                   └─ M11 (§3.4) ◄─ M08 (regular class)
+M00 ── M01 ── M02 ─┬─ M03 ─┬─ M04 ── M05 ── M06 ─┬─ M09 (Thm 17, 18) ── M10 (Thm C)
+                   │       ├─ M07 ────────────────┘
+                   │       └─ M08 (Thm 14 by smoothing; transfer) ◄─ M04
+                   ├─ M11 (§3.4) ◄─ M08 (regular class)
+                   └─ M21 (d_φ, optional)
 M12 (weak limits) ◄─ M11 M04 M07 M09
-M13 ◄─ M07 M09 M10 M12          M14 ◄─ M13 M09
-M15 ◄─ M12 M13 M14              M16 ◄─ M13 M14
-M17 ◄─ M06 M04 M14 M09          M18 ◄─ M16 M14 M13 M09
-M19 ◄─ M08 M13 M14 M15 M16 M17 M18        M20 ◄─ M08        M21 ◄─ M02
+M13 ◄─ M07 M09 M10 M12          M14 ◄─ M13 M09 M05
+M15 ◄─ M12 M13 M14              M16 ◄─ M13 M14 M04
+M17 ◄─ M06 M05 M04 M14 M09      M18 ◄─ M16 M14 M13 M09
+M19 ◄─ M08 M13 M14 M15 M16 M17 M18        M20 ◄─ M08
 ```
 
 ## 4. Not formalized / open
