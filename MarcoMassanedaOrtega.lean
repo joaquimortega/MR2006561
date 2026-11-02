@@ -14,3 +14,7 @@ import MarcoMassanedaOrtega.Interface.InterpolationSufficiency
 import MarcoMassanedaOrtega.InterpolationSufficiency
 import MarcoMassanedaOrtega.InterpolationNecessity
 import MarcoMassanedaOrtega.Main
+import MarcoMassanedaOrtega.Transfer
+import MarcoMassanedaOrtega.Regularization
+import MarcoMassanedaOrtega.Translations
+import MarcoMassanedaOrtega.WeightedSpaces
