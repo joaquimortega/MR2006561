@@ -200,9 +200,11 @@ the Laplacian `ν` of `φ` are independent arguments.
 ### 2.4 Lemma 15
 - **One cell** (`exists_separated_psum`, purely Euclidean at scale `r`): `N` distinct points within `Br` of `c` with
   prescribed centred power sums of order `1 ≤ t < m` (`‖q_t‖ ≤ KNr^t`), `c₀r`-separated and `c₀r`-away from at most `P`
-  forbidden points. Quantifier order `∃ N₀ B, ∀ P N₁, ∃ c₀`: **`B` does not depend on `P`**, which is what lets the greedy
-  construction compute `P` from `B`.
-- **Global** (`lemma15`): cells (separated centres `c_k`, measures `α_k` carried by `D̄(c_k, Aρ(c_k))`), prescribed atoms
+  forbidden points. Quantifier order `∃ N₀, ∀ K, ∃ B, ∀ P N₁, ∃ c₀`: **`N₀` depends only on `m`, `B` only on `m, K`**;
+  in particular `B` does not depend on `P`, which is what lets the greedy construction compute `P` from `B`.
+- **Global** (`lemma15`), with the same alternation `∃ N₀(m), ∀ A K, ∃ B(m,A,K), ∀ δ N₁, ∃ c₀(Cd,m,A,K,δ,N₁)`: the
+  users choose the number of points (`mN`, `Mk`, `Mn`) *after* `N₀`, and the separation `δ` may depend on that choice
+  (Theorem 41: the separation of `Λ` at the scale `ρ_{μ/s}` depends on `s = Mn`). Cells (separated centres `c_k`, measures `α_k` carried by `D̄(c_k, Aρ(c_k))`), prescribed atoms
   `Λ'_k` in the same discs, numbers `N_k ∈ [N₀, N₁]` with `α_k(ℂ) = N_k + #Λ'_k` and `#Λ'_k ≤ KN_k`, and a `δ`-separated
   set `Γ` to avoid. Output: `Z_k` with `#Z_k = N_k`, `Z_k ⊆ D̄(c_k, Bρ(c_k))`, `Σ_{Z_k} w^j = ∫ζ^j dα_k − Σ_{Λ'_k} w^j`
   (`j < m`), the `Z_k` pairwise disjoint and disjoint from `Γ`, and `Γ ∪ ⋃_k Z_k` `c₀`-separated. The cells are processed
@@ -212,8 +214,8 @@ the Laplacian `ν` of `φ` are independent arguments.
 
 ### 2.5 The partition glue
 `isBalancedCells_of_partition` packages the routine verification of the fields for `α_k = μ|R_k`, `β = 0` and atoms with the
-moments of `μ|R_k`, for a quasi-square partition at scale `ρ_ν` with `μ ≤ Kν` (Theorems 17, 41, 44: `μ = ν`; or `μ` the
-partitioned measure and `ν = s⁻¹μ` as in `remark3`, `K = s`).
+moments of `μ|R_k`, for a quasi-square partition at scale `ρ_ν` with `μ ≤ Kν`. In the applications `μ` is the
+partitioned measure, `ν = s⁻¹μ` (the uniform `remark3`) and `K = s` (see §5 for why the uniform form is needed).
 
 ---
 
@@ -376,7 +378,8 @@ support); `tame_β` (`isLogTame_zero`); `moments` (`∫ ζ^j ∂0 = 0`, `integra
 ## 4. Detailed proofs: Lemma 15
 
 ### 4.1 One cell (`exists_separated_psum`)
-Let `m' := max m 1`, `K' := max K 0`, `D := 2m'(2K'+1) ≥ 2`, `N₀ := m'²`, `B := 2 + 3Dm' + D`. Given `P, N₁`, let
+Let `m' := max m 1` and `N₀ := m'²` (depends on `m` only). Given `K`: `K' := max K 0`, `D := 2m'(2K'+1) ≥ 2`,
+`B := 2 + 3Dm' + D` (depends on `m, K`). Given `P, N₁`, let
 `S₁ := P + m'`, `S₂ := P + 1`, `c₀ := min 1 (min (4/((N₁+1)S₂)) (2/S₁))`. Given `c`, `r > 0`, `N ∈ [N₀, N₁]`, `q`, `F`:
 1. *Decomposition.* `k := N / m' ≥ m'` (as `N ≥ m'²`), `e := N % m' < m'`, `N = m'k + e`.
 2. *Extra points.* Candidates `x_s := c + r·exp(2πis/S₁)`, `s < S₁`; distinct candidates are `≥ 4r/S₁ ≥ 2c₀r` apart
@@ -402,7 +405,9 @@ Let `m' := max m 1`, `K' := max K 0`, `D := 2m'(2K'+1) ≥ 2`, `N₀ := m'²`, `
    `Σ_{w∈Z}(w − c)^t = Σ_{x∈E}(x − c)^t + k Σ_i w_i^t = Σ_E (x−c)^t + k p_t = q_t`.
 
 ### 4.2 The global construction (`lemma15`)
-Constants. `K_cell := (1 + 2K₊) max(1, A₊)^m`; `(N₀, B)` from `exists_separated_psum m K_cell`. Let `(A₁, δ₁, η₁)` be as in §3,
+Constants, in the order of the statement. `N₀` from `exists_separated_psum m`. Given `A, K`:
+`K_cell := (1 + 2K₊) max(1, A₊)^m` and `B` from `exists_separated_psum m` at `K_cell` (so `B = B(m, A, K)`). Given `δ, N₁`:
+let `(A₁, δ₁, η₁)` be as in §3,
 `A₂ := A₁(1 + B)^{η₁}(B + 2)`, `L₂ := B A₂ + B + 1`, `(C_c, s_c)` from `countRho_le Cd δ`, `Q := ⌈C_c L₂^{s_c}⌉₊`,
 `P_Γ := ⌈C_c (B+1)^{s_c}⌉₊`, `P := Q N₁ + P_Γ`; `c₀` from `exists_separated_psum` for `(P, N₁)`; finally
 `c₁ := min δ (c₀/(1 + B + c₀))` is the separation constant of the conclusion (named `c₀` in the Lean statement).
@@ -435,29 +440,39 @@ Verification.
 
 ## 5. Instances
 
+**Order of the choices (all instances).** The moment threshold `m₀ = m₀(Cd, δ)` of §3 depends on the separation `δ` of the
+centres, and the cell mass depends on `m`. So the separation of the centres must not depend on the mass: use the
+*uniform* partition `remark3` (constants `L, a, A` depending only on `Cd`, scale `ρ_ν` with `ν = s⁻¹μ`), not `remark3'`.
+Order: `(L, a, A) := remark3 Cd` → `m ≥ m₀(Cd, a)` → `N₀ := N₀(m)` (`lemma15`) → the mass `s` (`mN`, `Mk`, `Mn`, with the
+number of points `≥ N₀`) → the partition for `s` and the reference `ν := s⁻¹μ` → `B := B(m, A, K)` → `δ` (the separation of
+`Γ` at scale `ρ_ν`, `min` with `a`) and `N₁` → `c₀`. All later constants (`E`, `M = s`, the near-field `C`) may depend on
+`s`; the users only need uniformity in the weight, not in `s`. Finally `ρ_ν ≃ ρ_μ` with constants depending on `s`
+(`massRadius_smul_comparison`). `isBalancedCells_of_partition` needs `A ≤ B'`: take `B' := max A B`.
+
 ### 5.1 Theorem 14 (M08)
-`μ = Δφ`, cells `R_k` of `μ`-mass `Mk` (`remark3'`), centres `c_k`, `a`-separated at scale `ρ_μ`. `lemma15` with
+`μ = Δφ`, cells `R_k` of `μ`-mass `Mk` (`remark3`, scale `ρ_ν`, `ν = (Mk)⁻¹μ`), centres `c_k`, `a`-separated at scale `ρ_ν`. `lemma15` with
 `α_k = μ|R_k`, `Λ' = ∅`, `Γ = ∅`, `N_k = Mk` gives points `Z_k`, separated. Bumps:
-`ν̃_k := Σ_{λ∈Z_k} b_λ`, `b_λ := X(|ζ−λ|/(rρ(λ)))/(∫X(|ζ'−λ|/(rρ(λ)))dm(ζ')) dm`. Then `IsBalancedCells μ a B' (Mk) E m c ν̃ (μ|R) ∅`:
+`ν̃_k := Σ_{λ∈Z_k} b_λ`, `b_λ := X(|ζ−λ|/(rρ(λ)))/(∫X(|ζ'−λ|/(rρ(λ)))dm(ζ')) dm`. Then `IsBalancedCells ν a B' (Mk) E m c ν̃ (μ|R) ∅` (reference `ν`):
 supports in `D̄(c_k, (B + 2r(1+B))ρ(c_k))`; `ν̃_k ≤ (Mk(1+2r)²/(πr²)) • σ` (density of `b_λ` `≤ 1/(πr²ρ(λ)²)` and
-`ρ(ζ) ≤ (1+2r)ρ(λ)` on its support), so tame by `isLogTame_of_le_smul_sigma`; `μ|R_k` tame by `isLogTame_of_le_smul`
-(`K = 1`); moments: `∫ζ^j db_λ = λ^j` (radial measure, mean value property) and `Σ_{Z_k} λ^j = ∫ζ^j dμ|R_k`. Then
+`ρ(ζ) ≤ (1+2r)ρ(λ)` on its support), and `σ_μ ≤ A'² σ_ν` (`ρ_ν ≤ A'ρ_μ`), so tame (reference `ν`) by
+`isLogTame_of_le_smul_sigma`; `μ|R_k ≤ Mk • ν` tame by `isLogTame_of_le_smul` (`K = Mk`); moments: `∫ζ^j db_λ = λ^j` (radial measure, mean value property) and `Σ_{Z_k} λ^j = ∫ζ^j dμ|R_k`. Then
 `ψ := φ + U/(2π)`: continuous (`balancedCells_continuousOn` with `atomSet ∅ = ∅`), `|ψ − φ| ≤ C/(2π)` (`balancedCells_nearField`,
 no atoms), `Δψ = μ + Σ_k(ν̃_k − μ|R_k) = ν̃` (`balancedCells_laplacian`, `IsQuasiSquarePartition.sum_restrict`).
 
 ### 5.2 Theorem 17 (M09)
-`μ = Δφ`, `μ' := ofReal (2π)⁻¹ • μ` (doubling `Cd`), cells `R_k` of `μ'`-mass `mN` at scale `ρ_{μ'}` (`remark3'`), `k₀` with
-`z₀ ∈ R_{k₀}`. `lemma15` (reference `μ'`) with `α_k = μ'|R_k`, `Γ = {z₀}`, `Λ'_{k₀} = {z₀}`, `Λ'_k = ∅` (`k ≠ k₀`),
-`N_k = mN − [k = k₀]`, `K = 1`, `N₁ = mN`, `mN − 1 ≥ N₀`. Atoms `Λ_k := Λ'_k ∪ Z_k`; `isBalancedCells_of_partition`
-(`μ := μ'`, `ν := μ'`, `K = 1`); multiplier hypothesis: `∫χ dμ = 2π ∫χ dμ' = 2π Σ_k ∫_{R_k} χ dμ'` (`sum_restrict`,
+`μ = Δφ`, `μ' := ofReal (2π)⁻¹ • μ` (doubling `Cd`); `m ≥ m₀(Cd, a)`, `N` with `mN − 1 ≥ N₀(m)`, `s := mN`; cells `R_k` of
+`μ'`-mass `s` at scale `ρ_ν`, `ν := s⁻¹μ'` (`remark3`); `k₀` with `z₀ ∈ R_{k₀}`. `lemma15` (reference `ν`, `δ = a`,
+`K = 1`, `N₁ = mN`) with `α_k = μ'|R_k`, `Γ = {z₀}`, `Λ'_{k₀} = {z₀}`, `Λ'_k = ∅` (`k ≠ k₀`), `N_k = mN − [k = k₀]`. Atoms
+`Λ_k := Λ'_k ∪ Z_k`; `isBalancedCells_of_partition` (`μ := μ'`, `ν`, `K = s`, `B' = max A B`); multiplier hypothesis: `∫χ dμ = 2π ∫χ dμ' = 2π Σ_k ∫_{R_k} χ dμ'` (`sum_restrict`,
 `integral_sum_measure`). `exists_multiplier_of_balancedCells` gives `g`, `g(z₀) = 0`, zero set `= Γ ∪ ⋃ Z_k`
 (`c₀`-separated), and `balancedCells_nearField` gives `|log|g(z)| − φ(z) − Σ_{w near} log(|z−w|/ρ_{μ'}(z))| ≤ C`. M09 then
-concludes with separation and `ρ_{μ'} ≃ ρ_μ`.
+concludes with separation and `ρ_ν ≃ ρ_μ` (here `ρ_{μ'}` is replaced by `ρ_ν` throughout).
 
 ### 5.3 Theorem 41 (M17)
-`μ' := ofReal ((1−ε)/(2π)) • Δφ`; cells of `μ'`-mass `Mn` (`remark3`); `Γ := Λ` (separated, also for `ρ_{μ'} ≃ ρ_μ`),
-`Λ'_k := (Λ ∩ R_k).toFinset`, `N_k := Mn − #Λ'_k ∈ [2εMn, Mn]` (Theorem 43), `K := 1/(2ε)`, `N₁ := Mn`, `n` large so that
-`2εMn ≥ N₀`. `lemma15` gives `Σ_k := Z_k`; atoms `Λ_k := Λ'_k ∪ Z_k`; `isBalancedCells_of_partition`; the weight `(1−ε)φ` has
+`μ' := ofReal ((1−ε)/(2π)) • Δφ`; `m ≥ m₀(Cd, a)`; `M, n` as in the paper with moreover `2εMn ≥ N₀(m)`; `s := Mn`; cells of
+`μ'`-mass `s` at scale `ρ_ν`, `ν := s⁻¹μ'` (`remark3`); `Γ := Λ`, separated at scale `ρ_ν` with some `δ_Λ(s) > 0`
+(`ρ_ν ≃_s ρ_μ`), `δ := min a δ_Λ(s)`; `Λ'_k := (Λ ∩ R_k).toFinset`, `N_k := Mn − #Λ'_k ∈ [2εMn, Mn]` (Theorem 43),
+`K := 1/(2ε)`, `N₁ := Mn`. `lemma15` gives `Σ_k := Z_k`; atoms `Λ_k := Λ'_k ∪ Z_k`; `isBalancedCells_of_partition`; the weight `(1−ε)φ` has
 Laplacian `ofReal(1−ε) • Δφ = 2πμ'` (M17), so `exists_multiplier_of_balancedCells` gives `f` with zero set exactly `Λ ∪ Σ`,
 `log|f| = (1−ε)φ − U`; `balancedCells_nearField` gives (iii) of the paper for `f` (NOTEBOOK: `f = gh` directly).
 
@@ -687,15 +702,16 @@ noncomputable section
 
 namespace MMO
 
-/-- **One cell.**  Given `m, K` there are `N₀, B` such that for every bound `P` on the number of
-forbidden points and every bound `N₁` on the number of points there is `c₀ > 0` with: for every
-centre `c`, scale `r > 0`, number of points `N₀ ≤ N ≤ N₁`, centred power sums `q t`
-(`1 ≤ t < m`) with `‖q t‖ ≤ K N r^t`, and every finite set `F` of at most `P` forbidden points,
-there are `N` distinct points `Z ⊆ D̄(c, B r)` with `Σ_{w ∈ Z} (w - c)^t = q t` for
-`1 ≤ t < m`, pairwise at distance `≥ c₀ r` and at distance `≥ c₀ r` from `F`.  (`B` does not
-depend on `P`, `N₁`: this is what makes the greedy construction of `lemma15` possible.) -/
-theorem exists_separated_psum (m : ℕ) (K : ℝ) :
-    ∃ (N₀ : ℕ) (B : ℝ), 1 ≤ N₀ ∧ 1 ≤ B ∧ ∀ P N₁ : ℕ, ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ 1 ∧
+/-- **One cell.**  Given `m` there is `N₀` (`= max m 1 ^ 2`), and given moreover `K` there is
+`B`, such that for every bound `P` on the number of forbidden points and every bound `N₁` on the
+number of points there is `c₀ > 0` with: for every centre `c`, scale `r > 0`, number of points
+`N₀ ≤ N ≤ N₁`, centred power sums `q t` (`1 ≤ t < m`) with `‖q t‖ ≤ K N r^t`, and every finite
+set `F` of at most `P` forbidden points, there are `N` distinct points `Z ⊆ D̄(c, B r)` with
+`Σ_{w ∈ Z} (w - c)^t = q t` for `1 ≤ t < m`, pairwise at distance `≥ c₀ r` and at distance
+`≥ c₀ r` from `F`.  (The order of the quantifiers matters: `N₀` depends only on `m` and `B` only
+on `m, K`; this is what makes the greedy construction of `lemma15` possible.) -/
+theorem exists_separated_psum (m : ℕ) :
+    ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ K : ℝ, ∃ B : ℝ, 1 ≤ B ∧ ∀ P N₁ : ℕ, ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ 1 ∧
       ∀ (c : ℂ) (r : ℝ), 0 < r → ∀ (N : ℕ) (q : ℕ → ℂ), N₀ ≤ N → N ≤ N₁ →
         (∀ t, 1 ≤ t → t < m → ‖q t‖ ≤ K * N * r ^ t) → ∀ F : Finset ℂ, F.card ≤ P →
         ∃ Z : Finset ℂ, Z.card = N ∧ (∀ w ∈ Z, dist w c ≤ B * r) ∧
@@ -703,16 +719,18 @@ theorem exists_separated_psum (m : ℕ) (K : ℝ) :
           (∀ w ∈ Z, ∀ w' ∈ Z, w ≠ w' → c₀ * r ≤ dist w w') ∧
           ∀ w ∈ Z, ∀ f ∈ F, c₀ * r ≤ dist w f := sorry
 
-/-- **Lemma 15** (p. 876), signed and avoiding form.  Fix `m`, the separation `δ` of the centres
-and of `Γ`, the support radius `A`, the constant `K` and a bound `N₁` for the number of points per
-cell.  There are `N₀, B, c₀` such that: for cells with centres `c k`, measures `α k` carried by
-`D̄(c k, A ρ(c k))`, prescribed atoms `Λ' k` in the same discs (in the applications `Λ' k ⊆ Γ`), and numbers of new points
-`N k ∈ [N₀, N₁]` with `α k (ℂ) = N k + #Λ' k` and `#Λ' k ≤ K N k`, there are finite sets `Z k`
-of `N k` points in `D̄(c k, B ρ(c k))` such that `α_k - Σ_{Λ' k} δ` and `Σ_{Z k} δ` have the same
-moments of order `< m`, the `Z k` are pairwise disjoint and disjoint from `Γ`, and
+/-- **Lemma 15** (p. 876), signed and avoiding form.  Fix `m`.  There is `N₀ = N₀(m)`; given the
+support radius `A` and the constant `K` there is `B = B(m, A, K)`; given moreover the separation
+`δ` (of the centres and of `Γ`) and a bound `N₁` for the number of points per cell there is
+`c₀ > 0`, such that: for cells with centres `c k`, measures `α k` carried by `D̄(c k, A ρ(c k))`,
+prescribed atoms `Λ' k` in the same discs (in the applications `Λ' k ⊆ Γ`), and numbers of new
+points `N k ∈ [N₀, N₁]` with `α k (ℂ) = N k + #Λ' k` and `#Λ' k ≤ K N k`, there are finite sets
+`Z k` of `N k` points in `D̄(c k, B ρ(c k))` such that `α_k - Σ_{Λ' k} δ` and `Σ_{Z k} δ` have the
+same moments of order `< m`, the `Z k` are pairwise disjoint and disjoint from `Γ`, and
 `Γ ∪ ⋃_k Z k` is `c₀`-separated. -/
-theorem lemma15 (Cd : ℝ≥0) (m : ℕ) (δ A K : ℝ) (hδ : 0 < δ) (N₁ : ℕ) :
-    ∃ (N₀ : ℕ) (B c₀ : ℝ), 1 ≤ N₀ ∧ 0 < B ∧ 0 < c₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
+    ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ A K : ℝ, ∃ B : ℝ, 0 < B ∧ ∀ (δ : ℝ) (N₁ : ℕ), 0 < δ →
+      ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (c : ℕ → ℂ) (α : ℕ → Measure ℂ) (Λ' : ℕ → Finset ℂ) (N : ℕ → ℕ) (Γ : Set ℂ),
         (∀ k l, k ≠ l → δ * max (massRadius μ (c k)) (massRadius μ (c l)) ≤ dist (c k) (c l)) →
         (∀ k, α k (closedBall (c k) (A * massRadius μ (c k)))ᶜ = 0) →

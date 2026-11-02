@@ -40,9 +40,9 @@ PDF pages 10–13.
 **Used by.**
 - M06 (`isBalancedCells_of_partition`, `lemma15` applications): `IsQuasiSquarePartition`, `.separated`, `.subset_closedBall`,
   `.sum_restrict`.
-- M08, Theorem 14: cells of mass `Mk` (`remark3'`, `s = Mk`), `corollary10` with `S = R`, bounded overlap
+- M08, Theorem 14: cells of mass `Mk` (`remark3`, `s = Mk`; see §6 for why not `remark3'`), `corollary10` with `S = R`, bounded overlap
   (`quasiSquarePartition_encard_le`).
-- M09, Theorem 17: cells of mass `2πmN` for `Δφ` (`remark3'` with `s = 2πmN`, or `remark3'` for `(2π)⁻¹Δφ` with `s = mN`).
+- M09, Theorem 17: cells of mass `2πmN` for `Δφ` (`remark3` for `(2π)⁻¹Δφ` with `s = mN`).
 - M14, Lemma 37: `corollary10` with `S_k = C·R_k ∪ (nodes of R_k)`, `S_k ⊆ D̄(c_k, Tρ(c_k))`.
 - M17, Theorem 41: cells of mass `Mn` for `(1−ε)Δφ/2π` (`remark3`, scale `ρ_{μ/s}`, so that the half-width of the cells
   grows with `n` by `massRadius_inv_smul_ge`); Theorem 43 is applied to the cells through
@@ -472,9 +472,13 @@ end MMO
 `massRadius_inv_smul_ge`, `quasiSquarePartition_encard_le`, `corollary10`.
 
 How the users get their cells:
-- *Theorem 17 (M09)*: `remark3' Cd (2π m N)` for `μ = Δφ` (cells of `Δφ`-mass `2πmN`, scale `ρ_μ`); M06 works with
-  `α_k = (2π)⁻¹ • μ|R_k`. Equivalently `remark3'` for `(2π)⁻¹ • μ` with `s = mN`.
-- *Theorem 14 (M08)*: `remark3' Cd (M k)`.
+- **Use `remark3` (uniform constants) whenever the mass depends on a parameter that is chosen after the separation of the
+  cell centres** — this is the case in Theorems 14, 17, 41: the moment order `m ≥ m₀(Cd, a)` is chosen after `a`, and the
+  mass (`2πmN`, `Mk`, `Mn`) after `m` (M06 §5). With `remark3'` the separation constant would depend on the mass and the
+  choice would be circular.
+- *Theorem 17 (M09)*: `remark3 Cd` for `μ' = (2π)⁻¹ • Δφ` with `s = mN` (cells of `Δφ`-mass `2πmN`), scale `ρ_{s⁻¹μ'}`;
+  M06 works with `α_k = μ'|R_k`.
+- *Theorem 14 (M08)*: `remark3 Cd` with `s = Mk`.
 - *Theorem 41 (M17)*: `remark3 Cd` applied to `μ' = ofReal ((1−ε)/(2π)) • Δφ` with `s = M n` (cells at scale
   `ρ_{μ'/s}`; their half-width is `≥ a ρ_{μ'/s}(c) ≥ a c₁ s^{γ} ρ_{μ'}(c)` by `massRadius_inv_smul_ge`, so `R_k = R^{s_k}_{α_k}`
   with `s_k → ∞` as `n → ∞`, uniformly; `α_k = height/width ∈ [L⁻¹, L]`).
