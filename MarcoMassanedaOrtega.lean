@@ -3,3 +3,7 @@ import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Interface.WeakLimits
+import MarcoMassanedaOrtega.WeakLimits
+import MarcoMassanedaOrtega.SampInt
+import MarcoMassanedaOrtega.NoSampInt
