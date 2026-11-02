@@ -195,6 +195,26 @@ theorem lemma22a (Cd : ℝ≥0) :
           InnerProductSpace.HarmonicOnNhd
             (fun z ↦ φ (tau x s z) - translatedWeight q w x s z) univ := sorry
 
+/-- **The kernel degree**: a degree `q` that works for every regular weight with doubling constant
+`Cd` (`kernelDegree_spec`).  Downstream modules (M12–M18) use the standard translated weight
+`stdTranslatedWeight Cd w x` with this degree. -/
+def kernelDegree (Cd : ℝ≥0) : ℕ :=
+  Classical.choose (lemma22a Cd)
+
+theorem kernelDegree_spec (Cd : ℝ≥0) (K : ℝ) (φ w : ℂ → ℝ) (x : ℂ) (s : ℝ)
+    (h : IsRegularWeight φ w Cd K) (hs : 0 < s) :
+    IsRegularWeight (translatedWeight (kernelDegree Cd) w x s) (pullbackDensity w x s) Cd K ∧
+      translatedWeight (kernelDegree Cd) w x s 0 = 0 ∧
+      massRadius (densityMeasure (pullbackDensity w x s)) 0 =
+        massRadius (densityMeasure w) x / s ∧
+      InnerProductSpace.HarmonicOnNhd
+        (fun z ↦ φ (tau x s z) - translatedWeight (kernelDegree Cd) w x s z) univ := sorry
+
+/-- The standard translated weight `φ_x` of p. 887: scale `s = ρ(x)` and degree `kernelDegree Cd`.
+Its Laplacian has density `pullbackDensity w x (ρ(x))` and `ρ_{φ_x}(0) = 1`. -/
+def stdTranslatedWeight (Cd : ℝ≥0) (w : ℂ → ℝ) (x : ℂ) : ℂ → ℝ :=
+  translatedWeight (kernelDegree Cd) w x (massRadius (densityMeasure w) x)
+
 /-- A harmonic function on `ℂ` is the real part of an entire function (the `H_x` of p. 887). -/
 theorem exists_differentiable_re_eq {h : ℂ → ℝ} (hh : InnerProductSpace.HarmonicOnNhd h univ) :
     ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ ∀ z, (H z).re = h z := sorry

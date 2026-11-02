@@ -29,7 +29,7 @@ structure IsComparableWeight (φ : ℂ → ℝ) (μ : Measure ℂ) (ψ : ℂ →
   massRadius_le : ∀ z, massRadius ν z ≤ C * massRadius μ z
   le_massRadius : ∀ z, massRadius μ z ≤ C * massRadius ν z
 
-theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
+theorem zero_le_massRadius (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
 
 namespace IsComparableWeight
 
@@ -76,19 +76,19 @@ theorem isFiniteUnionRhoSeparated_iff_of_massRadius_le {μ ν : Measure ℂ} {C 
 /-! ## Comparable measures -/
 
 /-- A larger measure has a smaller mass radius. -/
-theorem massRadius_le_of_le {μ ν : Measure ℂ} (h : μ ≤ ν) {z : ℂ}
+theorem massRadius_antitone_measure {μ ν : Measure ℂ} (h : μ ≤ ν) {z : ℂ}
     (hz : ∃ r : ℝ, 0 < r ∧ 1 ≤ μ (ball z r)) : massRadius ν z ≤ massRadius μ z := sorry
 
 /-- Comparable measures `a μ ≤ ν ≤ b μ` (with `μ` doubling) have comparable mass radii, with a
 constant depending only on `Cd, a, b`. -/
-theorem massRadius_comparison_of_le (Cd : ℝ≥0) (a b : ℝ) (ha : 0 < a) :
+theorem massRadius_comparison_of_comparable_measure (Cd : ℝ≥0) (a b : ℝ) (ha : 0 < a) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ μ ν : Measure ℂ, IsDoublingMeasure μ Cd →
       ENNReal.ofReal a • μ ≤ ν → ν ≤ ENNReal.ofReal b • μ →
         ∀ z, massRadius ν z ≤ C * massRadius μ z ∧ massRadius μ z ≤ C * massRadius ν z := sorry
 
 /-- A measure comparable to a doubling measure is doubling. -/
-theorem isDoublingWith_of_le {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingWith μ Cd) {a b : ℝ}
-    (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤ ENNReal.ofReal b • μ) :
+theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤ ENNReal.ofReal b • μ) :
     IsDoublingWith ν (Cd * Real.toNNReal (b / a)) := sorry
 
 /-! ## Densities with respect to a general radius function -/
