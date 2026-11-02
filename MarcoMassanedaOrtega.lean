@@ -18,3 +18,7 @@ import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Regularization
 import MarcoMassanedaOrtega.Translations
 import MarcoMassanedaOrtega.WeightedSpaces
+import MarcoMassanedaOrtega.Corona
+import MarcoMassanedaOrtega.Partition
+import MarcoMassanedaOrtega.CellPotentials
+import MarcoMassanedaOrtega.Discretization
