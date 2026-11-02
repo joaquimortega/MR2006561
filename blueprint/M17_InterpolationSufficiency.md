@@ -2,7 +2,7 @@
 
 **Lean files:**
 - `MarcoMassanedaOrtega/InterpolationSufficiency.lean` (all statements of the module, proofs `sorry`);
-- `MarcoMassanedaOrtega/Interface/InterpolationSufficiency.lean`: the provisional definition `rhoRect`
+- `MarcoMassanedaOrtega/Interface/InterpolationSufficiency.lean`: the provisional definition `rhoRectProv`
   (`-- PROVISIONAL: to be provided by M04`), needed to *state* Theorem 43.
 
 **Paper:** §7, pp. 905–908 (Theorem 41, Lemma 42, (16), the quasi-squares `R^s_α(z)`, Theorem 43, proof of
@@ -163,9 +163,9 @@ condition for each `ν_k`, as in the estimate of `I_1` in Theorem 14."
 
 ## 2. Design decisions
 
-1. **Quasi-squares.** `rhoRect μ z s α` is the half-open rectangle `[x−sρ, x+sρ) × [y−αsρ, y+αsρ)` (`z = x+iy`,
+1. **Quasi-squares.** `rhoRectProv μ z s α` is the half-open rectangle `[x−sρ, x+sρ) × [y−αsρ, y+αsρ)` (`z = x+iy`,
    `ρ = ρ_μ(z)`); it is definitionally `OC.rect (x−sρ) (x+sρ) (y−αsρ) (y+αsρ)`, so that cells of an exact partition
-   (M05, built from `OC.rect`) are `rhoRect`s. Since lines are `μ`-null (`measure_re_eq`, `measure_im_eq`), the choice
+   (M05, built from `OC.rect`) are `rhoRectProv`s. Since lines are `μ`-null (`measure_re_eq`, `measure_im_eq`), the choice
    open/closed/half-open does not matter for `μ`; it matters for counting measures, and Theorem 43 is proved for the
    half-open rectangle itself. Provisional (M04 provides Remark 4 for these rectangles).
 2. **Ratios** range over `Icc a a⁻¹` with a free parameter `a`, decoupled from the constant `e` of Theorem 8(b) (the
@@ -195,20 +195,20 @@ proposals; `MMOI.` prefixes were used only in the scratch file.
 
 ```lean
 open Function in
-/-- (M04, agent geom) **Remark 4** for the quasi-squares `rhoRect`, one-sided and uniform. -/
+/-- (M04, agent geom) **Remark 4** for the quasi-squares `rhoRectProv`, one-sided and uniform. -/
 theorem remark4 (Cd : ℝ≥0) (a : ℝ) (E : ℝ → ℝ) (hE0 : ∀ s, 0 ≤ E s)
     (hE : Tendsto (fun s ↦ E s / s) atTop (𝓝 0)) {κ : ℝ} (hκ : 0 < κ) :
     ∃ s₁ : ℝ, 0 < s₁ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ s : ℝ, s₁ ≤ s →
       ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-        μ (rhoRect μ z (s + E s) α) ≤ ENNReal.ofReal (1 + κ) * μ (rhoRect μ z s α)
+        μ (rhoRectProv μ z (s + E s) α) ≤ ENNReal.ofReal (1 + κ) * μ (rhoRectProv μ z s α)
 
 /-- (M05, agent geom) **Theorem 8 + Remark 3**: an exact partition of `ℂ` into quasi-squares of mass `M`. -/
 theorem theorem8_partition (Cd : ℝ≥0) :
     ∃ e : ℝ, 1 ≤ e ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ M : ℝ, 0 < M →
       ∃ (c : ℕ → ℂ) (s α : ℕ → ℝ), (∀ k, 0 < s k) ∧ (∀ k, α k ∈ Icc e⁻¹ e) ∧
-        Pairwise (Disjoint on fun k ↦ rhoRect μ (c k) (s k) (α k)) ∧
-        (⋃ k, rhoRect μ (c k) (s k) (α k)) = univ ∧
-        ∀ k, μ (rhoRect μ (c k) (s k) (α k)) = ENNReal.ofReal M
+        Pairwise (Disjoint on fun k ↦ rhoRectProv μ (c k) (s k) (α k)) ∧
+        (⋃ k, rhoRectProv μ (c k) (s k) (α k)) = univ ∧
+        ∀ k, μ (rhoRectProv μ (c k) (s k) (α k)) = ENNReal.ofReal M
 
 /-- (M06, agent geom) **Signed Lemma 15 with avoidance** (fixes B17/N17-7, N17-8): in every cell of mass `2πN`
 containing at most `θN` points of `Λ`, add `N − #(Λ ∩ R_k)` nodes so that the `2π`-normalised moments of order `< m`
@@ -217,15 +217,15 @@ theorem exists_nodes_signed (Cd : ℝ≥0) (e : ℝ) (m : ℕ) {θ : ℝ} (hθ :
     (hδ : 0 < δ) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∃ (A δ' : ℝ), 0 < δ' ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ (c : ℕ → ℂ) (s α : ℕ → ℝ), (∀ k, α k ∈ Icc e⁻¹ e) →
-      Pairwise (Disjoint on fun k ↦ rhoRect μ (c k) (s k) (α k)) →
-      (⋃ k, rhoRect μ (c k) (s k) (α k)) = univ →
-      (∀ k, μ (rhoRect μ (c k) (s k) (α k)) = ENNReal.ofReal (2 * Real.pi * N)) →
+      Pairwise (Disjoint on fun k ↦ rhoRectProv μ (c k) (s k) (α k)) →
+      (⋃ k, rhoRectProv μ (c k) (s k) (α k)) = univ →
+      (∀ k, μ (rhoRectProv μ (c k) (s k) (α k)) = ENNReal.ofReal (2 * Real.pi * N)) →
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
-      (∀ k, ((Λ ∩ rhoRect μ (c k) (s k) (α k)).encard : ℝ≥0∞) ≤ ENNReal.ofReal (θ * N)) →
-      ∃ Z : ℕ → Finset ℂ, (∀ k, Λ ∩ rhoRect μ (c k) (s k) (α k) ⊆ ↑(Z k)) ∧
+      (∀ k, ((Λ ∩ rhoRectProv μ (c k) (s k) (α k)).encard : ℝ≥0∞) ≤ ENNReal.ofReal (θ * N)) →
+      ∃ Z : ℕ → Finset ℂ, (∀ k, Λ ∩ rhoRectProv μ (c k) (s k) (α k) ⊆ ↑(Z k)) ∧
         (∀ k, ∀ z ∈ Z k, dist z (c k) ≤ A * massRadius μ (c k)) ∧
         Pairwise (Disjoint on fun k ↦ (Z k : Set ℂ)) ∧
-        (∀ k, ∀ j < m, ∫ z in rhoRect μ (c k) (s k) (α k), z ^ j ∂μ =
+        (∀ k, ∀ j < m, ∫ z in rhoRectProv μ (c k) (s k) (α k), z ^ j ∂μ =
           2 * Real.pi * ∑ z ∈ Z k, z ^ j) ∧
         IsRhoSeparatedWith μ δ' (⋃ k, (Z k : Set ℂ))
 
@@ -237,12 +237,12 @@ theorem isMultiplier_of_nodes (Cd : ℝ≥0) :
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ (c : ℕ → ℂ) (s α : ℕ → ℝ) (Z : ℕ → Finset ℂ),
         (∀ k, A⁻¹ ≤ s k ∧ s k ≤ A) → (∀ k, α k ∈ Icc e⁻¹ e) →
-        Pairwise (Disjoint on fun k ↦ rhoRect μ (c k) (s k) (α k)) →
-        (⋃ k, rhoRect μ (c k) (s k) (α k)) = univ →
+        Pairwise (Disjoint on fun k ↦ rhoRectProv μ (c k) (s k) (α k)) →
+        (⋃ k, rhoRectProv μ (c k) (s k) (α k)) = univ →
         (∀ k, ∀ z ∈ Z k, dist z (c k) ≤ A * massRadius μ (c k)) →
         Pairwise (Disjoint on fun k ↦ (Z k : Set ℂ)) →
         IsRhoSeparatedWith μ δ (⋃ k, (Z k : Set ℂ)) →
-        (∀ k, ∀ j < m, ∫ z in rhoRect μ (c k) (s k) (α k), z ^ j ∂μ =
+        (∀ k, ∀ j < m, ∫ z in rhoRectProv μ (c k) (s k) (α k), z ^ j ∂μ =
           2 * Real.pi * ∑ z ∈ Z k, z ^ j) →
         ∃ (g : ℂ → ℂ) (R C : ℝ), Differentiable ℂ g ∧ {w | g w = 0} = ⋃ k, (Z k : Set ℂ) ∧
           0 < C ∧ (∀ z, ∃ w, g w = 0 ∧ dist z w ≤ R * massRadius μ z) ∧
@@ -302,7 +302,7 @@ and the sufficiency proof below goes through `((1−ε)φ, (1−ε)w)`.
 
 ## 4. Detailed proofs
 
-Notation: `ρ = ρ_μ = massRadius μ`, `D^r(z) = rhoBall μ z r = D(z, rρ(z))`, `R^s_α(z) = rhoRect μ z s α`,
+Notation: `ρ = ρ_μ = massRadius μ`, `D^r(z) = rhoBall μ z r = D(z, rρ(z))`, `R^s_α(z) = rhoRectProv μ z s α`,
 `x = Re`, `y = Im`. `ρ ≥ 0` always (an `sInf` of positive reals, or `sInf ∅ = 0`), and `ρ > 0` for doubling `μ`
 (`massRadius_pos`). Constants from M02 for a fixed `Cd`:
 - `measure_rhoBall_bounds`: `γ ∈ (0,1]`, `A₁ > 0`; for `s ≥ 1`, `A₁⁻¹s^γ ≤ μ(D^s(z)) ≤ A₁s^{1/γ}` (for `s ≥ 1` and
@@ -474,7 +474,7 @@ Let `(φ, μ)` be a doubling weight, `hμ : IsDoublingMeasure μ Cd` (`IsDoublin
 6. `A, δ'` from `exists_nodes_signed` at this `N`.
 
 *Step 4 (cells and their size).* `theorem8_partition` for `μ'` and `M := 2πN` gives `c_k, s_k, α_k` with
-`α_k ∈ [e⁻¹, e]`, the cells `R_k := rhoRect μ' c_k s_k α_k` pairwise disjoint with union `ℂ`, and
+`α_k ∈ [e⁻¹, e]`, the cells `R_k := rhoRectProv μ' c_k s_k α_k` pairwise disjoint with union `ℂ`, and
 `μ'(R_k) = ofReal(2πN)`. Size: by 4.1 (`a = e⁻¹`), `D^{s_k/e}_{μ'}(c_k) ⊆ R_k ⊆ D^{2es_k}_{μ'}(c_k)`.
 - If `2es_k ≤ 1`: `μ'(R_k) ≤ μ'(D^1_{μ'}(c_k)) = 1 < 2πN`, impossible. So `2es_k > 1` and
   `2πN ≤ μ'(D^{2es_k}(c_k)) ≤ A₁(2es_k)^{1/γ}`, whence `s_k ≥ (2πN/A₁)^γ/(2e) ≥ s₀`.
@@ -527,16 +527,16 @@ with `Λ ⊆ Z := Z(g)` and the multiplier properties for `(φ', μ') = ((1−ε
 ```lean
 -- MarcoMassanedaOrtega/Interface/InterpolationSufficiency.lean
 -- PROVISIONAL: to be provided by M04 (Remark 4, quasi-squares; unify with the cells of M05).
-def rhoRect (μ : Measure ℂ) (z : ℂ) (s α : ℝ) : Set ℂ :=
+def rhoRectProv (μ : Measure ℂ) (z : ℂ) (s α : ℝ) : Set ℂ :=
   {w : ℂ | w.re ∈ Ico (z.re - s * massRadius μ z) (z.re + s * massRadius μ z) ∧
     w.im ∈ Ico (z.im - α * s * massRadius μ z) (z.im + α * s * massRadius μ z)}
 
 -- MarcoMassanedaOrtega/InterpolationSufficiency.lean
 theorem rhoBall_subset_rhoRect {μ : Measure ℂ} {z : ℂ} {s α a : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1)
-    (hα : a ≤ α) : rhoBall μ z (a * s) ⊆ rhoRect μ z s α := sorry
+    (hα : a ≤ α) : rhoBall μ z (a * s) ⊆ rhoRectProv μ z s α := sorry
 
 theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {s α a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1)
-    (hα : α ≤ a⁻¹) : rhoRect μ z s α ⊆ rhoBall μ z (2 * s / a) := sorry
+    (hα : α ≤ a⁻¹) : rhoRectProv μ z s α ⊆ rhoBall μ z (2 * s / a) := sorry
 
 theorem ball_subset_setOf_dist_lt {τ : ℂ → ℝ} {η : ℝ}
     (hlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hη : 0 ≤ η) (ζ : ℂ) :
@@ -572,12 +572,12 @@ theorem theorem43 (Cd : ℝ≥0) (a : ℝ) {ε : ℝ} (hε : 0 < ε) (r₀ : ℝ
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ μ ν : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ r : ℝ, r₀ ≤ r → ∀ z : ℂ, ν (rhoBall μ z r) ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r)) →
       ∀ s : ℝ, s₀ ≤ s → ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-        ν (rhoRect μ z s α) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRect μ z s α) := sorry
+        ν (rhoRectProv μ z s α) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRectProv μ z s α) := sorry
 
 theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {θ : ℝ≥0∞} (hD : upperDensity μ Λ < θ) (a : ℝ) :
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-      ((Λ ∩ rhoRect μ z s α).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z s α) := sorry
+      ((Λ ∩ rhoRectProv μ z s α).encard : ℝ≥0∞) ≤ θ * μ (rhoRectProv μ z s α) := sorry
 
 theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
     (hsep : IsRhoSeparated μ Λ) (hD : upperDensity μ Λ < criticalDensity) :
@@ -615,5 +615,5 @@ theorem interpolation_sufficiency {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
 - **`theorem41`.** The constants must be fixed in the order of Step 3 (`m` before `N`, `N` before `A`). The reals
   `2πN` appear as `ENNReal.ofReal (2 * Real.pi * N)` in the interfaces. The cell-size lemma of Step 4 can be a local
   `have`.
-- **Reconciliation.** When M04/M05/M06/M08/M14 land: delete `rhoRect` from the Interface file if M04 provides an
+- **Reconciliation.** When M04/M05/M06/M08/M14 land: delete `rhoRectProv` from the Interface file if M04 provides an
   equivalent definition (rewrite with a `rfl`/`ext` lemma), and rewrite the proofs against the providers' names.

@@ -21,7 +21,7 @@ namespace MMO
 horizontal half-side `s ρ(z)` and vertical half-side `α s ρ(z)`, i.e. with vertices
 `z ± s ρ(z) ± i α s ρ(z)`.  It is `OC.rect (z.re - sρ) (z.re + sρ) (z.im - αsρ) (z.im + αsρ)`
 (definitionally).  Half-open, so that partitions into such cells are exact. -/
-def rhoRect (μ : Measure ℂ) (z : ℂ) (s α : ℝ) : Set ℂ :=
+def rhoRectProv (μ : Measure ℂ) (z : ℂ) (s α : ℝ) : Set ℂ :=
   {w : ℂ | w.re ∈ Ico (z.re - s * massRadius μ z) (z.re + s * massRadius μ z) ∧
     w.im ∈ Ico (z.im - α * s * massRadius μ z) (z.im + α * s * massRadius μ z)}
 

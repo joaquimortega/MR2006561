@@ -29,11 +29,11 @@ namespace MMO
 
 /-- A quasi-square of ratio `α ≥ a` contains the disc `D^{as}(z)`. -/
 theorem rhoBall_subset_rhoRect {μ : Measure ℂ} {z : ℂ} {s α a : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1)
-    (hα : a ≤ α) : rhoBall μ z (a * s) ⊆ rhoRect μ z s α := sorry
+    (hα : a ≤ α) : rhoBall μ z (a * s) ⊆ rhoRectProv μ z s α := sorry
 
 /-- A quasi-square of ratio `α ≤ a⁻¹` is contained in the disc `D^{2s/a}(z)`. -/
 theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {s α a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1)
-    (hα : α ≤ a⁻¹) : rhoRect μ z s α ⊆ rhoBall μ z (2 * s / a) := sorry
+    (hα : α ≤ a⁻¹) : rhoRectProv μ z s α ⊆ rhoBall μ z (2 * s / a) := sorry
 
 /-! ## Lemma 42 -/
 
@@ -91,7 +91,7 @@ theorem theorem43 (Cd : ℝ≥0) (a : ℝ) {ε : ℝ} (hε : 0 < ε) (r₀ : ℝ
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ μ ν : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ r : ℝ, r₀ ≤ r → ∀ z : ℂ, ν (rhoBall μ z r) ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r)) →
       ∀ s : ℝ, s₀ ≤ s → ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-        ν (rhoRect μ z s α) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRect μ z s α) := sorry
+        ν (rhoRectProv μ z s α) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRectProv μ z s α) := sorry
 
 /-- **The upper density in quasi-squares** (Theorem 43 for the counting measure of `Λ`): if
 `D⁺_μ(Λ) < θ`, then `#(Λ ∩ R^s_α(z)) ≤ θ μ(R^s_α(z))` for all large `s`, all `α ∈ [a, a⁻¹]`
@@ -99,7 +99,7 @@ and all `z`. -/
 theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {θ : ℝ≥0∞} (hD : upperDensity μ Λ < θ) (a : ℝ) :
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-      ((Λ ∩ rhoRect μ z s α).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z s α) := sorry
+      ((Λ ∩ rhoRectProv μ z s α).encard : ℝ≥0∞) ≤ θ * μ (rhoRectProv μ z s α) := sorry
 
 /-! ## Theorem 41 -/
 
