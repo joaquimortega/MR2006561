@@ -5,3 +5,7 @@ import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Metric
+import MarcoMassanedaOrtega.Interface.InterpolationSufficiency
+import MarcoMassanedaOrtega.InterpolationSufficiency
+import MarcoMassanedaOrtega.InterpolationNecessity
+import MarcoMassanedaOrtega.Main
