@@ -1,4 +1,5 @@
 import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Interface.WeakLimits
 
 /-!
