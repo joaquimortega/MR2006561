@@ -7,7 +7,7 @@
 
 **Paper:** none (tools used throughout).
 
-**Depends on:** Mathlib only (and the vendored files, which import only Mathlib).
+**Depends on:** Mathlib only (the vendored files import only Mathlib; `NormalFamily.lean` imports `Defs.lean`).
 
 **Used by:** M04–M20. This document is the reference for the exact signatures; every name below was copied from the
 source and every Mathlib name checked with `grep` in `.lake/packages/mathlib/Mathlib`.
@@ -496,7 +496,8 @@ end MMO
 
 ## 14. Implementation notes
 
-- `NormalFamily.lean` is complete (no `sorry`), imports only `Mathlib`, and compiles without warnings.
+- `NormalFamily.lean` is complete (no `sorry`), imports only `MarcoMassanedaOrtega.Defs` (to inherit `Mathlib` without
+  the module-system warning that a direct `import Mathlib` triggers), and builds without warnings.
 - When a later module needs a vendored lemma for `MMO.IsSubharmonicWeight`, convert with
   `isSubharmonicWeight_iff_oc`; for `IsWeakDbarSol`, `dbar`, `massRadius` no conversion is needed.
 - No vendored file may be modified (VENDORED.md); new general-purpose lemmas go to `MarcoMassanedaOrtega/Foundations/`.

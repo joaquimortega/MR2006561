@@ -38,10 +38,15 @@ variable {μ : Measure ℂ} {Cd : ℝ≥0}
 theorem mono {Cd' : ℝ≥0} (h : IsDoublingMeasure μ Cd) (hC : Cd ≤ Cd') :
     IsDoublingMeasure μ Cd' := sorry
 
-theorem one_le_const (h : IsDoublingMeasure μ Cd) : 1 ≤ Cd := sorry
+/-- Iterated doubling: `μ(D(z, 2^k r)) ≤ Cd^k μ(D(z, r))` (every `r`; both sides vanish if
+`r ≤ 0`). -/
+theorem measure_ball_two_pow_le (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) (k : ℕ) :
+    μ (ball z (2 ^ k * r)) ≤ (Cd : ℝ≥0∞) ^ k * μ (ball z r) := sorry
 
 theorem measure_ball_pos (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} (hr : 0 < r) :
     0 < μ (ball z r) := sorry
+
+theorem one_le_const (h : IsDoublingMeasure μ Cd) : 1 ≤ Cd := sorry
 
 theorem measure_closedBall_lt_top (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) :
     μ (closedBall z r) < ∞ := sorry
@@ -49,11 +54,6 @@ theorem measure_closedBall_lt_top (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : �
 theorem isLocallyFiniteMeasure (h : IsDoublingMeasure μ Cd) : IsLocallyFiniteMeasure μ := sorry
 
 theorem sigmaFinite (h : IsDoublingMeasure μ Cd) : SigmaFinite μ := sorry
-
-/-- Iterated doubling: `μ(D(z, 2^k r)) ≤ Cd^k μ(D(z, r))` (every `r`; both sides vanish if
-`r ≤ 0`). -/
-theorem measure_ball_two_pow_le (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) (k : ℕ) :
-    μ (ball z (2 ^ k * r)) ≤ (Cd : ℝ≥0∞) ^ k * μ (ball z r) := sorry
 
 /-- **Reverse doubling** at every scale: `(1 + Cd⁻³) μ(D(z, t)) ≤ μ(D(z, 2t))`
 (for `t ≤ 0` both sides vanish). -/
@@ -168,6 +168,14 @@ theorem lemma2 (Cd : ℝ≥0) :
       ∀ z ζ : ℂ, massRadius μ z ≤ dist z ζ →
         massRadius μ z / massRadius μ ζ ≤ A * (dist z ζ / massRadius μ ζ) ^ (1 - δ) := sorry
 
+/-- **Global comparison of `ρ`** (scale-invariant form of Remark 1, (5), p. 868, and of
+Lemma 2): `ρ(ζ) ≤ A ρ(z) (1 + |z-ζ|/ρ(z))^{1-δ}` and `ρ(z) ≤ A ρ(ζ) (1 + |z-ζ|/ρ(z))^η`. -/
+theorem massRadius_comparison (Cd : ℝ≥0) :
+    ∃ A δ η : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ 0 < η ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ z ζ : ℂ,
+        massRadius μ ζ ≤ A * massRadius μ z * (1 + qdist μ z ζ) ^ (1 - δ) ∧
+          massRadius μ z ≤ A * massRadius μ ζ * (1 + qdist μ z ζ) ^ η := sorry
+
 /-- **Corollary 3** (p. 869): for every `r ≥ 1` there are `A, γ` with
 `r^{-γ}/A ≤ ρ(z)/ρ(ζ) ≤ A r^γ` whenever `ζ ∈ D^r(z)`.  We state it with an explicit power of `r`
 and constants depending only on `Cd` (one `γ` for all `r`). -/
@@ -176,14 +184,6 @@ theorem corollary3 (Cd : ℝ≥0) :
       ∀ (z ζ : ℂ) (r : ℝ), 1 ≤ r → dist z ζ ≤ r * massRadius μ z →
         A⁻¹ * r ^ (-γ) ≤ massRadius μ z / massRadius μ ζ ∧
           massRadius μ z / massRadius μ ζ ≤ A * r ^ γ := sorry
-
-/-- **Global comparison of `ρ`** (scale-invariant form of Remark 1, (5), p. 868, and of
-Lemma 2): `ρ(ζ) ≤ A ρ(z) (1 + |z-ζ|/ρ(z))^{1-δ}` and `ρ(z) ≤ A ρ(ζ) (1 + |z-ζ|/ρ(z))^η`. -/
-theorem massRadius_comparison (Cd : ℝ≥0) :
-    ∃ A δ η : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ 0 < η ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ z ζ : ℂ,
-        massRadius μ ζ ≤ A * massRadius μ z * (1 + qdist μ z ζ) ^ (1 - δ) ∧
-          massRadius μ z ≤ A * massRadius μ ζ * (1 + qdist μ z ζ) ^ η := sorry
 
 /-- **Remark 1, (5)** (p. 868) as printed: `C₀⁻¹ |z|^{-η} ≤ ρ(z) ≤ C₀ |z|^β` for `|z| > 1`, with
 `β < 1` (here the constants depend on `μ`, through `ρ(0)`). -/

@@ -1,9 +1,10 @@
-import Mathlib
+import MarcoMassanedaOrtega.Defs
 
 /-!
 # M01 (Foundations) — Normal families (Montel) and Arzelà–Ascoli
 
-See `blueprint/M01_Foundations.md`, §8.  All proofs in this file are complete.
+See `blueprint/M01_Foundations.md`, §8.  All proofs in this file are complete.  The file imports
+`Defs.lean` only to inherit `Mathlib` (it uses none of the project definitions).
 
 * `tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz`: pointwise convergence plus local
   equi-Lipschitz bounds give locally uniform convergence (the common core of Montel and
