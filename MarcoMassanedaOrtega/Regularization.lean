@@ -105,7 +105,7 @@ theorem smoothingPot_le (Cd : ℝ≥0) :
 theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
     ∫ z, smoothingPot μ z * Laplacian.laplacian χ z =
-      ∫ z, χ z * smoothedDens μ z - ∫ z, χ z ∂μ := sorry
+      (∫ z, χ z * smoothedDens μ z) - ∫ z, χ z ∂μ := sorry
 
 /-- `Δ(φ + V) = w dm`. -/
 theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)

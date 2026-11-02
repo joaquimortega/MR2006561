@@ -459,7 +459,8 @@ which tends to `0` as `δ → 0` (`δ^γ log(1/δ) → 0`); choose `δ` with thi
 **`smoothingPot_le`.** `V(z) ≤ (4π)⁻¹ ∫_{N_z} (2 log(2R/|z−ζ|) + C₀) dμ ≤ (2π)⁻¹ C₅ μ(D(z,R)) + (4π)⁻¹ C₀ μ(D(z,R))`
 `= C₅/(2π) + C₀/(4π)` (`lemma5a`, `measure_ball_massRadius`). Take `C = C₅/(2π) + C₀/(4π) + 1`.
 
-**`integral_smoothingPot_mul_laplacian`.** Let `U` be an open ball containing `tsupport χ`. Then
+**`integral_smoothingPot_mul_laplacian`.** (Note the parentheses in the Lean statement: `∫ z, a - b`
+parses as `∫ z, (a - b)`, cf. vendored NOTEBOOK I-03.) Let `U` be an open ball containing `tsupport χ`. Then
 `V Δχ = ∑_{k∈K_U} V_k Δχ` everywhere (`Δχ = 0` off `tsupport χ`, `OC.laplacian_eq_zero_of_notMem_tsupport`),
 each term integrable (continuous, compact support), so
 `∫ V Δχ = ∑_{k ∈ K_U} ∫ V_k Δχ = ∑_{k∈K_U} (∫ χ w_k dm − ∫ χ dμ_k)`
@@ -795,7 +796,7 @@ theorem smoothingPot_le (Cd : ℝ≥0) :
 theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
     ∫ z, smoothingPot μ z * Laplacian.laplacian χ z =
-      ∫ z, χ z * smoothedDens μ z - ∫ z, χ z ∂μ := sorry
+      (∫ z, χ z * smoothedDens μ z) - ∫ z, χ z ∂μ := sorry
 
 /-- `Δ(φ + V) = w dm`. -/
 theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
