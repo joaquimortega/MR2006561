@@ -1,0 +1,291 @@
+import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Bridge
+
+/-!
+# M11 — Scaled translations and invariance (paper, §3.4, pp. 886–888)
+
+See `blueprint/M11_Translations.md`.
+
+* `tau x s z = x + s z` is the scaled translation, for an **arbitrary** scale `s > 0` (the paper
+  only uses `s = ρ_φ(x)`); `pullback μ x s = (τ_{x,s}⁻¹)_* μ` is the Laplacian of `φ ∘ τ_{x,s}`,
+  and `pullbackDensity w x s = s² w ∘ τ_{x,s}` its density.  Identity (11) holds for every `s`:
+  `ρ_{μ_{x,s}}(z) = ρ_μ(τ_{x,s} z)/s` (`massRadius_pullback`).
+* `kappa q`, `potK q` are the kernel `κ` and the operator `K` of p. 886, with the sign of the
+  Taylor polynomial corrected (NOTEBOOK, B7); `translatedWeight q w x s = K[w_{x,s}] - K[w_{x,s}](0)`
+  is the paper's `φ_x` (for `s = ρ(x)`).
+* Lemma 22 and Lemma 23 are stated for any weight `ψ` and any entire `H` with
+  `Re H = φ ∘ τ_{x,s} - ψ`.  This covers both `φ_x` and `(1 + ε) φ_x` (with `(1 + ε) H`): §4
+  (Lemma 29, Theorem 36(b)) must translate `(1 + ε) φ` with the scale `ρ_φ(x)` of `φ`, not with
+  `ρ_{(1+ε)φ}(x)` (NOTEBOOK).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-! ## Scaled translations and pull-back measures -/
+
+/-- The scaled translation `τ_{x,s}(z) = x + s z` (paper, p. 887, with `s = ρ_φ(x)`). -/
+def tau (x : ℂ) (s : ℝ) (z : ℂ) : ℂ :=
+  x + (s : ℂ) * z
+
+/-- The inverse scaled translation `τ_{x,s}⁻¹(ζ) = (ζ - x)/s`. -/
+def tauInv (x : ℂ) (s : ℝ) (ζ : ℂ) : ℂ :=
+  (ζ - x) / (s : ℂ)
+
+theorem tau_tauInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) (ζ : ℂ) : tau x s (tauInv x s ζ) = ζ := sorry
+
+theorem tauInv_tau (x : ℂ) {s : ℝ} (hs : s ≠ 0) (z : ℂ) : tauInv x s (tau x s z) = z := sorry
+
+theorem dist_tau (x : ℂ) {s : ℝ} (hs : 0 < s) (z w : ℂ) :
+    dist (tau x s z) (tau x s w) = s * dist z w := sorry
+
+/-- The pull-back `μ_{x,s} = (τ_{x,s}⁻¹)_* μ`, i.e. `μ_{x,s}(E) = μ(τ_{x,s}(E))`.  If `Δφ = μ`
+then `Δ(φ ∘ τ_{x,s}) = μ_{x,s}` (`IsSubharmonicWeight.comp_tau`). -/
+def pullback (μ : Measure ℂ) (x : ℂ) (s : ℝ) : Measure ℂ :=
+  Measure.map (tauInv x s) μ
+
+/-- The density `w_{x,s}(z) = s² w(x + s z)` of the pull-back of `w dm` (paper, p. 887). -/
+def pullbackDensity (w : ℂ → ℝ) (x : ℂ) (s : ℝ) (z : ℂ) : ℝ :=
+  s ^ 2 * w (tau x s z)
+
+theorem pullback_apply (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (E : Set ℂ) :
+    pullback μ x s E = μ (tau x s '' E) := sorry
+
+theorem pullback_ball (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) (r : ℝ) :
+    pullback μ x s (ball z r) = μ (ball (tau x s z) (s * r)) := sorry
+
+theorem pullback_smul (μ : Measure ℂ) (x : ℂ) (s : ℝ) (c : ℝ≥0∞) :
+    pullback (c • μ) x s = c • pullback μ x s := sorry
+
+theorem pullback_densityMeasure (w : ℂ → ℝ) (x : ℂ) {s : ℝ} (hs : 0 < s) :
+    pullback (densityMeasure w) x s = densityMeasure (pullbackDensity w x s) := sorry
+
+/-- **Identity (11)** (p. 887), for every measure and every scale:
+`ρ_{μ_{x,s}}(z) = ρ_μ(x + s z)/s`. -/
+theorem massRadius_pullback (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) :
+    massRadius (pullback μ x s) z = massRadius μ (tau x s z) / s := sorry
+
+/-- With the standard scale `s = ρ(x)`: `ρ_{μ_x}(0) = 1` (Lemma 22(a)). -/
+theorem massRadius_pullback_self_zero {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    (x : ℂ) : massRadius (pullback μ x (massRadius μ x)) 0 = 1 := sorry
+
+theorem IsDoublingWith.pullback {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (x : ℂ)
+    {s : ℝ} (hs : 0 < s) : IsDoublingWith (pullback μ x s) Cd := sorry
+
+theorem IsDoublingMeasure.pullback {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingMeasure μ Cd)
+    (x : ℂ) {s : ℝ} (hs : 0 < s) : IsDoublingMeasure (pullback μ x s) Cd := sorry
+
+/-- `Δ(φ ∘ τ_{x,s}) = μ_{x,s}`. -/
+theorem IsSubharmonicWeight.comp_tau {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (h : IsSubharmonicWeight univ φ μ) (x : ℂ) {s : ℝ} (hs : 0 < s) :
+    IsSubharmonicWeight univ (fun z ↦ φ (tau x s z)) (pullback μ x s) := sorry
+
+theorem IsDoublingWeight.comp_tau {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDoublingWeight φ μ)
+    (x : ℂ) {s : ℝ} (hs : 0 < s) :
+    IsDoublingWeight (fun z ↦ φ (tau x s z)) (pullback μ x s) := sorry
+
+/-! ## Invariance of the regular class -/
+
+/-- **The regular class is invariant under scaled translations, with the same constants**
+(blueprint M00 §3.2), for every scale `s > 0`. -/
+theorem IsRegularWeight.comp_tau {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (h : IsRegularWeight φ w Cd K) (x : ℂ) {s : ℝ} (hs : 0 < s) :
+    IsRegularWeight (fun z ↦ φ (tau x s z)) (pullbackDensity w x s) Cd K := sorry
+
+/-- The regular class only depends on the density: any weight with Laplacian `w dm` is regular. -/
+theorem IsRegularWeight.of_isSubharmonicWeight {φ ψ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (h : IsRegularWeight φ w Cd K) (hψ : IsSubharmonicWeight univ ψ (densityMeasure w)) :
+    IsRegularWeight ψ w Cd K := sorry
+
+/-- **Multiples of regular weights** (the weights `(1 + ε) φ` of §4): uniformly for
+`c ∈ [c₀⁻¹, c₀]`, `c φ` is regular with density `c w`, the same doubling constant and a constant
+`K'` depending only on `Cd, K, c₀`. -/
+theorem exists_isRegularWeight_const_mul (Cd : ℝ≥0) (K c₀ : ℝ) (hc₀ : 1 ≤ c₀) :
+    ∃ K' : ℝ, ∀ (φ w : ℂ → ℝ) (c : ℝ), c₀⁻¹ ≤ c → c ≤ c₀ → IsRegularWeight φ w Cd K →
+      IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
+
+/-- **Uniform polynomial growth** of the densities of normalised regular weights (p. 886,
+"`Δψ(z) ≲ |z|^{2η}`"): the exponent depends only on `Cd`, the constant on `Cd, K` and the
+normalisation `ρ(0) ≥ C₀⁻¹`. -/
+theorem exists_density_growth (Cd : ℝ≥0) :
+    ∃ a : ℝ, 0 ≤ a ∧ ∀ (K C₀ : ℝ), 0 < C₀ → ∃ B : ℝ, 0 < B ∧ ∀ φ w : ℂ → ℝ,
+      IsRegularWeight φ w Cd K → C₀⁻¹ ≤ massRadius (densityMeasure w) 0 →
+        ∀ z, w z ≤ B * (1 + ‖z‖) ^ a := sorry
+
+/-! ## The kernel `κ` and the operator `K` (p. 886) -/
+
+/-- The kernel `κ_q` of p. 886, with the sign of the Taylor polynomial corrected (NOTEBOOK, B7):
+for `|ζ| ≥ 1`, `κ_q(z, ζ) = (2π)⁻¹ (log |1 - z/ζ| - Re P_q(z/ζ))` where
+`P_q(x) = -∑_{j=1}^q x^j/j` is the Taylor polynomial of degree `q` of `log (1 - x)`, written
+`logTaylor (q+1) (-x)`; for `|ζ| < 1` we use `(2π)⁻¹ log |z - ζ|` (the paper's
+`(2π)⁻¹ log |1 - z/ζ|` differs by a function of `ζ` alone, which cancels in `translatedWeight`). -/
+def kappa (q : ℕ) (z ζ : ℂ) : ℝ :=
+  (2 * Real.pi)⁻¹ *
+    (if 1 ≤ ‖ζ‖ then Real.log ‖1 - z / ζ‖ - (logTaylor (q + 1) (-(z / ζ))).re
+    else Real.log ‖z - ζ‖)
+
+/-- The operator `K[f](z) = ∫ κ_q(z, ζ) f(ζ) dm(ζ)` (p. 886). -/
+def potK (q : ℕ) (f : ℂ → ℝ) (z : ℂ) : ℝ :=
+  ∫ ζ, kappa q z ζ * f ζ
+
+/-- Far-field bound of the kernel (the corrected form of the bound in the proof of Lemma 24,
+NOTEBOOK B8): `|κ_q(z, ζ)| ≤ (|z|/|ζ|)^{q+1}` for `|ζ| ≥ max(1, 2|z|)`. -/
+theorem abs_kappa_le (q : ℕ) {z ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) (hz : 2 * ‖z‖ ≤ ‖ζ‖) :
+    |kappa q z ζ| ≤ (‖z‖ / ‖ζ‖) ^ (q + 1) := sorry
+
+theorem integrable_kappa_mul {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) (z : ℂ) :
+    Integrable (fun ζ ↦ kappa q z ζ * f ζ) := sorry
+
+theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) : Continuous (potK q f) := sorry
+
+/-- **`ΔK[f] = f`** in the sense of distributions (p. 887, "This operator solves the Poisson
+equation"). -/
+theorem integral_potK_mul_laplacian {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) {χ : ℂ → ℝ}
+    (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
+    ∫ z, potK q f z * Laplacian.laplacian χ z = ∫ z, χ z * f z := sorry
+
+theorem isSubharmonicWeight_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) (hf0 : ∀ ζ, 0 ≤ f ζ) :
+    IsSubharmonicWeight univ (potK q f) (densityMeasure f) := sorry
+
+theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
+    potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := sorry
+
+/-- **Continuity of `K`** (used in Lemma 24, M12): locally uniform convergence of the densities,
+with a uniform growth bound, gives locally uniform convergence of the potentials. -/
+theorem tendstoLocallyUniformly_potK {ι : Type*} {l : Filter ι} {q : ℕ} {F : ι → ℂ → ℝ}
+    {f : ℂ → ℝ} {a B : ℝ} (hF : ∀ i, Continuous (F i)) (hf : Continuous f)
+    (hFB : ∀ i ζ, |F i ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a)
+    (hq : a + 1 < q) (hlim : TendstoLocallyUniformly F f l) :
+    TendstoLocallyUniformly (fun i ↦ potK q (F i)) (potK q f) l := sorry
+
+/-! ## The translated weights `φ_x` (p. 887) -/
+
+/-- The translated weight `φ_{x,s} = K[w_{x,s}] - K[w_{x,s}](0)`, where `w_{x,s}` is the density of
+`Δ(φ ∘ τ_{x,s})`.  For `s = ρ(x)` this is the paper's `φ_x` (p. 887). -/
+def translatedWeight (q : ℕ) (w : ℂ → ℝ) (x : ℂ) (s : ℝ) (z : ℂ) : ℝ :=
+  potK q (pullbackDensity w x s) z - potK q (pullbackDensity w x s) 0
+
+theorem translatedWeight_zero (q : ℕ) (w : ℂ → ℝ) (x : ℂ) (s : ℝ) :
+    translatedWeight q w x s 0 = 0 := sorry
+
+/-- Linearity: the translated weight of `c φ` (density `c w`) is `c φ_{x,s}`.  This is how the
+weights `(1 + ε) φ_x` of Lemma 29 and Theorem 36(b) arise. -/
+theorem translatedWeight_const_mul (q : ℕ) (c : ℝ) (w : ℂ → ℝ) (x : ℂ) (s : ℝ) :
+    translatedWeight q (fun z ↦ c * w z) x s = fun z ↦ c * translatedWeight q w x s z := sorry
+
+/-- **Lemma 22(a)** (p. 887), for every scale `s > 0` and with the regular class: `φ_{x,s}` is a
+regular weight with the same constants `Cd, K` and density `w_{x,s}`, `φ_{x,s}(0) = 0`,
+`ρ_{φ_{x,s}}(0) = ρ_φ(x)/s` (`= 1` for `s = ρ(x)`), and `h_{x,s} = φ ∘ τ_{x,s} - φ_{x,s}` is
+harmonic.  The degree `q₀` of the kernel depends only on `Cd`. -/
+theorem lemma22a (Cd : ℝ≥0) :
+    ∃ q₀ : ℕ, ∀ q : ℕ, q₀ ≤ q → ∀ (K : ℝ) (φ w : ℂ → ℝ) (x : ℂ) (s : ℝ),
+      IsRegularWeight φ w Cd K → 0 < s →
+        IsRegularWeight (translatedWeight q w x s) (pullbackDensity w x s) Cd K ∧
+          translatedWeight q w x s 0 = 0 ∧
+          massRadius (densityMeasure (pullbackDensity w x s)) 0 =
+            massRadius (densityMeasure w) x / s ∧
+          InnerProductSpace.HarmonicOnNhd
+            (fun z ↦ φ (tau x s z) - translatedWeight q w x s z) univ := sorry
+
+/-- A harmonic function on `ℂ` is the real part of an entire function (the `H_x` of p. 887). -/
+theorem exists_differentiable_re_eq {h : ℂ → ℝ} (hh : InnerProductSpace.HarmonicOnNhd h univ) :
+    ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ ∀ z, (H z).re = h z := sorry
+
+/-! ## The translation operator `T_x` and Lemma 22(b) -/
+
+/-- The scaled translation operator `T f = (f ∘ τ_{x,s}) e^{-H}` (p. 887). -/
+def transOp (x : ℂ) (s : ℝ) (H : ℂ → ℂ) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+  f (tau x s z) * Complex.exp (-H z)
+
+/-- The inverse of `transOp`: `g ↦ (g ∘ τ_{x,s}⁻¹) e^{H ∘ τ_{x,s}⁻¹}`. -/
+def transOpInv (x : ℂ) (s : ℝ) (H : ℂ → ℂ) (g : ℂ → ℂ) (ζ : ℂ) : ℂ :=
+  g (tauInv x s ζ) * Complex.exp (H (tauInv x s ζ))
+
+theorem transOp_transOpInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) (H g : ℂ → ℂ) :
+    transOp x s H (transOpInv x s H g) = g := sorry
+
+theorem transOpInv_transOp (x : ℂ) {s : ℝ} (hs : s ≠ 0) (H f : ℂ → ℂ) :
+    transOpInv x s H (transOp x s H f) = f := sorry
+
+/-- **Lemma 22(b)** (p. 887): `T` is an isometry `F^p_φ → F^p_ψ` for every `p` and every scale,
+whenever `Re H = φ ∘ τ_{x,s} - ψ` and the measure of the target is the pull-back `μ_{x,s}`. -/
+theorem lemma22b {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) {H : ℂ → ℂ}
+    (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (p : ℝ≥0∞) (f : ℂ → ℂ) :
+    fockNorm ψ (pullback μ x s) p (transOp x s H f) = fockNorm φ μ p f := sorry
+
+theorem lemma22b_memFock {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
+    (p : ℝ≥0∞) (f : ℂ → ℂ) :
+    MemFock ψ (pullback μ x s) p (transOp x s H f) ↔ MemFock φ μ p f := sorry
+
+/-- The identity `‖f|Λ‖_{ℓ^p_φ(Λ)} = ‖T f|Λ_x‖_{ℓ^p_{φ_x}(Λ_x)}` (proof of Lemma 23(b)), with
+`Λ_{x,s} = τ_{x,s}⁻¹(Λ)`. -/
+theorem seqNorm_transOp {φ ψ : ℂ → ℝ} (x : ℂ) {s : ℝ} (hs : 0 < s) {H : ℂ → ℂ}
+    (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (p : ℝ≥0∞) (Λ : Set ℂ) (v : ℂ → ℂ) :
+    seqNorm ψ p (tau x s ⁻¹' Λ) (transOp x s H v) = seqNorm φ p Λ v := sorry
+
+/-! ## Lemma 23 -/
+
+/-- **Lemma 23(a)** (p. 888), with the same separation constant. -/
+theorem lemma23a_with (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (δ : ℝ) (Λ : Set ℂ) :
+    IsRhoSeparatedWith (pullback μ x s) δ (tau x s ⁻¹' Λ) ↔ IsRhoSeparatedWith μ δ Λ := sorry
+
+theorem lemma23a (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (Λ : Set ℂ) :
+    IsRhoSeparated (pullback μ x s) (tau x s ⁻¹' Λ) ↔ IsRhoSeparated μ Λ := sorry
+
+theorem isFiniteUnionRhoSeparated_pullback_iff (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    (Λ : Set ℂ) :
+    IsFiniteUnionRhoSeparated (pullback μ x s) (tau x s ⁻¹' Λ) ↔
+      IsFiniteUnionRhoSeparated μ Λ := sorry
+
+/-- **Lemma 23(b), sampling, with the same constant** (p. 888). -/
+theorem lemma23b_sampling_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) (C : ℝ≥0) :
+    (∀ g : ℂ → ℂ, MemFock ψ (pullback μ x s) p g →
+      (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm ψ p (tau x s ⁻¹' Λ) g ≤ fockNorm ψ (pullback μ x s) p g) ∧
+        fockNorm ψ (pullback μ x s) p g ≤ C * seqNorm ψ p (tau x s ⁻¹' Λ) g) ↔
+    (∀ f : ℂ → ℂ, MemFock φ μ p f →
+      (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ fockNorm φ μ p f) ∧
+        fockNorm φ μ p f ≤ C * seqNorm φ p Λ f) := sorry
+
+theorem lemma23b_sampling {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) :
+    IsSampling ψ (pullback μ x s) p (tau x s ⁻¹' Λ) ↔ IsSampling φ μ p Λ := sorry
+
+/-- **Lemma 23(b), interpolation, with the same constant `M`** (p. 888). -/
+theorem lemma23b_interpolating_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0∞) :
+    (∀ v : ℂ → ℂ, seqNorm ψ p (tau x s ⁻¹' Λ) v < ∞ → ∃ g : ℂ → ℂ,
+      MemFock ψ (pullback μ x s) p g ∧ (∀ a ∈ tau x s ⁻¹' Λ, g a = v a) ∧
+        fockNorm ψ (pullback μ x s) p g ≤ M * seqNorm ψ p (tau x s ⁻¹' Λ) v) ↔
+    (∀ v : ℂ → ℂ, seqNorm φ p Λ v < ∞ → ∃ f : ℂ → ℂ,
+      MemFock φ μ p f ∧ (∀ a ∈ Λ, f a = v a) ∧ fockNorm φ μ p f ≤ M * seqNorm φ p Λ v) := sorry
+
+theorem lemma23b_interpolating {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) :
+    IsInterpolating ψ (pullback μ x s) p (tau x s ⁻¹' Λ) ↔ IsInterpolating φ μ p Λ := sorry
+
+/-- The identity `D_{Δφ}(z, r, Λ) = D_{Δφ_x}(τ_x⁻¹(z), r, Λ_x)` (proof of Lemma 23(c)), for every
+scale. -/
+theorem densityQuot_pullback (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (Λ : Set ℂ) (r : ℝ)
+    (z : ℂ) : densityQuot (pullback μ x s) (tau x s ⁻¹' Λ) r z = densityQuot μ Λ r (tau x s z) :=
+  sorry
+
+/-- **Lemma 23(c)** (p. 888): the densities are invariant. -/
+theorem lemma23c (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (Λ : Set ℂ) :
+    upperDensity (pullback μ x s) (tau x s ⁻¹' Λ) = upperDensity μ Λ ∧
+      lowerDensity (pullback μ x s) (tau x s ⁻¹' Λ) = lowerDensity μ Λ := sorry
+
+end MMO

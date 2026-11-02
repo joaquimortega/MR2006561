@@ -3,3 +3,7 @@ import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Transfer
+import MarcoMassanedaOrtega.Regularization
+import MarcoMassanedaOrtega.Translations
+import MarcoMassanedaOrtega.WeightedSpaces
