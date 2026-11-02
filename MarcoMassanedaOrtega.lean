@@ -1,5 +1,7 @@
 import MarcoMassanedaOrtega.Defs
 import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
+import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Metric

@@ -1,4 +1,5 @@
 import MarcoMassanedaOrtega.Basic
+import MarcoMassanedaOrtega.Bridge
 
 /-!
 # M02 — Doubling measures (paper, §2.1, pp. 868–869): core API
@@ -6,6 +7,12 @@ import MarcoMassanedaOrtega.Basic
 Pre-agreed interface used by all later modules (blueprint `M00_Defs.md` §4, `M02_Doubling.md`).
 Every quantitative statement is *uniform*: its constants depend only on the doubling constant
 `Cd` (and on the explicit parameters).
+
+The qualitative facts (null circles and lines, continuity of `r ↦ μ(D(z,r))`, `μ(D(z,ρ(z))) = 1`)
+are obtained from the vendored local theory `OC.IsLocDoublingM` (global doubling implies local
+doubling, `OC.IsDoubling.isLocallyDoubling`); the quantitative ones (Lemma 1 at all scales,
+reverse doubling, Lemma 2, Corollary 3) are proved directly, with scale-invariant constants.
+See `blueprint/M02_Doubling.md`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -27,6 +34,10 @@ namespace IsDoublingMeasure
 
 variable {μ : Measure ℂ} {Cd : ℝ≥0}
 
+/-- A doubling measure with constant `Cd` is doubling with every larger constant. -/
+theorem mono {Cd' : ℝ≥0} (h : IsDoublingMeasure μ Cd) (hC : Cd ≤ Cd') :
+    IsDoublingMeasure μ Cd' := sorry
+
 theorem one_le_const (h : IsDoublingMeasure μ Cd) : 1 ≤ Cd := sorry
 
 theorem measure_ball_pos (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} (hr : 0 < r) :
@@ -36,6 +47,18 @@ theorem measure_closedBall_lt_top (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : �
     μ (closedBall z r) < ∞ := sorry
 
 theorem isLocallyFiniteMeasure (h : IsDoublingMeasure μ Cd) : IsLocallyFiniteMeasure μ := sorry
+
+theorem sigmaFinite (h : IsDoublingMeasure μ Cd) : SigmaFinite μ := sorry
+
+/-- Iterated doubling: `μ(D(z, 2^k r)) ≤ Cd^k μ(D(z, r))` (every `r`; both sides vanish if
+`r ≤ 0`). -/
+theorem measure_ball_two_pow_le (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) (k : ℕ) :
+    μ (ball z (2 ^ k * r)) ≤ (Cd : ℝ≥0∞) ^ k * μ (ball z r) := sorry
+
+/-- **Reverse doubling** at every scale: `(1 + Cd⁻³) μ(D(z, t)) ≤ μ(D(z, 2t))`
+(for `t ≤ 0` both sides vanish). -/
+theorem reverse_doubling (h : IsDoublingMeasure μ Cd) (z : ℂ) (t : ℝ) :
+    (1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹) * μ (ball z t) ≤ μ (ball z (2 * t)) := sorry
 
 /-- Circles are null (paper, p. 862: "doubling measures have no mass on circles"). -/
 theorem measure_sphere (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : μ (sphere z r) = 0 := sorry
@@ -47,6 +70,14 @@ theorem measure_re_eq (h : IsDoublingMeasure μ Cd) (x : ℝ) : μ {w : ℂ | w.
 theorem measure_im_eq (h : IsDoublingMeasure μ Cd) (y : ℝ) : μ {w : ℂ | w.im = y} = 0 := sorry
 
 theorem measure_singleton (h : IsDoublingMeasure μ Cd) (z : ℂ) : μ {z} = 0 := sorry
+
+/-- Closed and open discs have the same mass. -/
+theorem measure_closedBall_eq (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) :
+    μ (closedBall z r) = μ (ball z r) := sorry
+
+/-- `r ↦ μ(D(z, r))` is continuous (as an `ℝ≥0∞`-valued function on all of `ℝ`). -/
+theorem continuous_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Continuous fun r : ℝ ↦ μ (ball z r) := sorry
 
 /-- `r ↦ μ(D(z, r))` is continuous on `(0, ∞)`. -/
 theorem continuousOn_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
@@ -69,9 +100,17 @@ theorem measure_ball_massRadius (h : IsDoublingMeasure μ Cd) (z : ℂ) :
 theorem measure_closedBall_massRadius (h : IsDoublingMeasure μ Cd) (z : ℂ) :
     μ (closedBall z (massRadius μ z)) = 1 := sorry
 
-/-- `μ(D(z, r)) < 1 ↔ r < ρ(z)` (for `r > 0`). -/
-theorem measure_ball_lt_one_iff (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} (hr : 0 < r) :
+/-- `μ(D^1(z)) = 1`. -/
+theorem measure_rhoBall_one (h : IsDoublingMeasure μ Cd) (z : ℂ) : μ (rhoBall μ z 1) = 1 := sorry
+
+/-- `μ(D(z, r)) < 1 ↔ r < ρ(z)`.  (For `r ≤ 0` both sides hold.  The pre-agreed version had a
+superfluous hypothesis `0 < r`, removed because it would be an unused variable.) -/
+theorem measure_ball_lt_one_iff (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} :
     μ (ball z r) < 1 ↔ r < massRadius μ z := sorry
+
+/-- `1 ≤ μ(D(z, r)) ↔ ρ(z) ≤ r` (the contrapositive form of `measure_ball_lt_one_iff`). -/
+theorem one_le_measure_ball_iff (h : IsDoublingMeasure μ Cd) (z : ℂ) {r : ℝ} :
+    1 ≤ μ (ball z r) ↔ massRadius μ z ≤ r := sorry
 
 /-- **(6), p. 869**: `ρ` is 1-Lipschitz, `|ρ(z) - ρ(ζ)| ≤ |z - ζ|`. -/
 theorem lipschitzWith_massRadius (h : IsDoublingMeasure μ Cd) : LipschitzWith 1 (massRadius μ) :=
@@ -127,7 +166,7 @@ theorem lemma2 (Cd : ℝ≥0) :
 
 /-- **Corollary 3** (p. 869): for every `r ≥ 1` there are `A, γ` with
 `r^{-γ}/A ≤ ρ(z)/ρ(ζ) ≤ A r^γ` whenever `ζ ∈ D^r(z)`.  We state it with an explicit power of `r`
-and constants depending only on `Cd`. -/
+and constants depending only on `Cd` (one `γ` for all `r`). -/
 theorem corollary3 (Cd : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z ζ : ℂ) (r : ℝ), 1 ≤ r → dist z ζ ≤ r * massRadius μ z →
