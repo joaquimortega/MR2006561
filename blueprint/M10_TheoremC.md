@@ -182,8 +182,9 @@ The weight `ρ` on `f` is exactly what makes the row integrals converge. In the 
 
 ### 4.3 `measurable_rhoKernel`
 
-- `(z,ζ) ↦ ((1 + |z−ζ|/ρ(ζ))^M · (|z − ζ|ρ(ζ)))⁻¹` is measurable: `dist` and `ρ` are continuous
-  (`continuous_massRadius`), and products and `Inv.inv` on `ℝ` are measurable (`Measurable.inv`).
+- `(z,ζ) ↦ ((1 + |z−ζ|/ρ(ζ))^M · (|z − ζ|ρ(ζ)))⁻¹` is measurable for every measure `μ`, with no doubling needed:
+  - `dist` and `ρ` are continuous (`continuous_massRadius_any`, M07);
+  - products and `Inv.inv` on `ℝ` are measurable (`Measurable.inv`).
 - `ENNReal.ofReal` is measurable.
 - On the diagonal the real inverse is `0⁻¹ = 0`, so `rhoKernel = 0` there; this is harmless.
 
@@ -279,7 +280,7 @@ theorem exists_dbar_kernel (Cd : ℝ≥0) (M : ℕ) :
 def rhoKernel (μ : Measure ℂ) (M : ℕ) (z ζ : ℂ) : ℝ≥0∞ :=
   ENNReal.ofReal (((1 + dist z ζ / massRadius μ ζ) ^ M * (dist z ζ * massRadius μ ζ))⁻¹)
 
-theorem measurable_rhoKernel {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) (M : ℕ) :
+theorem measurable_rhoKernel (μ : Measure ℂ) (M : ℕ) :
     Measurable (Function.uncurry (rhoKernel μ M)) := sorry
 
 theorem lintegral_rhoKernel_le (Cd : ℝ≥0) :

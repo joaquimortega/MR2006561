@@ -11,6 +11,7 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
 | Lean | Paper | Kind |
 |---|---|---|
 | `fockNorm_const_mul`, `fockNorm_add_le` | — | basic API |
+| `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any` | — | `ρ` for an arbitrary measure (1-Lipschitz) |
 | `localPotential` (def), `abs_localPotential_sub_le`, `abs_localPotential_sub_le_rpow`, `continuous_localPotential`, `integral_localPotential_mul_laplacian` | proof of Lemma 13 | local log-potential |
 | `lemma13_decomposition`, `lemma13`, `lemma13_holomorphic` | Lemma 13 | uniform |
 | `lemma19a`, `lemma19a_pow`, `lemma19c` | Lemma 19 (a), (c) | uniform, root form uniform in `p` |
@@ -32,15 +33,14 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
   - `corollary3`.
 - M03 (`Integrals.lean`):
   - `lemma5a` (constant `C₅`);
-  - `lemma5a_offCenter` and `IsDoublingMeasure.locallyIntegrable_log_norm_sub`, both added by the M02/M03 agent, worktree
-    `bp-core`;
-  - `IsRhoSeparatedWith`, `IsRhoSeparatedWith.pairwiseDisjoint` (`bp-core`).
+  - `lemma5a_offCenter` and `IsDoublingMeasure.locallyIntegrable_log_norm_sub` (on `main`);
+  - `IsRhoSeparatedWith`, `IsRhoSeparatedWith.pairwiseDisjoint` (on `main`).
 - M01 / vendored OC:
   - `OC.harmonicOnNhd_of_weakHarmonic` (Weyl's lemma for `Δ`, continuous form, `Potential/Weyl.lean`);
   - `OC.integral_logPotential_mul_laplacian` (`Potential/Fundamental.lean`);
   - `OC.lintegral_ball_eq_lintegral_circle` (`Foundations/Polar.lean`);
   - `MMO.exists_tendstoLocallyUniformlyOn_of_ultrafilter` and
-    `MMO.exists_subseq_tendstoLocallyUniformly_of_differentiable` (M01, `Foundations/NormalFamily.lean`, worktree `bp-core`).
+    `MMO.exists_subseq_tendstoLocallyUniformly_of_differentiable` (M01, `Foundations/NormalFamily.lean`, on `main`).
 - Mathlib (names checked with `grep` in `.lake/packages/mathlib/Mathlib`):
   - harmonic functions and the mean value property: `InnerProductSpace.HarmonicOnNhd`,
     `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq`, `AnalyticAt.harmonicAt_re`,
@@ -446,15 +446,17 @@ Let `C := max(1, C_{19a}(Cd, δ/2))`.
 
 ### 4.9 Completeness, Fatou, normal families
 
-**Lipschitz `massRadius` for every measure** (used for measurability). For every measure `ν`,
+**Lipschitz `massRadius` for every measure** (`massRadius_nonneg`, `massRadius_le_add_dist`,
+`continuous_massRadius_any`; used for measurability). For every measure `ν`,
 `massRadius ν z ≤ massRadius ν w + |z − w|`.
 - Let `S_x := {r > 0 : 1 ≤ ν(D(x,r))}`.
 - If `r ∈ S_w`, then `r + |z−w| ∈ S_z`, because `D(w,r) ⊆ D(z, r + |z−w|)`. Hence
   `ρ_ν(z) ≤ ρ_ν(w) + |z−w|` (`csInf_le`, `le_csInf`).
 - If `S_w = ∅`, then `S_z = ∅` by the same inclusion with the roles exchanged, and both radii are `0`.
 
-So `massRadius ν` is continuous, hence measurable, and `sigmaMeasure ν` has a measurable density. (Proposed in the interface
-as `massRadius_le_add_dist`, M02.)
+So `massRadius ν` is continuous, hence measurable, and `sigmaMeasure ν` has a measurable density.
+`massRadius_nonneg`: `sInf` of a set of positive reals, or `sInf ∅ = 0`, so `≥ 0` (`Real.sInf_nonneg`).
+`continuous_massRadius_any`: `LipschitzWith 1` from the two inequalities (`LipschitzWith.of_le_add`).
 
 **`fockNorm_le_liminf`.**
 - `p = 0`: both sides are `0`.
@@ -529,6 +531,13 @@ as `massRadius_le_add_dist`, M02.)
 ## 5. Lean statements (verbatim from `MarcoMassanedaOrtega/Local.lean`)
 
 ```lean
+theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
+
+theorem massRadius_le_add_dist (μ : Measure ℂ) (z w : ℂ) :
+    massRadius μ z ≤ massRadius μ w + dist z w := sorry
+
+theorem continuous_massRadius_any (μ : Measure ℂ) : Continuous (massRadius μ) := sorry
+
 theorem fockNorm_const_mul (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (c : ℂ) (f : ℂ → ℂ) :
     fockNorm φ μ p (fun z ↦ c * f z) = ‖c‖ₑ * fockNorm φ μ p f := sorry
 
@@ -687,13 +696,13 @@ source, or proposed. No provisional file is needed: no statement of M07 mentions
 
 | Lean name | Module | Status | Used in |
 |---|---|---|---|
-| `IsDoublingMeasure.locallyIntegrable_log_norm_sub` | M03 | in `bp-core` | §4.2 |
-| `lemma5a_offCenter` | M03 | in `bp-core` (§4.2 can avoid it, see P1) | §4.2 (P1) |
-| `IsRhoSeparatedWith.pairwiseDisjoint` | M03 | in `bp-core` | §4.8 |
-| `MMO.exists_tendstoLocallyUniformlyOn_of_ultrafilter` | M01 | in `bp-core` (`Foundations/NormalFamily.lean`) | §4.9 |
-| `massRadius_le_add_dist (μ : Measure ℂ) (z w : ℂ) : massRadius μ z ≤ massRadius μ w + dist z w` | M02 | **proposed** (general measures) | §4.9 measurability |
+| `IsDoublingMeasure.locallyIntegrable_log_norm_sub` | M03 | on `main` | §4.2 |
+| `lemma5a_offCenter` | M03 | on `main` (§4.2 can avoid it, see P1) | §4.2 (P1) |
+| `IsRhoSeparatedWith.pairwiseDisjoint` | M03 | on `main` | §4.8 |
+| `MMO.exists_tendstoLocallyUniformlyOn_of_ultrafilter` | M01 | on `main` (`Foundations/NormalFamily.lean`) | §4.9 |
 
-If M02 prefers not to add `massRadius_le_add_dist`, its proof (§4.9) can live in `Local.lean`.
+`massRadius_le_add_dist` (ρ 1-Lipschitz for every measure) is not in M02, so it is stated and proved here (§4.9). It is
+also used by M09 and M10. The coordinator may move it to M02.
 
 ---
 

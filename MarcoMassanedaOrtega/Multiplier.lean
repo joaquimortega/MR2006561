@@ -7,9 +7,9 @@ Blueprint: `blueprint/M09_Multiplier.md`.
 
 * `IsMultiplierWith φ μ C R δ g`: `g` is a multiplier for `φ` with explicit constants: entire,
   zero set `ρ`-separated (`δ`) and `ρ`-dense (`R`), `|g| ≃ e^φ d(·, Z(g))/ρ` (`C`).
-* `theorem17_strong`: the uniform construction (constants depending only on `Cd`), with zeros
-  avoiding a given separated set `Λ₀` (separated with respect to a possibly smaller radius
-  function `ρ_{μ₀} ≤ ρ_μ`), and the counting bound
+* `theorem17_strong`: the uniform construction (constants depending only on `Cd` and the
+  separation `δ₀` of `Λ₀`), with zeros avoiding a given separated set `Λ₀`, `Z ∪ Λ₀` separated,
+  and the counting bound
   `(1/2π) μ(D^{t - ε(t)}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{t + ε(t)}(z))`,
   `ε(t) = C₁ (1 + t)^κ`, `κ < 1` (used by Lemma 37 and by §8).
 * `IsMultiplierWith.replace_zero`: moving one zero; `theorem17_uniform` (prescribed zero `z₀`,
@@ -40,21 +40,18 @@ structure IsMultiplierWith (φ : ℂ → ℝ) (μ : Measure ℂ) (C R δ : ℝ) 
   le_norm : ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖
   norm_le : ∀ z, ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z))
 
-/-- **Theorem 17, uniform strong form.**  Constants depending only on `Cd`.  Given a set `Λ₀` that
-is separated with constant `δ₀ ≤ 1` with respect to the radius function of a measure `μ₀` with
-`ρ_{μ₀} ≤ ρ_μ` (for instance `μ₀ = μ`), there is a multiplier `g` for `φ` whose zeros keep the
-distance `c δ₀ ρ_{μ₀}(a)` from every `a ∈ Λ₀`, such that `Z(g) ∪ Λ₀` is `ρ_{μ₀}`-separated with
-constant `c δ₀`, and whose zeros satisfy the counting bound
+/-- **Theorem 17, uniform strong form.**  Given `δ₀ > 0`, with constants depending only on
+`(Cd, δ₀)`: for every set `Λ₀` that is `ρ`-separated with constant `δ₀` there is a multiplier `g`
+for `φ` whose zeros avoid `Λ₀`, such that `Z(g) ∪ Λ₀` is `ρ`-separated with constant `δ`
+(depending only on `Cd, δ₀`), and whose zeros satisfy the counting bound
 `(1/2π) μ(D^{t - ε(t)}(z)) ≤ #(Z(g) ∩ D̄^t(z)) ≤ (1/2π) μ(D^{t + ε(t)}(z))` with
 `ε(t) = C₁ (1 + t)^κ`, `κ < 1`. -/
-theorem theorem17_strong (Cd : ℝ≥0) :
-    ∃ (C R δ c C₁ κ : ℝ), 0 < C ∧ 0 < R ∧ 0 < δ ∧ 0 < c ∧ 0 < C₁ ∧ 0 < κ ∧ κ < 1 ∧
+theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
+    ∃ (C R δ C₁ κ : ℝ), 0 < C ∧ 0 < R ∧ 0 < δ ∧ 0 < C₁ ∧ 0 < κ ∧ κ < 1 ∧
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ (μ₀ : Measure ℂ) (δ₀ : ℝ) (Λ₀ : Set ℂ), 0 < δ₀ → δ₀ ≤ 1 →
-        (∀ z, massRadius μ₀ z ≤ massRadius μ z) → IsRhoSeparatedWith μ₀ δ₀ Λ₀ →
-      ∃ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g ∧
-        (∀ w, g w = 0 → ∀ a ∈ Λ₀, c * δ₀ * massRadius μ₀ a ≤ dist w a) ∧
-        IsRhoSeparatedWith μ₀ (c * δ₀) ({w | g w = 0} ∪ Λ₀) ∧
+      ∀ Λ₀ : Set ℂ, IsRhoSeparatedWith μ δ₀ Λ₀ →
+      ∃ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g ∧ Disjoint {w | g w = 0} Λ₀ ∧
+        IsRhoSeparatedWith μ δ ({w | g w = 0} ∪ Λ₀) ∧
         ∀ (z : ℂ) (t : ℝ), 0 ≤ t →
           ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t - C₁ * (1 + t) ^ κ)) ≤
               (countRho μ {w | g w = 0} z t : ℝ≥0∞) ∧

@@ -16,12 +16,15 @@
   - `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`, `.lipschitzWith_massRadius`,
     `.continuous_massRadius`, `.smul`;
   - `measure_rhoBall_bounds`, `corollary3`, `massRadius_comparison`, `massRadius_smul_comparison`;
-  - proposed: `IsDoublingWeight.const_mul`, `isDoublingWith_smul`, `massRadius_le_add_dist` (§7).
-- M03: `lemma5a`, `lemma5b_sigma`, `IsRhoSeparatedWith`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub` (`bp-core`).
-- M06 (cell potentials, **interface §7**): `IsCellSystem`, `nodeSet`, `cellPot`, `multPot`, `exists_cellSystem`,
-  `multPot_props`, `farField_tsum_le`.
-- M07: `norm_le_fockNorm`.
-- Vendored OC: `OC.IsWeakLogModulus`, `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus` (`LogModulusWeak.lean`).
+  - not in M02, so stated here: `isDoublingWith_smul`, `IsDoublingWeight.const_mul` (in `Peak.lean`), and
+    `massRadius_le_add_dist` (in `Local.lean`, M07).
+- M03: `lemma5a`, `lemma5b_sigma`, `IsRhoSeparatedWith`, `IsRhoSeparatedWith.mono`.
+- M05/M06 (draft in worktree `bp-geom`, commit `54fe030`; **interface §7**): `remark3'`, `IsQuasiSquarePartition`,
+  `lemma15`, `IsBalancedCells`, `cellSum`, `atomSet`, `isBalancedCells_of_partition`,
+  `exists_multiplier_of_balancedCells`, `balancedCells_nearField`, `balancedCells_atomSet_finite`.
+- M07: `norm_le_fockNorm`, `massRadius_le_add_dist`.
+- Vendored OC: through M06's `exists_multiplier_of_balancedCells`, which uses
+  `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`.
 - Mathlib (names checked):
   - `dslope`, `dslope_same`, `dslope_of_ne`, `sub_smul_dslope`, `continuousAt_dslope_same`, `differentiableOn_dslope` (with `univ ∈ 𝓝 a`);
   - `Metric.infDist`, `infDist_le_dist_of_mem`, `continuous_infDist_pt`, `IsCompact.exists_isMinOn`;
@@ -32,14 +35,14 @@
 - M10 (Theorem C): `theorem18_strong` with `ε = 1`.
 - M13:
   - Lemma 27(a) uses `remark6_uniform`;
-  - Lemma 27(c), (d) use `theorem18_strong` with the lower bound;
-  - Theorem 31 uses `IsMultiplierWith.norm_deriv_bounds`.
+  - Lemma 27(c), (d) use `theorem18_strong` with the lower bound.
 - M14:
   - Lemma 34 and Theorem 35 use `theorem18_strong`;
   - Lemma 37 (nets) uses the counting bound of `theorem17_strong`;
   - Lemma 38 uses `IsMultiplierWith`, `norm_deriv_bounds`, and `theorem17_uniform` for `εφ*` with a prescribed zero.
 - M16, M18 (Theorem 39, Lemma 45, Theorem B necessity): a net `Σ` for `2εφ` with `Λ ∪ Σ` `ρ_φ`-separated. This is
-  `theorem17_strong` with `μ₀ = Δφ`, `μ = 2εΔφ` (two scales), plus the counting bound.
+  `theorem17_strong` for the weight `2εφ` with `Λ₀ = Λ`, which is `ρ_{2εΔφ}`-separated because
+  `ρ_{2εΔφ} ≃ ρ_{Δφ}` for fixed `ε` (§6), plus the counting bound.
 - M17 does its own construction with the M06 machinery.
 
 ---
@@ -98,8 +101,8 @@ function `P_η` with `P_η(η) = 1` and `|P_η(z)| ≤ C e^{ε(φ(z)−φ(η))} 
 - **[NOTEBOOK] Theorem 18 needs zeros avoiding `η`, p. 882 (G).**
   - The proof takes "a multiplier for `εφ` … such that `{η} ∪ Σ` is `ρ`-separated". Theorem 17 does not offer this.
   - The construction allows it, through the free choice of the `m`-gons in Lemma 15.
-  - We include avoidance of a separated set `Λ₀` in `theorem17_strong`. It comes from the M06 interface
-    `exists_cellSystem`.
+  - We include avoidance of a separated set `Λ₀` in `theorem17_strong`. It comes from M06's `lemma15`, which takes
+    `Γ = Λ₀`.
 - **[NOTEBOOK] Theorem 18 proof, "`#(Σ ∩ B(λ,r)) ≳ M`" (G, T).**
   - It is claimed to "follow from the construction". It follows from the counting bound (`exists_countRho_ge`, §4.5).
   - The disc must be `D^r(λ) = D(λ, rρ(λ))`, not the Euclidean `B(λ,r)`. Likewise `B(σ_i, ε)` and `B(η, K)` in the
@@ -137,27 +140,24 @@ function `P_η` with `P_η(η) = 1` and `|P_η(z)| ≤ C e^{ε(φ(z)−φ(η))} 
 
    `d_φ` is replaced by `infDist z Z / ρ(z)` (README §2.5). The density makes them comparable (Lemma 4(a)), but we never
    need that. Users in §4 (weak limits of multipliers, Lemma 38) work with this structure.
-2. **`theorem17_strong`, uniform in `Cd`, with:**
-   - **Avoidance at two scales.** `Λ₀` is separated with respect to a second measure `μ₀` with `ρ_{μ₀} ≤ ρ_μ`.
-     - Case `μ₀ = μ`: Theorem 18 with `Λ₀ = {η}`.
-     - Case `μ₀ = Δφ`, `μ = 2εΔφ`: §8, Theorem B necessity, where `Λ` is `ρ_φ`-separated and `Σ` is a net for `2εφ`.
-       There `Λ` is *not* `ρ_{2εφ}`-separated, so a single-scale statement would not apply.
-   - The zeros keep the distance `c δ₀ ρ_{μ₀}(a)` from every `a ∈ Λ₀`, and `Z(g) ∪ Λ₀` is `ρ_{μ₀}`-separated with
-     constant `c δ₀`.
-   - The hypothesis `δ₀ ≤ 1` is needed. For `δ₀ ≫ 1` the demanded avoidance `cδ₀ρ(a)` would exceed the density radius
-     of the zeros, which is impossible.
-   - The hypothesis `ρ_{μ₀} ≤ ρ_μ` is needed. Otherwise forbidden discs could cover whole cells.
-   - **Junk values.** If `μ₀` is not doubling, `massRadius μ₀` may vanish. The conclusions are then weaker, but remain
-     true:
-     - `massRadius` is 1-Lipschitz for every measure (§7, `massRadius_le_add_dist`);
-     - the union separation is therefore still provable;
-     - disjointness `Z ∩ Λ₀ = ∅` is not claimed, since it fails when `ρ_{μ₀} ≡ 0`. For doubling `μ₀` it follows from
-       avoidance and `ρ_{μ₀} > 0`.
+2. **`theorem17_strong`, uniform in `(Cd, δ₀)`, with:**
+   - **Avoidance** of a `ρ`-separated set `Λ₀` (constant `δ₀`): `Z(g) ∩ Λ₀ = ∅`, and `Z(g) ∪ Λ₀` is `ρ`-separated with
+     a constant `δ = δ(Cd, δ₀)`. All constants depend on `(Cd, δ₀)`, matching M06's `lemma15`, where the separation of
+     `Γ ∪ ⋃Z_k` depends on that of `Γ`.
+     - The hypothesis `0 < δ₀` is needed: for `δ₀ ≤ 0` the separation hypothesis is vacuous, `Λ₀ = ℂ` is allowed, and
+       disjointness is impossible.
+     - Theorem 18 uses `Λ₀ = {η}`.
+     - §8 (Theorem B, strict inequality) uses the weight `2εφ` with `Λ₀ = Λ`. `Λ` is `ρ_φ`-separated, hence
+       `ρ_{2εΔφ}`-separated with constant `δ_Λ/A_{2ε}`, since `ρ_φ ≤ ρ_{2εΔφ} ≤ A_{2ε}ρ_φ` for `2ε ≤ 1`
+       (`massRadius_smul_comparison`). The constants then depend on `ε`, which is fixed in that argument.
+     - A two-scale version, with `Λ₀` separated only at a finer scale `ρ_{μ₀} ≤ ρ_μ` and constants independent of the
+       ratio, is also true. It would need a generalisation of M06's `lemma15`, and no user needs it.
    - **Counting bound** with an explicit error `ε(t) = C₁(1 + t)^κ`, `κ < 1`, for all `t ≥ 0`. For `t < 0` the rpow of a
      negative base is junk; `t ≥ 0` is all that is used. `ε(t)/t → 0`, which is the hypothesis of Lemma 11 (M04).
      Lemma 37 (M14) gets `D^± = 1/2π` from it.
-   - **No prescribed zero** in the strong form. Moving a zero changes counts by `±1`, which would spoil the exact counting
-     bound; no user needs both features at once.
+   - **No prescribed zero** in the strong form (not needed by any user together with the counting bound). The construction
+     could include it: M06's `lemma15` allows prescribed atoms, with `Γ = Λ₀ ∪ {z₀}` and `Λ'_{k₀} = {z₀}`. We obtain it
+     instead through `replace_zero`, which uses only the multiplier property.
 3. **`theorem17_uniform`:** prescribed zero, uniform constants. `theorem17` (main) follows.
 4. **`IsMultiplierWith.replace_zero`:** moves one zero `a` to a point `w` with `|w − a| ≤ Kρ(a)`, keeping the multiplier
    property with new constants. The hypothesis `g w = 0 → w = a` excludes a double zero; the separation of the new zero
@@ -187,106 +187,93 @@ function `P_η` with `P_η(η) = 1` and `|P_η(z)| ≤ C e^{ε(φ(z)−φ(η))} 
 
 ### 4.1 `theorem17_strong`
 
-**Constants, in the order fixed:**
-1. `m := max(m₀^{(multPot_props)}(Cd), m₀^{(farField)}(Cd))`, the moment order.
-2. `exists_cellSystem Cd m` gives `n₀ ≥ 1`, `A`, `δ`, `c₀`. Increase `A` to `max(A, 1)`; `IsCellSystem` is monotone in
-   `A` for the fields `subset` and `nodes_subset`.
-3. `Λ₁ := Λ(A)`. For every cell `p` and every `ζ ∈ R_p ∪ Zc_p` (so `|ζ − a_p| ≤ Aρ(a_p)`), corollary3 gives
-   `Λ₁⁻¹ ρ(a_p) ≤ ρ(ζ) ≤ Λ₁ρ(a_p)`.
-4. **Density radius** `R := 2AΛ₁`.
-   - Every `z` lies in some `R_p` (`iUnion_eq`), and `Zc_p ≠ ∅` (`card = n₀ ≥ 1`).
-   - For `x ∈ Zc_p`: `|z − x| ≤ 2Aρ(a_p) ≤ 2AΛ₁ρ(z)`.
-5. **Near threshold** `K₀ := R Λ(R) Λ₁ + 3A + 1` (so `K₀ ≥ 2A`, as `farField_tsum_le` requires).
-   - Claim: if `x*` is a node with `|z − x*| ≤ Rρ(z)` and `x* ∈ Zc_{p*}`, then `|z − a_{p*}| < K₀ρ(a_{p*})`.
-   - Proof: `ρ(z) ≤ Λ(R)ρ(x*)` (corollary3 at `z`) and `ρ(x*) ≤ Λ₁ρ(a_{p*})`. So
-     `|z − a_{p*}| ≤ Rρ(z) + Aρ(a_{p*}) ≤ (RΛ(R)Λ₁ + A)ρ(a_{p*})`.
-6. **Near cells** `N(z) := {p : |z − a_p| < K₀ ρ(a_p)}`, `Λ₂ := Λ(K₀)`, `γ' := (K₀ + A)Λ₂`.
-   - For `p ∈ N(z)`: `Λ₂⁻¹ρ(z) ≤ ρ(a_p) ≤ Λ₂ ρ(z)` (corollary3 at `a_p`).
-   - All points of `R_p ∪ Zc_p` lie within `(K₀ + A)ρ(a_p) ≤ γ'ρ(z)` of `z`.
-   - The cells `R_p`, `p ∈ N(z)`, are disjoint, of mass `2πn₀`, and lie in `D(z, 2γ'ρ(z))`. Hence
-     `#N(z) ≤ N₁ := ⌊m(2γ')/(2πn₀)⌋`.
-   - Nodes `x` of near cells satisfy `ρ(x) ≥ Λ₁⁻¹ρ(a_p) ≥ (Λ₁Λ₂)⁻¹ρ(z)`.
-7. `C_far := farField_tsum_le Cd … m n₀ A K₀`.
-8. `C_up := −log(2γ') + (2π)⁻¹ C₅ m(2γ') + C_far` and `C_low := log(2γ') + N₁n₀ ℓ + C_far`, with
-   `ℓ := |log(δ/(4γ'Λ₁Λ₂))|`. Set `C := exp(max(C_up, C_low, 0))`.
-9. `c := min(c₀/2, δ, 1)`.
-10. `κ := 1 − δ_c ∈ (0,1)` and `C₁ := 2AΛ₁A_c + 1`.
+We use the M05/M06 API as drafted in `bp-geom` (§7).
+
+**Constants, in the order fixed** (all depending only on `Cd`, and on `δ₀` from step 4 on).
+1. `remark3 Cd` gives `L, a, A`, independent of the mass `s` of the cells.
+2. `m := max` of the thresholds `m₀(Cd, a)` of `exists_multiplier_of_balancedCells` and `balancedCells_nearField`.
+3. `lemma15 Cd m a A (K := 1)` gives `N₀ = N₀(m)`. Put `N := N₀` and `N₁ := N`, which gives `B, c₀`. This assumes the
+   quantifier order requested in §7 (`N₀` before `N₁`).
+4. Scales.
+   - `μ' := ofReal((2π)⁻¹)•μ` (cell mass measure) and `ν := ofReal(N⁻¹)•μ' = ofReal((2πN)⁻¹)•μ` (scale measure).
+     Both are doubling with constant `Cd` (`IsDoublingMeasure.smul`). Write `ρ' := ρ_ν`.
+   - `massRadius_smul_comparison Cd (2πN)⁻¹` gives `A₀ = A₀(Cd, N)` with `ρ ≤ ρ' ≤ A₀ρ`, using `(2πN)⁻¹ ≤ 1`.
+   - Set `δ₀' := min(δ₀/A₀, a)`, and rerun step 3 with `δ := δ₀'` for `Γ` if `lemma15` uses one `δ` for both the centres
+     and `Γ`.
+5. `isBalancedCells_of_partition Cd (K := N)` (`μ' ≤ N•ν`) gives `E`. Corollary3 constants `Λ(s)` and
+   `massRadius_comparison` constants for `ν`.
+6. Density radius `R' := (A+B)Λ(A)` at scale `ρ'`, and near radius `L₀ := R' + 1`. `N_L` bounds the number of zeros in
+   `D(z, L₀ρ'(z))`, by separation and doubling (`countRho_le`). `C_nf := balancedCells_nearField … L₀`.
 
 **Construction.**
-- Given `(φ, μ)`, `μ₀`, `δ₀`, `Λ₀`: `exists_cellSystem` gives `(R, a, Zc)` with `IsCellSystem μ n₀ m A R a Zc`, the
-  separation `IsRhoSeparatedWith μ δ (nodeSet Zc)`, and avoidance with `c₀`.
-- Let `Z := nodeSet Zc` and `U := multPot μ R Zc`.
-- `multPot_props` gives:
-  - summability for every `z`;
-  - `Z` locally finite;
-  - `U ∈ L¹_loc`, `U` continuous on `Zᶜ`;
-  - `∫ U Δχ = 2π Σᶠ_{x∈Z} χ(x) − ∫ χ dμ`.
-- **Log-modulus.** Let `v := φ + U` and `n := Z.indicator 1 : ℂ → ℕ`. Then `OC.IsWeakLogModulus univ n v`:
-  - `finite_support`: from local finiteness of `Z`;
-  - `locallyIntegrableOn`: `φ` is continuous, `U ∈ L¹_loc`;
-  - `continuousOn`: on `univ ∖ support n = Zᶜ`;
-  - `laplacian_eq`: `∫ vΔχ = ∫ χ dμ + 2πΣᶠ_{x∈Z}χ(x) − ∫χ dμ = 2π Σᶠ ζ, n(ζ)χ(ζ)`. The split uses `integral_add`, with
-    `φΔχ` and `UΔχ` integrable because `Δχ` is continuous with compact support.
-- `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus` with `Ω = univ`, `c = 0` (`hΩ`: `closedBall 0 r ⊆ univ` for
-  `r > |z|`) gives `g`:
-  - analytic on `ℂ`;
-  - `|g(z)| = e^{v(z)}` for `z ∉ Z`;
-  - `analyticOrderAt g z = n z`.
-- Hence `g(x) = 0` iff `x ∈ Z`: order `1 ≠ 0` at nodes; elsewhere `|g| = e^v > 0`. All zeros are simple.
+- For `Λ₀` `δ₀`-separated for `μ`: since `ρ ≤ ρ' ≤ A₀ρ`, it is `δ₀/A₀`-separated for `ν`, and `IsRhoSeparatedWith.mono`
+  lowers the constant to `δ₀'`.
+- `remark3 Cd` applied to `μ'` with `s := N` gives `R` with `IsQuasiSquarePartition μ' ν N L a A R`.
+- Apply `lemma15` with:
+  - reference measure `ν`;
+  - centres `c_k := (R k).centre`, which are `a`-separated at scale `ρ'` (`IsQuasiSquarePartition.separated`);
+  - `α_k := μ'|R_k`, carried by `D̄(c_k, Aρ'(c_k))` (`subset_closedBall`), of mass `N` (`measure_eq`);
+  - `Λ'_k := ∅`, `N_k := N`, and `Γ := Λ₀`.
+- This gives `Z_k` with `#Z_k = N`, `Z_k ⊆ D̄(c_k, Bρ'(c_k))`, the moments of `μ'|R_k` up to order `< m`, pairwise
+  disjoint, disjoint from `Λ₀`, and `Λ₀ ∪ ⋃ Z_k` `c₀`-separated for `ν`.
+- `isBalancedCells_of_partition` (with `μ := μ'`, reference `ν`, `K = N`) gives
+  `IsBalancedCells ν a B N E m c (fun k ↦ μ'|R_k) 0 Z`.
+- The hypothesis of `exists_multiplier_of_balancedCells` is
+  `∫χ dμ = 2π∫χ dμ' = 2π Σ_k ∫_{R_k} χ dμ'`, by `IsQuasiSquarePartition.sum_restrict` and `integral_sum_measure`.
+  It gives `g` entire, `g(w) = 0 ↔ w ∈ Z := atomSet Z`, simple zeros, and `log|g| = φ − cellSum` off `Z`.
 
-**Near-field estimate (for `z ∉ Z`).** Write `U(z) = Σ_{p∈N(z)} cellPot_p(z) + Σ_{p∉N(z)} cellPot_p(z)`
-(`Summable.tsum_subtype_add_tsum_subtype_compl`). The second sum has absolute value `≤ C_far`. For the first:
-- `d := d(z,Z) ≤ Rρ(z)` (step 4) is attained at a node `x*` ∈ `Zc_{p*}`. `Z` is closed and locally finite, so
-  `Z ∩ D̄(z, Rρ(z))` is finite and nonempty; use `Finset.exists_min_image`. By step 5, `p* ∈ N(z)`.
-- **Moment zero.** `#Zc_p = n₀ = (2π)⁻¹μ(R_p)`, so for `p ∈ N(z)`, with `L := 2γ'ρ(z)`:
-  `cellPot_p(z) = Σ_{x∈Zc_p} log(|z−x|/L) + (2π)⁻¹∫_{R_p} log(L/|z−ζ|) dμ(ζ)`. The constants
-  `n₀ log L − (2π)⁻¹μ(R_p) log L` cancel; the integrals are finite by `locallyIntegrable_log_norm_sub`.
-- For nodes of near cells, `|z−x| ≤ γ'ρ(z) < L`, so `log(|z−x|/L) < 0`. For `ζ ∈ R_p`, `p ∈ N(z)`: `log(L/|z−ζ|) ≥ log 2`.
+**Avoidance and separation.**
+- `Disjoint Z Λ₀` comes from `∀ k, Disjoint (Z k) Γ`.
+- `Z ∪ Λ₀` is `c₀`-separated for `ν`, hence for `μ`, since `ρ ≤ ρ'`. Take `δ := c₀`; then `Z` itself is `δ`-separated
+  for `μ` (`IsRhoSeparatedWith.mono`).
+
+**Density.**
+- Every `z` lies in some `R_k`, and `Z_k ≠ ∅`.
+- For `x ∈ Z_k`: `|z − x| ≤ (A + B)ρ'(c_k) ≤ (A+B)Λ(A)ρ'(z) ≤ (A+B)Λ(A)A₀ρ(z)`. So `R := (A+B)Λ(A)A₀`. This also
+  shows `d(z,Z) ≤ R'ρ'(z)` with `R' ≥ (A+B)Λ(A)`.
+
+**Near field and bounds.** Let `z ∉ Z`.
+- `balancedCells_nearField` gives `|cellSum(z) + Σ_{w ∈ Z ∩ D(z, L₀ρ'(z))} log(|z−w|/ρ'(z))| ≤ C_nf`.
+- Since `log|g| − φ = −cellSum`:
+  `|log|g(z)| − φ(z) − Σ_{w ∈ Z ∩ D(z,L₀ρ'(z))} log(|z − w|/ρ'(z))| ≤ C_nf`.
+- Let `x*` be a nearest zero: `d := d(z,Z) = |z − x*| ≤ R'ρ'(z) < L₀ρ'(z)`. It exists because `Z ∩ D̄(z, R'ρ'(z))` is
+  finite (`balancedCells_atomSet_finite`) and nonempty.
+- **Upper.** Every other term is `log(|z−w|/ρ'(z)) < log L₀`, and there are at most `N_L` terms. So
+  `Σ ≤ log(d/ρ'(z)) + N_L log⁺ L₀`.
+- **Lower.** For `w ≠ x*` in the sum: `|z − w| ≥ |w − x*|/2 ≥ (c₀/2)max(ρ'(w),ρ'(x*))`. And `ρ'(w) ≥ ρ'(z)/Λ(L₀)`
+  (corollary3). So each term is `≥ −ℓ := log(c₀/(2Λ(L₀)))` (or `0` if this is positive), and
+  `Σ ≥ log(d/ρ'(z)) − N_L ℓ`.
+- **Convert.** `ρ ≤ ρ' ≤ A₀ρ` gives `|log(d/ρ'(z)) − log(d/ρ(z))| ≤ log A₀`.
+- Hence `|log|g(z)| − φ(z) − log(d/ρ(z))| ≤ C_nf + N_L(log⁺L₀ + ℓ) + log A₀ =: log C`.
+- For `z ∈ Z` both sides of the multiplier bounds vanish (`infDist_zero_of_mem`). This proves
+  `IsMultiplierWith φ μ C R δ g`.
+
+**Counting bound.** Every cell `k` has exactly `N = (2π)⁻¹μ(R_k)` zeros (`#Z_k = N`), all in
+`S_k := D̄(c_k, B'ρ'(c_k)) ⊇ R_k`, with `B' := max(A,B)`. Moreover `S_k ⊆ D̄(c_k, Tρ(c_k))` with `T := B'A₀`.
+
+Apply M05's `corollary10 Cd T` to `μ`, the cover `R_k`, the sets `S_k` and the centres `c_k`. It gives `A₁, δ₁` such that,
+with `ε₁(s) := A₁(1 + s)^{1−δ₁}`:
+`⋃_{S_k ∩ D^s(z) ≠ ∅} S_k ⊆ D^{s+ε₁(s)}(z)` and `D^{s−ε₁(s)}(z) ⊆ ⋃_{S_k ⊆ D^s(z)} R_k`.
+
+Let `κ := 1 − δ₁` and `C₁ := 1 + 2^κ A₁`. Fix `z`, `t ≥ 0`. The counting uses disjoint unions (`Measure.count`,
+`measure_iUnion`), `μ(R_k) = 2πN`, and `ofReal(1/2π)·ofReal(2πN) = N`.
+- **Lower bound.** Cells with `S_k ⊆ D^t(z)` have all `N` zeros in `D̄^t(z)`. So
+  `#(Z ∩ D̄^t(z)) ≥ (2π)⁻¹ μ(⋃_{S_k ⊆ D^t(z)} R_k) ≥ (2π)⁻¹ μ(D^{t − ε₁(t)}(z))`.
+  Monotonicity in the radius finishes, since `ε₁(t) ≤ C₁(1+t)^κ`.
 - **Upper bound.**
-  - Keep only the node `x*` and drop the other (negative) node terms.
-  - The integrals over the disjoint near cells add up to at most
-    `(2π)⁻¹∫_{D(z,L)} log(L/|z−ζ|) dμ ≤ (2π)⁻¹∫_{D(z,L)} log(2L/|z−ζ|) dμ ≤ (2π)⁻¹C₅ μ(D(z,L))`, by `lemma5a`.
-  - And `μ(D(z,L)) = μ(D^{2γ'}(z)) ≤ m(2γ')`.
-  - Hence `Σ_{N(z)} ≤ log(d/ρ(z)) − log(2γ') + (2π)⁻¹C₅ m(2γ')`.
-- **Lower bound.**
-  - Drop the (positive) integrals, so `Σ_{N(z)} ≥ log(d/L) + Σ_{x ≠ x*} log(|z−x|/L)`, the sum over nodes of near cells.
-  - For such `x ≠ x*`: `|z−x| ≥ d = |z − x*|`, so `|x−x*| ≤ 2|z−x|`. Separation gives
-    `|z−x| ≥ (δ/2)max(ρ(x),ρ(x*)) ≥ (δ/2)(Λ₁Λ₂)⁻¹ρ(z)`. So each term is `≥ log(δ/(4γ'Λ₁Λ₂)) ≥ −ℓ`.
-  - There are at most `N₁n₀` terms. Hence `Σ_{N(z)} ≥ log(d/ρ(z)) − log(2γ') − N₁n₀ℓ`.
-- Therefore `log(d/ρ(z)) − C_low ≤ U(z) ≤ log(d/ρ(z)) + C_up`.
+  - A cell with a zero in `D̄^t(z)` meets `D^{t+1}(z)`. So
+    `#(Z ∩ D̄^t(z)) ≤ (2π)⁻¹ μ(⋃_{S_k ∩ D^{t+1}(z) ≠ ∅} R_k) ≤ (2π)⁻¹μ(D^{t+1+ε₁(t+1)}(z))`.
+  - And `1 + ε₁(t+1) ≤ (1+t)^κ + 2^κA₁(1+t)^κ = C₁(1+t)^κ`.
 
-**Multiplier bounds.**
-- For `z ∉ Z`: `|g(z)| = e^{φ(z)}e^{U(z)}`, and `e^{log(d/ρ)} = d/ρ` (`d > 0`), so
-  `C⁻¹e^{φ}d/ρ ≤ |g| ≤ Ce^{φ}d/ρ`.
-- For `z ∈ Z`: `g(z) = 0` and `d = 0` (`infDist_zero_of_mem`); both sides vanish.
-- Separation (from `exists_cellSystem`) and density (step 4) complete `IsMultiplierWith φ μ C R δ g`.
+(Without `corollary10`, the two inclusions follow directly: for `ζ ∈ S_k`, `ρ(c_k) ≲ ρ(ζ)` by corollary3, and
+`ρ(ζ) ≲ ρ(z)(1+t)^{1−δ_c}` by `massRadius_comparison`.)
 
-**Avoidance and union separation.**
-- `exists_cellSystem` gives `c₀δ₀ρ_{μ₀}(a) ≤ |x − a|` for `x ∈ Z`, `a ∈ Λ₀`; and `c ≤ c₀`.
-- Union separation with constant `cδ₀`, for distinct `u, v ∈ Z ∪ Λ₀`:
-  - **`u, v ∈ Z`:** `|u − v| ≥ δ max(ρ_μ) ≥ δ max(ρ_{μ₀}) ≥ cδ₀ max(ρ_{μ₀})`, since `ρ_{μ₀} ≤ ρ_μ`, `c ≤ δ`, `δ₀ ≤ 1`.
-  - **`u, v ∈ Λ₀`:** `≥ δ₀ max ≥ cδ₀ max`, as `c ≤ 1`.
-  - **`u ∈ Z`, `v = a ∈ Λ₀`:** let `t := |u − a| ≥ c₀δ₀ρ_{μ₀}(a)`. By `massRadius_le_add_dist`,
-    `max(ρ_{μ₀}(u), ρ_{μ₀}(a)) ≤ ρ_{μ₀}(a) + t ≤ t(1 + 1/(c₀δ₀))`. Hence
-    `t ≥ (c₀δ₀/(1 + c₀δ₀)) max ≥ (c₀δ₀/2) max ≥ cδ₀ max`, using `c₀δ₀ ≤ 1`.
-  - If `ρ_{μ₀}(a) = 0`, the same computation gives `max ≤ t` and `cδ₀ ≤ 1`.
-
-**Counting bound.** Fix `z`, `t ≥ 0`, and `ε := C₁(1+t)^κ`.
-- For any cell `p` and any `ζ ∈ R_p ∪ Zc_p` with `|ζ − z| ≤ tρ(z)`:
-  - `ρ(ζ) ≤ A_cρ(z)(1+t)^κ` (`massRadius_comparison`; `x ↦ x^κ` is monotone on `[1,∞)`);
-  - hence `2Aρ(a_p) ≤ 2AΛ₁ρ(ζ) ≤ (C₁ − 1)(1+t)^κ ρ(z) < ε ρ(z)`.
-- **Lower bound.**
-  - Let `P_low := {p : R_p ∩ D^{t−ε}(z) ≠ ∅}`. For `p ∈ P_low`, pick `ζ ∈ R_p` with `|ζ − z| < (t−ε)ρ(z) ≤ tρ(z)`.
-  - Every `x ∈ Zc_p` has `|x − z| ≤ |x − a_p| + |a_p − ζ| + |ζ − z| < 2Aρ(a_p) + (t − ε)ρ(z) < tρ(z)`, so
-    `Zc_p ⊆ D̄^t(z)`.
-  - `#(Z ∩ D̄^t(z)) = Σ'_p #(Zc_p ∩ D̄^t(z))` (disjoint union; use `Measure.count` and `measure_iUnion`) `≥ Σ'_{P_low} n₀`.
-  - `Σ'_{P_low} n₀ = (2π)⁻¹ Σ'_{P_low} μ(R_p) = (2π)⁻¹ μ(⋃_{P_low}R_p) ≥ (2π)⁻¹ μ(D^{t−ε}(z))`, since the cells cover
-    `ℂ` and `D^{t−ε}(z) ⊆ ⋃_{P_low}R_p`.
-  - `ENNReal.ofReal(1/2π) · ofReal(2πn₀) = n₀`.
-- **Upper bound.**
-  - Let `P_up := {p : Zc_p ∩ D̄^t(z) ≠ ∅}`. Then `#(Z ∩ D̄^t(z)) ≤ Σ'_{P_up} n₀ = (2π)⁻¹μ(⋃_{P_up}R_p)`.
-  - For `p ∈ P_up` with node `x`, `|x − z| ≤ tρ(z)`, and any `ζ ∈ R_p`:
-    `|ζ − z| ≤ 2Aρ(a_p) + tρ(z) < (t + ε)ρ(z)`. So `⋃_{P_up}R_p ⊆ D^{t+ε}(z)`.
+*Alternative without M06's near field.* If `balancedCells_nearField` is not available in this form, the near field can
+be done by hand from the far field (`balancedCells_farField`) as in the paper's `S₂`:
+- **Moment zero.** `cellPot_k = (2π)⁻¹∫_{R_k} log(L/|z − ζ|) dμ + Σ_{x∈Z_k} log(|z − x|/L)` for near cells, with
+  `L := 2γρ(z)`.
+- **Upper bound.** Keep only the nearest zero, and bound the integral by `lemma5a`.
+- **Lower bound.** Separation, with a bounded number of near cells.
 
 ### 4.2 `exists_countRho_ge`
 
@@ -346,7 +333,7 @@ Setting: `g` multiplier `(C,R,δ)`, `a ∈ Z`, `|w − a| ≤ Kρ(a)`, `g w = 0 
 ### 4.5 `theorem17_uniform` and `theorem17`
 
 **`theorem17_uniform`.**
-- `theorem17_strong Cd` with `μ₀ = μ`, `δ₀ = 1`, `Λ₀ = ∅` gives a multiplier `g₀` with constants `(C,R,δ)`.
+- `theorem17_strong Cd 1 one_pos` with `Λ₀ = ∅` (trivially separated) gives a multiplier `g₀` with constants `(C,R,δ)`.
 - **Nearest zero.** Given `z₀`, the set `Z₀ ∩ D̄(z₀, Rρ(z₀))` is nonempty (density) and compact (closed: zero set of a
   continuous function). `IsCompact.exists_isMinOn` gives `a` minimising `|z₀ − ·|` over `Z₀`.
 - **Hypotheses of `replace_zero`** with `w = z₀`:
@@ -365,13 +352,13 @@ Setting: `g` multiplier `(C,R,δ)`, `a ∈ Z`, `|w − a| ≤ Kρ(a)`, `g w = 0 
 ### 4.6 `theorem18_strong`
 
 **Setup.**
-- `ν := ENNReal.ofReal ε • μ`, weight `εφ`. Then `IsDoublingWeight (εφ) ν` (`IsDoublingWeight.const_mul`, M02 proposed)
+- `ν := ENNReal.ofReal ε • μ`, weight `εφ`. Then `IsDoublingWeight (εφ) ν` (`IsDoublingWeight.const_mul`, `Peak.lean`)
   and `IsDoublingWith ν Cd` (`isDoublingWith_smul`).
 - `A_ε ≥ 1` from `massRadius_smul_comparison Cd ε`: `A_ε⁻¹ρ_μ ≤ ρ_ν ≤ A_ερ_μ`.
-- `theorem17_strong Cd` gives `(C_h, R_h, δ_h, c_h, C₁, κ)`. Apply it to `(εφ, ν)` with `μ₀ := ν`, `δ₀ := 1`,
-  `Λ₀ := {η}` (`IsRhoSeparatedWith ν 1 {η}` holds trivially). This gives `h` with:
+- `theorem17_strong Cd 1 one_pos` gives `(C_h, R_h, δ_h, C₁, κ)`. Apply it to `(εφ, ν)` with `Λ₀ := {η}`
+  (`IsRhoSeparatedWith ν 1 {η}` holds trivially). This gives `h` with:
   - `IsMultiplierWith (εφ) ν C_h R_h δ_h h`;
-  - `c_hρ_ν(η) ≤ |σ − η|` for every zero `σ`;
+  - `η ∉ Z(h)`, and `Z(h) ∪ {η}` `δ_h`-separated. Hence `c_hρ_ν(η) ≤ |σ − η|` for every zero `σ`, with `c_h := δ_h`;
   - the counting bound.
 - `exists_countRho_ge Cd C₁ κ m` gives `r_m`, with `#(Z(h) ∩ D̄_ν^{r_m}(η)) ≥ m`. Choose a finite `S ⊆ Z(h)` with
   `#S = m`, `|σ − η| ≤ r_mρ_ν(η)` for `σ ∈ S` (`Set.exists_subset_encard_eq`, then `Set.Finite.toFinset`).
@@ -455,14 +442,12 @@ structure IsMultiplierWith (φ : ℂ → ℝ) (μ : Measure ℂ) (C R δ : ℝ) 
   le_norm : ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖
   norm_le : ∀ z, ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z))
 
-theorem theorem17_strong (Cd : ℝ≥0) :
-    ∃ (C R δ c C₁ κ : ℝ), 0 < C ∧ 0 < R ∧ 0 < δ ∧ 0 < c ∧ 0 < C₁ ∧ 0 < κ ∧ κ < 1 ∧
+theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
+    ∃ (C R δ C₁ κ : ℝ), 0 < C ∧ 0 < R ∧ 0 < δ ∧ 0 < C₁ ∧ 0 < κ ∧ κ < 1 ∧
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ (μ₀ : Measure ℂ) (δ₀ : ℝ) (Λ₀ : Set ℂ), 0 < δ₀ → δ₀ ≤ 1 →
-        (∀ z, massRadius μ₀ z ≤ massRadius μ z) → IsRhoSeparatedWith μ₀ δ₀ Λ₀ →
-      ∃ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g ∧
-        (∀ w, g w = 0 → ∀ a ∈ Λ₀, c * δ₀ * massRadius μ₀ a ≤ dist w a) ∧
-        IsRhoSeparatedWith μ₀ (c * δ₀) ({w | g w = 0} ∪ Λ₀) ∧
+      ∀ Λ₀ : Set ℂ, IsRhoSeparatedWith μ δ₀ Λ₀ →
+      ∃ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g ∧ Disjoint {w | g w = 0} Λ₀ ∧
+        IsRhoSeparatedWith μ δ ({w | g w = 0} ∪ Λ₀) ∧
         ∀ (z : ℂ) (t : ℝ), 0 ≤ t →
           ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t - C₁ * (1 + t) ^ κ)) ≤
               (countRho μ {w | g w = 0} z t : ℝ≥0∞) ∧
@@ -505,6 +490,12 @@ theorem exists_countRho_ge (Cd : ℝ≥0) (C₁ κ : ℝ) (hκ : κ < 1) (M : �
 `Peak.lean`:
 
 ```lean
+theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (c : ℝ≥0∞) :
+    IsDoublingWith (c • μ) Cd := sorry
+
+theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {c : ℝ} (hc : 0 < c) : IsDoublingWeight (fun z ↦ c * φ z) (ENNReal.ofReal c • μ) := sorry
+
 theorem theorem18_strong (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
     ∃ C c r : ℝ, 0 < C ∧ 0 < c ∧ 0 < r ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ η : ℂ, ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P η = 1 ∧
@@ -543,14 +534,17 @@ theorem remark6 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
 - **`(1 + ε)φ`, `εφ`, `2εφ`.** The Laplacian `cμ` is doubling with the same `Cd` (`isDoublingWith_smul`), so the strong
   forms apply with constants independent of `c`. The comparison `ρ_{cμ} ≃ ρ_μ`, whose constant depends on `c`, is needed
   only when converting to `ρ_μ`.
-- **Nets (Lemma 37).** `theorem17_strong` with `Λ₀ = ∅`, `μ₀ = μ`, `δ₀ = 1`. The counting bound gives
+- **Nets (Lemma 37).** `theorem17_strong Cd 1 one_pos` with `Λ₀ = ∅`. The counting bound gives
   `(1/2π)μ(D^{t−ε(t)}) ≤ n(z,tρ(z)) ≤ (1/2π)μ(D^{t+ε(t)})` with `ε(t)/t → 0`, and Lemma 11 gives `D^± = 1/2π`.
 - **§8 (Theorem B, strict inequality).**
-  - Use `theorem17_strong` for the weight `2εφ`: `μ := ofReal(2ε)•Δφ`, `μ₀ := Δφ`, `Λ₀ := Λ` (`ρ_φ`-separated with
-    `δ₀ ≤ 1`).
-  - `ρ_{Δφ} ≤ ρ_{2εΔφ}` holds for `2ε ≤ 1`: a smaller measure has a larger mass radius (`sInf` over a smaller set).
-  - Result: `Σ ∪ Λ` is `ρ_φ`-separated, with constant depending on `Cd` and `δ₀`.
-  - The density of `Σ` relative to `Δφ` follows from the counting bound for `2εΔφ`.
+  - Use `theorem17_strong Cd δ'` for the weight `2εφ`, with Laplacian `ν := ofReal(2ε)•Δφ` (doubling `Cd`), and
+    `Λ₀ := Λ`. Here `δ' := δ_Λ/A_{2ε}`.
+  - This works because `Λ` is `δ_Λ`-separated for `Δφ`, and `ρ_{Δφ} ≤ ρ_ν ≤ A_{2ε}ρ_{Δφ}` for `2ε ≤ 1`
+    (`massRadius_smul_comparison`; a smaller measure has a larger mass radius). So `Λ` is `δ'`-separated for `ν`.
+  - Result: `Σ ∪ Λ` is `ρ_ν`-separated, hence `ρ_φ`-separated (`ρ_φ ≤ ρ_ν`), with a constant depending on `Cd`, `δ_Λ`
+    and `ε`. This suffices, since `ε` is fixed in that argument.
+  - The density of `Σ` relative to `Δφ` follows from the counting bound for `ν`. Since `ν = 2εΔφ`, the discs of
+    `D^±_{Δφ}` are discs of `ν`-radius `tρ_φ/ρ_ν ≥ t/A_{2ε} → ∞`.
 - **Lemma 38.** `theorem17_uniform` for `εφ*` with a prescribed zero `z₀ ∉ Λ*` gives a zero outside `Λ*`. The bounds
   `|f'(λ)| ≃ e^{φ(λ)}/ρ(λ)` come from `norm_deriv_bounds`.
 - **Theorem C, Lemma 27(c), (d).** `theorem18_strong` with `ε = 1` and its lower bound on `D^r(η)`.
@@ -559,124 +553,44 @@ theorem remark6 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
 
 ## 7. Interface: needed from other modules
 
-The statements below were typechecked in a scratch file importing `MarcoMassanedaOrtega.Integrals` (all compile with
-`sorry`). No statement of M09 mentions them, so there is no provisional file under `Interface/`.
+### From M05/M06 (draft in worktree `bp-geom`, commit `54fe030`; used as is)
 
-### From M06 (`CellPotentials.lean`, `Discretization.lean`), proposed names
+The proof of `theorem17_strong` (§4.1) uses these statements of the M05/M06 draft (`Partition.lean`, `CellPotentials.lean`,
+`Discretization.lean`), quoted from that draft:
+- `remark3' (Cd) (s) (hs : 0 < s) : ∃ L a A, … ∀ μ, IsDoublingMeasure μ Cd → ∃ R : ℕ → Box,
+  IsQuasiSquarePartition μ μ s L a A R`.
+- `IsQuasiSquarePartition` fields `iUnion_eq`, `pairwise_disjoint`, `measure_eq`, `subset_closedBall`, and the lemmas
+  `IsQuasiSquarePartition.separated`, `.sum_restrict`, `Box.measurableSet_toSet`.
+- `lemma15 (Cd) (m) (δ A K) (hδ) (N₁) : ∃ N₀ B c₀, … ∀ μ c α Λ' N Γ, … IsRhoSeparatedWith μ δ Γ → ∃ Z, …
+  (∀ k, Disjoint (Z k : Set ℂ) Γ) ∧ IsRhoSeparatedWith μ c₀ (Γ ∪ ⋃ k, (Z k : Set ℂ))`.
+- `isBalancedCells_of_partition`, `exists_multiplier_of_balancedCells` (zero set `= atomSet`, simple zeros,
+  `log|g| = φ − cellSum` off the atoms), `balancedCells_nearField`, `balancedCells_atomSet_finite`.
+- `corollary10 (Cd) (T)` (M05), for the counting bound.
 
-```lean
-/-- (M06) A *cell system* for `μ`: cells `R p` (a measurable partition of `ℂ` into sets of
-mass `2π n₀`), centres `a p`, node sets `Zc p` with `n₀` points each, everything within
-`A ρ(a p)` of `a p`, nodes of different cells disjoint, and the moments `0, …, m - 1` of the nodes
-equal to those of `(2π)⁻¹ μ|R p`. -/
-structure IsCellSystem (μ : Measure ℂ) (n₀ m : ℕ) (A : ℝ) (R : ℕ → Set ℂ) (a : ℕ → ℂ)
-    (Zc : ℕ → Finset ℂ) : Prop where
-  measurableSet : ∀ p, MeasurableSet (R p)
-  pairwise_disjoint : Pairwise (Function.onFun Disjoint R)
-  iUnion_eq : (⋃ p, R p) = univ
-  measure_eq : ∀ p, μ (R p) = ENNReal.ofReal (2 * Real.pi * n₀)
-  subset : ∀ p, R p ⊆ closedBall (a p) (A * massRadius μ (a p))
-  card : ∀ p, (Zc p).card = n₀
-  nodes_subset : ∀ p, ∀ x ∈ Zc p, dist x (a p) ≤ A * massRadius μ (a p)
-  nodes_disjoint : Pairwise (Function.onFun Disjoint fun p ↦ (Zc p : Set ℂ))
-  moments : ∀ p, ∀ k < m,
-    (∑ x ∈ Zc p, x ^ k) = (2 * Real.pi : ℂ)⁻¹ * ∫ ζ in R p, ζ ^ k ∂μ
+**One request to M06 (quantifier order in `lemma15`).**
+- `lemma15` takes `N₁` as a parameter and then provides `N₀`, but its hypotheses require `N₀ ≤ N_k ≤ N₁`. As stated, a
+  user cannot guarantee `N₀ ≤ N₁`.
+- In M06's own proof `N₀ = max(m,1)²` does not depend on `N₁`, as in `exists_separated_psum`. The statement should read
+  `∃ N₀, 1 ≤ N₀ ∧ ∀ N₁, ∃ B c₀, …`, or keep `B` before `N₁` as in `exists_separated_psum`.
+- Theorem 17 uses `N_k = N := N₀` (and Theorem 41 uses `N₁ := Mn` with `n` large).
 
-def nodeSet (Zc : ℕ → Finset ℂ) : Set ℂ := ⋃ p, (Zc p : Set ℂ)
+**If M06's `balancedCells_nearField` changes form,** §4.1 contains a self-contained near-field argument from the far field
+(`balancedCells_farField`) and `lemma5a`.
 
-/-- The potential of `∑_{x ∈ Zc p} δ_x - (2π)⁻¹ μ|R p`. -/
-def cellPot (μ : Measure ℂ) (R : ℕ → Set ℂ) (Zc : ℕ → Finset ℂ) (p : ℕ) (z : ℂ) : ℝ :=
-  (∑ x ∈ Zc p, Real.log ‖z - x‖) - (2 * Real.pi)⁻¹ * ∫ ζ in R p, Real.log ‖z - ζ‖ ∂μ
+### From M02 (not provided there; stated in this worktree, sorry'd)
 
-def multPot (μ : Measure ℂ) (R : ℕ → Set ℂ) (Zc : ℕ → Finset ℂ) (z : ℂ) : ℝ :=
-  ∑' p, cellPot μ R Zc p z
-
-/-- (M05 Theorem 8 + M06 Lemma 15) cells and nodes, separated, avoiding a separated set. -/
-theorem exists_cellSystem (Cd : ℝ≥0) (m : ℕ) :
-    ∃ (n₀ : ℕ) (A δ c : ℝ), 0 < n₀ ∧ 0 < A ∧ 0 < δ ∧ 0 < c ∧
-      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ (μ₀ : Measure ℂ) (δ₀ : ℝ) (Λ₀ : Set ℂ), 0 < δ₀ → δ₀ ≤ 1 →
-        (∀ z, massRadius μ₀ z ≤ massRadius μ z) → IsRhoSeparatedWith μ₀ δ₀ Λ₀ →
-      ∃ (R : ℕ → Set ℂ) (a : ℕ → ℂ) (Zc : ℕ → Finset ℂ), IsCellSystem μ n₀ m A R a Zc ∧
-        IsRhoSeparatedWith μ δ (nodeSet Zc) ∧
-        ∀ x ∈ nodeSet Zc, ∀ b ∈ Λ₀, c * δ₀ * massRadius μ₀ b ≤ dist x b := sorry
-
-/-- (M06) Convergence, local finiteness, regularity and Laplacian of `multPot`. -/
-theorem multPot_props (Cd : ℝ≥0) :
-    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (n₀ : ℕ) (A : ℝ) (μ : Measure ℂ), IsDoublingMeasure μ Cd →
-      ∀ (R : ℕ → Set ℂ) (a : ℕ → ℂ) (Zc : ℕ → Finset ℂ), IsCellSystem μ n₀ m A R a Zc →
-        (∀ z, Summable fun p ↦ cellPot μ R Zc p z) ∧
-        (∀ K : Set ℂ, IsCompact K → (K ∩ nodeSet Zc).Finite) ∧
-        LocallyIntegrable (multPot μ R Zc) ∧
-        ContinuousOn (multPot μ R Zc) (nodeSet Zc)ᶜ ∧
-        ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
-          ∫ z, multPot μ R Zc z * Laplacian.laplacian χ z =
-            2 * Real.pi * ∑ᶠ x ∈ nodeSet Zc, χ x - ∫ z, χ z ∂μ := sorry
-
-/-- (M06) Far field: the cells far from `z` contribute a bounded amount. -/
-theorem farField_tsum_le (Cd : ℝ≥0) :
-    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (n₀ : ℕ) (A K₀ : ℝ), 2 * A ≤ K₀ → ∃ C : ℝ, 0 < C ∧
-      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ (R : ℕ → Set ℂ) (a : ℕ → ℂ) (Zc : ℕ → Finset ℂ), IsCellSystem μ n₀ m A R a Zc →
-      ∀ z : ℂ, ∑' p : {p : ℕ // K₀ * massRadius μ (a p) ≤ dist z (a p)},
-        ENNReal.ofReal |cellPot μ R Zc p z| ≤ ENNReal.ofReal C := sorry
-```
-
-**Why these are true, and how M06 can prove them.**
-- **`exists_cellSystem`.**
-  - Use Theorem 8 (M05) with cells of mass `2πn₀`, `n₀ = mk` (`k` from [O, Lemma 5] / `OC.exists_multiset_psum`).
-  - Replace each quadrature node `σ_j` by the `m`-gon `σ_j + ρ(σ_j)τ_jω^l`, `l < m`. This preserves the moments of
-    order `< m`. (The paper's "degree less than `m − 1`" should read "less than `m`", B27.)
-  - Separation (Lemma 15(b)) and avoidance are both choices of `τ_j` in a fixed annulus `τ₁ ≤ |τ| ≤ τ₂`.
-  - **Avoidance.** The forbidden discs `D(b, cδ₀ρ_{μ₀}(b))` around `b ∈ Λ₀` near `σ_j` have total area
-    `≤ 4c²·Σ π(δ₀ρ_{μ₀}(b)/2)² ≤ 4c²·π(C'ρ(σ_j))²`. The discs `D(b, δ₀ρ_{μ₀}(b)/2)` are disjoint, with
-    `ρ_{μ₀} ≤ ρ_μ ≃ ρ(σ_j)` nearby.
-  - So the set of bad `τ` has area `≤ 4πmC'²c²`, independent of `δ₀`. For `c = c(Cd)` small there is a good `τ_j`.
-  - The previously placed nodes nearby are boundedly many, and they also exclude a set of `τ` of small area. A
-    recursive (Besicovitch-family) choice as in the paper gives both properties.
-- **`multPot_props`.**
-  - Moment cancellation and the Taylor estimate `|log|z−ζ| − T_{a_p}(ζ)| ≤ 2(|ζ − a_p|/|z − a_p|)^m` give
-    `|cellPot_p(z)| ≤ 4n₀(Aρ(a_p)/|z−a_p|)^m` for far cells.
-  - Summability then follows from `lemma5b'` (`m ≥ m₀(Cd)`).
-  - The Laplacian identity follows termwise from `OC.integral_logPotential_mul_laplacian` and
-    `OC.integral_log_norm_sub_mul_laplacian`, plus dominated convergence for the tail.
-  - These are the OC `multPot_props_plane` arguments, adapted to global doubling and unbounded `ρ`.
-- **`farField_tsum_le`.**
-  - For far cells, `|z − ζ| ≥ |z − a_p|/2` and `ρ(a_p) ≃ ρ(ζ)` for `ζ ∈ R_p`.
-  - So `Σ_far 4n₀A^m (ρ(a_p)/|z−a_p|)^m ≲ ∫ (1 + |z−ζ|/ρ(ζ))^{−m} dμ(ζ) ≤ C` by `lemma5b'`.
-
-If M06 provides a stronger statement (e.g. the full near/far estimate `|U(z) − log(d(z,Z)/ρ(z))| ≤ C`), §4.1 shortens
-accordingly. If M06 does **not** provide avoidance, `theorem17_strong` is still provable for `Λ₀ = ∅` and, via
-`replace_zero`, for finite `Λ₀` (in particular Theorem 18). The general two-scale avoidance needed by §8 then has to be
-added to M06's Lemma 15.
-
-### From M02 (proposed)
-
-```lean
-/-- `cφ` is a doubling weight with Laplacian `cμ`, for `c > 0`. -/
-theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
-    {c : ℝ} (hc : 0 < c) : IsDoublingWeight (fun z ↦ c * φ z) (ENNReal.ofReal c • μ)
-
-theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (c : ℝ≥0∞) :
-    IsDoublingWith (c • μ) Cd
-
-/-- `ρ` is 1-Lipschitz for every measure (no doubling needed). -/
-theorem massRadius_le_add_dist (μ : Measure ℂ) (z w : ℂ) :
-    massRadius μ z ≤ massRadius μ w + dist z w
-```
-
-`IsDoublingWeight.const_mul` is also needed by M14 for `(1+ε)φ`. Proof:
-- `∫ cφ Δχ = c∫χ dμ = ∫χ d(cμ)` (`integral_smul_measure`, `ENNReal.toReal_ofReal`);
-- doubling with the same constant;
-- `cμ ≠ 0`.
+- `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any` (`Local.lean`, M07): `ρ` is nonnegative
+  and 1-Lipschitz for **every** measure. Used for measurability of `σ`'s density in Fatou (M07), and in M10.
+- `isDoublingWith_smul`, `IsDoublingWeight.const_mul` (`Peak.lean`): the weight `cφ` with Laplacian `cμ`.
+  - Used for `εφ` in Theorem 18. M14 needs `const_mul` for `(1+ε)φ` and M18 for `2εφ`, so the coordinator may want to
+    move these to M02.
+  - Proof: `∫ cφ Δχ = c∫χ dμ = ∫χ d(cμ)` (`integral_smul_measure`, `ENNReal.toReal_ofReal`); the same doubling constant
+    (`mul_le_mul_left'`); `cμ ≠ 0`.
 
 ### From M01 / vendored OC (exist)
 
-- `OC.IsWeakLogModulus` (fields `finite_support`, `locallyIntegrableOn`, `continuousOn`, `laplacian_eq`);
-- `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`. Its statement is quoted in the vendored
-  `LogModulusWeak.lean`, with `Ω = univ`.
-
----
+Only through M06's `exists_multiplier_of_balancedCells`: `OC.IsWeakLogModulus` and
+`OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus` (`LogModulusWeak.lean`, unconditional).
 
 ## 8. Implementation notes
 

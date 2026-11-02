@@ -43,7 +43,7 @@ the proof of Theorem C (`0` on the diagonal). -/
 def rhoKernel (μ : Measure ℂ) (M : ℕ) (z ζ : ℂ) : ℝ≥0∞ :=
   ENNReal.ofReal (((1 + dist z ζ / massRadius μ ζ) ^ M * (dist z ζ * massRadius μ ζ))⁻¹)
 
-theorem measurable_rhoKernel {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) (M : ℕ) :
+theorem measurable_rhoKernel (μ : Measure ℂ) (M : ℕ) :
     Measurable (Function.uncurry (rhoKernel μ M)) := sorry
 
 /-- **Schur bounds for `rhoKernel`**: for `M` large (depending only on `Cd`) the row and column

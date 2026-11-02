@@ -21,6 +21,15 @@ noncomputable section
 
 namespace MMO
 
+/-- Scaling the Laplacian: `IsDoublingWith (c • μ) Cd` for every `c`. -/
+theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (c : ℝ≥0∞) :
+    IsDoublingWith (c • μ) Cd := sorry
+
+/-- `cφ` is a doubling weight with Laplacian `cμ`, for `c > 0` (used for `εφ` here, and for
+`(1 + ε)φ` in M14). -/
+theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {c : ℝ} (hc : 0 < c) : IsDoublingWeight (fun z ↦ c * φ z) (ENNReal.ofReal c • μ) := sorry
+
 /-- **Theorem 18, uniform strong form**: for `ε > 0` and `m ∈ ℕ` there are `C, c, r > 0`
 depending only on `(Cd, ε, m)` such that for every doubling weight with constant `Cd` and every
 `η` there is an entire `P` with `P(η) = 1`,
