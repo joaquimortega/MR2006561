@@ -3,3 +3,7 @@ import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Multiplier
+import MarcoMassanedaOrtega.Peak
+import MarcoMassanedaOrtega.TheoremC
