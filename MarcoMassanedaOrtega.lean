@@ -22,3 +22,7 @@ import MarcoMassanedaOrtega.Corona
 import MarcoMassanedaOrtega.Partition
 import MarcoMassanedaOrtega.CellPotentials
 import MarcoMassanedaOrtega.Discretization
+import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Multiplier
+import MarcoMassanedaOrtega.Peak
+import MarcoMassanedaOrtega.TheoremC
