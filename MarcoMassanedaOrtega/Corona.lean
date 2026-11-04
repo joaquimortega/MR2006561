@@ -71,10 +71,17 @@ def rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
 theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} :
     w ∈ rhoRect μ z α r ↔
       (-(r * massRadius μ z) ≤ (w - z).re ∧ (w - z).re < r * massRadius μ z) ∧
-        (-(α * r * massRadius μ z) ≤ (w - z).im ∧ (w - z).im < α * r * massRadius μ z) := sorry
+        (-(α * r * massRadius μ z) ≤ (w - z).im ∧ (w - z).im < α * r * massRadius μ z) := by
+  rw [rhoRect, OC.rect_mem_iff, sub_re, sub_im]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
+    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
+    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
 
 theorem measurableSet_rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) :
-    MeasurableSet (rhoRect μ z α r) := sorry
+    MeasurableSet (rhoRect μ z α r) :=
+  OC.measurableSet_rect _ _ _ _
 
 /-- The open rectangle `Q^{rρ(z)}_α(z)`, the ball of radius `rρ(z)` of the gauge `rectGauge α`:
 the proof device for Remark 4 (Lemma 12 and annular decay for gauges). -/
@@ -83,22 +90,201 @@ def rhoRectOpen (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
 
 theorem mem_rhoRectOpen {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} (hα : 0 < α) :
     w ∈ rhoRectOpen μ z α r ↔
-      |(w - z).re| < r * massRadius μ z ∧ |(w - z).im| < α * (r * massRadius μ z) := sorry
+      |(w - z).re| < r * massRadius μ z ∧ |(w - z).im| < α * (r * massRadius μ z) := by
+  change max |(w - z).re| (|(w - z).im| / α) < r * massRadius μ z ↔ _
+  rw [max_lt_iff, div_lt_iff₀ hα, mul_comm (r * massRadius μ z) α]
 
 /-- The half-open and the open quasi-squares have the same mass: they differ by parts of two
 lines, which are null for a doubling measure. -/
 theorem measure_rhoRect_eq_open {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
     (z : ℂ) {α : ℝ} (hα : 0 < α) (r : ℝ) :
-    μ (rhoRect μ z α r) = μ (rhoRectOpen μ z α r) := sorry
+    μ (rhoRect μ z α r) = μ (rhoRectOpen μ z α r) := by
+  set t := r * massRadius μ z with ht
+  have hαt : α * r * massRadius μ z = α * t := by rw [ht]; ring
+  have h1 : rhoRectOpen μ z α r ⊆ rhoRect μ z α r := by
+    intro w hw
+    rw [mem_rhoRectOpen hα, abs_lt, abs_lt] at hw
+    rw [mem_rhoRect, hαt]
+    exact ⟨⟨hw.1.1.le, hw.1.2⟩, hw.2.1.le, hw.2.2⟩
+  have h2 : rhoRect μ z α r ⊆
+      rhoRectOpen μ z α r ∪ {w : ℂ | w.re = z.re - t} ∪ {w : ℂ | w.im = z.im - α * t} := by
+    intro w hw
+    rw [mem_rhoRect, hαt] at hw
+    by_cases hre : w.re = z.re - t
+    · exact Or.inl (Or.inr hre)
+    by_cases him : w.im = z.im - α * t
+    · exact Or.inr him
+    refine Or.inl (Or.inl ?_)
+    rw [mem_rhoRectOpen hα, abs_lt, abs_lt]
+    have hre' : -t < (w - z).re := by
+      rcases hw.1.1.lt_or_eq with h | h
+      · exact h
+      · exact absurd (by rw [sub_re] at h; linarith) hre
+    have him' : -(α * t) < (w - z).im := by
+      rcases hw.2.1.lt_or_eq with h | h
+      · exact h
+      · exact absurd (by rw [sub_im] at h; linarith) him
+    exact ⟨⟨hre', hw.1.2⟩, him', hw.2.2⟩
+  refine le_antisymm ?_ (measure_mono h1)
+  calc μ (rhoRect μ z α r)
+      ≤ μ (rhoRectOpen μ z α r ∪ {w : ℂ | w.re = z.re - t} ∪ {w : ℂ | w.im = z.im - α * t}) :=
+        measure_mono h2
+    _ ≤ μ (rhoRectOpen μ z α r) + μ {w : ℂ | w.re = z.re - t} +
+          μ {w : ℂ | w.im = z.im - α * t} :=
+        (measure_union_le _ _).trans (add_le_add_left (measure_union_le _ _) _)
+    _ = μ (rhoRectOpen μ z α r) := by rw [hμ.measure_re_eq, hμ.measure_im_eq, add_zero, add_zero]
 
-theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 := sorry
+theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 :=
+  { one_le := le_rfl
+    smul := fun t w ht ↦ by rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht]
+    neg := norm_neg
+    add_le := norm_add_le
+    norm_le := fun w ↦ by rw [one_mul]
+    le_norm := fun w ↦ by rw [one_mul] }
 
 /-- The rectangle gauges with ratio `α ∈ [L⁻¹, L]` are comparable to the norm with the uniform
 constant `2L`. -/
 theorem isComparableGauge_rectGauge {L α : ℝ} (hL : 1 ≤ L) (hα₁ : L⁻¹ ≤ α) (hα₂ : α ≤ L) :
-    IsComparableGauge (rectGauge α) (2 * L) := sorry
+    IsComparableGauge (rectGauge α) (2 * L) := by
+  have hα : 0 < α := lt_of_lt_of_le (inv_pos.2 (by linarith)) hα₁
+  have hαinv : α⁻¹ ≤ L := by
+    rw [inv_le_comm₀ hα (by linarith)]
+    exact hα₁
+  have hN0 : ∀ w : ℂ, 0 ≤ rectGauge α w := fun w ↦ le_max_of_le_left (abs_nonneg _)
+  refine
+    { one_le := by linarith
+      smul := fun t w ht ↦ ?_
+      neg := fun w ↦ ?_
+      add_le := fun v w ↦ ?_
+      norm_le := fun w ↦ ?_
+      le_norm := fun w ↦ ?_ }
+  · simp only [rectGauge, re_ofReal_mul, im_ofReal_mul, abs_mul, abs_of_nonneg ht, mul_div_assoc]
+    exact (mul_max_of_nonneg _ _ ht).symm
+  · simp only [rectGauge, neg_re, neg_im, abs_neg]
+  · simp only [rectGauge, add_re, add_im]
+    refine max_le ?_ ?_
+    · calc |v.re + w.re| ≤ |v.re| + |w.re| := abs_add_le _ _
+        _ ≤ max |v.re| (|v.im| / α) + max |w.re| (|w.im| / α) :=
+          add_le_add (le_max_left _ _) (le_max_left _ _)
+    · calc |v.im + w.im| / α ≤ (|v.im| + |w.im|) / α := by gcongr; exact abs_add_le _ _
+        _ = |v.im| / α + |w.im| / α := add_div _ _ _
+        _ ≤ max |v.re| (|v.im| / α) + max |w.re| (|w.im| / α) :=
+          add_le_add (le_max_right _ _) (le_max_right _ _)
+  · have h1 : |w.re| ≤ rectGauge α w := le_max_left _ _
+    have h2 : |w.im| / α ≤ rectGauge α w := le_max_right _ _
+    have h3 : |w.im| ≤ α * rectGauge α w := by rwa [div_le_iff₀ hα, mul_comm] at h2
+    have h4 : α * rectGauge α w ≤ L * rectGauge α w := by gcongr; exact hN0 w
+    have h5 : rectGauge α w ≤ L * rectGauge α w := le_mul_of_one_le_left (hN0 w) hL
+    calc ‖w‖ ≤ |w.re| + |w.im| := Complex.norm_le_abs_re_add_abs_im w
+      _ ≤ 2 * L * rectGauge α w := by linarith
+  · have h1 : |w.re| ≤ ‖w‖ := Complex.abs_re_le_norm w
+    have h2 : |w.im| ≤ ‖w‖ := Complex.abs_im_le_norm w
+    have h0 : 0 ≤ ‖w‖ := norm_nonneg w
+    refine max_le ?_ ?_
+    · nlinarith
+    · calc |w.im| / α = α⁻¹ * |w.im| := by rw [div_eq_inv_mul]
+        _ ≤ L * ‖w‖ := mul_le_mul hαinv h2 (abs_nonneg _) (by linarith)
+        _ ≤ 2 * L * ‖w‖ := by nlinarith
 
-theorem gaugeBall_norm (z : ℂ) (t : ℝ) : gaugeBall (fun w : ℂ ↦ ‖w‖) z t = ball z t := sorry
+theorem gaugeBall_norm (z : ℂ) (t : ℝ) : gaugeBall (fun w : ℂ ↦ ‖w‖) z t = ball z t := by
+  ext w
+  rw [gaugeBall, mem_ofPred_eq, mem_ball, dist_eq_norm]
+
+/-! ### Elementary properties of comparable gauges (implementation helpers, blueprint §3.1) -/
+
+namespace IsComparableGauge
+
+variable {N : ℂ → ℝ} {c : ℝ}
+
+theorem pos_const (hN : IsComparableGauge N c) : 0 < c := by
+  linarith [hN.one_le]
+
+theorem zero (hN : IsComparableGauge N c) : N 0 = 0 := by
+  have := hN.smul 0 0 le_rfl
+  rwa [ofReal_zero, zero_mul, zero_mul] at this
+
+theorem nonneg (hN : IsComparableGauge N c) (w : ℂ) : 0 ≤ N w := by
+  have h := hN.norm_le w
+  by_contra hneg
+  push Not at hneg
+  have : c * N w < 0 := mul_neg_of_pos_of_neg hN.pos_const hneg
+  linarith [norm_nonneg w]
+
+theorem pos (hN : IsComparableGauge N c) {w : ℂ} (hw : w ≠ 0) : 0 < N w := by
+  have h := hN.norm_le w
+  have hw' : 0 < ‖w‖ := norm_pos_iff.2 hw
+  by_contra hneg
+  push Not at hneg
+  nlinarith [hN.pos_const]
+
+/-- Homogeneity for real factors of any sign: `N(t w) = |t| N(w)`. -/
+theorem smul_abs (hN : IsComparableGauge N c) (t : ℝ) (w : ℂ) : N (t * w) = |t| * N w := by
+  rcases le_or_gt 0 t with ht | ht
+  · rw [abs_of_nonneg ht, hN.smul t w ht]
+  · have e : (t : ℂ) * w = -(((-t : ℝ) : ℂ) * w) := by push_cast; ring
+    rw [e, hN.neg, hN.smul _ _ (by linarith), abs_of_neg ht]
+
+/-- The reverse triangle inequality `|N(a) - N(b)| ≤ N(a - b)`. -/
+theorem abs_sub_le (hN : IsComparableGauge N c) (a b : ℂ) : |N a - N b| ≤ N (a - b) := by
+  have h1 : N a ≤ N (a - b) + N b := by
+    have := hN.add_le (a - b) b
+    rwa [sub_add_cancel] at this
+  have h2 : N b ≤ N (b - a) + N a := by
+    have := hN.add_le (b - a) a
+    rwa [sub_add_cancel] at this
+  have h3 : N (b - a) = N (a - b) := by rw [← neg_sub, hN.neg]
+  rw [abs_le]
+  constructor <;> linarith
+
+theorem lipschitzWith (hN : IsComparableGauge N c) : LipschitzWith (Real.toNNReal c) N := by
+  refine LipschitzWith.of_dist_le_mul fun v w ↦ ?_
+  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ hN.pos_const.le]
+  exact (hN.abs_sub_le v w).trans (hN.le_norm _)
+
+theorem continuous (hN : IsComparableGauge N c) : Continuous N :=
+  hN.lipschitzWith.continuous
+
+theorem measurable_sub (hN : IsComparableGauge N c) (z : ℂ) : Measurable fun ζ ↦ N (ζ - z) :=
+  (hN.continuous.comp (continuous_id.sub continuous_const)).measurable
+
+theorem ball_subset_gaugeBall (hN : IsComparableGauge N c) (z : ℂ) (t : ℝ) :
+    ball z (t / c) ⊆ gaugeBall N z t := by
+  intro w hw
+  rw [mem_ball, dist_eq_norm, lt_div_iff₀ hN.pos_const] at hw
+  have := hN.le_norm (w - z)
+  change N (w - z) < t
+  linarith
+
+theorem gaugeBall_subset_ball (hN : IsComparableGauge N c) (z : ℂ) (t : ℝ) :
+    gaugeBall N z t ⊆ ball z (c * t) := by
+  intro w hw
+  change N (w - z) < t at hw
+  rw [mem_ball, dist_eq_norm]
+  have := hN.norm_le (w - z)
+  have := mul_lt_mul_of_pos_left hw hN.pos_const
+  linarith
+
+/-- Projection on the gauge sphere `{N(· - z) = x}`, `x ≥ 0`: every `ζ` has a point `ζ'` on it
+with `N(ζ - ζ') = |N(ζ - z) - x|` (radial projection; for `ζ = z` any point of the sphere). -/
+theorem exists_proj (hN : IsComparableGauge N c) (z ζ : ℂ) {x : ℝ} (hx : 0 ≤ x) :
+    ∃ ζ' : ℂ, N (ζ' - z) = x ∧ N (ζ - ζ') = |N (ζ - z) - x| := by
+  by_cases hζ : ζ = z
+  · subst hζ
+    have h1 : 0 < N 1 := hN.pos one_ne_zero
+    refine ⟨ζ + ((x / N 1 : ℝ) : ℂ) * 1, ?_, ?_⟩
+    · rw [add_sub_cancel_left, hN.smul _ _ (by positivity), div_mul_cancel₀ _ h1.ne']
+    · rw [sub_self, sub_add_cancel_left, hN.neg, hN.smul _ _ (by positivity),
+        div_mul_cancel₀ _ h1.ne', hN.zero, zero_sub, abs_neg, abs_of_nonneg hx]
+  · have hn : 0 < N (ζ - z) := hN.pos (sub_ne_zero.2 hζ)
+    set n := N (ζ - z) with hndef
+    refine ⟨z + ((x / n : ℝ) : ℂ) * (ζ - z), ?_, ?_⟩
+    · rw [add_sub_cancel_left, hN.smul _ _ (by positivity), div_mul_cancel₀ _ hn.ne']
+    · have e : ζ - (z + ((x / n : ℝ) : ℂ) * (ζ - z)) = ((1 - x / n : ℝ) : ℂ) * (ζ - z) := by
+        push_cast; ring
+      rw [e, hN.smul_abs, ← hndef, ← abs_of_pos hn, ← abs_mul, abs_of_pos hn, sub_mul,
+        one_mul, div_mul_cancel₀ _ hn.ne']
+
+end IsComparableGauge
 
 /-! ## Lemma 9 -/
 
@@ -109,15 +295,6 @@ def flowerF (μ : Measure ℂ) (r : ℝ) (z : ℂ) (s : ℝ) : Set ℂ :=
 /-- `G_r(z, s) = ⋃_{ζ ∈ D^s(z)} D^r(ζ)` (paper, p. 873). -/
 def flowerG (μ : Measure ℂ) (r : ℝ) (z : ℂ) (s : ℝ) : Set ℂ :=
   ⋃ ζ ∈ rhoBall μ z s, rhoBall μ ζ r
-
-/-- **Lemma 9** (p. 873), corrected: with `ε(s) = A r (1 + s)^{1-δ}` (so `ε(s)/s → 0`),
-`G_r(z, s) ⊆ D^{s + ε(s)}(z)` and `D^{s - ε(s)}(z) ⊆ F_r(z, s)`, for all `z`, `r ≥ 0`, `s ≥ 0`.
-(The printed `ε(s) = c r / s^{γ²}` makes (a) false already for Lebesgue measure; NOTEBOOK, B3.) -/
-theorem lemma9 (Cd : ℝ≥0) :
-    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ (z : ℂ) (r s : ℝ), 0 ≤ r → 0 ≤ s →
-        flowerG μ r z s ⊆ rhoBall μ z (s + A * r * (1 + s) ^ (1 - δ)) ∧
-          rhoBall μ z (s - A * r * (1 + s) ^ (1 - δ)) ⊆ flowerF μ r z s := sorry
 
 /-- **Lemma 9 for a gauge** (the paper's "similarly to the proof of Lemma 9" for the rectangles
 `R^s_α(z)` in the proof of Theorem 43, p. 906):
@@ -130,7 +307,86 @@ theorem lemma9_gauge (Cd : ℝ≥0) (c : ℝ) :
         (⋃ ζ ∈ gaugeBall N z (s * massRadius μ z), ball ζ (r * massRadius μ ζ)) ⊆
             gaugeBall N z ((s + A * r * (1 + s) ^ (1 - δ)) * massRadius μ z) ∧
           gaugeBall N z ((s - A * r * (1 + s) ^ (1 - δ)) * massRadius μ z) ⊆
-            {ζ | ball ζ (r * massRadius μ ζ) ⊆ gaugeBall N z (s * massRadius μ z)} := sorry
+            {ζ | ball ζ (r * massRadius μ ζ) ⊆ gaugeBall N z (s * massRadius μ z)} := by
+  obtain ⟨A₁, δ, η, hA₁, hδ, hδ1, -, hcomp⟩ := massRadius_comparison Cd
+  refine ⟨(max c 1) ^ 2 * A₁, δ, by positivity, hδ, hδ1, ?_⟩
+  intro μ hμ N hN z r s hr hs
+  have hc : 1 ≤ c := hN.one_le
+  have hc0 : 0 < c := hN.pos_const
+  rw [max_eq_left hc]
+  set ρ := massRadius μ z with hρdef
+  have hρ : 0 < ρ := hμ.massRadius_pos z
+  set ε := c ^ 2 * A₁ * r * (1 + s) ^ (1 - δ) with hεdef
+  have hε : 0 ≤ ε := by positivity
+  -- the key inequality: `‖ζ - z‖ < c s ρ(z) → c r ρ(ζ) ≤ ε ρ(z)`
+  have key : ∀ ζ : ℂ, ‖ζ - z‖ < c * s * ρ → c * r * massRadius μ ζ ≤ ε * ρ := by
+    intro ζ hζ
+    have h1 := (hcomp μ hμ z ζ).1
+    have hq0 : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg hρ.le
+    have hq : qdist μ z ζ ≤ c * s := by
+      rw [qdist, dist_comm, dist_eq_norm, div_le_iff₀ hρ]
+      linarith
+    have h2 : (1 + qdist μ z ζ) ^ (1 - δ) ≤ c * (1 + s) ^ (1 - δ) := by
+      calc (1 + qdist μ z ζ) ^ (1 - δ) ≤ (c * (1 + s)) ^ (1 - δ) :=
+            Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)
+        _ = c ^ (1 - δ) * (1 + s) ^ (1 - δ) := Real.mul_rpow (by linarith) (by linarith)
+        _ ≤ c * (1 + s) ^ (1 - δ) := by
+          gcongr
+          calc c ^ (1 - δ) ≤ c ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hc (by linarith)
+            _ = c := Real.rpow_one c
+    calc c * r * massRadius μ ζ ≤ c * r * (A₁ * ρ * (1 + qdist μ z ζ) ^ (1 - δ)) := by gcongr
+      _ ≤ c * r * (A₁ * ρ * (c * (1 + s) ^ (1 - δ))) := by gcongr
+      _ = ε * ρ := by rw [hεdef]; ring
+  constructor
+  · intro w hw
+    simp only [mem_iUnion] at hw
+    obtain ⟨ζ, hζ, hwζ⟩ := hw
+    change N (ζ - z) < s * ρ at hζ
+    change N (w - z) < (s + ε) * ρ
+    rw [mem_ball, dist_eq_norm] at hwζ
+    have hζn : ‖ζ - z‖ < c * s * ρ := by
+      have h1 := hN.norm_le (ζ - z)
+      have h2 := mul_lt_mul_of_pos_left hζ hc0
+      linarith
+    have hk := key ζ hζn
+    have h3 : N (w - z) ≤ N (w - ζ) + N (ζ - z) := by
+      have := hN.add_le (w - ζ) (ζ - z)
+      rwa [sub_add_sub_cancel] at this
+    have h4 : N (w - ζ) ≤ c * ‖w - ζ‖ := hN.le_norm _
+    have h5 : c * ‖w - ζ‖ < c * (r * massRadius μ ζ) := mul_lt_mul_of_pos_left hwζ hc0
+    nlinarith
+  · intro ζ hζ
+    change N (ζ - z) < (s - ε) * ρ at hζ
+    change ball ζ (r * massRadius μ ζ) ⊆ gaugeBall N z (s * ρ)
+    have hζn : ‖ζ - z‖ < c * s * ρ := by
+      have h1 := hN.norm_le (ζ - z)
+      have h2 := mul_lt_mul_of_pos_left hζ hc0
+      have h3 : (s - ε) * ρ ≤ s * ρ := by nlinarith
+      nlinarith
+    have hk := key ζ hζn
+    intro w hw
+    rw [mem_ball, dist_eq_norm] at hw
+    change N (w - z) < s * ρ
+    have h3 : N (w - z) ≤ N (w - ζ) + N (ζ - z) := by
+      have := hN.add_le (w - ζ) (ζ - z)
+      rwa [sub_add_sub_cancel] at this
+    have h4 : N (w - ζ) ≤ c * ‖w - ζ‖ := hN.le_norm _
+    have h5 : c * ‖w - ζ‖ < c * (r * massRadius μ ζ) := mul_lt_mul_of_pos_left hw hc0
+    nlinarith
+
+/-- **Lemma 9** (p. 873), corrected: with `ε(s) = A r (1 + s)^{1-δ}` (so `ε(s)/s → 0`),
+`G_r(z, s) ⊆ D^{s + ε(s)}(z)` and `D^{s - ε(s)}(z) ⊆ F_r(z, s)`, for all `z`, `r ≥ 0`, `s ≥ 0`.
+(The printed `ε(s) = c r / s^{γ²}` makes (a) false already for Lebesgue measure; NOTEBOOK, B3.) -/
+theorem lemma9 (Cd : ℝ≥0) :
+    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z : ℂ) (r s : ℝ), 0 ≤ r → 0 ≤ s →
+        flowerG μ r z s ⊆ rhoBall μ z (s + A * r * (1 + s) ^ (1 - δ)) ∧
+          rhoBall μ z (s - A * r * (1 + s) ^ (1 - δ)) ⊆ flowerF μ r z s := by
+  obtain ⟨A, δ, hA, hδ, hδ1, h⟩ := lemma9_gauge Cd 1
+  refine ⟨A, δ, hA, hδ, hδ1, fun μ hμ z r s hr hs ↦ ?_⟩
+  have := h μ hμ _ isComparableGauge_norm z r s hr hs
+  simp only [gaugeBall_norm] at this
+  exact this
 
 /-! ## Lemma 12: the projected measures are doubling -/
 
@@ -143,19 +399,103 @@ def radialProj (μ : Measure ℂ) (z : ℂ) : Measure ℝ :=
 def gaugeProj (μ : Measure ℂ) (N : ℂ → ℝ) (z : ℂ) : Measure ℝ :=
   μ.map fun ζ ↦ N (ζ - z)
 
-/-- **Lemma 12** (p. 874), with a corrected proof (NOTEBOOK, B18): `ν_z` is doubling at every
-centre `x ≥ 0`, `ν_z(I^{2r}(x)) ≤ K ν_z(I^r(x))`, with `K` depending only on `Cd` (the proof
-gives `K = Cd³`), uniformly in `z` and `μ`.  (For centres `x < 0` the inequality fails.) -/
-theorem lemma12 (Cd : ℝ≥0) :
-    ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
-      radialProj μ z (ball x (2 * r)) ≤ K * radialProj μ z (ball x r) := sorry
+/-- The projection measure of a set: `ν(B) = μ({ζ : N(ζ - z) ∈ B})`. -/
+theorem gaugeProj_apply {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) (μ : Measure ℂ)
+    (z : ℂ) {B : Set ℝ} (hB : MeasurableSet B) :
+    gaugeProj μ N z B = μ {ζ | N (ζ - z) ∈ B} := by
+  rw [gaugeProj, Measure.map_apply (hN.measurable_sub z) hB]
+  rfl
+
+/-- `ν(I^t(x)) = μ({ζ : |N(ζ - z) - x| < t})` (the "annulus" `A^t_z(x)` of the paper). -/
+theorem gaugeProj_ball {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) (μ : Measure ℂ)
+    (z : ℂ) (x t : ℝ) :
+    gaugeProj μ N z (ball x t) = μ {ζ | |N (ζ - z) - x| < t} := by
+  rw [gaugeProj_apply hN μ z measurableSet_ball]
+  simp only [mem_ball, Real.dist_eq]
 
 /-- **Lemma 12 for a gauge** (the projection of Remark 4): the constant depends only on `Cd` and
 the comparability constant `c`. -/
 theorem lemma12_gauge (Cd : ℝ≥0) (c : ℝ) :
     ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ N : ℂ → ℝ, IsComparableGauge N c →
       ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
-        gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) := sorry
+        gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) := by
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (6 * (max c 1) ^ 2) (by norm_num : (1 : ℝ) < 2)
+  refine ⟨Cd ^ k, fun μ hμ N hN z x r hx hr ↦ ?_⟩
+  have hc : 1 ≤ c := hN.one_le
+  have hc0 : 0 < c := hN.pos_const
+  rw [max_eq_left hc] at hk
+  rw [gaugeProj_ball hN, gaugeProj_ball hN, ENNReal.coe_pow]
+  set ε₀ := r / (2 * c) with hε₀def
+  have hε₀ : 0 < ε₀ := by positivity
+  have hcε : c * ε₀ = r / 2 := by rw [hε₀def]; field_simp
+  -- a disjoint family of balls `D(b, ε₀)` centred on the gauge sphere `{N(· - z) = x}`
+  obtain ⟨u, huS, hudisj, hucov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
+    (fun w ↦ ball w ε₀) {w : ℂ | N (w - z) = x} (fun _ ↦ ε₀) 2 one_lt_two (fun _ _ ↦ hε₀.le) ε₀
+    (fun _ _ ↦ le_rfl) (fun w _ ↦ ⟨w, mem_ball_self hε₀⟩)
+  have hucount : u.Countable :=
+    hudisj.countable_of_isOpen (fun _ _ ↦ isOpen_ball) (fun w _ ↦ ⟨w, mem_ball_self hε₀⟩)
+  -- the small balls lie in `A^r`
+  have hsmall : ∀ b ∈ u, ball b ε₀ ⊆ {ζ | |N (ζ - z) - x| < r} := by
+    intro b hb ζ hζ
+    have hbS : N (b - z) = x := huS hb
+    rw [mem_ball, dist_eq_norm] at hζ
+    have h1 := hN.abs_sub_le (ζ - z) (b - z)
+    rw [sub_sub_sub_cancel_right] at h1
+    have h2 := hN.le_norm (ζ - b)
+    have h3 : c * ‖ζ - b‖ < c * ε₀ := mul_lt_mul_of_pos_left hζ hc0
+    change |N (ζ - z) - x| < r
+    rw [← hbS]
+    linarith
+  -- the enlarged balls cover `A^{2r}`
+  have hcov : {ζ | |N (ζ - z) - x| < 2 * r} ⊆ ⋃ b ∈ u, ball b (3 * c * r) := by
+    intro ζ hζ
+    change |N (ζ - z) - x| < 2 * r at hζ
+    obtain ⟨ζ', hζ'S, hζζ'⟩ := hN.exists_proj z ζ hx
+    obtain ⟨b, hb, ⟨y, hy1, hy2⟩, -⟩ := hucov ζ' hζ'S
+    rw [mem_ball] at hy1 hy2
+    have hζ'b : ‖ζ' - b‖ < 2 * ε₀ := by
+      rw [← dist_eq_norm]
+      calc dist ζ' b ≤ dist ζ' y + dist y b := dist_triangle _ _ _
+        _ = dist y ζ' + dist y b := by rw [dist_comm ζ' y]
+        _ < 2 * ε₀ := by linarith
+    have h1 : N (ζ - b) ≤ N (ζ - ζ') + N (ζ' - b) := by
+      have := hN.add_le (ζ - ζ') (ζ' - b)
+      rwa [sub_add_sub_cancel] at this
+    have h2 : N (ζ' - b) ≤ c * ‖ζ' - b‖ := hN.le_norm _
+    have h3 : c * ‖ζ' - b‖ < c * (2 * ε₀) := mul_lt_mul_of_pos_left hζ'b hc0
+    have h4 : N (ζ - b) < 3 * r := by linarith
+    have h5 := hN.norm_le (ζ - b)
+    have h6 : c * N (ζ - b) < c * (3 * r) := mul_lt_mul_of_pos_left h4 hc0
+    refine mem_iUnion₂.2 ⟨b, hb, ?_⟩
+    rw [mem_ball, dist_eq_norm]
+    linarith
+  -- doubling from `ε₀` to `3cr`
+  have hball : ∀ b ∈ u, μ (ball b (3 * c * r)) ≤ (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := by
+    intro b _
+    have hle : 3 * c * r ≤ 2 ^ k * ε₀ := by
+      rw [hε₀def, mul_div_assoc', le_div_iff₀ (by positivity)]
+      have : 6 * c ^ 2 * r ≤ 2 ^ k * r := mul_le_mul_of_nonneg_right hk.le hr.le
+      nlinarith
+    calc μ (ball b (3 * c * r)) ≤ μ (ball b (2 ^ k * ε₀)) := measure_mono (ball_subset_ball hle)
+      _ ≤ (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := hμ.measure_ball_two_pow_le b ε₀ k
+  calc μ {ζ | |N (ζ - z) - x| < 2 * r} ≤ μ (⋃ b ∈ u, ball b (3 * c * r)) := measure_mono hcov
+    _ ≤ ∑' b : u, μ (ball b (3 * c * r)) := measure_biUnion_le μ hucount _
+    _ ≤ ∑' b : u, (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := ENNReal.tsum_le_tsum fun b ↦ hball b b.2
+    _ = (Cd : ℝ≥0∞) ^ k * ∑' b : u, μ (ball b ε₀) := ENNReal.tsum_mul_left
+    _ = (Cd : ℝ≥0∞) ^ k * μ (⋃ b ∈ u, ball b ε₀) := by
+        rw [measure_biUnion hucount hudisj (fun _ _ ↦ measurableSet_ball)]
+    _ ≤ (Cd : ℝ≥0∞) ^ k * μ {ζ | |N (ζ - z) - x| < r} := by
+        gcongr
+        exact iUnion₂_subset hsmall
+
+/-- **Lemma 12** (p. 874), with a corrected proof (NOTEBOOK, B18): `ν_z` is doubling at every
+centre `x ≥ 0`, `ν_z(I^{2r}(x)) ≤ K ν_z(I^r(x))`, with `K` depending only on `Cd` (the proof
+gives `K = Cd³`), uniformly in `z` and `μ`.  (For centres `x < 0` the inequality fails.) -/
+theorem lemma12 (Cd : ℝ≥0) :
+    ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
+      radialProj μ z (ball x (2 * r)) ≤ K * radialProj μ z (ball x r) := by
+  obtain ⟨K, hK⟩ := lemma12_gauge Cd 1
+  exact ⟨K, fun μ hμ z x r hx hr ↦ hK μ hμ _ isComparableGauge_norm z x r hx hr⟩
 
 /-! ## The one-dimensional decay lemma and annular decay (quantitative Lemma 11) -/
 
