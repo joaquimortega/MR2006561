@@ -672,7 +672,7 @@ theorem densityQuot_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : 
 /-- Lemma 22(b) (p. 887) for the standard translate and any `H`: `T f = (f ∘ τ_x) e^{-H}` is an
 isometry `F^p_φ → F^p_{φ ∘ τ_x - Re H}`. -/
 theorem fockNorm_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    (x : ℂ) (H : ℂ → ℂ) (p : ℝ≥0∞) (f : ℂ → ℂ) :
+    (x : ℂ) {H : ℂ → ℂ} (hHm : Measurable H) (p : ℝ≥0∞) (f : ℂ → ℂ) :
     fockNorm (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re)
         (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p
         (transOp x (massRadius (densityMeasure w) x) H f) =

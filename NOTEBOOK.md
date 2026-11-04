@@ -2133,3 +2133,9 @@ exists_fockNorm_le, memFock_iff, isSampling_iff, isInterpolating_iff}`, `isSampl
 Lebesgue measurable, `μ = ν = volume`, `C = 1`; then `F^p_ψ = {0}` for `p < ∞`. Approved change: the seven lemmas
 assume `Measurable φ`, `Measurable ψ` (`scripts/check_statements.py`, APPROVED). Every weight of the paper is
 continuous (`IsDoublingWeight` includes continuity), so nothing downstream is affected. No change to the paper.
+
+### I-02 (D) — Translation operators need a measurable harmonic part
+Found while implementing M11 (`Translations.lean`). `lemma22b` (and its M12 wrapper `fockNorm_transl`) were false as
+frozen for `p < ∞`: the operator `T f = (f ∘ τ) e^{-H}` with `Re H = φ ∘ τ − ψ` was allowed an arbitrary `H`, and for a
+non-measurable `H` (e.g. `H = iπ 1_N`, `N` non-measurable) `(T f) e^{-ψ}` is not measurable, so its `eLpNorm` is `∞`.
+Approved change: both statements assume `Measurable H` (in the paper `H` is entire). No change to the paper.
