@@ -1,4 +1,5 @@
 import MarcoMassanedaOrtega.SampInt.Lemma27b
+import MarcoMassanedaOrtega.SampInt.Cutoff
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -538,7 +539,8 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
 theorem exists_cutoff : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 < R₁ → R₁ < R₂ →
     ∃ X : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) X ∧ (∀ z, 0 ≤ X z ∧ X z ≤ 1) ∧
       (∀ z, ‖z‖ ≤ R₁ → X z = 1) ∧ (∀ z, R₂ ≤ ‖z‖ → X z = 0) ∧
-      ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁) := sorry
+      ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁) :=
+  SampIntAux.exists_cutoff_aux
 
 /-- The product rule for `∂̄` with a smooth real cut-off (proof of Proposition 28(a)):
 `∂̄(f X) = f ∂̄X` weakly on `ℂ` for `f` entire and `X` smooth.  (From the vendored
@@ -546,7 +548,7 @@ theorem exists_cutoff : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 < R�
 theorem isWeakDbarSol_mul_smooth {f : ℂ → ℂ} (hf : Differentiable ℂ f) {X : ℂ → ℝ}
     (hX : ContDiff ℝ (⊤ : ℕ∞) X) :
     IsWeakDbarSol univ (fun z ↦ f z * (X z : ℂ)) (fun z ↦ f z * dbar (fun ζ ↦ (X ζ : ℂ)) z) :=
-  sorry
+  SampIntAux.isWeakDbarSol_mul_smooth_aux hf hX
 
 /-- **Transfer from the limit to the approximants** (the construction in the proof of
 Proposition 28(a), p. 892, and of Lemma 33, p. 897): a function `f ∈ F^p_{φ'}` of the limit space
