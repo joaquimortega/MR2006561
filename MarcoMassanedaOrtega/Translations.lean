@@ -946,16 +946,114 @@ theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous
   filter_upwards [ball_mem_nhds z₀ one_pos] with z hz
   exact (hdecomp z (hnear z hz)).symm
 
+/-- `z ↦ kappaReg q z ζ` is harmonic (a constant, or the real part of a polynomial). -/
+theorem harmonicOnNhd_kappaReg (q : ℕ) (ζ : ℂ) :
+    InnerProductSpace.HarmonicOnNhd (fun z ↦ kappaReg q z ζ) univ := by
+  intro z _
+  by_cases h1 : 1 ≤ ‖ζ‖
+  · have hP : Differentiable ℂ (logTaylor (q + 1)) := fun w ↦
+      (Complex.hasDerivAt_logTaylor q w).differentiableAt
+    have hd : Differentiable ℂ fun w : ℂ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ) *
+        (-(Real.log ‖ζ‖ : ℂ) - logTaylor (q + 1) (-(w / ζ))) :=
+      (differentiable_const _).mul ((differentiable_const _).sub
+        (hP.comp (differentiable_id.div_const ζ).neg))
+    have := (hd.analyticAt z).harmonicAt_re
+    convert this using 1
+    funext w
+    simp only [kappaReg, ite_eq_left h1, Complex.re_ofReal_mul, Complex.sub_re, Complex.neg_re,
+      Complex.ofReal_re]
+  · simp only [kappaReg, ite_eq_right h1, mul_zero]
+    exact InnerProductSpace.harmonicAt_const 0
+
+/-- The kernel is a fundamental solution: `∫ κ_q(z, ζ) Δχ(z) dm(z) = χ(ζ)` for every `ζ`. -/
+theorem integral_kappa_mul_laplacian (q : ℕ) {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ)
+    (hc : HasCompactSupport χ) (ζ : ℂ) :
+    ∫ z, kappa q z ζ * Laplacian.laplacian χ z = χ ζ := by
+  have hΔc := OC.continuous_laplacian hχ
+  have hΔs := OC.hasCompactSupport_laplacian hc
+  have hlogint : Integrable (fun z ↦ Real.log ‖z - ζ‖ * Laplacian.laplacian χ z) := by
+    simpa [smul_eq_mul] using
+      (OC.locallyIntegrable_log_norm_sub ζ).integrable_smul_right_of_hasCompactSupport hΔc hΔs
+  have hregint : Integrable (fun z ↦ kappaReg q z ζ * Laplacian.laplacian χ z) :=
+    ((continuous_kappaReg_left q ζ).mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+  have hreg : ∫ z, kappaReg q z ζ * Laplacian.laplacian χ z = 0 :=
+    OC.integral_mul_laplacian_eq_zero_of_harmonicOnNhd isOpen_univ (harmonicOnNhd_kappaReg q ζ)
+      hχ hc (subset_univ _)
+  have hae : (fun z ↦ kappa q z ζ * Laplacian.laplacian χ z) =ᵐ[volume] fun z ↦
+      (2 * Real.pi)⁻¹ * (Real.log ‖z - ζ‖ * Laplacian.laplacian χ z) +
+        kappaReg q z ζ * Laplacian.laplacian χ z := by
+    filter_upwards [Measure.ae_ne volume ζ] with z hz
+    rw [kappa_eq_log_add q (Ne.symm hz)]
+    ring
+  rw [integral_congr_ae hae, integral_add (hlogint.const_mul _) hregint, integral_const_mul,
+    OC.integral_log_norm_sub_mul_laplacian hχ hc ζ, hreg, add_zero]
+  field_simp
+
 /-- **`ΔK[f] = f`** in the sense of distributions (p. 887, "This operator solves the Poisson
 equation"). -/
 theorem integral_potK_mul_laplacian {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
-    ∫ z, potK q f z * Laplacian.laplacian χ z = ∫ z, χ z * f z := sorry
+    ∫ z, potK q f z * Laplacian.laplacian χ z = ∫ z, χ z * f z := by
+  have hΔc := OC.continuous_laplacian hχ
+  have hΔs := OC.hasCompactSupport_laplacian hc
+  obtain ⟨R₀, hR₀⟩ := hc.isBounded.subset_closedBall 0
+  obtain ⟨M, hM⟩ := exists_integral_abs_kappa_mul_le hf hfB hq R₀
+  set F : ℂ → ℂ → ℝ := fun z ζ ↦ kappa q z ζ * f ζ * Laplacian.laplacian χ z with hF
+  have hFm : Measurable (Function.uncurry F) :=
+    ((measurable_kappa q).mul (hf.measurable.comp measurable_snd)).mul
+      (hΔc.measurable.comp measurable_fst)
+  have hzero : ∀ z, z ∉ tsupport χ → Laplacian.laplacian χ z = 0 := fun z hz ↦
+    OC.laplacian_eq_zero_of_notMem_tsupport hz
+  have hmem : ∀ z, z ∈ tsupport χ → ‖z‖ ≤ R₀ := fun z hz ↦ by
+    simpa using hR₀ hz
+  have hint : Integrable (Function.uncurry F) (volume.prod volume) := by
+    rw [integrable_prod_iff hFm.aestronglyMeasurable]
+    constructor
+    · refine Eventually.of_forall fun z ↦ ?_
+      by_cases hz : z ∈ tsupport χ
+      · exact (hM z (hmem z hz)).1.mul_const (Laplacian.laplacian χ z)
+      · simp [hF, hzero z hz]
+    · refine ((hΔc.integrable_of_hasCompactSupport hΔs).norm.const_mul M).mono'
+        (hFm.norm.stronglyMeasurable.integral_prod_right').aestronglyMeasurable
+        (Eventually.of_forall fun z ↦ ?_)
+      have e : ∫ ζ, ‖Function.uncurry F (z, ζ)‖ =
+          (∫ ζ, |kappa q z ζ * f ζ|) * ‖Laplacian.laplacian χ z‖ := by
+        rw [← integral_mul_const]
+        congr 1
+        funext ζ
+        simp only [Function.uncurry_apply_pair, hF, norm_mul, Real.norm_eq_abs, abs_mul]
+      rw [e, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      by_cases hz : z ∈ tsupport χ
+      · exact mul_le_mul_of_nonneg_right (hM z (hmem z hz)).2 (norm_nonneg _)
+      · simp [hzero z hz]
+  calc ∫ z, potK q f z * Laplacian.laplacian χ z = ∫ z, ∫ ζ, F z ζ := by
+        congr 1; funext z; rw [potK, ← integral_mul_const]
+    _ = ∫ ζ, ∫ z, F z ζ := integral_integral_swap hint
+    _ = ∫ ζ, f ζ * ∫ z, kappa q z ζ * Laplacian.laplacian χ z := by
+        congr 1; funext ζ; rw [← integral_const_mul]; congr 1; funext z; simp only [hF]; ring
+    _ = ∫ z, χ z * f z := by
+        simp_rw [integral_kappa_mul_laplacian q hχ hc, mul_comm]
 
 theorem isSubharmonicWeight_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) (hf0 : ∀ ζ, 0 ≤ f ζ) :
-    IsSubharmonicWeight univ (potK q f) (densityMeasure f) := sorry
+    IsSubharmonicWeight univ (potK q f) (densityMeasure f) := by
+  refine ⟨(continuous_potK hf hfB hq).continuousOn, fun K _ hK ↦ ?_, by simp,
+    fun χ hχ hc _ ↦ ?_⟩
+  · obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
+    rw [densityMeasure, withDensity_apply _ hK.isClosed.measurableSet]
+    calc ∫⁻ z in K, ENNReal.ofReal (f z) ≤ ∫⁻ _z in K, ENNReal.ofReal C :=
+          setLIntegral_mono' hK.isClosed.measurableSet fun z hz ↦
+            ENNReal.ofReal_le_ofReal ((Real.le_norm_self _).trans (hC z hz))
+      _ = ENNReal.ofReal C * volume K := setLIntegral_const _ _
+      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hK.measure_lt_top
+  · rw [integral_potK_mul_laplacian hf hfB hq (hχ.of_le (WithTop.coe_le_coe.2 le_top)) hc,
+      densityMeasure, integral_withDensity_eq_integral_toReal_smul
+        (f := fun z ↦ ENNReal.ofReal (f z)) (ENNReal.measurable_ofReal.comp hf.measurable)
+        (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+    congr 1
+    funext z
+    rw [ENNReal.toReal_ofReal (hf0 z), smul_eq_mul, mul_comm]
 
 theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
     potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := by
