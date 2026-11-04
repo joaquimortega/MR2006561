@@ -36,12 +36,72 @@ namespace MMO
 /-- Superadditivity of the densities on a disjoint union:
 `D⁺(Λ) + D⁻(Γ) ≤ D⁺(Λ ∪ Γ)`. -/
 theorem upperDensity_add_lowerDensity_le (μ : Measure ℂ) {Λ Γ : Set ℂ} (h : Disjoint Λ Γ) :
-    upperDensity μ Λ + lowerDensity μ Γ ≤ upperDensity μ (Λ ∪ Γ) := sorry
+    upperDensity μ Λ + lowerDensity μ Γ ≤ upperDensity μ (Λ ∪ Γ) := by
+  set a : ℝ → ℝ≥0∞ := fun r ↦ ⨆ z, densityQuot μ Λ r z with ha
+  set b : ℝ → ℝ≥0∞ := fun r ↦ ⨅ z, densityQuot μ Γ r z with hb
+  set u : ℝ → ℝ≥0∞ := fun r ↦ ⨆ z, densityQuot μ (Λ ∪ Γ) r z with hu
+  have hq : ∀ r z, densityQuot μ (Λ ∪ Γ) r z = densityQuot μ Λ r z + densityQuot μ Γ r z := by
+    intro r z
+    simp only [densityQuot]
+    rw [union_inter_distrib_right,
+      Set.encard_union_eq (h.mono inter_subset_left inter_subset_left), ENat.toENNReal_add,
+      ENNReal.add_div]
+  have hab : ∀ r, a r + b r ≤ u r := by
+    intro r
+    rw [ha, hb, hu, ENNReal.iSup_add]
+    exact iSup_mono fun z ↦ (hq r z).symm ▸ add_le_add le_rfl (iInf_le _ z)
+  change limsup a atTop + liminf b atTop ≤ limsup u atTop
+  refine (le_limsup_iff (by isBoundedDefault) (by isBoundedDefault)).2 fun y hy ↦ ?_
+  rcases eq_or_ne (limsup a atTop) 0 with h0 | h0
+  · rw [h0, zero_add] at hy
+    exact ((eventually_lt_of_lt_liminf hy).mono fun r hr ↦
+      hr.trans_le (le_add_self.trans (hab r))).frequently
+  rcases eq_or_ne (liminf b atTop) 0 with h1 | h1
+  · rw [h1, add_zero] at hy
+    exact (frequently_lt_of_lt_limsup (h := hy)).mono fun r hr ↦
+      hr.trans_le (le_self_add.trans (hab r))
+  obtain ⟨y₁, hy₁, y₂, hy₂, hy⟩ := ENNReal.exists_lt_add_of_lt_add hy h0 h1
+  exact ((frequently_lt_of_lt_limsup (h := hy₁)).and_eventually
+    (eventually_lt_of_lt_liminf hy₂)).mono fun r hr ↦
+      hy.trans ((ENNReal.add_lt_add hr.1 hr.2).trans_le (hab r))
 
 /-- A sufficiently separated set has at most one point in each disc `D̄^R(z)`. -/
 theorem encard_inter_rhoClosedBall_le_one (Cd : ℝ≥0) (R : ℝ) :
     ∃ R' : ℝ, 0 < R' ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Γ : Set ℂ,
-      IsRhoSeparatedWith μ R' Γ → ∀ z : ℂ, (Γ ∩ rhoClosedBall μ z R).encard ≤ 1 := sorry
+      IsRhoSeparatedWith μ R' Γ → ∀ z : ℂ, (Γ ∩ rhoClosedBall μ z R).encard ≤ 1 := by
+  obtain ⟨A, δ, η, hA, -, -, hη, hcomp⟩ := massRadius_comparison Cd
+  set Rp := max R 0 with hRpdef
+  have hRp : 0 ≤ Rp := le_max_right _ _
+  set K := 2 * Rp * A * (1 + Rp) ^ η with hKdef
+  have hK : 0 ≤ K := by positivity
+  refine ⟨K + 1, by positivity, fun μ hμ Γ hΓ z ↦ ?_⟩
+  rw [Set.encard_le_one_iff]
+  intro a b ha hb
+  by_contra hab
+  have hρz := hμ.massRadius_pos z
+  have hρa := hμ.massRadius_pos a
+  have hda : dist a z ≤ R * massRadius μ z := ha.2
+  have hdb : dist b z ≤ R * massRadius μ z := hb.2
+  have hRR : R * massRadius μ z ≤ Rp * massRadius μ z :=
+    mul_le_mul_of_nonneg_right (le_max_left _ _) hρz.le
+  have hq : qdist μ z a ≤ Rp := by
+    rw [qdist, div_le_iff₀ hρz, dist_comm]
+    exact hda.trans hRR
+  have h1 : massRadius μ z ≤ A * massRadius μ a * (1 + Rp) ^ η :=
+    (hcomp μ hμ z a).2.trans (by
+      have hq0 : 0 ≤ qdist μ z a := div_nonneg dist_nonneg hρz.le
+      gcongr)
+  have hab' : dist a b ≤ 2 * Rp * massRadius μ z := by
+    have := dist_triangle a z b
+    rw [dist_comm z b] at this
+    linarith
+  have h2 : dist a b ≤ K * massRadius μ a := by
+    calc dist a b ≤ 2 * Rp * massRadius μ z := hab'
+      _ ≤ 2 * Rp * (A * massRadius μ a * (1 + Rp) ^ η) := by gcongr
+      _ = K * massRadius μ a := by rw [hKdef]; ring
+  have h3 : (K + 1) * massRadius μ a ≤ dist a b :=
+    ((mul_le_mul_of_nonneg_left (le_max_left _ _) (by positivity))).trans (hΓ a ha.1 b hb.1 hab)
+  nlinarith
 
 /-- **The auxiliary sequence of §8.**  Given a `δ`-separated `Λ`, there is `δ' > 0` such that for
 every `R` there is a sequence `Γ`, disjoint from `Λ`, `R`-separated, of positive lower density,
