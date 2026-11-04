@@ -44,7 +44,7 @@ open the section "Formalization divergences". Refuted claims are R-xx.
 
 | Entry | Place | What |
 |---|---|---|
-| N-16 (E) | Lemma 4(b), p. 869 | The upper bound `d_φ ≲ (|z−ζ|/ρ(z))^{2−δ}` is false (`φ = |z|^β`, `β ≥ 4`); the right exponent is `1/δ`. Harmless downstream. |
+| N-16 (E) | Lemma 4(b), p. 869 | The upper bound `d_φ ≲ (\|z−ζ\|/ρ(z))^{2−δ}` is false (`φ = \|z\|^β`, `β ≥ 4`); the right exponent is `1/δ`. Harmless downstream. |
 | N-23 (E) | Lemma 9, p. 873 | `ε(s) = cr/s^{γ²}` makes (a) false already for Lebesgue measure; the proof gives `c r s^{1−γ²}`. |
 | N-60 (E) | Lemma 19(b), p. 883 | A factor `1/ρ(z)` is missing in the statement; three steps of the proof fail. |
 | N-143 (E) | Lemmas 45–46, pp. 909–910 | "`#Σ ∩ D^{1/ε}(z) ≤ C` independent of `ε`" is false; the proof of the strict inequality in Theorem B needs restructuring. |
@@ -628,7 +628,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - `χ` is applied to a real number, so take `χ` radial.
 - **Status:** M20; rv4.
 - **TeX:** l. 1445–1447: "smooth real function" → "smooth radial function"; `$|\nabla\chi| \leq 2$,
-  $|\nabla^2\chi|\le 4$` → `$|\nabla\chi| \leq M_1$, $|\nabla^2\chi|\le M_2$`; l. 1467: `\frac{4}{ \rho_r(\lambda)}` →
+  $|\nabla^2\chi|\le 4$` → `$|\nabla\chi| \leq M_1$, $|\nabla^2\chi|\le M_2$`; l. 1465: `\frac{4}{ \rho_r(\lambda)}` →
   `\frac{M_2}{\rho_r(\lambda)}`.
 
 ### N-48 (T) — Lemma 16, proof, p. 880: the gradient estimates
@@ -640,7 +640,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - The claim "`|∇ρ'_r| ≤ C` with `C` independent of `r`" is correct: `ρ_r(λ) ≃ ρ_r(z)`, the overlap is bounded, and
     `μ/r` has the doubling constant of `μ`.
 - **Status:** B34; M20; rv4.
-- **TeX:** l. 1461, 1464, 1466: `z\in D(\lambda)` → `z\in D(\lambda,\rho_r(\lambda))`; l. 1470–1471:
+- **TeX:** l. 1461, 1463, 1465: `z\in D(\lambda)` → `z\in D(\lambda,\rho_r(\lambda))`; l. 1470–1471:
   `\frac{|\nabla \rho_r|^2}{{\rho_r}^2}+\frac{|\nabla^2\rho_r|}{{\rho}}` →
   `\frac{|\nabla \rho'_r|^2}{{\rho'_r}^2}+\frac{|\nabla^2\rho'_r|}{\rho'_r}`.
 
@@ -881,7 +881,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     which follows from the disjointness of the `D^{r/5}(λ)` and doubling; implicit.
 - **Status:** B19; M10; rv6.
 - **TeX:** l. 1810 and 1821: `D^r(\lambda)`, `D^{r}(\lambda)` → `D^{2r}(\lambda)`; l. 1812: `\int_{D^r(z)}` →
-  `\int_{D^r(\lambda)}`; l. 1833–1834: the sum over `\lambda:z\notin D^{2r}(\lambda)`, plus "and the number of
+  `\int_{D^r(\lambda)}`; l. 1834–1835: the sum over `\lambda:z\notin D^{2r}(\lambda)`, plus "and the number of
   $\lambda$ with $z\in D^{2r}(\lambda)$ is bounded".
 
 ### N-67 (S) — Theorem C, proof, p. 884: the Schur test instead of Marcinkiewicz
@@ -1139,7 +1139,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M13 (S-17, classified E/G there); rv7 ("confirmed, with nuance").
 - **Lean:** `sum_massRadius_mul_div_sq_le`.
 - **TeX:** l. 2573–2578: sum over a finite $E\subset\Lambda\setminus\{\lambda^*\}$; "The sampling inequality shows
-  that $F\in\Fpa$" → "Clearly $F\in\Fpa$"; at the end of the argument (l. 2608) add "with constants independent of $E$;
+  that $F\in\Fpa$" → "Clearly $F\in\Fpa$"; at the end of the argument (l. 2605) add "with constants independent of $E$;
   letting $E$ increase gives (15)".
 
 ### N-91 (T) — Theorem 31, proof, pp. 894–895
@@ -1164,13 +1164,13 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - The denominator `1 + |z−λ*|²` can be replaced by the scale-invariant `|z−λ*|²`.
 - **Status:** B42; M13 (S-20); rv7 (fix verified).
 - **Lean:** `exists_sum_massRadius_mul_div_sq_gt`.
-- **TeX:** l. 2618–2620: "$\lambda_M^*\in D(0,M)$ in such a way that $\rho(\lambda_M^*)\ge\rho(\lambda)$ for all
+- **TeX:** l. 2618–2621: "$\lambda_M^*\in D(0,M)$ in such a way that $\rho(\lambda_M^*)\ge\rho(\lambda)$ for all
   $\lambda\in\Lambda\cap D(0,M)$" → "$\lambda_M^*\in A_M:=\{\lambda\in\Lambda : D^r(\lambda)\cap D(0,M)\neq\emptyset\}$
   with $\rho(\lambda_M^*)\ge\rho(\lambda)$ for all $\lambda\in A_M$"; l. 2628: `\lambda\notin D^{r_0}(\lambda^*)` →
   `\lambda\notin D^{r_0}(\lambda_M^*)`.
 
 ### N-93 (S) — Theorem 31 for `p = ∞`
-- **Printed** (l. 2608–2609): "The obvious modifications give (15) in the case `p = ∞`."
+- **Printed** (l. 2605–2606): "The obvious modifications give (15) in the case `p = ∞`."
 - **Remark:**
   - With the finite sums `F_E` of N-90 the proof is literally the same for `p = ∞` (sup norms, Lemma 20 for `p = ∞`).
   - A reduction to `p = 2` through Theorems 35 and 36 would be circular: Theorem 36 uses Corollary 32, which uses
@@ -1389,7 +1389,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 
 ### N-112 (G) — Lemma 38, sampling, p. 902
 - **Gaps:**
-  - "for all `ε > 0`" (l. 3113): the sampling half needs `0 < ε < 1`, so that `(1−ε)φ` is a weight. The
+  - "for all `ε > 0`" (l. 3114): the sampling half needs `0 < ε < 1`, so that `(1−ε)φ` is a weight. The
     interpolation half holds for all `ε > 0`.
   - "By Theorem 36 it is enough to consider the case `p = ∞`" (l. 3153): what is used is step (c) of the proof of
     Theorem 36, applied to `(1 − ε/2)φ`, not Theorem 36 itself (added while compiling).
@@ -1406,7 +1406,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `Λ*`.
 - **Status:** M14 #12, #14; rv2.
 - **Lean:** `lemma38`, `IsMultiplierWith.isSampling`.
-- **TeX:** l. 3113: "for all $\varepsilon>0$" → "for all $\varepsilon>0$ (in the second case $\varepsilon<1$)"; l. 3153:
+- **TeX:** l. 3114: "for all $\varepsilon>0$" → "for all $\varepsilon>0$ (in the second case $\varepsilon<1$)"; l. 3153:
   `By Theorem \ref{inclusions-sampling}` → `By step (c) of the proof of Theorem~\ref{inclusions-sampling}`.
 
 ### N-113 (S) — Lemma 38, sampling, without weak limits
@@ -1567,7 +1567,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     `(1−ε)(1−2ε) − o(1)`, e.g. `(1−ε)(1−3ε)` for `t` large. The printed `(1−ε)³ > (1−ε)(1−2ε)` is too large;
     harmless.
 - **Status:** B10; M16 #2; rv2.
-- **TeX:** l. 3365: `\frac{(1-\varepsilon)^3}{2\pi}\;  \mu(D^{t-\delta(t)}(z))` →
+- **TeX:** l. 3364: `\frac{(1-\varepsilon)^3}{2\pi}\;  \mu(D^{t-\delta(t)}(z))` →
   `\frac{(1-\varepsilon)(1-3\varepsilon)}{2\pi}\;\mu(D^{\delta(t)}(z))`.
 
 ### N-125 (G) — Theorem 39, proof, p. 905: bookkeeping
@@ -2041,7 +2041,7 @@ Refuted (rv2 §3). The printed `d^m_φ` is a valid, weaker bound, since `d_φ(z,
 `d_φ^{−pm} ≤ d_φ^{−m}`.
 
 ### R-06 — Lemma 16, estimate (9), p. 879: "erratum in the exponents"
-Not an erratum (rv4). `r^εr ρ_φ ≲ ρ_r ≲ r^mρ_φ` is correct for `r ≥ 1`, with `ε = γ` and `m = 1/γ`. Only the letter
+Not an erratum (rv4). `r^ε ρ_φ ≲ ρ_r ≲ r^m ρ_φ` is correct for `r ≥ 1`, with `ε = γ` and `m = 1/γ`. Only the letter
 `ε` clashes with the `ε` of Lemma 16; (16) on p. 905 inherits a further notational clash (N-129).
 
 ### R-07 — Theorem 14, p. 879: "`ν̃(G(a,s)) ≃ μ(G(a,s))` is not literally true"
