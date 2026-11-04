@@ -602,7 +602,92 @@ and all `z`. -/
 theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {θ : ℝ≥0∞} (hD : upperDensity μ Λ < θ) {L : ℝ} (hL : 1 ≤ L) :
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
-      ((Λ ∩ rhoRect μ z α s).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z α s) := sorry
+      ((Λ ∩ rhoRect μ z α s).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z α s) := by
+  /- Reduce to a finite level `θ' ≤ θ`. -/
+  set d := upperDensity μ Λ with hd_def
+  have hd : d < ∞ := hD.trans_le le_top
+  set θ' := min θ (d + 1) with hθ'_def
+  have hθ'θ : θ' ≤ θ := min_le_left _ _
+  have hdθ' : d < θ' := lt_min hD (ENNReal.lt_add_right hd.ne one_ne_zero)
+  have hθ'top : θ' ≠ ∞ :=
+    ((min_le_right _ _).trans_lt (ENNReal.add_lt_top.2 ⟨hd, ENNReal.one_lt_top⟩)).ne
+  have hθ'0 : θ' ≠ 0 := (lt_of_le_of_lt zero_le hdθ').ne'
+  obtain ⟨θ₁, hdθ₁, hθ₁θ'⟩ := exists_between hdθ'
+  have hθ₁top : θ₁ < ∞ := lt_of_lt_of_le hθ₁θ' le_top
+  /- Step 1: the density bound in discs, for `r ≥ r₀`. -/
+  have hlim : limsup (fun r : ℝ ↦ ⨆ z : ℂ, densityQuot μ Λ r z) atTop < θ₁ := hdθ₁
+  obtain ⟨r₀', hr₀'⟩ := eventually_atTop.1 (Filter.eventually_lt_of_limsup_lt hlim)
+  set r₀ := max r₀' 1 with hr₀_def
+  have hr₀1 : 1 ≤ r₀ := le_max_right _ _
+  have hρ := hμ.massRadius_pos
+  have hcount : ∀ r, r₀ ≤ r → ∀ z, ((Λ ∩ closedBall z (r * massRadius μ z)).encard : ℝ≥0∞) <
+      θ₁ * μ (ball z (r * massRadius μ z)) := by
+    intro r hr z
+    have hr0 : 0 < r := by linarith
+    have h1 : densityQuot μ Λ r z < θ₁ :=
+      lt_of_le_of_lt (le_iSup (fun z ↦ densityQuot μ Λ r z) z)
+        (hr₀' r (le_trans (le_max_left _ _) hr))
+    have hpos : 0 < μ (ball z (r * massRadius μ z)) := hμ.measure_ball_pos z (mul_pos hr0 (hρ z))
+    rwa [densityQuot, ENNReal.div_lt_iff (Or.inl hpos.ne')
+      (Or.inl (hμ.measure_ball_lt_top _ _).ne)] at h1
+  have hfinb : ∀ r, r₀ ≤ r → ∀ z, (Λ ∩ closedBall z (r * massRadius μ z)).Finite := by
+    intro r hr z
+    have hlt : ((Λ ∩ closedBall z (r * massRadius μ z)).encard : ℝ≥0∞) < ∞ :=
+      (hcount r hr z).trans (ENNReal.mul_lt_top hθ₁top (hμ.measure_ball_lt_top _ _))
+    exact Set.encard_lt_top_iff.1 (ENat.toENNReal_lt_top.1 hlt)
+  have hΛc : Λ.Countable := by
+    have hsub : Λ ⊆ ⋃ n : ℕ, Λ ∩ closedBall 0 ((r₀ + n) * massRadius μ 0) := by
+      intro x hx
+      obtain ⟨n, hn⟩ := exists_nat_ge (dist x 0 / massRadius μ 0)
+      refine mem_iUnion.2 ⟨n, hx, ?_⟩
+      rw [mem_closedBall]
+      rw [div_le_iff₀ (hρ 0)] at hn
+      have h1 : 0 ≤ r₀ * massRadius μ 0 := mul_nonneg (by linarith) (hρ 0).le
+      have h2 : (r₀ + n) * massRadius μ 0 = r₀ * massRadius μ 0 + n * massRadius μ 0 := by ring
+      linarith
+    refine (countable_iUnion fun n ↦ (hfinb _ ?_ 0).countable).mono hsub
+    have := n.cast_nonneg (α := ℝ)
+    linarith
+  /- Step 2: the measure `ν = θ'⁻¹ #(Λ ∩ ·)` satisfies (17). -/
+  have hΛm : ∀ B : Set ℂ, MeasurableSet (B ∩ Λ) :=
+    fun B ↦ (hΛc.mono inter_subset_right).measurableSet
+  set ν : Measure ℂ := θ'⁻¹ • Measure.count.restrict Λ with hν
+  have hνB : ∀ B, MeasurableSet B → ν B = θ'⁻¹ * ((B ∩ Λ).encard : ℝ≥0∞) := by
+    intro B hB
+    rw [hν, Measure.smul_apply, smul_eq_mul, Measure.restrict_apply hB,
+      Measure.count_apply (hΛm B)]
+  have hq : θ₁ / θ' < 1 := by
+    rw [ENNReal.div_lt_iff (Or.inl hθ'0) (Or.inl hθ'top), one_mul]
+    exact hθ₁θ'
+  have hqtop : θ₁ / θ' ≠ ∞ := (hq.trans ENNReal.one_lt_top).ne
+  set ε := 1 - (θ₁ / θ').toReal with hε_def
+  have hε : 0 < ε := by
+    have : (θ₁ / θ').toReal < 1 :=
+      ENNReal.toReal_lt_of_lt_ofReal (by rwa [ENNReal.ofReal_one])
+    linarith
+  have hεeq : ENNReal.ofReal (1 - ε) = θ₁ / θ' := by
+    rw [show 1 - ε = (θ₁ / θ').toReal by ring, ENNReal.ofReal_toReal hqtop]
+  have h17 : ∀ r, r₀ ≤ r → ∀ z,
+      ν (rhoBall μ z r) ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r) := by
+    intro r hr z
+    rw [rhoBall, hνB _ measurableSet_ball, hεeq]
+    have hsub : ball z (r * massRadius μ z) ∩ Λ ⊆ Λ ∩ closedBall z (r * massRadius μ z) :=
+      fun x hx ↦ ⟨hx.2, ball_subset_closedBall hx.1⟩
+    calc θ'⁻¹ * ((ball z (r * massRadius μ z) ∩ Λ).encard : ℝ≥0∞)
+        ≤ θ'⁻¹ * ((Λ ∩ closedBall z (r * massRadius μ z)).encard : ℝ≥0∞) :=
+          mul_le_mul_right (ENat.toENNReal_le.2 (Set.encard_le_encard hsub)) _
+      _ ≤ θ'⁻¹ * (θ₁ * μ (ball z (r * massRadius μ z))) := mul_le_mul_right (hcount r hr z).le _
+      _ = θ₁ / θ' * μ (ball z (r * massRadius μ z)) := by rw [div_eq_mul_inv]; ring
+  /- Step 3: Theorem 43. -/
+  obtain ⟨s₀, hs₀, h43⟩ := theorem43 Cd L hL hε r₀
+  refine ⟨s₀, hs₀, fun s hs α hα1 hα2 z ↦ ?_⟩
+  have hRm := measurableSet_rhoRect μ z α s
+  have h := h43 μ ν hμ h17 s hs α hα1 hα2 z
+  rw [hνB _ hRm] at h
+  have h2 : θ'⁻¹ * ((rhoRect μ z α s ∩ Λ).encard : ℝ≥0∞) ≤ μ (rhoRect μ z α s) :=
+    h.trans (mul_le_of_le_one_left zero_le (ENNReal.ofReal_le_one.2 (by linarith)))
+  rw [ENNReal.inv_mul_le_iff hθ'0 hθ'top, inter_comm] at h2
+  exact h2.trans (mul_le_mul_left hθ'θ _)
 
 /-! ## Theorem 41 -/
 
