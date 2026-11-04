@@ -479,7 +479,115 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C *
         ∑' a : Λ, ENNReal.ofReal
           (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)))
-    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := sorry
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨δ, hδ, hΛ⟩ := (isRhoSeparated_iff μ Λ).1 hsep
+  obtain ⟨m₆, -, h6⟩ := lemma6 Cd δ hδ
+  obtain ⟨m₅, -, h5⟩ := lemma5b_sigma Cd
+  set m : ℕ := ⌈max m₆ m₅⌉₊ with hm
+  have hmr : max m₆ m₅ ≤ (m : ℝ) := Nat.le_ceil _
+  obtain ⟨C₆, hC₆, h6m⟩ := h6 m ((le_max_left _ _).trans hmr)
+  obtain ⟨C₅, hC₅, h5m⟩ := h5 m ((le_max_right _ _).trans hmr)
+  obtain ⟨C, hC⟩ := hdom m
+  obtain ⟨B, hB⟩ := bessel_inequality hφ hp hsep
+  have : Countable Λ := (hΛ.countable hμ hδ).to_subtype
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have hρ : ∀ z, 0 < massRadius μ z := hμ.massRadius_pos
+  have hpos : ∀ a z, 0 < 1 + (dist a z / massRadius μ z) ^ m := fun a z ↦ by
+    have := pow_nonneg (div_nonneg (dist_nonneg (x := a) (y := z)) (hρ z).le) m; linarith
+  set β : ℂ → ℂ → ℝ≥0∞ := fun a z ↦ ENNReal.ofReal (1 / (1 + (dist a z / massRadius μ z) ^ m))
+    with hβ
+  have hβle : ∀ a z, β a z ≤
+      ENNReal.ofReal (2 ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) := by
+    intro a z
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [qdist, dist_comm z a]
+    exact Incl.inv_one_add_pow_le (div_nonneg dist_nonneg (hρ z).le) m
+  have hK₁ : ∀ z, ∑' a : Λ, β a z ≤ ENNReal.ofReal (2 ^ m * C₆) := by
+    intro z
+    calc ∑' a : Λ, β a z
+        ≤ ∑' a : Λ, ENNReal.ofReal (2 ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) :=
+          ENNReal.tsum_le_tsum fun a ↦ hβle a z
+      _ = ENNReal.ofReal (2 ^ m) * ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) :=
+          ENNReal.tsum_mul_left
+      _ ≤ ENNReal.ofReal (2 ^ m) * ENNReal.ofReal C₆ := by
+          gcongr; exact (h6m μ hμ Λ hΛ z).1
+      _ = ENNReal.ofReal (2 ^ m * C₆) := (ENNReal.ofReal_mul (by positivity)).symm
+  have hK₂ : ∀ a : Λ, ∫⁻ z, β a z ∂(sigmaMeasure μ) ≤ ENNReal.ofReal (2 ^ m * C₅) := by
+    intro a
+    calc ∫⁻ z, β a z ∂(sigmaMeasure μ)
+        ≤ ∫⁻ z, ENNReal.ofReal (2 ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ)))
+            ∂(sigmaMeasure μ) := lintegral_mono fun z ↦ hβle a z
+      _ = ENNReal.ofReal (2 ^ m) * ∫⁻ z, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ)))
+            ∂(sigmaMeasure μ) := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ ≤ ENNReal.ofReal (2 ^ m) * ENNReal.ofReal C₅ := by
+          gcongr; exact (h5m μ hμ a).2
+      _ = ENNReal.ofReal (2 ^ m * C₅) := (ENNReal.ofReal_mul (by positivity)).symm
+  have hβm : ∀ a : Λ, Measurable (β a) := by
+    intro a
+    have hρc : Continuous (massRadius μ) := hμ.continuous_massRadius
+    exact (continuous_const.div (continuous_const.add (((continuous_const.dist
+      continuous_id).div hρc fun z ↦ (hρ z).ne').pow m)) fun z ↦ (hpos a z).ne').measurable.ennreal_ofReal
+  set Cc := max C 1 with hCc
+  have hdom' : ∀ f : ℂ → ℂ, MemFock φ μ ∞ f → ∀ z,
+      ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal Cc *
+        ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) * β a z := by
+    intro f hf z
+    refine (hC f hf z).trans ?_
+    gcongr with a
+    · exact le_max_left _ _
+    · rw [hβ, ← ENNReal.ofReal_mul (by positivity), mul_one_div]
+  set Cu := Cc * max (2 ^ m * C₆) 1 * max (2 ^ m * C₅) 1 with hCu
+  have hCu0 : 0 < Cu := by positivity
+  set L : ℝ≥0 := max (max B 1) Cu.toNNReal with hL
+  have hL1 : (1 : ℝ≥0) ≤ L := (le_max_right _ _).trans (le_max_left _ _)
+  have hL0 : (L : ℝ≥0∞) ≠ 0 := by
+    have : (0 : ℝ≥0) < L := lt_of_lt_of_le one_pos hL1
+    exact_mod_cast this.ne'
+  have hCuL : ENNReal.ofReal Cu ≤ L := by
+    rw [ENNReal.ofReal]; exact_mod_cast le_max_right _ _
+  refine ⟨L, lt_of_lt_of_le one_pos hL1, fun f hf ↦ ⟨fun hpt ↦ ?_, ?_⟩⟩
+  · -- lower inequality: Bessel
+    calc (L : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ (L : ℝ≥0∞)⁻¹ * (L * fockNorm φ μ p f) := by
+          gcongr
+          refine (hB f hf).trans ?_
+          gcongr
+          exact_mod_cast (le_max_left _ _).trans (le_max_left _ _)
+      _ = fockNorm φ μ p f := ENNReal.inv_mul_cancel_left hL0 ENNReal.coe_ne_top
+  · refine le_trans ?_ (mul_le_mul_left hCuL _)
+    have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+    have hfi : MemFock φ μ ∞ f := hf.of_le hφ hp le_top
+    set S := seqNorm φ p Λ f with hS
+    rcases eq_or_ne p ∞ with rfl | hpt
+    · rw [fockNorm_top]
+      refine iSup_le fun z ↦ (hdom' f hfi z).trans ?_
+      calc ENNReal.ofReal Cc * ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) * β a z
+          ≤ ENNReal.ofReal Cc * ∑' a : Λ, S * β a z := by
+            gcongr with a
+            exact ofReal_le_seqNorm hp0 a.2 f
+        _ = ENNReal.ofReal Cc * S * ∑' a : Λ, β a z := by
+            rw [ENNReal.tsum_mul_left, mul_assoc]
+        _ ≤ ENNReal.ofReal Cc * S * ENNReal.ofReal (max (2 ^ m * C₆) 1 * max (2 ^ m * C₅) 1) := by
+            gcongr
+            refine (hK₁ z).trans (ENNReal.ofReal_le_ofReal ?_)
+            calc 2 ^ m * C₆ ≤ max (2 ^ m * C₆) 1 * 1 := by rw [mul_one]; exact le_max_left _ _
+              _ ≤ _ := by gcongr; exact le_max_right _ _
+        _ = ENNReal.ofReal Cu * S := by
+            have h1 : (0 : ℝ) ≤ Cc := by positivity
+            have h2 : (0 : ℝ) ≤ max (2 ^ m * C₆) 1 := by positivity
+            rw [hCu, ENNReal.ofReal_mul (mul_nonneg h1 h2), ENNReal.ofReal_mul h1,
+              ENNReal.ofReal_mul h2]
+            ring
+    · rw [Incl.fockNorm_eq_lintegral_sigma hp0 hpt hf.1.continuous hφc]
+      have hq : 1 ≤ p.toReal := by
+        rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt hp
+      have key := Incl.lintegral_tsum_rpow_le (ν := sigmaMeasure μ) hq
+        (fun a : Λ ↦ ENNReal.ofReal (‖f a‖ * Real.exp (-φ a))) (fun a : Λ ↦ β a) hβm
+        (by positivity) hK₁ hK₂ _ (hdom' f hfi)
+      refine key.trans (le_of_eq ?_)
+      rw [hS]
+      simp only [seqNorm, hpt, ↓reduceIte, hCu]
 
 /-- A sampling set for `F^p_φ` is a uniqueness set for `F^∞_φ` (proof of Theorem 36(a); for
 `p < ∞` it uses Corollary 32: `f/((z - λ₁)⋯(z - λ_m)) ∈ F^p_φ` vanishes on the sampling set
