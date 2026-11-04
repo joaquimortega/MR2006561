@@ -108,16 +108,16 @@ with the exceptions listed in §4.
 | M02 | `M02_Doubling.md` | `Doubling/Basic.lean` | global doubling: Lemma 1, Remark 1 (4)–(5), Lipschitz (6), null circles/lines, `μ(D(z,ρ(z))) = 1`, Lemma 2, Corollary 3, scaling | pp. 868–869 |
 | M03 | `M03_Integrals.md` | `Integrals.lean` | Lemma 5(a)(b), Remark 2, Lemma 6, Corollary 7, σ-versions, counting | pp. 870–871 |
 | M04 | `M04_Corona.md` | `Corona.lean` | Lemma 9, Lemma 11, Lemma 12, Remark 4 (gauge balls, rectangles `rhoRect`) | pp. 873–875 |
-| M05 | `M05_Partition.md` | `Partition.lean` | Theorem 8, Remark 3, Corollary 10 | pp. 871–873 |
-| M06 | `M06_CellPotentials.md` | `CellPotentials.lean`, `Discretization.lean` | Lemma 15; balanced cells, far/near field, Laplacian, multiplier via `LogModulus` (used by Theorems 17, 41) | pp. 876–877, 880–881, 906–908 |
-| M07 | `M07_Local.md` | `Local.lean` | Lemma 13; Lemma 19(a)(c) + oscillation; Lemma 20; weighted maximum principle; inclusions `F^p ⊆ F^q`; Bessel (`bessel`, `bessel_local`, `bessel_inequality`); `fockNorm`/`seqNorm` API (incl. `seqNorm_mono`, `seqNorm_iUnion_le`); completeness, Fatou, normal families | pp. 875, 883–885 |
-| M08 | `M08_Regularization.md` | `Transfer.lean`, `Regularization.lean` | transfer between comparable weights, densities with general radius functions, `D^±_{cμ} = c⁻¹D^±_μ`; Theorem 14 (by smoothing `μ`; `ψ ∈ C^∞`), Remark 5; `exists_regularWeight_transfer` | pp. 876–879 |
+| M05 | `M05_Partition.md` | `Partition.lean`, `Partition/{Coarse,Fine}.lean` | Theorem 8, Remark 3, Corollary 10 | pp. 871–873 |
+| M06 | `M06_CellPotentials.md` | `CellPotentials.lean` (+ `CellPotentials/`), `Discretization.lean` (+ `Discretization/`) | Lemma 15; balanced cells, far/near field, Laplacian, multiplier via `LogModulus` (used by Theorems 17, 41) | pp. 876–877, 880–881, 906–908 |
+| M07 | `M07_Local.md` | `Local.lean`, `Local/{MeanValue,LogEstimates}.lean` | Lemma 13; Lemma 19(a)(c) + oscillation; Lemma 20; weighted maximum principle; inclusions `F^p ⊆ F^q`; Bessel (`bessel`, `bessel_local`, `bessel_inequality`); `fockNorm`/`seqNorm` API (incl. `seqNorm_mono`, `seqNorm_iUnion_le`); completeness, Fatou, normal families | pp. 875, 883–885 |
+| M08 | `M08_Regularization.md` | `Transfer.lean`, `Regularization.lean`, `Regularization/Kernel.lean` | transfer between comparable weights, densities with general radius functions, `D^±_{cμ} = c⁻¹D^±_μ`; Theorem 14 (by smoothing `μ`; `ψ ∈ C^∞`), Remark 5; `exists_regularWeight_transfer` | pp. 876–879 |
 | M09 | `M09_Multiplier.md` | `Multiplier.lean`, `Peak.lean` | Theorem 17 (strong uniform form: avoidance, counting), Theorem 18 (with lower bound), Lemma 21/Remark 6 | pp. 880–883, 886 |
 | M10 | `M10_TheoremC.md` | `TheoremC.lean` | Theorem C (Schur test): `theoremC`, `theoremC_uniform`, and the `σ`-version `theoremC_sigma_uniform` (used by M13) | pp. 884–886 |
 | M11 | `M11_Translations.md` | `Translations.lean` | §3.4: `τ_x`, pull-back, (11), kernel `κ`, `K[f]`, `φ_x`, `T_x`, Lemma 22, Lemma 23 | pp. 886–888 |
 | M12 | `M12_WeakLimits.md` | `WeakLimits.lean` | §3.5: Definitions 6–7, Lemma 24, Corollary 25, Lemma 26 | pp. 888–891 |
-| M13 | `M13_SampInt.md` | `SampInt.lean`, `NoSampInt.lean` | §4.1–4.3: Lemma 27, interpolation constant, Proposition 28, Lemma 29, Corollary 30, Theorem 31, Corollary 32, Lemma 33 | pp. 891–897 |
-| M14 | `M14_Inclusions.md` | `Inclusions.lean`, `Nets.lean` | §4.4–4.6: Lemma 34, Theorem 35, Theorem 36, Lemma 37, Lemma 38 | pp. 897–903 |
+| M13 | `M13_SampInt.md` | `SampInt.lean` (+ `SampInt/`), `NoSampInt.lean` | §4.1–4.3: Lemma 27, interpolation constant, Proposition 28, Lemma 29, Corollary 30, Theorem 31, Corollary 32, Lemma 33 | pp. 891–897 |
+| M14 | `M14_Inclusions.md` | `Inclusions.lean`, `Inclusions/Estimates.lean`, `Nets.lean` | §4.4–4.6: Lemma 34, Theorem 35, Theorem 36, Lemma 37, Lemma 38 | pp. 897–903 |
 | M15 | `M15_SamplingSufficiency.md` | `SamplingSufficiency.lean` | §5 (Riesz–Jensen; three Jensen/zero-set lemmas copied with proofs from `../MR1682065`) | p. 903 |
 | M16 | `M16_SamplingNecessity.md` | `SamplingNecessity.lean` | §6: Lemma 40 (dimension argument), Theorem 39 | pp. 903–905 |
 | M17 | `M17_InterpolationSufficiency.md` | `InterpolationSufficiency.lean` | §7: Lemma 42, Theorem 43, Theorem 41 | pp. 905–908 |
