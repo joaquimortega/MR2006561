@@ -12,6 +12,7 @@ The qualitative facts (null circles and lines, continuity of `r ↦ μ(D(z,r))`,
 are obtained from the vendored local theory `OC.IsLocDoublingM` (global doubling implies local
 doubling, `OC.IsDoubling.isLocallyDoubling`); the quantitative ones (Lemma 1 at all scales,
 reverse doubling, Lemma 2, Corollary 3) are proved directly, with scale-invariant constants.
+The first section collects facts about `ρ` and about doubling that hold for an arbitrary measure.
 See `blueprint/M02_Doubling.md`.
 -/
 
@@ -21,6 +22,43 @@ open scoped ENNReal NNReal
 noncomputable section
 
 namespace MMO
+
+/-! ## `ρ` and doubling for arbitrary measures
+
+These facts need no doubling (or hold for every scaling factor).  They are the canonical versions
+of statements that downstream scaffolds currently declare themselves (`Local.lean`,
+`Transfer.lean`, `Peak.lean`).  To avoid a clash of names while those copies exist, they live
+in the **temporary namespace `MMO.Canonical`**; the reconciliation pass deletes the downstream
+copies and this namespace (blueprint `M02_Doubling.md` §6). -/
+
+namespace Canonical
+
+/-- `ρ ≥ 0` for every measure (`massRadius` is an infimum of positive radii, `sInf ∅ = 0`). -/
+theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
+
+/-- `ρ` is 1-Lipschitz for **every** measure (no doubling needed): if `μ(D(w, r)) ≥ 1` then
+`μ(D(z, r + |z - w|)) ≥ 1`; if no disc around `w` has mass `≥ 1`, neither has any disc around `z`,
+and both radii are `0`. -/
+theorem massRadius_le_add_dist (μ : Measure ℂ) (z w : ℂ) :
+    massRadius μ z ≤ massRadius μ w + dist z w := sorry
+
+/-- `ρ` is continuous for every measure (so `sigmaMeasure μ` has a measurable density). -/
+theorem continuous_massRadius_any (μ : Measure ℂ) : Continuous (massRadius μ) := sorry
+
+/-- A larger measure has a smaller mass radius (at a point where some disc has `μ`-mass `≥ 1`;
+otherwise `ρ_μ(z) = sInf ∅ = 0`). -/
+theorem massRadius_antitone_measure {μ ν : Measure ℂ} (h : μ ≤ ν) {z : ℂ}
+    (hz : ∃ r : ℝ, 0 < r ∧ 1 ≤ μ (ball z r)) : massRadius ν z ≤ massRadius μ z := sorry
+
+/-- Scaling the measure: `IsDoublingWith (c • μ) Cd` for every `c : ℝ≥0∞`. -/
+theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (c : ℝ≥0∞) :
+    IsDoublingWith (c • μ) Cd := sorry
+
+/-- `cφ` is a doubling weight with Laplacian `cμ`, for `c > 0` (the weights `εφ`, `(1 ± ε)φ`). -/
+theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {c : ℝ} (hc : 0 < c) : IsDoublingWeight (fun z ↦ c * φ z) (ENNReal.ofReal c • μ) := sorry
+
+end Canonical
 
 /-! ## Qualitative facts -/
 
@@ -133,14 +171,14 @@ end IsDoublingMeasure
 /-- **Upper doubling bound**: for discs `D(z, r) ⊆ D(z', R)`-like configurations,
 `μ(D(z', R)) ≤ A (R/r)^s μ(D(z, r))` whenever `r ≤ R` and `|z - z'| ≤ R`. -/
 theorem measure_ball_le_rpow (Cd : ℝ≥0) :
-    ∃ A s : ℝ, 0 < A ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+    ∃ A s : ℝ, 1 ≤ A ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z z' : ℂ) (r R : ℝ), 0 < r → r ≤ R → dist z z' ≤ R →
         μ (ball z' R) ≤ ENNReal.ofReal (A * (R / r) ^ s) * μ (ball z r) := sorry
 
 /-- **Reverse doubling bound**: `(R/r)^δ μ(D(z, r)) ≤ A μ(D(z', R))` whenever
 `D(z, r) ⊆ D(z', R)`. -/
 theorem rpow_le_measure_ball (Cd : ℝ≥0) :
-    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+    ∃ A δ : ℝ, 1 ≤ A ∧ 0 < δ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z z' : ℂ) (r R : ℝ), 0 < r → ball z r ⊆ ball z' R →
         ENNReal.ofReal ((R / r) ^ δ) * μ (ball z r) ≤ ENNReal.ofReal A * μ (ball z' R) := sorry
 
@@ -148,7 +186,7 @@ theorem rpow_le_measure_ball (Cd : ℝ≥0) :
 for discs `D = D(z, r)`, `D' = D(z', r')` with `r ≥ r'` and `D ∩ D' ≠ ∅`,
 `(μ(D)/μ(D'))^γ ≲ r/r' ≲ (μ(D)/μ(D'))^{1/γ}`. -/
 theorem lemma1 (Cd : ℝ≥0) :
-    ∃ γ A : ℝ, 0 < γ ∧ γ ≤ 1 ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+    ∃ γ A : ℝ, 0 < γ ∧ γ ≤ 1 ∧ 1 ≤ A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z z' : ℂ) (r r' : ℝ), 0 < r' → r' ≤ r → (ball z r ∩ ball z' r').Nonempty →
         ((μ (ball z r)).toReal / (μ (ball z' r')).toReal) ^ γ ≤ A * (r / r') ∧
           r / r' ≤ A * ((μ (ball z r)).toReal / (μ (ball z' r')).toReal) ^ (1 / γ) := sorry
@@ -171,7 +209,7 @@ theorem lemma2 (Cd : ℝ≥0) :
 /-- **Global comparison of `ρ`** (scale-invariant form of Remark 1, (5), p. 868, and of
 Lemma 2): `ρ(ζ) ≤ A ρ(z) (1 + |z-ζ|/ρ(z))^{1-δ}` and `ρ(z) ≤ A ρ(ζ) (1 + |z-ζ|/ρ(z))^η`. -/
 theorem massRadius_comparison (Cd : ℝ≥0) :
-    ∃ A δ η : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ 0 < η ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+    ∃ A δ η : ℝ, 1 ≤ A ∧ 0 < δ ∧ δ < 1 ∧ 0 < η ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ z ζ : ℂ,
         massRadius μ ζ ≤ A * massRadius μ z * (1 + qdist μ z ζ) ^ (1 - δ) ∧
           massRadius μ z ≤ A * massRadius μ ζ * (1 + qdist μ z ζ) ^ η := sorry
@@ -180,10 +218,17 @@ theorem massRadius_comparison (Cd : ℝ≥0) :
 `r^{-γ}/A ≤ ρ(z)/ρ(ζ) ≤ A r^γ` whenever `ζ ∈ D^r(z)`.  We state it with an explicit power of `r`
 and constants depending only on `Cd` (one `γ` for all `r`). -/
 theorem corollary3 (Cd : ℝ≥0) :
-    ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+    ∃ A γ : ℝ, 1 ≤ A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z ζ : ℂ) (r : ℝ), 1 ≤ r → dist z ζ ≤ r * massRadius μ z →
         A⁻¹ * r ^ (-γ) ≤ massRadius μ z / massRadius μ ζ ∧
           massRadius μ z / massRadius μ ζ ≤ A * r ^ γ := sorry
+
+/-- **Quasi-triangle inequality for `qdist`** (the substitute for the triangle inequality of
+`d_φ`): `1 + |z-ζ|/ρ(z) ≤ A (1 + |z-w|/ρ(z)) (1 + |w-ζ|/ρ(w))`, with `A` depending only on `Cd`
+(from `massRadius_comparison`: `ρ(w)/ρ(z) ≤ A (1 + |z-w|/ρ(z))`). -/
+theorem qdist_triangle (Cd : ℝ≥0) :
+    ∃ A : ℝ, 1 ≤ A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z w ζ : ℂ,
+      1 + qdist μ z ζ ≤ A * (1 + qdist μ z w) * (1 + qdist μ w ζ) := sorry
 
 /-- **Remark 1, (5)** (p. 868) as printed: `C₀⁻¹ |z|^{-η} ≤ ρ(z) ≤ C₀ |z|^β` for `|z| > 1`, with
 `β < 1` (here the constants depend on `μ`, through `ρ(0)`). -/
