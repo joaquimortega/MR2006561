@@ -141,6 +141,42 @@ theorem finite_setOf_dist_le {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) (hδ
   rw [mem_closedBall, dist_comm]
   exact hk
 
+/-- **The far-field series** (Lemma 6 for the centres): for `m` beyond a threshold depending only
+on `Cd` and `δ`, `Σ_k (1 + |c_k - z|/ρ(c_k))^{-m}` converges with a uniform bound. -/
+theorem exists_series_bound (Cd : ℝ≥0) (hδ : 0 < δ) :
+    ∃ m₀ : ℕ, 1 ≤ m₀ ∧ ∀ m : ℕ, m₀ ≤ m → ∃ C₆ : ℝ, 0 < C₆ ∧ ∀ μ : Measure ℂ,
+      IsDoublingMeasure μ Cd → ∀ c : ℕ → ℂ,
+      (∀ k l, k ≠ l → δ * max (massRadius μ (c k)) (massRadius μ (c l)) ≤ dist (c k) (c l)) →
+      ∀ z : ℂ, Summable (fun k ↦ ((1 + qdist μ (c k) z) ^ m)⁻¹) ∧
+        ∑' k, ((1 + qdist μ (c k) z) ^ m)⁻¹ ≤ C₆ := by
+  obtain ⟨m₀', -, h6⟩ := lemma6 Cd δ hδ
+  refine ⟨⌈m₀'⌉₊ + 1, le_add_self, fun m hm ↦ ?_⟩
+  have hm' : m₀' ≤ (m : ℝ) := by
+    have h1 := Nat.le_ceil m₀'
+    have h2 : ((⌈m₀'⌉₊ : ℕ) : ℝ) ≤ m := by exact_mod_cast (Nat.le_succ _).trans hm
+    linarith
+  obtain ⟨C, hC, hC'⟩ := h6 m hm'
+  refine ⟨C, hC, fun μ hμ c hsep z ↦ ?_⟩
+  have hinj := injective_of_separated hμ.massRadius_pos hδ hsep
+  have h1 := (hC' μ hμ (range c) (isRhoSeparatedWith_range hsep) z).2
+  rw [tsum_range (fun a ↦ ENNReal.ofReal ((1 + qdist μ a z) ^ (-(m : ℝ)))) hinj] at h1
+  set f : ℕ → ℝ := fun k ↦ ((1 + qdist μ (c k) z) ^ m)⁻¹ with hf
+  have hq : ∀ k, 0 ≤ qdist μ (c k) z := fun k ↦ div_nonneg dist_nonneg (massRadius_nonneg _ _)
+  have hf0 : ∀ k, 0 ≤ f k := fun k ↦ by have := hq k; positivity
+  have hfe : ∀ k, (1 + qdist μ (c k) z) ^ (-(m : ℝ)) = f k := fun k ↦ by
+    rw [Real.rpow_neg (by linarith [hq k]), Real.rpow_natCast]
+  simp_rw [hfe] at h1
+  have hne : ∑' k, ENNReal.ofReal (f k) ≠ ∞ := (h1.trans_lt ENNReal.ofReal_lt_top).ne
+  have hsum : Summable f := by
+    have := ENNReal.summable_toReal hne
+    simpa [ENNReal.toReal_ofReal (hf0 _)] using this
+  refine ⟨hsum, ?_⟩
+  have e : ∑' k, f k = (∑' k, ENNReal.ofReal (f k)).toReal := by
+    rw [ENNReal.tsum_toReal_eq (fun _ ↦ ENNReal.ofReal_ne_top)]
+    simp [ENNReal.toReal_ofReal (hf0 _)]
+  rw [e]
+  exact ENNReal.toReal_le_of_le_ofReal hC.le h1
+
 end Centres
 
 end MMO

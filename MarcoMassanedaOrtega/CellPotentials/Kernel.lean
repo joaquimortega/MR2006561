@@ -174,4 +174,22 @@ theorem integral_poly_eq_of_moments {α β : Measure ℂ} [IsFiniteMeasure α] [
   rw [integral_const_mul, integral_const_mul, hmom j (Finset.mem_range.1 hj), mul_add,
     Finset.mul_sum]
 
+/-! ### Series -/
+
+/-- Splitting off a finite set of indices (copied from `../MR1949832/OrtegaCerdaMultipliers/
+Multiplier/Potential.lean`, commit `0b811f4`, `OC.tsum_eq_sum_add_tsum_ite`). -/
+theorem tsum_eq_sum_add_tsum_ite {f : ℕ → ℝ} (hf : Summable f) (G : Finset ℕ) :
+    ∑' i, f i = ∑ i ∈ G, f i + ∑' i, (if i ∈ G then 0 else f i) := by
+  have hg : Summable fun i ↦ if i ∈ G then f i else 0 :=
+    summable_of_ne_finset_zero (s := G) fun i hi ↦ by simp [hi]
+  have hh : Summable fun i ↦ if i ∈ G then 0 else f i := by
+    have := hf.sub hg
+    refine this.congr fun i ↦ ?_
+    by_cases hi : i ∈ G <;> simp [hi]
+  have e : ∑' i, f i = ∑' i, ((if i ∈ G then f i else 0) + (if i ∈ G then 0 else f i)) := by
+    congr 1; ext i; by_cases hi : i ∈ G <;> simp [hi]
+  rw [e, hg.tsum_add hh, tsum_eq_sum (s := G) (fun i hi ↦ by simp [hi])]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi ↦ by simp [hi]
+
 end MMO

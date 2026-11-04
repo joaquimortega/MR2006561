@@ -208,6 +208,118 @@ theorem abs_cellPot_le_of_far {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset
     _ ≤ ε * (α k univ).toReal + ε * (β k univ).toReal + ε * (Λ k).card := by gcongr
     _ = _ := by rw [hε]; ring
 
+/-! ## Basic API of balanced cells -/
+
+namespace IsBalancedCells
+
+variable {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ} {c : ℕ → ℂ} {α β : ℕ → Measure ℂ}
+  {Λ : ℕ → Finset ℂ}
+
+theorem M_nonneg (hC : IsBalancedCells μ δ A M E m c α β Λ) : 0 ≤ M :=
+  (Nat.cast_nonneg _).trans (hC.card_le 0)
+
+theorem isFiniteMeasure_α (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    IsFiniteMeasure (α k) :=
+  ⟨(hC.measure_α_le k).trans_lt ENNReal.ofReal_lt_top⟩
+
+theorem isFiniteMeasure_β (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    IsFiniteMeasure (β k) :=
+  ⟨(hC.measure_β_le k).trans_lt ENNReal.ofReal_lt_top⟩
+
+theorem closedBall_subset (μ : Measure ℂ) (A : ℝ) (c : ℕ → ℂ) (k : ℕ) :
+    closedBall (c k) (A * massRadius μ (c k)) ⊆
+      closedBall (c k) (max A 0 * massRadius μ (c k)) :=
+  closedBall_subset_closedBall
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
+
+theorem support_α' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    α k (closedBall (c k) (max A 0 * massRadius μ (c k)))ᶜ = 0 :=
+  measure_mono_null (compl_subset_compl.2 (closedBall_subset μ A c k)) (hC.support_α k)
+
+theorem support_β' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    β k (closedBall (c k) (max A 0 * massRadius μ (c k)))ᶜ = 0 :=
+  measure_mono_null (compl_subset_compl.2 (closedBall_subset μ A c k)) (hC.support_β k)
+
+theorem atoms_mem' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) (w : ℂ) (hw : w ∈ Λ k) :
+    dist w (c k) ≤ max A 0 * massRadius μ (c k) :=
+  (hC.atoms_mem k w hw).trans
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
+
+theorem toReal_α_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    (α k univ).toReal ≤ M :=
+  ENNReal.toReal_le_of_le_ofReal hC.M_nonneg (hC.measure_α_le k)
+
+theorem toReal_β_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    (β k univ).toReal ≤ M :=
+  ENNReal.toReal_le_of_le_ofReal hC.M_nonneg (hC.measure_β_le k)
+
+/-- Mass balance (the moment of order `0`). -/
+theorem mass_balance (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) (k : ℕ) :
+    (α k univ).toReal = (β k univ).toReal + (Λ k).card := by
+  have h0 := hC.moments k 0 hm
+  simp only [pow_zero, Finset.sum_const, nsmul_eq_mul, mul_one, integral_const,
+    Complex.real_smul] at h0
+  have h1 : ((α k).real univ : ℂ) = ((β k).real univ + (Λ k).card : ℝ) := by
+    rw [h0]; push_cast; ring
+  exact_mod_cast h1
+
+/-- The cell bound far from the cell. -/
+theorem abs_cellPot_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ}
+    (h : 2 * max A 0 * massRadius μ (c k) ≤ dist z (c k)) :
+    |cellPot α β Λ k z| ≤ 6 * M * (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m := by
+  have := hC.isFiniteMeasure_α k
+  have := hC.isFiniteMeasure_β k
+  refine (abs_cellPot_le_of_far (hC.isFiniteMeasure_α k) (hC.isFiniteMeasure_β k)
+    (hC.support_α' k) (hC.support_β' k) (hC.atoms_mem' k) (hC.moments k) hm
+    (by rw [← mul_assoc]; exact h)).trans ?_
+  have h1 := hC.toReal_α_le k
+  have h2 := hC.toReal_β_le k
+  have h3 := hC.card_le k
+  have h4 : 0 ≤ (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m := by
+    have := massRadius_nonneg μ (c k)
+    have := le_max_right A 0
+    positivity
+  calc 2 * ((α k univ).toReal + (β k univ).toReal + (Λ k).card) *
+        (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m
+      ≤ 2 * (M + M + M) * (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m := by gcongr
+    _ = _ := by ring
+
+end IsBalancedCells
+
+/-- `ρ/d ≤ 2 (1 + d/ρ)⁻¹` for `0 < ρ ≤ d`. -/
+theorem div_le_two_mul_inv_one_add {ρ d : ℝ} (hρ : 0 < ρ) (hd : ρ ≤ d) :
+    ρ / d ≤ 2 * (1 + d / ρ)⁻¹ := by
+  have hd0 : 0 < d := hρ.trans_le hd
+  have h1 : ρ / d ≤ 1 := (div_le_one hd0).2 hd
+  have h2 : ρ / d * (1 + d / ρ) = ρ / d + 1 := by field_simp
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), h2]
+  linarith
+
+/-- The far-field cell bound in the summable form. -/
+theorem IsBalancedCells.abs_cellPot_le_series {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+    {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m)
+    {k : ℕ} {z : ℂ} (h : max (2 * max A 0) 1 * massRadius μ (c k) ≤ dist z (c k)) :
+    |cellPot α β Λ k z| ≤
+      6 * M * max A 0 ^ m * 2 ^ m * ((1 + qdist μ (c k) z) ^ m)⁻¹ := by
+  have hρ := hμ.massRadius_pos (c k)
+  have h1 : 2 * max A 0 * massRadius μ (c k) ≤ dist z (c k) :=
+    le_trans (by gcongr; exact le_max_left _ _) h
+  have h2 : massRadius μ (c k) ≤ dist z (c k) :=
+    le_trans (by nlinarith [le_max_right (2 * max A 0) 1]) h
+  refine (hC.abs_cellPot_le hm h1).trans ?_
+  have hq : massRadius μ (c k) / dist z (c k) ≤ 2 * (1 + qdist μ (c k) z)⁻¹ := by
+    rw [qdist, dist_comm (c k) z]; exact div_le_two_mul_inv_one_add hρ h2
+  have hM := hC.M_nonneg
+  have hA := le_max_right A 0
+  calc 6 * M * (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m
+      = 6 * M * max A 0 ^ m * (massRadius μ (c k) / dist z (c k)) ^ m := by
+        rw [mul_div_assoc, mul_pow]; ring
+    _ ≤ 6 * M * max A 0 ^ m * (2 * (1 + qdist μ (c k) z)⁻¹) ^ m := by gcongr
+    _ = _ := by rw [mul_pow, inv_pow]; ring
+
+/-! ## Far field -/
+
 /-- **Absolute summability and far field**: for `m` larger than a threshold depending only on
 `Cd` and `δ`, `Σ_k |∫ log|z - ζ| dσ_k|` converges for every `z`, and the part over the cells with
 `|z - c_k| ≥ L₀ ρ(z)` is bounded by a constant `C = C(Cd, δ, m, A, M)`. -/
@@ -217,7 +329,45 @@ theorem balancedCells_farField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         (Λ : ℕ → Finset ℂ), IsBalancedCells μ δ A M E m c α β Λ → ∀ z : ℂ,
         Summable (fun k ↦ |cellPot α β Λ k z|) ∧
           ∑' k, {k | L₀ * massRadius μ z ≤ dist z (c k)}.indicator
-            (fun k ↦ |cellPot α β Λ k z|) k ≤ C := sorry
+            (fun k ↦ |cellPot α β Λ k z|) k ≤ C := by
+  obtain ⟨m₀, hm₀1, hser⟩ := exists_series_bound Cd hδ
+  refine ⟨m₀, fun m hm A M E ↦ ?_⟩
+  obtain ⟨C₆, hC₆, h6⟩ := hser m hm
+  have hm1 : 1 ≤ m := hm₀1.trans hm
+  obtain ⟨L₀, hL₀1, hL₀⟩ := exists_far_threshold Cd (max (2 * max A 0) 1)
+  set K := 6 * max M 0 * max A 0 ^ m * 2 ^ m with hK
+  have hK0 : 0 ≤ K := by
+    have := le_max_right M 0; have := le_max_right A 0; positivity
+  refine ⟨L₀, K * C₆ + 1, by linarith, by positivity, fun μ hμ c α β Λ hC z ↦ ?_⟩
+  obtain ⟨hsum, htsum⟩ := h6 μ hμ c hC.separated z
+  have hM : max M 0 = M := max_eq_left hC.M_nonneg
+  have hkey : ∀ k, L₀ * massRadius μ z ≤ dist z (c k) →
+      |cellPot α β Λ k z| ≤ K * ((1 + qdist μ (c k) z) ^ m)⁻¹ := fun k hk ↦ by
+    rw [hK, hM]
+    exact hC.abs_cellPot_le_series hμ hm1 (hL₀ μ hμ z (c k) hk)
+  have hf0 : ∀ k, 0 ≤ ((1 + qdist μ (c k) z) ^ m)⁻¹ := fun k ↦ by
+    have : 0 ≤ qdist μ (c k) z := div_nonneg dist_nonneg (massRadius_nonneg _ _)
+    positivity
+  have hind : ∀ k, {k | L₀ * massRadius μ z ≤ dist z (c k)}.indicator
+      (fun k ↦ |cellPot α β Λ k z|) k ≤ K * ((1 + qdist μ (c k) z) ^ m)⁻¹ := fun k ↦ by
+    by_cases hk : k ∈ {k | L₀ * massRadius μ z ≤ dist z (c k)}
+    · rw [indicator_of_mem hk]; exact hkey k hk
+    · rw [indicator_of_notMem hk]; exact mul_nonneg hK0 (hf0 k)
+  constructor
+  · refine Summable.of_norm_bounded_eventually (hsum.mul_left K) ?_
+    have hfin := finite_setOf_dist_le hμ hδ hC.separated z (L₀ * massRadius μ z)
+    filter_upwards [hfin.compl_mem_cofinite] with k hk
+    rw [Real.norm_eq_abs, abs_abs]
+    have hk' : L₀ * massRadius μ z < dist z (c k) := by simpa using hk
+    exact hkey k hk'.le
+  · calc ∑' k, {k | L₀ * massRadius μ z ≤ dist z (c k)}.indicator
+          (fun k ↦ |cellPot α β Λ k z|) k
+        ≤ ∑' k, K * ((1 + qdist μ (c k) z) ^ m)⁻¹ :=
+          (Summable.of_nonneg_of_le (fun k ↦ indicator_nonneg (fun _ _ ↦ abs_nonneg _) k) hind
+            (hsum.mul_left K)).tsum_le_tsum hind (hsum.mul_left K)
+      _ = K * ∑' k, ((1 + qdist μ (c k) z) ^ m)⁻¹ := tsum_mul_left
+      _ ≤ K * C₆ := by gcongr
+      _ ≤ K * C₆ + 1 := by linarith
 
 /-- **Near field** (the paper's `I₂`, `S₂`; pp. 879, 881, 908): off the atoms,
 `U(z) = -Σ_{w ∈ atoms, |z - w| < Lρ(z)} log(|z - w|/ρ(z)) + O(1)`, with a bound depending only on
@@ -233,7 +383,36 @@ theorem balancedCells_nearField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
 theorem balancedCells_atomSet_finite {Cd : ℝ≥0} {δ A M E : ℝ} {m : ℕ} {μ : Measure ℂ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hμ : IsDoublingMeasure μ Cd)
     (hδ : 0 < δ) (hcells : IsBalancedCells μ δ A M E m c α β Λ) (K : Set ℂ)
-    (hK : Bornology.IsBounded K) : (K ∩ atomSet Λ).Finite := sorry
+    (hK : Bornology.IsBounded K) : (K ∩ atomSet Λ).Finite := by
+  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
+  obtain ⟨Kc, -, hKc⟩ := exists_massRadius_le_of_dist_le Cd (max A 0)
+  set R₂ := max R 0 + max A 0 * (Kc * (massRadius μ 0 + max R 0))
+  have hfin := finite_setOf_dist_le hμ hδ hcells.separated 0 R₂
+  refine (hfin.biUnion fun k _ ↦ (Λ k).finite_toSet).subset ?_
+  rintro w ⟨hwK, hw⟩
+  obtain ⟨k, hk⟩ := mem_iUnion.1 hw
+  refine mem_iUnion₂.2 ⟨k, ?_, hk⟩
+  have hwc := hcells.atoms_mem' k w hk
+  have h1 : massRadius μ (c k) ≤ Kc * massRadius μ w :=
+    hKc μ hμ (c k) w (by rw [dist_comm]; exact hwc)
+  have hw0 : ‖w‖ ≤ max R 0 := by
+    have := hR hwK
+    rw [mem_closedBall, dist_zero_right] at this
+    exact this.trans (le_max_left _ _)
+  have h2 : massRadius μ w ≤ massRadius μ 0 + max R 0 := by
+    have := massRadius_le_add_dist μ w 0
+    rw [dist_zero_right] at this
+    linarith
+  have hKc0 : 0 ≤ Kc := by
+    have := hμ.massRadius_pos (c k); have := hμ.massRadius_pos w
+    by_contra h; push Not at h; nlinarith
+  have hA := le_max_right A 0
+  show dist 0 (c k) ≤ R₂
+  calc dist 0 (c k) ≤ dist 0 w + dist w (c k) := dist_triangle _ _ _
+    _ ≤ max R 0 + max A 0 * (Kc * (massRadius μ 0 + max R 0)) := by
+        rw [dist_zero_left]
+        gcongr
+        exact hwc.trans (by gcongr; exact h1.trans (by gcongr))
 
 /-- `U` is continuous off the atoms. -/
 theorem balancedCells_continuousOn (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
