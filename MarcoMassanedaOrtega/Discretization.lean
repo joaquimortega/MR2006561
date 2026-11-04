@@ -395,6 +395,278 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
           (∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B * massRadius μ (c k)) ∧
           (∀ k, ∀ j < m, ∑ w ∈ Z k, w ^ j = ∫ ζ, ζ ^ j ∂(α k) - ∑ w ∈ Λ' k, w ^ j) ∧
           Pairwise (Function.onFun Disjoint Z) ∧ (∀ k, Disjoint (Z k : Set ℂ) Γ) ∧
-          IsRhoSeparatedWith μ c₀ (Γ ∪ ⋃ k, (Z k : Set ℂ)) := sorry
+          IsRhoSeparatedWith μ c₀ (Γ ∪ ⋃ k, (Z k : Set ℂ)) := by
+  classical
+  obtain ⟨N₀, hN₀1, hK⟩ := exists_separated_psum m
+  refine ⟨N₀, hN₀1, fun A K ↦ ?_⟩
+  set A' := max A 0 with hA'
+  set K' := max K 0 with hK'
+  have hA'0 : 0 ≤ A' := le_max_right _ _
+  have hK'0 : 0 ≤ K' := le_max_right _ _
+  set Kcell := (1 + 2 * K') * max 1 A' ^ m with hKcell
+  obtain ⟨B, hB1, hPc⟩ := hK Kcell
+  refine ⟨B, by linarith, fun δ N₁ hδ ↦ ?_⟩
+  obtain ⟨Kc, hKc1, hKc⟩ := exists_massRadius_le_of_dist_le Cd B
+  obtain ⟨Cc, sc, hCc, hsc, hcount⟩ := exists_card_le_of_separated Cd δ hδ
+  set L₂ := B * (Kc * (B + 2)) + B + 1 with hL₂
+  have hL₂1 : 1 ≤ L₂ := by
+    have : 0 ≤ B * (Kc * (B + 2)) := by positivity
+    linarith
+  set Q := ⌈Cc * L₂ ^ sc⌉₊ with hQ
+  set PΓ := ⌈Cc * (B + 1) ^ sc⌉₊ with hPΓ
+  set P := Q * N₁ + PΓ with hP
+  obtain ⟨c₀', hc₀'0, hc₀'1, hcell⟩ := hPc P N₁
+  set c₀ := min δ (c₀' / (1 + B + c₀')) with hc₀
+  refine ⟨c₀, lt_min hδ (by positivity), fun μ hμ c α Λ' N Γ hsep hsupp hmass hN hΛK hΛA hΓ ↦ ?_⟩
+  set r : ℕ → ℝ := fun k ↦ massRadius μ (c k) with hr
+  have hr0 : ∀ k, 0 < r k := fun k ↦ hμ.massRadius_pos _
+  have hfinα : ∀ k, IsFiniteMeasure (α k) := fun k ↦ ⟨by rw [hmass k]; exact ENNReal.natCast_lt_top _⟩
+  have hsupp' : ∀ k, α k (closedBall (c k) (A' * r k))ᶜ = 0 := fun k ↦
+    measure_mono_null (compl_subset_compl.2 (closedBall_subset_closedBall
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (hr0 k).le))) (hsupp k)
+  have hΛA' : ∀ k, ∀ w ∈ Λ' k, dist w (c k) ≤ A' * r k := fun k w hw ↦
+    (hΛA k w hw).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hr0 k).le)
+  have hreal : ∀ k, (α k).real univ = N k + (Λ' k).card := fun k ↦ by
+    rw [Measure.real, hmass k]; push_cast; rfl
+  -- the centred data of each cell
+  set qk : ℕ → ℕ → ℂ := fun k t ↦
+    ∫ ζ, (ζ - c k) ^ t ∂(α k) - ∑ w ∈ Λ' k, (w - c k) ^ t with hqk
+  have hqb : ∀ k, ∀ t, 1 ≤ t → t < m → ‖qk k t‖ ≤ Kcell * N k * r k ^ t := by
+    intro k t _ ht
+    have h1 := OC.norm_integral_pow_sub_le (hsupp' k) t
+    rw [hreal] at h1
+    have h2 : ‖∑ w ∈ Λ' k, (w - c k) ^ t‖ ≤ (Λ' k).card * (A' * r k) ^ t := by
+      calc ‖∑ w ∈ Λ' k, (w - c k) ^ t‖ ≤ ∑ w ∈ Λ' k, ‖(w - c k) ^ t‖ := norm_sum_le _ _
+        _ ≤ ∑ _w ∈ Λ' k, (A' * r k) ^ t := Finset.sum_le_sum fun w hw ↦ by
+            rw [norm_pow, ← dist_eq_norm]; gcongr; exact hΛA' k w hw
+        _ = (Λ' k).card * (A' * r k) ^ t := by rw [Finset.sum_const, nsmul_eq_mul]
+    have h3 : ((Λ' k).card : ℝ) ≤ K' * N k :=
+      (hΛK k).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Nat.cast_nonneg _))
+    have h4 : A' ^ t ≤ max 1 A' ^ m := by
+      calc A' ^ t ≤ max 1 A' ^ t := by gcongr; exact le_max_right _ _
+        _ ≤ max 1 A' ^ m := pow_le_pow_right₀ (le_max_left _ _) ht.le
+    have hNk : (0 : ℝ) ≤ N k := Nat.cast_nonneg _
+    have hrt : 0 ≤ r k ^ t := pow_nonneg (hr0 k).le _
+    calc ‖qk k t‖ ≤ ‖∫ ζ, (ζ - c k) ^ t ∂(α k)‖ + ‖∑ w ∈ Λ' k, (w - c k) ^ t‖ := norm_sub_le _ _
+      _ ≤ (A' * r k) ^ t * (N k + (Λ' k).card) + (Λ' k).card * (A' * r k) ^ t := add_le_add h1 h2
+      _ = A' ^ t * r k ^ t * (N k + 2 * (Λ' k).card) := by ring
+      _ ≤ max 1 A' ^ m * r k ^ t * (N k + 2 * (K' * N k)) := by gcongr
+      _ = Kcell * N k * r k ^ t := by rw [hKcell]; ring
+  -- the one-cell oracle (total: a fallback when the forbidden set is too large)
+  have hex : ∀ (k : ℕ) (F : Finset ℂ), ∃ Zk : Finset ℂ, Zk.card = N k ∧
+      (∀ w ∈ Zk, dist w (c k) ≤ B * r k) ∧ (F.card ≤ P →
+        (∀ t, 1 ≤ t → t < m → ∑ w ∈ Zk, (w - c k) ^ t = qk k t) ∧
+        (∀ w ∈ Zk, ∀ w' ∈ Zk, w ≠ w' → c₀' * r k ≤ dist w w') ∧
+        ∀ w ∈ Zk, ∀ f ∈ F, c₀' * r k ≤ dist w f) := by
+    intro k F
+    by_cases hF : F.card ≤ P
+    · obtain ⟨Zk, hZk⟩ := hcell (c k) (r k) (hr0 k) (N k) (qk k) (hN k).1 (hN k).2
+        (hqb k) F hF
+      exact ⟨Zk, hZk.1, hZk.2.1, fun _ ↦ hZk.2.2⟩
+    · have hNk : (0 : ℝ) < N k := by
+        have : 0 < N k := hN₀1.trans (hN k).1
+        exact_mod_cast this
+      set g : ℕ → ℂ := fun i ↦ c k + ((r k * i / N k : ℝ) : ℂ) with hg
+      have hginj : Function.Injective g := fun i j h ↦ by
+        simp only [hg, add_right_inj, Complex.ofReal_inj] at h
+        rw [div_left_inj' hNk.ne', mul_right_inj' (hr0 k).ne'] at h
+        exact_mod_cast h
+      refine ⟨(Finset.range (N k)).image g, by rw [Finset.card_image_of_injective _ hginj,
+        Finset.card_range], fun w hw ↦ ?_, fun h ↦ absurd h hF⟩
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hw
+      rw [Finset.mem_range] at hi
+      have hi' : (i : ℝ) ≤ N k := by exact_mod_cast hi.le
+      rw [hg, dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_nonneg (div_nonneg (mul_nonneg (hr0 k).le (Nat.cast_nonneg _)) hNk.le)]
+      calc r k * i / N k ≤ r k * N k / N k := by
+            gcongr
+            exact (hr0 k).le
+        _ = 1 * r k := by field_simp
+        _ ≤ B * r k := mul_le_mul_of_nonneg_right hB1 (hr0 k).le
+  choose Zf hZfcard hZfB hZf using hex
+  -- the forbidden sets
+  have hfinΓ : ∀ k, (Γ ∩ closedBall (c k) ((B + 1) * r k)).Finite := fun k ↦
+    finite_inter_closedBall_of_separated hμ hδ hΓ _ _
+  obtain ⟨ΓB, hΓB⟩ : ∃ ΓB : ℕ → Finset ℂ,
+      ∀ k, (ΓB k : Set ℂ) = Γ ∩ closedBall (c k) ((B + 1) * r k) :=
+    ⟨fun k ↦ (hfinΓ k).toFinset, fun k ↦ by simp⟩
+  obtain ⟨Fk, hFk⟩ : ∃ Fk : ℕ → (ℕ → Finset ℂ) → Finset ℂ, ∀ k prev, Fk k prev =
+      ΓB k ∪ (Finset.range k).biUnion fun j ↦
+        (prev j).filter fun w ↦ dist w (c k) ≤ (B + 1) * r k :=
+    ⟨_, fun _ _ ↦ rfl⟩
+  obtain ⟨acc, hacc0, haccS⟩ : ∃ acc : ℕ → ℕ → Finset ℂ, acc 0 = (fun _ ↦ ∅) ∧
+      ∀ k, acc (k + 1) = Function.update (acc k) k (Zf k (Fk k (acc k))) :=
+    ⟨fun n ↦ Nat.rec (motive := fun _ ↦ ℕ → Finset ℂ) (fun _ ↦ ∅)
+      (fun k a ↦ Function.update a k (Zf k (Fk k a))) n, rfl, fun _ ↦ rfl⟩
+  obtain ⟨Z, hZdef⟩ : ∃ Z : ℕ → Finset ℂ, ∀ k, Z k = Zf k (Fk k (acc k)) := ⟨_, fun _ ↦ rfl⟩
+  have hacc : ∀ n j, j < n → acc n j = Z j := by
+    intro n
+    induction n with
+    | zero => intro j hj; omega
+    | succ n ih =>
+      intro j hj
+      rw [haccS]
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h | h
+      · rw [Function.update_of_ne h.ne, ih j h]
+      · rw [h, Function.update_self, hZdef]
+  have hFkZ : ∀ k, Fk k (acc k) = Fk k Z := fun k ↦ by
+    rw [hFk, hFk]
+    congr 1
+    exact Finset.biUnion_congr rfl fun j hj ↦ by rw [hacc k j (Finset.mem_range.1 hj)]
+  have hZ : ∀ k, Z k = Zf k (Fk k Z) := fun k ↦ by rw [hZdef, hFkZ]
+  have hZcard : ∀ k, (Z k).card = N k := fun k ↦ by rw [hZ]; exact hZfcard _ _
+  have hZB : ∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B * r k := fun k ↦ by rw [hZ]; exact hZfB _ _
+  -- the forbidden sets are small
+  have hinj := injective_of_separated hμ.massRadius_pos hδ hsep
+  have hFcard : ∀ k, (Fk k Z).card ≤ P := by
+    intro k
+    rw [hFk]
+    refine (Finset.card_union_le _ _).trans ?_
+    have h1 : (ΓB k).card ≤ PΓ := by
+      have := hcount μ hμ Γ hΓ (c k) (B + 1) (by linarith) (ΓB k) (by rw [hΓB])
+      exact_mod_cast this.trans (Nat.le_ceil _)
+    set J := (Finset.range k).filter fun j ↦ ∃ w ∈ Z j, dist w (c k) ≤ (B + 1) * r k with hJ
+    have hJcard : J.card ≤ Q := by
+      rw [← Finset.card_image_of_injective J hinj]
+      have := hcount μ hμ (range c) (isRhoSeparatedWith_range hsep) (c k) L₂ hL₂1 (J.image c) (by
+        intro x hx
+        obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
+        obtain ⟨-, w, hw, hwk⟩ := Finset.mem_filter.1 hj
+        refine ⟨mem_range_self j, ?_⟩
+        rw [mem_closedBall]
+        have hwj := hZB j w hw
+        have hρj : r j ≤ Kc * massRadius μ w := hKc μ hμ (c j) w (by rw [dist_comm]; exact hwj)
+        have hρw : massRadius μ w ≤ r k + dist w (c k) := massRadius_le_add_dist μ w (c k)
+        have hKc0 : 0 ≤ Kc := by linarith
+        calc dist (c j) (c k) ≤ dist w (c j) + dist w (c k) := by
+              rw [dist_comm w (c j)]; exact dist_triangle _ _ _
+          _ ≤ B * r j + (B + 1) * r k := add_le_add hwj hwk
+          _ ≤ B * (Kc * ((B + 2) * r k)) + (B + 1) * r k := by
+              gcongr
+              refine hρj.trans (mul_le_mul_of_nonneg_left ?_ hKc0)
+              linarith
+          _ = L₂ * massRadius μ (c k) := by rw [hL₂]; ring)
+      exact_mod_cast this.trans (Nat.le_ceil _)
+    have h2 : ((Finset.range k).biUnion fun j ↦
+        (Z j).filter fun w ↦ dist w (c k) ≤ (B + 1) * r k).card ≤ Q * N₁ := by
+      refine Finset.card_biUnion_le.trans ?_
+      rw [← Finset.sum_filter_of_ne (p := fun j ↦ ∃ w ∈ Z j, dist w (c k) ≤ (B + 1) * r k)
+        (fun j _ hj ↦ by
+          obtain ⟨w, hw⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hj)
+          exact ⟨w, (Finset.mem_filter.1 hw).1, (Finset.mem_filter.1 hw).2⟩)]
+      calc ∑ j ∈ J, ((Z j).filter fun w ↦ dist w (c k) ≤ (B + 1) * r k).card
+          ≤ ∑ _j ∈ J, N₁ := Finset.sum_le_sum fun j _ ↦
+            (Finset.card_filter_le _ _).trans ((hZcard j).le.trans (hN j).2)
+        _ = J.card * N₁ := by rw [Finset.sum_const, smul_eq_mul]
+        _ ≤ Q * N₁ := Nat.mul_le_mul_right _ hJcard
+    rw [hP]; omega
+  -- the properties of the cells
+  have hgood := fun k ↦ hZf k (Fk k Z) (hFcard k)
+  have hmomc : ∀ k t, 1 ≤ t → t < m → ∑ w ∈ Z k, (w - c k) ^ t = qk k t := fun k ↦ by
+    rw [hZ]; exact (hgood k).1
+  have hsepZ : ∀ k, ∀ w ∈ Z k, ∀ w' ∈ Z k, w ≠ w' → c₀' * r k ≤ dist w w' := fun k ↦ by
+    rw [hZ]; exact (hgood k).2.1
+  have havoid : ∀ k, ∀ w ∈ Z k, ∀ f ∈ Fk k Z, c₀' * r k ≤ dist w f := fun k ↦ by
+    rw [hZ]; exact (hgood k).2.2
+  have hmemF : ∀ k w', dist w' (c k) ≤ (B + 1) * r k → (w' ∈ Γ ∨ ∃ j < k, w' ∈ Z j) →
+      w' ∈ Fk k Z := by
+    intro k w' hd h
+    rw [hFk, Finset.mem_union]
+    rcases h with h | ⟨j, hj, hw'⟩
+    · left
+      rw [← Finset.mem_coe, hΓB]
+      exact ⟨h, by rw [mem_closedBall]; exact hd⟩
+    · right
+      exact Finset.mem_biUnion.2 ⟨j, Finset.mem_range.2 hj, Finset.mem_filter.2 ⟨hw', hd⟩⟩
+  have hnear : ∀ k, ∀ w ∈ Z k, ∀ w', dist w w' < c₀' * r k →
+      dist w' (c k) ≤ (B + 1) * r k := by
+    intro k w hw w' hd
+    have := hZB k w hw
+    have := dist_triangle w' w (c k)
+    rw [dist_comm w' w] at this
+    nlinarith [hr0 k]
+  have hkey : ∀ k, ∀ w ∈ Z k, ∀ w', w' ≠ w → (w' ∈ Γ ∨ ∃ j ≤ k, w' ∈ Z j) →
+      c₀' * r k ≤ dist w w' := by
+    intro k w hw w' hne h
+    by_contra hlt
+    push Not at hlt
+    have hd := hnear k w hw w' hlt
+    rcases h with h | ⟨j, hj, hw'⟩
+    · exact absurd (havoid k w hw w' (hmemF k w' hd (Or.inl h))) (not_le.2 hlt)
+    · rcases hj.lt_or_eq with hj | rfl
+      · exact absurd (havoid k w hw w' (hmemF k w' hd (Or.inr ⟨j, hj, hw'⟩))) (not_le.2 hlt)
+      · exact absurd (hsepZ j w hw w' hw' hne.symm) (not_le.2 hlt)
+  have hconv : ∀ k, ∀ w ∈ Z k, ∀ w', c₀' * r k ≤ dist w w' →
+      c₀ * max (massRadius μ w) (massRadius μ w') ≤ dist w w' := by
+    intro k w hw w' hd
+    have h1 : massRadius μ w ≤ r k + dist w (c k) := massRadius_le_add_dist μ w (c k)
+    have h2 : massRadius μ w' ≤ massRadius μ w + dist w' w := massRadius_le_add_dist μ w' w
+    rw [dist_comm w' w] at h2
+    have h3 := hZB k w hw
+    have hmax : max (massRadius μ w) (massRadius μ w') ≤ (1 + B) * r k + dist w w' :=
+      max_le (by nlinarith [dist_nonneg (x := w) (y := w')]) (by nlinarith)
+    have hc : c₀ ≤ c₀' / (1 + B + c₀') := min_le_right _ _
+    have hc0 : 0 ≤ c₀ := (lt_min hδ (by positivity)).le
+    calc c₀ * max (massRadius μ w) (massRadius μ w')
+        ≤ c₀' / (1 + B + c₀') * ((1 + B) * r k + dist w w') := by
+          gcongr
+          exact (le_max_left _ _).trans' (hμ.massRadius_pos w).le
+      _ ≤ dist w w' := by
+          rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+          have := mul_le_mul_of_nonneg_left hd (by linarith : (0 : ℝ) ≤ 1 + B)
+          nlinarith
+  refine ⟨Z, hZcard, hZB, ?_, ?_, ?_, ?_⟩
+  · intro k j hj
+    have hcm : ∀ t < m, ∫ z, (z - c k) ^ t ∂(α k) =
+        (((Λ' k).val + (Z k).val).map fun w ↦ (w - c k) ^ t).sum := by
+      intro t ht
+      rw [Multiset.map_add, Multiset.sum_add, ← Finset.sum_eq_multiset_sum,
+        ← Finset.sum_eq_multiset_sum]
+      rcases Nat.eq_zero_or_pos t with rfl | ht1
+      · simp only [pow_zero, integral_const, Finset.sum_const, nsmul_eq_mul, mul_one,
+          Complex.real_smul, hreal, hZcard]
+        push_cast; ring
+      · rw [hmomc k t ht1 ht, hqk]; ring
+    have := OC.integral_eval_eq_of_moments (hsupp' k) _ m hcm (Polynomial.X ^ j)
+      (by rw [Polynomial.natDegree_X_pow]; exact hj)
+    simp only [Polynomial.eval_pow, Polynomial.eval_X, Multiset.map_add, Multiset.sum_add,
+      ← Finset.sum_eq_multiset_sum] at this
+    rw [this]; ring
+  · intro k l hkl
+    rw [Function.onFun, Finset.disjoint_left]
+    intro w hwk hwl
+    rcases lt_or_gt_of_ne hkl with h | h
+    · have := havoid l w hwl w (hmemF l w (by linarith [hZB l w hwl, hr0 l])
+        (Or.inr ⟨k, h, hwk⟩))
+      rw [dist_self] at this
+      nlinarith [hr0 l]
+    · have := havoid k w hwk w (hmemF k w (by linarith [hZB k w hwk, hr0 k])
+        (Or.inr ⟨l, h, hwl⟩))
+      rw [dist_self] at this
+      nlinarith [hr0 k]
+  · intro k
+    rw [Set.disjoint_left]
+    intro w hwk hwΓ
+    have := havoid k w hwk w (hmemF k w (by linarith [hZB k w hwk, hr0 k]) (Or.inl hwΓ))
+    rw [dist_self] at this
+    nlinarith [hr0 k]
+  · intro a ha b hb hab
+    have hmemZ : ∀ x, x ∈ ⋃ k, (Z k : Set ℂ) → ∃ k, x ∈ Z k := fun x hx ↦ by
+      obtain ⟨k, hk⟩ := mem_iUnion.1 hx
+      exact ⟨k, hk⟩
+    rcases ha with ha | ha <;> rcases hb with hb | hb
+    · exact (mul_le_mul_of_nonneg_right (min_le_left _ _)
+        (le_max_of_le_left (hμ.massRadius_pos a).le)).trans (hΓ a ha b hb hab)
+    · obtain ⟨k, hk⟩ := hmemZ b hb
+      rw [max_comm, dist_comm]
+      exact hconv k b hk a (hkey k b hk a hab (Or.inl ha))
+    · obtain ⟨k, hk⟩ := hmemZ a ha
+      exact hconv k a hk b (hkey k a hk b (Ne.symm hab) (Or.inl hb))
+    · obtain ⟨k, hk⟩ := hmemZ a ha
+      obtain ⟨l, hl⟩ := hmemZ b hb
+      rcases le_total l k with h | h
+      · exact hconv k a hk b (hkey k a hk b (Ne.symm hab) (Or.inr ⟨l, h, hl⟩))
+      · rw [max_comm, dist_comm]
+        exact hconv l b hl a (hkey l b hl a hab (Or.inr ⟨k, h, hk⟩))
 
 end MMO
