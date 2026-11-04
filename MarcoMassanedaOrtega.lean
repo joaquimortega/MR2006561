@@ -22,6 +22,8 @@ import MarcoMassanedaOrtega.Partition.Coarse
 import MarcoMassanedaOrtega.Partition.Fine
 import MarcoMassanedaOrtega.CellPotentials
 import MarcoMassanedaOrtega.Discretization
+import MarcoMassanedaOrtega.Local.MeanValue
+import MarcoMassanedaOrtega.Local.LogEstimates
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Multiplier
 import MarcoMassanedaOrtega.Peak
