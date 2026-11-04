@@ -481,3 +481,63 @@ end MMO
   have no hypothesis (for `R₀ ≤ 0` the statement is vacuous, for `r ≤ 0` the set is empty).
 - `remark2'` and `corollary7'` integrate/sum over sets defined by `ρ(ζ)` (resp. `ρ(a)`), which are measurable but need
   not be proved so: `lintegral_mono_set` and `ENNReal.tsum_mono_subtype` need no measurability.
+
+### 6.1 Formal proof (branch `impl/im-integrals`)
+
+All 20 statements are proved; the M02 statements are used as black boxes (`#print axioms`: the only
+`sorryAx` comes from `Doubling/Basic.lean`; `isRhoSeparated_iff` and
+`IsDoublingMeasure.locallyIntegrable_log_norm_sub` are already axiom-clean). No frozen statement has an
+unused hypothesis. Constants differ from the table of §3 in inessential ways (listed below).
+
+**Auxiliary lemmas added** (all in `Integrals.lean`):
+- `rpow_neg_le_mul_rpow_neg`: `0 < u ≤ L v`, `m ≥ 0` ⟹ `v^{-m} ≤ L^m u^{-m}` (every comparison of
+  integrands goes through it).
+- `lintegral_compl_ball_rpow_le`, `lintegral_rpow_le`: the dyadic bound (D)/(D_K) of §4.2 for an
+  **arbitrary** measure `ν` and centre `z`, radius unit `ρ₀ > 0`, under
+  `ν(D(z, 2^k ρ₀)) ≤ B (2^k)^s` for all `k`: tail `∫_{|ζ-z| ≥ 2^K ρ₀} (1+|z-ζ|/ρ₀)^{-m} dν ≤ 2B2^s 2^{-K}` and
+  total `≤ B + 2B2^s`, for `m ≥ s + 1`. The shell index is `exists_nat_pow_near`. One lemma serves
+  `lemma5b`, `remark2` (with `ν = μ`) and `lemma5b_sigma` (with `ν = σ`).
+- `exists_measure_rhoBall_le` (`μ(D^R(z)) ≤ B R^s`, `R ≥ 1`, `s = 1/γ`; the `max` of
+  `measure_rhoBall_bounds` is `R^{1/γ}` since `γ ≤ 1`), `exists_measure_rhoBall_ge` (`μ(D^r(z)) ≥ c(r) > 0`,
+  the `min` is kept, only its positivity is used), `exists_sigmaMeasure_rhoBall_le`
+  (`σ(D^R(z)) ≤ π(A_c 2^{η_c})² R^{2+2η_c}`, `R ≥ 1`).
+- `volume_ball_eq_ofReal` (`vol(D(a,r)) = π r²` from `Complex.volume_ball`), `sigmaMeasure_ball_le`,
+  `le_sigmaMeasure_ball` (σ of `D(z, Rρ(z))` from a pointwise bound of the density by a multiple of `ρ(z)^{-2}`).
+- `qdist_nonneg`; `ofReal_one_add_qdist_rpow_neg_le` (the consequence of (C′) used four times:
+  `(1 + qdist μ ζ z)^{-m} ≤ A^m (1 + qdist μ z ζ)^{-mδ}`).
+- `IsRhoSeparatedWith.tsum_setLIntegral_le` ((E4), via countability, `lintegral_iUnion` and
+  `Set.Pairwise.subtype`, for any `S` with `D^{δ/2}(a) ⊆ T`) and `IsRhoSeparatedWith.tsum_le` (the averaging
+  step: `μ(D^{δ/2}(a)) ≥ c`, `F(a) ≤ K g` on `D^{δ/2}(a)` ⟹ `∑_S F ≤ (K/c) ∫_T g dμ`); it serves `lemma6`,
+  `corollary7` and `countRho_le`.
+- `dist_lt_half_of_mem_rhoBall`, `one_add_qdist_le_of_mem_rhoBall` (factor `3/2`),
+  `one_add_qdist_le_of_mem_rhoBall'` (factor `2`): the pointwise comparisons (E3) of §4.4.
+
+**Deviations from §4.**
+- `lemma5a`: the integral over `D(z,r)` is bounded by the integral over `ℂ` of the indicator series of
+  `D(z, 2r/2^k)`; reverse doubling at `t = 2r/2^k` gives `μ(D(z,2r/2^k)) ≤ q^k μ(D(z,2r)) ≤ q^k Cd μ(D(z,r))` for
+  every `k` (no special case `k = 0`), whence `C = log 2 · Cd (1 + Cd³)` (stated with `max(Cd,1)` so that
+  `C > 0` without a doubling measure). The geometric series is summed in `ℝ` (`tsum_geometric_of_lt_one`).
+- `lemma5a_offCenter`: `C = C_{5a} max(Cd,1)³`; case split `r ≤ 0` / `dist z w ≥ 3r` (integrand vanishes on
+  `D(z,r)`) / `dist z w < 3r` (`D(w,2r) ⊆ D(z,8r)`), as in §4.1.
+- `locallyIntegrable_log_norm_sub`: `OC.IsLocDoublingM μ` is `⟨Cd, fun x r hr _ ↦ h.doublingWith x r hr⟩`
+  directly (no detour through `OC.IsDoubling.isLocallyDoubling`).
+- `one_add_qdist_rpow_le`: written as `(1+t)^δ (1+t)^{1−δ} = 1+t ≤ A S (1+q) ` with `S = (1+t)^{1−δ} ≥ 1`
+  and `t ≤ A S q`, then cancel `S`.
+- `lemma5b`: `m₀ = s + 1`, `C = B + 2B2^s` (independent of `m`); `lemma5b'`: `m₀ = m₀(5b)/δ_c`,
+  `C = A_c^m C_{5b}`; `lemma5b_sigma`: `m₀ = (s_σ + 1)/δ_c` (`s_σ = 2 + 2η_c`), `C = A_c^m C_σ`.
+- `remark2`: `R = 2^K` with `2B2^s 2^{−K} < ε` (`exists_pow_lt_of_lt_one`); `remark2'`, `corollary7'` exactly as
+  §4.2/§4.4 with `R = (A_c(1+R₂))^{δ_c^{-1}}` (`Real.rpow_inv_rpow`).
+- `sigmaMeasure_ball_lt_top`: no compactness argument; for `r > 0`, `D(z,r) = D^{r/ρ(z)}(z)` and
+  `sigma_rhoBall_bounds` at `R₀ = r/ρ(z)` gives finiteness.
+- `lemma6`: `C = (3/2)^m C_{5b}/c_δ + 2^m C_{5b'}/c_δ` (sum instead of max); `c_δ` is the constant of
+  `exists_measure_rhoBall_ge` at `δ'/2`, `δ' = min δ 1`.
+- `countRho_le`: no finite subsets. The averaging lemma with `F = g = 1` and `T = D^{2r}(z)` gives
+  `#(Λ ∩ D̄^r(z)) · c_δ ≤ μ(D^{2r}(z))` directly, with `∑'_{a∈S} 1 = #S` (`ENNReal.tsum_set_one`);
+  `C = B 2^s / c_δ`.
+- `encard_setOf_mem_rhoBall_le`: through (C′) (`one_add_qdist_rpow_le` at `(z, a)`) instead of the first
+  inequality of `massRadius_comparison`: `z ∈ D^r(a)` ⟹ `qdist μ a z < max r 0` ⟹
+  `qdist μ z a ≤ R' := max 1 ((A(1 + max r 0))^{1/δ})`; then `countRho_le` at `R'`, `N = ⌈C R'^s⌉₊`.
+
+No new mistakes or gaps of the paper were found beyond those already listed in §1 (the counting bound
+being a special case `F ≡ 1` of the averaging step of Lemma 6 is a simplification of the formal proof
+only).
