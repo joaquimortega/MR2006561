@@ -667,7 +667,108 @@ theorem annular_decay_gauge (Cd : ℝ≥0) (c : ℝ) :
         μ (gaugeBall N z (R + h) \ gaugeBall N z R) ≤
             ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) ∧
           μ (gaugeBall N z R \ gaugeBall N z (R - h)) ≤
-            ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) := sorry
+            ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) := by
+  obtain ⟨K, hK⟩ := lemma12_gauge Cd c
+  obtain ⟨A₂, γ, hA₂, hγ, hdec⟩ := interval_decay K
+  obtain ⟨k₂, hk₂⟩ := pow_unbounded_of_one_lt (2 * (max c 1) ^ 2) (by norm_num : (1 : ℝ) < 2)
+  refine ⟨(A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ, γ, by positivity, hγ, ?_⟩
+  intro μ hμ N hN z R h hR hh hhR
+  have hc : 1 ≤ c := hN.one_le
+  have hc0 : 0 < c := hN.pos_const
+  rw [max_eq_left hc] at hk₂
+  rcases hh.eq_or_lt with rfl | hh
+  · simp
+  have hfin : ∀ x t : ℝ, gaugeProj μ N z (ball x t) < ∞ := by
+    intro x t
+    rw [gaugeProj_ball hN]
+    refine lt_of_le_of_lt (measure_mono ?_) (hμ.measure_ball_lt_top z (c * (|x| + t)))
+    intro ζ hζ
+    change |N (ζ - z) - x| < t at hζ
+    rw [mem_ball, dist_eq_norm]
+    have h1 := hN.norm_le (ζ - z)
+    have h2 : N (ζ - z) < |x| + t := by
+      have := le_abs_self x
+      rw [abs_lt] at hζ
+      linarith
+    have h3 := mul_lt_mul_of_pos_left h2 hc0
+    linarith
+  have hd : ∀ x r : ℝ, 0 ≤ x → 0 < r →
+      gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) :=
+    fun x r hx hr ↦ hK μ hμ N hN z x r hx hr
+  have hIoo : gaugeProj μ N z (Ioo 0 R) ≤ μ (gaugeBall N z R) := by
+    rw [gaugeProj_apply hN μ z measurableSet_Ioo]
+    exact measure_mono fun ζ hζ ↦ hζ.2
+  have hpow : (2 * h / R) ^ γ = 2 ^ γ * (h / R) ^ γ := by
+    rw [mul_div_assoc, Real.mul_rpow (by norm_num) (by positivity)]
+  have hAh : 0 ≤ (h / R) ^ γ := by positivity
+  by_cases h2 : 2 * h ≤ R
+  · -- both annuli lie in `{|N(ζ - z) - R| < 2h}`
+    have hmain : μ {ζ | |N (ζ - z) - R| < 2 * h} ≤
+        ENNReal.ofReal ((A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ * (h / R) ^ γ) *
+          μ (gaugeBall N z R) := by
+      rw [← gaugeProj_ball hN]
+      calc gaugeProj μ N z (ball R (2 * h))
+          ≤ ENNReal.ofReal (A₂ * (2 * h / R) ^ γ) * gaugeProj μ N z (Ioo 0 R) :=
+            hdec _ hfin hd R (2 * h) hR (by positivity) h2
+        _ ≤ ENNReal.ofReal ((A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ * (h / R) ^ γ) *
+              μ (gaugeBall N z R) := by
+            gcongr ?_ * ?_
+            refine ENNReal.ofReal_le_ofReal ?_
+            rw [hpow]
+            have : A₂ ≤ A₂ + (Cd : ℝ) ^ k₂ + 1 := by
+              have : (0 : ℝ) ≤ (Cd : ℝ) ^ k₂ := by positivity
+              linarith
+            calc A₂ * (2 ^ γ * (h / R) ^ γ) ≤ (A₂ + (Cd : ℝ) ^ k₂ + 1) * (2 ^ γ * (h / R) ^ γ) := by
+                  gcongr
+              _ = (A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ * (h / R) ^ γ := by ring
+    constructor
+    · refine (measure_mono ?_).trans hmain
+      rintro ζ ⟨h1, h1'⟩
+      change N (ζ - z) < R + h at h1
+      change ¬ N (ζ - z) < R at h1'
+      change |N (ζ - z) - R| < 2 * h
+      rw [abs_lt]
+      constructor <;> linarith
+    · refine (measure_mono ?_).trans hmain
+      rintro ζ ⟨h1, h1'⟩
+      change N (ζ - z) < R at h1
+      change ¬ N (ζ - z) < R - h at h1'
+      change |N (ζ - z) - R| < 2 * h
+      rw [abs_lt]
+      constructor <;> linarith
+  · push Not at h2
+    have hge : 1 ≤ 2 ^ γ * (h / R) ^ γ := by
+      rw [← Real.mul_rpow (by norm_num) (by positivity)]
+      refine Real.one_le_rpow ?_ hγ.le
+      rw [mul_div_assoc', le_div_iff₀ hR]
+      linarith
+    have hCd : (0 : ℝ) ≤ (Cd : ℝ) ^ k₂ := by positivity
+    have hA' : (Cd : ℝ) ^ k₂ ≤ (A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ * (h / R) ^ γ := by
+      rw [mul_assoc]
+      nlinarith
+    have hA1 : 1 ≤ (A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ * (h / R) ^ γ := by
+      rw [mul_assoc]
+      nlinarith
+    constructor
+    · have hsub : gaugeBall N z (R + h) \ gaugeBall N z R ⊆ ball z (2 ^ k₂ * (R / c)) := by
+        intro ζ hζ
+        have h1 := hN.gaugeBall_subset_ball z (R + h) hζ.1
+        refine ball_subset_ball ?_ h1
+        rw [mul_div_assoc', le_div_iff₀ hc0]
+        have : 2 * c ^ 2 * R ≤ 2 ^ k₂ * R := mul_le_mul_of_nonneg_right hk₂.le hR.le
+        nlinarith
+      calc μ (gaugeBall N z (R + h) \ gaugeBall N z R) ≤ μ (ball z (2 ^ k₂ * (R / c))) :=
+            measure_mono hsub
+        _ ≤ (Cd : ℝ≥0∞) ^ k₂ * μ (ball z (R / c)) := hμ.measure_ball_two_pow_le z _ k₂
+        _ ≤ ENNReal.ofReal ((Cd : ℝ) ^ k₂) * μ (gaugeBall N z R) := by
+            rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_coe_nnreal]
+            gcongr
+            exact hN.ball_subset_gaugeBall z R
+        _ ≤ _ := by gcongr
+    · calc μ (gaugeBall N z R \ gaugeBall N z (R - h)) ≤ μ (gaugeBall N z R) :=
+            measure_mono sdiff_subset
+        _ = ENNReal.ofReal 1 * μ (gaugeBall N z R) := by rw [ENNReal.ofReal_one, one_mul]
+        _ ≤ _ := by gcongr
 
 /-- **Annular decay for discs** (quantitative Lemma 11):
 `μ(D(z, R + h) \ D(z, R)) ≤ A (h/R)^γ μ(D(z, R))` and
@@ -676,8 +777,10 @@ theorem annular_decay (Cd : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z : ℂ) (R h : ℝ), 0 < R → 0 ≤ h → h ≤ R →
         μ (ball z (R + h) \ ball z R) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * μ (ball z R) ∧
-          μ (ball z R \ ball z (R - h)) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * μ (ball z R) :=
-  sorry
+          μ (ball z R \ ball z (R - h)) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * μ (ball z R) := by
+  obtain ⟨A, γ, hA, hγ, H⟩ := annular_decay_gauge Cd 1
+  refine ⟨A, γ, hA, hγ, fun μ hμ z R h hR hh hhR ↦ ?_⟩
+  simpa only [gaugeBall_norm] using H μ hμ _ isComparableGauge_norm z R h hR hh hhR
 
 /-! ## Lemma 11 and Remark 4 (limit form) -/
 
