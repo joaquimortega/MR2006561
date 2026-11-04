@@ -369,6 +369,56 @@ theorem balancedCells_farField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       _ ≤ K * C₆ := by gcongr
       _ ≤ K * C₆ + 1 := by linarith
 
+/-- Near cells: the diffuse part plus the atoms, at the scale `ρ(z)`. -/
+theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+    {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hμ : IsDoublingMeasure μ Cd)
+    (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ} {B : ℝ}
+    (hz : z ∉ Λ k)
+    (hB : ∀ ζ ∈ closedBall (c k) (max A 0 * massRadius μ (c k)), ‖z - ζ‖ ≤ B * massRadius μ z) :
+    |cellPot α β Λ k z + ∑ w ∈ Λ k, Real.log (‖z - w‖ / massRadius μ z)| ≤
+      2 * (M * max (Real.log B) 0 + max E 0) := by
+  have hρ := hμ.massRadius_pos z
+  set ρ := massRadius μ z with hρdef
+  have := hC.isFiniteMeasure_α k
+  have := hC.isFiniteMeasure_β k
+  have hsα : ∀ᵐ ζ ∂(α k), ‖z - ζ‖ ≤ B * ρ := by
+    filter_upwards [mem_ae_iff.mpr (hC.support_α' k)] with ζ hζ using hB ζ hζ
+  have hsβ : ∀ᵐ ζ ∂(β k), ‖z - ζ‖ ≤ B * ρ := by
+    filter_upwards [mem_ae_iff.mpr (hC.support_β' k)] with ζ hζ using hB ζ hζ
+  obtain ⟨hiα, hbα⟩ := integrable_log_div_of_logEnergy_le hρ ((hC.tame_α k).logEnergy_le z) hsα
+  obtain ⟨hiβ, hbβ⟩ := integrable_log_div_of_logEnergy_le hρ ((hC.tame_β k).logEnergy_le z) hsβ
+  have h0α := measure_singleton_eq_zero_of_logEnergy_le hμ (hC.tame_α k).logEnergy_le z
+  have h0β := measure_singleton_eq_zero_of_logEnergy_le hμ (hC.tame_β k).logEnergy_le z
+  have hatoms : ∑ w ∈ Λ k, Real.log ‖z - w‖ =
+      ∑ w ∈ Λ k, Real.log (‖z - w‖ / ρ) + (Λ k).card * Real.log ρ := by
+    rw [Finset.sum_congr rfl fun w hw ↦ (by
+      have hne : ‖z - w‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 fun h ↦ hz (h ▸ hw))
+      rw [Real.log_div hne hρ.ne'] : Real.log (‖z - w‖ / ρ) = Real.log ‖z - w‖ - Real.log ρ),
+      Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+    ring
+  have hbal := hC.mass_balance hm k
+  have e : cellPot α β Λ k z + ∑ w ∈ Λ k, Real.log (‖z - w‖ / ρ) =
+      ∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(α k) - ∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(β k) := by
+    rw [cellPot, integral_log_norm_sub_eq hρ h0α hiα, integral_log_norm_sub_eq hρ h0β hiβ,
+      hatoms]
+    simp only [Measure.real]
+    rw [hbal]
+    ring
+  rw [e]
+  have hα' : (α k).real univ ≤ M := hC.toReal_α_le k
+  have hβ' : (β k).real univ ≤ M := hC.toReal_β_le k
+  have hlB := le_max_right (Real.log B) 0
+  calc |∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(α k) - ∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(β k)|
+      ≤ |∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(α k)| + |∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(β k)| :=
+        abs_sub _ _
+    _ ≤ ∫ ζ, |Real.log (‖z - ζ‖ / ρ)| ∂(α k) + ∫ ζ, |Real.log (‖z - ζ‖ / ρ)| ∂(β k) :=
+        add_le_add abs_integral_le_integral_abs abs_integral_le_integral_abs
+    _ ≤ ((α k).real univ * max (Real.log B) 0 + max E 0) +
+        ((β k).real univ * max (Real.log B) 0 + max E 0) := add_le_add hbα hbβ
+    _ ≤ (M * max (Real.log B) 0 + max E 0) + (M * max (Real.log B) 0 + max E 0) := by
+        gcongr
+    _ = 2 * (M * max (Real.log B) 0 + max E 0) := by ring
+
 /-- **Near field** (the paper's `I₂`, `S₂`; pp. 879, 881, 908): off the atoms,
 `U(z) = -Σ_{w ∈ atoms, |z - w| < Lρ(z)} log(|z - w|/ρ(z)) + O(1)`, with a bound depending only on
 `Cd, δ, m, A, M, E, L`.  In particular `|U| ≤ C` when there are no atoms. -/
@@ -377,7 +427,183 @@ theorem balancedCells_nearField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ)
         (Λ : ℕ → Finset ℂ), IsBalancedCells μ δ A M E m c α β Λ → ∀ z : ℂ, z ∉ atomSet Λ →
         |cellSum α β Λ z + ∑ᶠ w ∈ atomSet Λ ∩ ball z (L * massRadius μ z),
-            Real.log (‖z - w‖ / massRadius μ z)| ≤ C := sorry
+            Real.log (‖z - w‖ / massRadius μ z)| ≤ C := by
+  classical
+  obtain ⟨m₀, hfar⟩ := balancedCells_farField Cd δ hδ
+  refine ⟨max m₀ 1, fun m hm A M E L hL ↦ ?_⟩
+  have hm1 : 1 ≤ m := (le_max_right _ _).trans hm
+  obtain ⟨L₀, Cfar, hL₀, hCfar, hfarm⟩ := hfar m ((le_max_left _ _).trans hm) A M E
+  set A' := max A 0 with hA'
+  have hA'0 : 0 ≤ A' := le_max_right _ _
+  obtain ⟨L₁, hL₁1, hL₁⟩ := exists_far_threshold Cd (2 * A')
+  set L' := max (max L₀ L₁) (max (2 * L) 1) with hL'
+  have hL'1 : 1 ≤ L' := (le_max_right (2 * L) 1).trans (le_max_right _ _)
+  have hL'0 : L₀ ≤ L' := (le_max_left _ _).trans (le_max_left _ _)
+  have hL'1' : L₁ ≤ L' := (le_max_right _ _).trans (le_max_left _ _)
+  have hL'2 : 2 * L ≤ L' := (le_max_left _ _).trans (le_max_right _ _)
+  set B := L' + A' * (1 + L') with hB
+  have hB0 : 0 < B := by positivity
+  have hLB : L ≤ B := by nlinarith
+  obtain ⟨Cc, sc, hCc, hsc, hcount⟩ := exists_card_le_of_separated Cd δ hδ
+  set N' := Cc * L' ^ sc with hN'
+  have hN'0 : 0 ≤ N' := by positivity
+  set M' := max M 0 with hM'
+  set Dk := 2 * (M' * max (Real.log B) 0 + max E 0) with hDk
+  set G := max |Real.log L| |Real.log B| with hG
+  have hDk0 : 0 ≤ Dk := by
+    have := le_max_right M 0; have := le_max_right (Real.log B) 0; have := le_max_right E 0
+    positivity
+  have hG0 : 0 ≤ G := (abs_nonneg _).trans (le_max_left _ _)
+  refine ⟨Cfar + N' * Dk + N' * M' * G + 1, by positivity, fun μ hμ c α β Λ hC z hz ↦ ?_⟩
+  have hM : M' = M := max_eq_left hC.M_nonneg
+  have hρ := hμ.massRadius_pos z
+  set ρ := massRadius μ z with hρdef
+  obtain ⟨hsumabs, htail⟩ := hfarm μ hμ c α β Λ hC z
+  have hsum : Summable fun k ↦ cellPot α β Λ k z := hsumabs.of_abs
+  -- the near cells
+  set Near : Finset ℕ := (finite_setOf_dist_le hμ hδ hC.separated z (L' * ρ)).toFinset
+    with hNear
+  have hmemNear : ∀ k, k ∈ Near ↔ dist z (c k) ≤ L' * ρ := fun k ↦ by
+    rw [hNear, Set.Finite.mem_toFinset]; rfl
+  have hinj := injective_of_separated hμ.massRadius_pos hδ hC.separated
+  have hcardNear : (Near.card : ℝ) ≤ N' := by
+    rw [← Finset.card_image_of_injective Near hinj]
+    refine hcount μ hμ (range c) (isRhoSeparatedWith_range hC.separated) z L' hL'1 _ ?_
+    intro w hw
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hw)
+    exact ⟨mem_range_self k, by rw [mem_closedBall, dist_comm]; exact (hmemNear k).1 hk⟩
+  -- far cells are far from `z`, together with their atoms
+  have hfarc : ∀ k, k ∉ Near → 2 * A' * massRadius μ (c k) ≤ dist z (c k) := fun k hk ↦ by
+    have : L' * ρ < dist z (c k) := by rw [hmemNear] at hk; push Not at hk; exact hk
+    exact hL₁ μ hμ z (c k) (by nlinarith)
+  have hfarw : ∀ k, k ∉ Near → ∀ w ∈ Λ k, L * ρ ≤ dist w z := fun k hk w hw ↦ by
+    have h1 : L' * ρ < dist z (c k) := by rw [hmemNear] at hk; push Not at hk; exact hk
+    have h2 := hfarc k hk
+    have h3 := hC.atoms_mem' k w hw
+    have h4 := dist_triangle z w (c k)
+    rw [dist_comm z w] at h4
+    nlinarith
+  -- near cells sit in `D̄(z, Bρ)`
+  have hnearB : ∀ k, k ∈ Near → ∀ ζ ∈ closedBall (c k) (A' * massRadius μ (c k)),
+      ‖z - ζ‖ ≤ B * ρ := fun k hk ζ hζ ↦ by
+    have h1 := (hmemNear k).1 hk
+    have h2 : massRadius μ (c k) ≤ ρ + dist (c k) z := massRadius_le_add_dist μ (c k) z
+    rw [dist_comm] at h2
+    rw [mem_closedBall] at hζ
+    rw [← dist_eq_norm]
+    calc dist z ζ ≤ dist z (c k) + dist ζ (c k) := by
+          rw [dist_comm ζ]; exact dist_triangle _ _ _
+      _ ≤ L' * ρ + A' * (ρ + L' * ρ) := by
+          gcongr
+          exact hζ.trans (by gcongr; linarith)
+      _ = B * ρ := by rw [hB]; ring
+  -- the split
+  have hsplit := tsum_eq_sum_add_tsum_ite hsum Near
+  set tail := ∑' k, (if k ∈ Near then 0 else cellPot α β Λ k z) with htaildef
+  have htailb : |tail| ≤ Cfar := by
+    have hb : ∀ k, |if k ∈ Near then 0 else cellPot α β Λ k z| ≤
+        {k | L₀ * ρ ≤ dist z (c k)}.indicator (fun k ↦ |cellPot α β Λ k z|) k := fun k ↦ by
+      by_cases hk : k ∈ Near
+      · simp only [hk, ↓reduceIte, abs_zero]; exact indicator_nonneg (fun _ _ ↦ abs_nonneg _) _
+      · simp only [hk, ↓reduceIte]
+        rw [indicator_of_mem]
+        have : L' * ρ < dist z (c k) := by rw [hmemNear] at hk; push Not at hk; exact hk
+        show L₀ * ρ ≤ dist z (c k)
+        nlinarith
+    have hs1 : Summable fun k ↦ |if k ∈ Near then 0 else cellPot α β Λ k z| :=
+      hsumabs.of_nonneg_of_le (fun _ ↦ abs_nonneg _) fun k ↦ by
+        by_cases hk : k ∈ Near <;> simp [hk]
+    have hs2 : Summable fun k ↦
+        {k | L₀ * ρ ≤ dist z (c k)}.indicator (fun k ↦ |cellPot α β Λ k z|) k :=
+      hsumabs.of_nonneg_of_le (fun k ↦ indicator_nonneg (fun _ _ ↦ abs_nonneg _) k)
+        fun k ↦ indicator_le_self' (fun _ _ ↦ abs_nonneg _) k
+    calc |tail| ≤ ∑' k, |if k ∈ Near then 0 else cellPot α β Λ k z| := by
+          have := norm_tsum_le_tsum_norm (f := fun k ↦ if k ∈ Near then 0 else cellPot α β Λ k z)
+            (by simpa [Real.norm_eq_abs] using hs1)
+          simpa [Real.norm_eq_abs] using this
+      _ ≤ _ := hs1.tsum_le_tsum hb hs2
+      _ ≤ Cfar := htail
+  -- the atoms
+  set g : ℂ → ℝ := fun w ↦ Real.log (‖z - w‖ / ρ) with hg
+  set S := Near.biUnion Λ with hS
+  have hdisj : (Near : Set ℕ).PairwiseDisjoint Λ := fun k _ l _ hkl ↦ hC.disjoint_atoms hkl
+  have hSsum : ∑ k ∈ Near, ∑ w ∈ Λ k, g w = ∑ w ∈ S, g w := (Finset.sum_biUnion hdisj).symm
+  have hAz : atomSet Λ ∩ ball z (L * ρ) = ↑(S.filter fun w ↦ w ∈ ball z (L * ρ)) := by
+    ext w
+    simp only [mem_inter_iff, Finset.coe_filter, Set.mem_ofPred_eq, hS, Finset.mem_biUnion, atomSet,
+      mem_iUnion, Finset.mem_coe]
+    constructor
+    · rintro ⟨⟨k, hk⟩, hw⟩
+      refine ⟨⟨k, ?_, hk⟩, hw⟩
+      by_contra hkN
+      have := hfarw k hkN w hk
+      rw [mem_ball] at hw
+      linarith
+    · rintro ⟨⟨k, -, hk⟩, hw⟩
+      exact ⟨⟨k, hk⟩, hw⟩
+  have hfinsum : ∑ᶠ w ∈ atomSet Λ ∩ ball z (L * ρ), g w =
+      ∑ w ∈ S.filter (fun w ↦ w ∈ ball z (L * ρ)), g w := by
+    rw [hAz, finsum_mem_coe_finset]
+  have hSsplit := Finset.sum_filter_add_sum_filter_not S (fun w ↦ w ∈ ball z (L * ρ)) g
+  -- bound on the rest
+  have hrest : |∑ w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), g w| ≤ N' * M' * G := by
+    have hcardS : (S.card : ℝ) ≤ N' * M' := by
+      have h1 : S.card ≤ ∑ k ∈ Near, (Λ k).card := Finset.card_biUnion_le
+      have h2 : (∑ k ∈ Near, (Λ k).card : ℝ) ≤ Near.card * M' := by
+        calc (∑ k ∈ Near, (Λ k).card : ℝ) ≤ ∑ _k ∈ Near, M' :=
+              Finset.sum_le_sum fun k _ ↦ hM ▸ hC.card_le k
+          _ = Near.card * M' := by rw [Finset.sum_const, nsmul_eq_mul]
+      calc (S.card : ℝ) ≤ (∑ k ∈ Near, (Λ k).card : ℕ) := by exact_mod_cast h1
+        _ ≤ Near.card * M' := by push_cast; exact h2
+        _ ≤ N' * M' := by gcongr
+    have hgw : ∀ w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), |g w| ≤ G := by
+      intro w hw
+      rw [Finset.mem_filter, hS, Finset.mem_biUnion] at hw
+      obtain ⟨⟨k, hk, hwk⟩, hwb⟩ := hw
+      rw [mem_ball, not_lt, dist_eq_norm, norm_sub_rev] at hwb
+      have hwB := hnearB k hk w (hC.atoms_mem' k w hwk)
+      have hl1 : Real.log L ≤ g w := by
+        rw [hg]; exact Real.log_le_log hL ((le_div_iff₀ hρ).2 hwb)
+      have hl2 : g w ≤ Real.log B := by
+        rw [hg]
+        exact Real.log_le_log (hL.trans_le ((le_div_iff₀ hρ).2 hwb)) ((div_le_iff₀ hρ).2 hwB)
+      rw [abs_le]
+      constructor
+      · linarith [neg_abs_le (Real.log L), le_max_left |Real.log L| |Real.log B|]
+      · linarith [le_abs_self (Real.log B), le_max_right |Real.log L| |Real.log B|]
+    calc |∑ w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), g w|
+        ≤ ∑ w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), |g w| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), G := Finset.sum_le_sum hgw
+      _ = (S.filter (fun w ↦ w ∉ ball z (L * ρ))).card * G := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ S.card * G := by
+          gcongr
+          exact Finset.filter_subset _ _
+      _ ≤ N' * M' * G := by gcongr
+  -- the near diffuse parts
+  have hnear : |∑ k ∈ Near, (cellPot α β Λ k z + ∑ w ∈ Λ k, g w)| ≤ N' * Dk := by
+    calc |∑ k ∈ Near, (cellPot α β Λ k z + ∑ w ∈ Λ k, g w)|
+        ≤ ∑ k ∈ Near, |cellPot α β Λ k z + ∑ w ∈ Λ k, g w| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _k ∈ Near, Dk := Finset.sum_le_sum fun k hk ↦ by
+          have hzk : z ∉ Λ k := fun h ↦ hz (mem_iUnion.2 ⟨k, h⟩)
+          have := hC.abs_cellPot_add_sum_le hμ hm1 hzk (hnearB k hk)
+          rw [hDk, hM]; exact this
+      _ = Near.card * Dk := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ N' * Dk := by gcongr
+  -- assemble
+  have e : cellSum α β Λ z + ∑ᶠ w ∈ atomSet Λ ∩ ball z (L * ρ), g w =
+      ∑ k ∈ Near, (cellPot α β Λ k z + ∑ w ∈ Λ k, g w) -
+        ∑ w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), g w + tail := by
+    rw [cellSum, hsplit, hfinsum, Finset.sum_add_distrib, hSsum, ← hSsplit]
+    ring
+  rw [e]
+  calc _ ≤ |∑ k ∈ Near, (cellPot α β Λ k z + ∑ w ∈ Λ k, g w)| +
+        |∑ w ∈ S.filter (fun w ↦ w ∉ ball z (L * ρ)), g w| + |tail| := by
+        refine (abs_add_le _ _).trans ?_
+        gcongr
+        exact abs_sub _ _
+    _ ≤ N' * Dk + N' * M' * G + Cfar := by gcongr
+    _ ≤ Cfar + N' * Dk + N' * M' * G + 1 := by linarith
 
 /-- The atoms are locally finite. -/
 theorem balancedCells_atomSet_finite {Cd : ℝ≥0} {δ A M E : ℝ} {m : ℕ} {μ : Measure ℂ}
