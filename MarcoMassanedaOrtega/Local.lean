@@ -67,9 +67,9 @@ theorem fockNorm_const_mul (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞
       funext z; simp [mul_assoc]
     rw [this, eLpNorm_const_smul]
 
-/-- Triangle inequality for `fockNorm` (`1 ≤ p`, continuous data). -/
-theorem fockNorm_add_le {φ : ℂ → ℝ} (μ : Measure ℂ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hφ : Continuous φ)
-    {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g) :
+/-- Triangle inequality for `fockNorm` (`1 ≤ p`; no measurability needed, since `eLpNorm` of a
+non-measurable function is `∞`). -/
+theorem fockNorm_add_le {φ : ℂ → ℝ} (μ : Measure ℂ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f g : ℂ → ℂ) :
     fockNorm φ μ p (fun z ↦ f z + g z) ≤ fockNorm φ μ p f + fockNorm φ μ p g := by
   unfold fockNorm
   split_ifs with hp'
@@ -1422,8 +1422,7 @@ theorem memFock_complete {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubling
       (eventually_atTop.2 ⟨N, fun m hm ↦ (hN m hm n hn).le⟩).frequently)
   refine ⟨g, ⟨hgd, ?_⟩, hTLU, ENNReal.tendsto_atTop_zero.2 hnorm⟩
   obtain ⟨N, hN⟩ := hnorm 1 one_pos
-  have h1 := fockNorm_add_le (φ := φ) μ hp hφc (f := fun z ↦ g z - f N z) (g := f N)
-    (hgd.continuous.sub (hf N).1.continuous) (hf N).1.continuous
+  have h1 := fockNorm_add_le (φ := φ) μ hp (fun z ↦ g z - f N z) (f N)
   simp only [sub_add_cancel] at h1
   refine h1.trans_lt (ENNReal.add_lt_top.2 ⟨?_, (hf N).2⟩)
   rw [fockNorm_sub_comm]

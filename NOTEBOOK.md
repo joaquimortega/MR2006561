@@ -2139,3 +2139,9 @@ Found while implementing M11 (`Translations.lean`). `lemma22b` (and its M12 wrap
 frozen for `p < ∞`: the operator `T f = (f ∘ τ) e^{-H}` with `Re H = φ ∘ τ − ψ` was allowed an arbitrary `H`, and for a
 non-measurable `H` (e.g. `H = iπ 1_N`, `N` non-measurable) `(T f) e^{-ψ}` is not measurable, so its `eLpNorm` is `∞`.
 Approved change: both statements assume `Measurable H` (in the paper `H` is entire). No change to the paper.
+
+### I-03 (D) — Unused hypotheses removed from `fockNorm_add_le`
+Found while implementing M07 (`Local.lean`). The triangle inequality `fockNorm_add_le` was frozen with the hypotheses
+`Continuous φ`, `Continuous f`, `Continuous g`, which its proof does not need (in Mathlib `eLpNorm_add_le` holds without
+measurability, because a non-measurable function has `eLpNorm = ∞`). They were removed (approved change) to fix the
+unused-variables linter warnings. No change to the paper.
