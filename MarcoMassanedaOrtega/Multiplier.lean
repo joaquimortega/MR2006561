@@ -48,8 +48,12 @@ structure IsMultiplierWith (φ : ℂ → ℝ) (μ : Measure ℂ) (C R δ : ℝ) 
 
 /-! ## Auxiliary lemmas -/
 
+/-! Helpers shared with `Peak.lean` (namespace `MMO.M09`). -/
+
+namespace M09
+
 /-- A continuous inequality that holds off a countable set holds everywhere. -/
-theorem le_of_forall_notMem_countable_of_continuous {f₁ f₂ : ℂ → ℝ} (h₁ : Continuous f₁)
+theorem le_of_forall_notMem_countable {f₁ f₂ : ℂ → ℝ} (h₁ : Continuous f₁)
     (h₂ : Continuous f₂) {S : Set ℂ} (hS : S.Countable) (h : ∀ z ∉ S, f₁ z ≤ f₂ z) (z : ℂ) :
     f₁ z ≤ f₂ z := by
   have hsub : closure Sᶜ ⊆ {z | f₁ z ≤ f₂ z} :=
@@ -58,19 +62,21 @@ theorem le_of_forall_notMem_countable_of_continuous {f₁ f₂ : ℂ → ℝ} (h
   exact hsub (mem_univ z)
 
 /-- `g(z) = (z - a) · dslope g a z` at a zero `a` of `g`. -/
-theorem eq_sub_mul_dslope_of_eq_zero {g : ℂ → ℂ} {a : ℂ} (ha : g a = 0) (z : ℂ) :
+theorem eq_sub_mul_dslope {g : ℂ → ℂ} {a : ℂ} (ha : g a = 0) (z : ℂ) :
     g z = (z - a) * dslope g a z := by
   have h := sub_smul_dslope g a z
   rw [ha, sub_zero, smul_eq_mul] at h
   exact h.symm
 
 /-- The divided difference of an entire function is entire. -/
-theorem differentiable_dslope_of_differentiable {g : ℂ → ℂ} (hg : Differentiable ℂ g) (a : ℂ) :
+theorem differentiable_dslope {g : ℂ → ℂ} (hg : Differentiable ℂ g) (a : ℂ) :
     Differentiable ℂ (dslope g a) :=
   differentiableOn_univ.1 ((differentiableOn_dslope Filter.univ_mem).2 hg.differentiableOn)
 
+end M09
+
 /-- Monotonicity of `r ↦ μ(D^r(z))`. -/
-theorem measure_rhoBall_mono_radius (μ : Measure ℂ) (z : ℂ) {r r' : ℝ} (h : r ≤ r') :
+private theorem measure_rhoBall_mono_radius (μ : Measure ℂ) (z : ℂ) {r r' : ℝ} (h : r ≤ r') :
     μ (rhoBall μ z r) ≤ μ (rhoBall μ z r') :=
   measure_mono (ball_subset_ball (mul_le_mul_of_nonneg_right h (massRadius_nonneg μ z)))
 
@@ -80,7 +86,7 @@ theorem IsMultiplierWith.isRhoSeparated {φ : ℂ → ℝ} {μ : Measure ℂ} {C
   ⟨δ, hδ, hg.separated⟩
 
 /-- The constant of a multiplier (with `δ > 0`) is positive. -/
-theorem IsMultiplierWith.const_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
+private theorem IsMultiplierWith.const_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
     (hg : IsMultiplierWith φ μ C R δ g) {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) :
     0 < C := by
   by_contra hC'
@@ -134,7 +140,7 @@ theorem IsMultiplierWith.norm_deriv_bounds {φ : ℂ → ℝ} {μ : Measure ℂ}
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hq : Continuous fun z ↦ Real.exp (φ z) / massRadius μ z :=
     (Real.continuous_exp.comp hφc).div hμ.continuous_massRadius fun z ↦ (hρ z).ne'
-  have hds := differentiable_dslope_of_differentiable hg.differentiable a
+  have hds := M09.differentiable_dslope hg.differentiable a
   set s := massRadius μ a with hs_def
   have hs := hρ a
   -- near `a`, the distance to the zero set is `|z - a|`
@@ -156,7 +162,7 @@ theorem IsMultiplierWith.norm_deriv_bounds {φ : ℂ → ℝ} {μ : Measure ℂ}
     filter_upwards [hball, self_mem_nhdsWithin] with z hz hza
     have hD : 0 < dist z a := dist_pos.2 hza
     have hgz : ‖g z‖ = dist z a * ‖dslope g a z‖ := by
-      rw [eq_sub_mul_dslope_of_eq_zero ha z, norm_mul, dist_eq_norm]
+      rw [M09.eq_sub_mul_dslope ha z, norm_mul, dist_eq_norm]
     have h1 := hg.le_norm z
     have h2 := hg.norm_le z
     rw [hnear z hz, hgz] at h1 h2
@@ -239,7 +245,7 @@ theorem exists_countRho_ge (Cd : ℝ≥0) (C₁ κ : ℝ) (hκ : κ < 1) (M : �
   exact ENat.toENNReal_le.1 hM
 
 /-- Separation transfers between measures with comparable mass radii. -/
-theorem IsRhoSeparatedWith.of_massRadius_le {μ ν : Measure ℂ} {δ K : ℝ} {S : Set ℂ}
+private theorem IsRhoSeparatedWith.of_massRadius_le {μ ν : Measure ℂ} {δ K : ℝ} {S : Set ℂ}
     (h : IsRhoSeparatedWith ν δ S) (hδ : 0 ≤ δ) (hK : 0 < K)
     (hρ : ∀ z, massRadius μ z ≤ K * massRadius ν z) : IsRhoSeparatedWith μ (δ / K) S := by
   intro x hx y hy hxy
@@ -531,7 +537,8 @@ theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
 /-- **Geometry of moving one zero**: if `a ∈ Z` is moved to `w` with `|w - a| ≤ K ρ(a)`, then
 `|z - w| d(z, Z) ≤ G₀ |z - a| d(z, Z̃)` and `|z - a| d(z, Z̃) ≤ G₀ |z - w| d(z, Z)`, with
 `Z̃ = (Z \ {a}) ∪ {w}`. -/
-theorem infDist_replace_point_bounds {μ : Measure ℂ} {Z : Set ℂ} {a w : ℂ} {δ δ' K Λ G₀ : ℝ}
+private theorem infDist_replace_point_bounds {μ : Measure ℂ} {Z : Set ℂ} {a w : ℂ}
+    {δ δ' K Λ G₀ : ℝ}
     (hδ : 0 < δ) (hδ' : 0 < δ') (hK : 0 ≤ K) (hΛ : 0 ≤ Λ) (hG2 : 2 ≤ G₀)
     (hGδ : 6 * K ≤ G₀ * δ) (hGδ' : 4 * K * Λ ≤ G₀ * δ') (ha : a ∈ Z)
     (hsep : IsRhoSeparatedWith μ δ Z) (hsep' : IsRhoSeparatedWith μ δ' (insert w (Z \ {a})))
@@ -714,7 +721,7 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
     rwa [div_le_iff₀ (hρ w)] at h
   set Z := {z | g z = 0} with hZ_def
   set Z' := insert w (Z \ {a}) with hZ'_def
-  have hds := differentiable_dslope_of_differentiable hg.differentiable a
+  have hds := M09.differentiable_dslope hg.differentiable a
   have hderiv : deriv g a ≠ 0 := by
     have h := (hg.norm_deriv_bounds hφ hδ ha).1
     have : 0 < C⁻¹ * (Real.exp (φ a) / s) := by positivity
@@ -731,13 +738,13 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
           exact absurd h hderiv
         · refine ⟨?_, hxa⟩
           show g x = 0
-          rw [eq_sub_mul_dslope_of_eq_zero ha x, h, mul_zero]
+          rw [M09.eq_sub_mul_dslope ha x, h, mul_zero]
     · rintro (h | ⟨h1, h2⟩)
       · exact Or.inl h
       · right
         have h1' : g x = 0 := h1
         have h2' : x ≠ a := h2
-        rw [eq_sub_mul_dslope_of_eq_zero ha x] at h1'
+        rw [M09.eq_sub_mul_dslope ha x] at h1'
         exact (mul_eq_zero.1 h1').resolve_left (sub_ne_zero.2 h2')
   have hzero : {x | (fun z ↦ (z - w) * dslope g a z) x = 0} = Z' := Set.ext hmem
   have hwZ : w ∈ Z → w = a := hw
@@ -751,7 +758,7 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
   -- off `a`: `‖g̃ z‖ * |z - a| = |z - w| * ‖g z‖`
   have hoff : ∀ z, z ≠ a → ‖(z - w) * dslope g a z‖ * dist z a = dist z w * ‖g z‖ := by
     intro z hz
-    rw [eq_sub_mul_dslope_of_eq_zero ha z, norm_mul, norm_mul, dist_eq_norm, dist_eq_norm]
+    rw [M09.eq_sub_mul_dslope ha z, norm_mul, norm_mul, dist_eq_norm, dist_eq_norm]
     ring
   have hCG : C * G₀ ≤ max C 1 * G₀ := mul_le_mul_of_nonneg_right (le_max_left _ _) hG0.le
   have hCinv : (max C 1 * G₀)⁻¹ * G₀ ≤ C⁻¹ := by
@@ -823,14 +830,14 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
     show (max C 1 * G₀)⁻¹ * (Real.exp (φ z) * (infDist z {x | (x - w) * dslope g a x = 0} /
       massRadius μ z)) ≤ ‖(z - w) * dslope g a z‖
     rw [show {x | (x - w) * dslope g a x = 0} = Z' from Set.ext hmem]
-    exact le_of_forall_notMem_countable_of_continuous
+    exact M09.le_of_forall_notMem_countable
       (f₁ := fun z ↦ (max C 1 * G₀)⁻¹ * (Real.exp (φ z) * (infDist z Z' / massRadius μ z)))
       (continuous_const.mul hcont) hgt (countable_singleton a) (fun z hz ↦ hlow z hz) z
   · intro z
     show ‖(z - w) * dslope g a z‖ ≤ max C 1 * G₀ * (Real.exp (φ z) *
       (infDist z {x | (x - w) * dslope g a x = 0} / massRadius μ z))
     rw [show {x | (x - w) * dslope g a x = 0} = Z' from Set.ext hmem]
-    exact le_of_forall_notMem_countable_of_continuous
+    exact M09.le_of_forall_notMem_countable
       (f₂ := fun z ↦ max C 1 * G₀ * (Real.exp (φ z) * (infDist z Z' / massRadius μ z)))
       hgt (continuous_const.mul hcont) (countable_singleton a) (fun z hz ↦ hup z hz) z
 
