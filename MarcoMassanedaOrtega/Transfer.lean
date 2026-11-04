@@ -279,15 +279,45 @@ end IsComparableWeight
 
 theorem isRhoSeparatedWith_of_massRadius_le {μ ν : Measure ℂ} {C δ : ℝ} (hC : 0 < C)
     (h : ∀ z, massRadius ν z ≤ C * massRadius μ z) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ) :
-    IsRhoSeparatedWith ν (δ / C) Λ := sorry
+    IsRhoSeparatedWith ν (δ / C) Λ := by
+  intro a ha b hb hab
+  have hd := hΛ a ha b hb hab
+  rcases le_or_gt 0 δ with hδ | hδ
+  · calc δ / C * max (massRadius ν a) (massRadius ν b)
+        ≤ δ / C * (C * max (massRadius μ a) (massRadius μ b)) := by
+          gcongr
+          rw [mul_max_of_nonneg _ _ hC.le]
+          exact max_le_max (h a) (h b)
+      _ = δ * max (massRadius μ a) (massRadius μ b) := by field_simp
+      _ ≤ dist a b := hd
+  · have : δ / C * max (massRadius ν a) (massRadius ν b) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg hδ.le hC.le)
+        (le_max_of_le_left (massRadius_nonneg ν a))
+    exact this.trans dist_nonneg
 
 theorem isRhoSeparated_iff_of_massRadius_le {μ ν : Measure ℂ} {C : ℝ}
     (h₁ : ∀ z, massRadius ν z ≤ C * massRadius μ z) (h₂ : ∀ z, massRadius μ z ≤ C * massRadius ν z)
-    (Λ : Set ℂ) : IsRhoSeparated ν Λ ↔ IsRhoSeparated μ Λ := sorry
+    (Λ : Set ℂ) : IsRhoSeparated ν Λ ↔ IsRhoSeparated μ Λ := by
+  rcases le_or_gt C 0 with hC | hC
+  · -- both radius functions vanish identically
+    have hzero : ∀ (μ₁ μ₂ : Measure ℂ), (∀ z, massRadius μ₁ z ≤ C * massRadius μ₂ z) →
+        ∀ z, massRadius μ₁ z = 0 := fun μ₁ μ₂ h z ↦
+      le_antisymm ((h z).trans (mul_nonpos_of_nonpos_of_nonneg hC (massRadius_nonneg μ₂ z)))
+        (massRadius_nonneg μ₁ z)
+    have hsep : ∀ μ' : Measure ℂ, (∀ z, massRadius μ' z = 0) → IsRhoSeparated μ' Λ :=
+      fun μ' h0 ↦ ⟨1, one_pos, fun a _ b _ _ ↦ by simp [h0, dist_nonneg]⟩
+    exact ⟨fun _ ↦ hsep μ (hzero μ ν h₂), fun _ ↦ hsep ν (hzero ν μ h₁)⟩
+  · constructor
+    · rintro ⟨δ, hδ, hs⟩
+      exact ⟨δ / C, div_pos hδ hC, isRhoSeparatedWith_of_massRadius_le hC h₂ hs⟩
+    · rintro ⟨δ, hδ, hs⟩
+      exact ⟨δ / C, div_pos hδ hC, isRhoSeparatedWith_of_massRadius_le hC h₁ hs⟩
 
 theorem isFiniteUnionRhoSeparated_iff_of_massRadius_le {μ ν : Measure ℂ} {C : ℝ}
     (h₁ : ∀ z, massRadius ν z ≤ C * massRadius μ z) (h₂ : ∀ z, massRadius μ z ≤ C * massRadius ν z)
-    (Λ : Set ℂ) : IsFiniteUnionRhoSeparated ν Λ ↔ IsFiniteUnionRhoSeparated μ Λ := sorry
+    (Λ : Set ℂ) : IsFiniteUnionRhoSeparated ν Λ ↔ IsFiniteUnionRhoSeparated μ Λ := by
+  unfold IsFiniteUnionRhoSeparated
+  simp_rw [isRhoSeparated_iff_of_massRadius_le h₁ h₂]
 
 /-! ## Comparable measures -/
 
@@ -296,12 +326,69 @@ constant depending only on `Cd, a, b`. -/
 theorem massRadius_comparison_of_comparable_measure (Cd : ℝ≥0) (a b : ℝ) (ha : 0 < a) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ μ ν : Measure ℂ, IsDoublingMeasure μ Cd →
       ENNReal.ofReal a • μ ≤ ν → ν ≤ ENNReal.ofReal b • μ →
-        ∀ z, massRadius ν z ≤ C * massRadius μ z ∧ massRadius μ z ≤ C * massRadius ν z := sorry
+        ∀ z, massRadius ν z ≤ C * massRadius μ z ∧ massRadius μ z ≤ C * massRadius ν z := by
+  obtain ⟨Aa, hAa, hA⟩ := massRadius_smul_comparison Cd a ha
+  by_cases hb : 0 < b
+  swap
+  · -- `ν ≤ 0`, incompatible with `a μ ≤ ν`, `μ ≠ 0`
+    refine ⟨Aa, hAa, fun μ ν hμ h₁ h₂ z ↦ ?_⟩
+    exfalso
+    rw [ENNReal.ofReal_eq_zero.mpr (not_lt.mp hb), zero_smul] at h₂
+    have h0 : ENNReal.ofReal a • μ = 0 := le_antisymm (h₁.trans h₂) (Measure.zero_le _)
+    apply hμ.ne_zero
+    rw [← Measure.measure_univ_eq_zero]
+    have := congrArg (fun m : Measure ℂ ↦ m univ) h0
+    simp only [Measure.smul_apply, smul_eq_mul, Measure.coe_zero, Pi.zero_apply,
+      mul_eq_zero] at this
+    exact this.resolve_left (ENNReal.ofReal_pos.mpr ha).ne'
+  obtain ⟨Ab, hAb, hB⟩ := massRadius_smul_comparison Cd b hb
+  refine ⟨max Aa Ab, le_max_of_le_left hAa, fun μ ν hμ h₁ h₂ z ↦ ?_⟩
+  have hμa : IsDoublingMeasure (ENNReal.ofReal a • μ) Cd :=
+    hμ.smul (ENNReal.ofReal_pos.mpr ha).ne' ENNReal.ofReal_ne_top
+  have hr := hμa.massRadius_pos z
+  have h1 : 1 ≤ (ENNReal.ofReal a • μ) (ball z (massRadius (ENNReal.ofReal a • μ) z)) :=
+    (hμa.one_le_measure_ball_iff z).mpr le_rfl
+  have hνa : massRadius ν z ≤ massRadius (ENNReal.ofReal a • μ) z :=
+    massRadius_antitone_measure h₁ ⟨_, hr, h1⟩
+  have hbν : massRadius (ENNReal.ofReal b • μ) z ≤ massRadius ν z :=
+    massRadius_antitone_measure h₂ ⟨_, hr, h1.trans (Measure.le_iff'.mp h₁ _)⟩
+  have hρμ := massRadius_nonneg μ z
+  have hρν := massRadius_nonneg ν z
+  obtain ⟨-, ha2⟩ := hA μ hμ z
+  obtain ⟨hb1, -⟩ := hB μ hμ z
+  constructor
+  · calc massRadius ν z ≤ Aa * massRadius μ z := hνa.trans ha2
+      _ ≤ max Aa Ab * massRadius μ z := by gcongr; exact le_max_left _ _
+  · have : massRadius μ z ≤ Ab * massRadius (ENNReal.ofReal b • μ) z :=
+      (inv_mul_le_iff₀ (by linarith)).mp hb1
+    calc massRadius μ z ≤ Ab * massRadius ν z := this.trans (by gcongr)
+      _ ≤ max Aa Ab * massRadius ν z := by gcongr; exact le_max_right _ _
 
 /-- A measure comparable to a doubling measure is doubling. -/
 theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤ ENNReal.ofReal b • μ) :
-    IsDoublingWith ν (Cd * Real.toNNReal (b / a)) := sorry
+    IsDoublingWith ν (Cd * Real.toNNReal (b / a)) := by
+  intro z r hr
+  rcases le_or_gt b 0 with hb | hb
+  · have h0 : ν (ball z (2 * r)) = 0 := by
+      have := Measure.le_iff'.mp h₂ (ball z (2 * r))
+      rwa [Measure.smul_apply, ENNReal.ofReal_eq_zero.mpr hb, zero_smul,
+        nonpos_iff_eq_zero] at this
+    rw [h0]
+    exact zero_le
+  · have hA : ν (ball z (2 * r)) ≤ ENNReal.ofReal b * μ (ball z (2 * r)) :=
+      Measure.le_iff'.mp h₂ _
+    have hB : ENNReal.ofReal a * μ (ball z r) ≤ ν (ball z r) := Measure.le_iff'.mp h₁ _
+    have ha0 : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.mpr ha).ne'
+    calc ν (ball z (2 * r)) ≤ ENNReal.ofReal b * μ (ball z (2 * r)) := hA
+      _ ≤ ENNReal.ofReal b * (Cd * μ (ball z r)) := by gcongr; exact hμ z r hr
+      _ = Cd * ENNReal.ofReal (b / a) * (ENNReal.ofReal a * μ (ball z r)) := by
+          rw [ENNReal.ofReal_div_of_pos ha]
+          conv_lhs => rw [← ENNReal.div_mul_cancel ha0 ENNReal.ofReal_ne_top (b := ENNReal.ofReal b)]
+          ring
+      _ ≤ Cd * ENNReal.ofReal (b / a) * ν (ball z r) := by gcongr
+      _ = ((Cd * Real.toNNReal (b / a) : ℝ≥0) : ℝ≥0∞) * ν (ball z r) := by
+          rw [ENNReal.coe_mul]; rfl
 
 /-! ## Densities with respect to a general radius function -/
 
