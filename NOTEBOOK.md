@@ -262,6 +262,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     $\rho(\gamma(t))\simeq\rho(z)$ by Corollary~\ref{rho}; otherwise Lemma~\ref{christ}, applied to $z$ and
     $\gamma(t)$, gives $\rho(\gamma(t))^{-1}\lesssim|z-\gamma(t)|^{(1-\delta)/\delta}\rho(z)^{-1/\delta}$. Hence
     `d_\phi(z,\zeta)\leq |\zeta-z|\int_0^1 \frac{dt}{\rho(\gamma(t))}\lesssim \frac{|\zeta-z|}{\rho(z)}+|\zeta-z|\int_0^1\frac{(t|\zeta-z|)^{(1-\delta)/\delta}}{\rho(z)^{1/\delta}}\,dt\lesssim\left(\frac{|z-\zeta|}{\rho(z)}\right)^{1/\delta}`."
+  - After the display (added after refereeing the corrected TeX): "Decreasing $\delta$ if necessary, the same $\delta$
+    serves in both inequalities of (b) (Lemma~\ref{christ} remains true for a smaller $\delta$, since there
+    $|z-\zeta|\geq\rho(\zeta)/2$ by \eqref{lipschitz})."
 
 ### N-17 (S) — Lemma 4: the lower bounds and the constants
 - **Printed** (l. 535): "The lower inequalities are contained in [C, Lemma 3.1] and its proof."
@@ -495,7 +498,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     `r` the radius of a disc containing the support.
 - **Status:** M06; rv5 ("confirmed as worded"); MR1949832.
 - **Lean:** `lemma15` (nodes in `D̄(c_p, Bρ(c_p))`).
-- **TeX:** l. 1208: `\in R_p` → `\in C_m R_p`, adding "where $C_m$ depends only on $m$".
+- **TeX:** l. 1208: `\in R_p` → `\in C_m R_p`, adding "where $C_m$ depends only on $m$". After refereeing the
+  corrected TeX, since the corrected form is not literally in [Or]: l. 1205 "By Lemma 5 of \cite{Or}" → "By (the
+  proof of) Lemma 5 of \cite{Or} (see also the construction after this proof)".
 
 ### N-34 (T) — Lemma 15, proof, p. 876
 - **Printed** (l. 1217–1218): "for all polynomials `p` of degree less than `m−1`". **Correct:** "less than `m`".
@@ -903,6 +908,13 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Lean:** `theoremC_sigma_uniform` (M10), alongside `theoremC`, `theoremC_uniform` (comparator).
 - **TeX:** l. 358–359 and 1772–1773: after "for any $1\le p\le\infty$" add "; the same holds with $L^p(\C)$ replaced by
   $L^p(\C,d\sigma)$, and the constants depend only on the doubling constant of $\Delta\phi$".
+  - *After refereeing the corrected TeX* (2026-11-05): the clause is kept (it is `theoremC_uniform`,
+    `theoremC_sigma_uniform`), and it is justified where Proposition 28(a) uses it: "since
+    $C_{\Delta\phi_{j_n}}=C_{\Delta\phi}$ and all the constants in the proofs of Sections 2 and 3 depend only on the
+    doubling constant and on the auxiliary parameters of the statements; alternatively, by Lemma 22 and (11), if
+    $\db u=f$ then $\tilde u=(u\circ\tau_x)e^{-H_x}$ solves $\db\tilde u=\rho(x)(f\circ\tau_x)e^{-H_x}$ for the
+    weight $\phi_x$ with the same $L^p(\C,d\sigma)$ estimate as $u$ for $\phi$". The second argument (the
+    `L^p(σ)` estimate is invariant under the scaled translations) is all that Proposition 28 needs.
 
 ### N-64 (G) — Theorem C, proof, p. 884: the lower bound for `P_η`
 - **Printed** (l. 1777–1779): "By Lemma 19(b), there exists `r > 0` such that `|P_η(z)| ≳ e^{φ(z)−φ(η)}` on
@@ -945,7 +957,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** B19; M10; rv6.
 - **TeX:** l. 1810 and 1821: `D^r(\lambda)`, `D^{r}(\lambda)` → `D^{2r}(\lambda)`; l. 1812: `\int_{D^r(z)}` →
   `\int_{D^r(\lambda)}`; l. 1834–1835: the sum over `\lambda:z\notin D^{2r}(\lambda)`, plus "and the number of
-  $\lambda$ with $z\in D^{2r}(\lambda)$ is bounded".
+  $\lambda$ with $z\in D^{2r}(\lambda)$ is bounded". After refereeing the corrected TeX: `K` is taken with
+  `D^r(\lambda)\subset D^K(z)` as well, and in the `L^∞` display (l. 1834) `\int_{D^r(z)}` → `\int_{D^K(z)}`, which
+  bounds the local integral over `D^r(λ)`.
 
 ### N-67 (S) — Theorem C, proof, p. 884: the Schur test instead of Marcinkiewicz
 - **Printed** (l. 1804–1808): "As we have used a linear operator to construct `u` from the datum `f`, we only need to
@@ -1092,6 +1106,12 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   Bernstein's theorem, we get `|1/L(Λ) − 1/L(Λ′)| ≤ C[Λ, Λ′]`."
 - **Gap:** for `p < ∞` the argument needs the bounded overlap of the discs `D(λ)`, `λ ∈ Λ`, which comes from (c). So
   (b) must be proved after (c).
+- *After refereeing the corrected TeX* (2026-11-05): with the factor `1/ρ` of N-60 the argument bounds the
+  oscillation of `|f|e^{−φ}` between `λ` and `λ′` by `|λ − λ′|/ρ(λ)`. So `[Λ, Λ′]` must be the Hausdorff distance
+  with respect to `d_φ`, not the Euclidean one of Definition 6 (as in M13 §4.7). **TeX:** after the display add "Here
+  $[\Lambda,\Lambda']$ denotes the Hausdorff distance with respect to $d_\phi$ (not the Euclidean one of
+  Section~\ref{weak-limits}): by Lemma~\ref{distance}(a) and Lemma~\ref{estimacio-puntual}(b), the oscillation of
+  $|f|e^{-\phi}$ between $\lambda$ and a nearby $\lambda'$ is controlled by $|\lambda-\lambda'|/\rho(\lambda)$."
 - **Status:** M13 (S-2); rv7.
 - **Lean:** `lemma27b` (M13 §4.7).
 
@@ -1188,11 +1208,13 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Correct:**
   - (⇒) is Proposition 28(a): a sampling sequence is a uniqueness set.
   - (⇐) does not follow from Lemma 29, which gives `Samp F^∞_{(1+ε)φ}`, not `Samp F^∞_φ`. One needs step (c) of
-    Theorem 36 or, more simply, the proof of Lemma 29 with `ε_n = 0`.
+    Theorem 36 or, more simply, the proof of Lemma 29 with the weights `(1+ε_n)φ` replaced by `φ`. (Setting
+    `ε_n = 0` literally would also kill the smallness `‖f_n|Λ‖ ≤ ε_n`.)
 - **Status:** M13 (S-16); rv7. The absence of a proof was noted while compiling.
 - **Lean:** `corollary30`, `exists_isWeakLimit_not_isUniquenessSet`.
 - **TeX:** after l. 2552 add "\begin{proof} (⇒) is Proposition~\ref{weak_stability}(a). (⇐) is the proof of Lemma 29
-  with $\varepsilon_n=0$. \end{proof}".
+  with the weights $(1+\varepsilon_n)\phi$ replaced by $\phi$. \end{proof}" (wording corrected after refereeing the
+  corrected TeX; it said "with $\varepsilon_n=0$").
 
 ---
 
@@ -1243,7 +1265,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **TeX:** l. 2618–2621: "$\lambda_M^*\in D(0,M)$ in such a way that $\rho(\lambda_M^*)\ge\rho(\lambda)$ for all
   $\lambda\in\Lambda\cap D(0,M)$" → "$\lambda_M^*\in A_M:=\{\lambda\in\Lambda : D^r(\lambda)\cap D(0,M)\neq\emptyset\}$
   with $\rho(\lambda_M^*)\ge\rho(\lambda)$ for all $\lambda\in A_M$"; l. 2628: `\lambda\notin D^{r_0}(\lambda^*)` →
-  `\lambda\notin D^{r_0}(\lambda_M^*)`.
+  `\lambda\notin D^{r_0}(\lambda_M^*)`. After refereeing the corrected TeX: both `\lesssim` of that display get
+  `1+`, since the discs `D^r(λ)` with `λ ∈ D^{r₀}(λ*_M)` also cover `D(0,M) ∖ D^{r₀}(λ*_M)`; they are boundedly many
+  and each contributes `O(1)` (harmless, the left side tends to `∞`).
 
 ### N-93 (S) — Theorem 31 for `p = ∞`
 - **Printed** (l. 2605–2606): "The obvious modifications give (15) in the case `p = ∞`."
@@ -1311,7 +1335,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M13 (S-26, rephrased after rv7); rv7.
 - **Lean:** `beurling_insert`.
 - **TeX:** l. 2694–2695: the right side → `M^p_\phi(\Lambda)+\frac{1+C_0 M^{p}_{\phi}(\Lambda)}{\sigma_{\phi}^{p}(z,\Lambda)}`,
-  adding "where $C_0$ is the constant of Lemma~\ref{estimacio-puntual}(a) ($C_0=1$ for $p=\infty$)".
+  adding "where $C_0$ is such that $|f(z)|e^{-\phi(z)}\leq C_0\|f\|_{\Fpa}$ for all $f\in\Fpa$ and $z\in\C$
+  (Lemma~\ref{estimacio-puntual}(a)); $C_0=1$ for $p=\infty$". (After refereeing the corrected TeX: `C₀` is the norm
+  of the point evaluation; Lemma 19(a) is stated for `|f|^p`, so `C₀ = C^{1/p}`, not its constant `C`.)
 
 ### N-98 (E, degenerate) — Lemma 33, statement, p. 896
 - **Printed** (l. 2686–2689): "for all `ε > 0` there exists `C > 0` such that `d_φ(Λ, z) ≥ ε` implies
@@ -1820,12 +1846,18 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Printed** (l. 3540–3541): "Let `μ̃(R_k) = m_k n`, with `m ≤ m_k ≤ M`. Notice that `m_k ∈ ℕ`, since `μ(R_k) ∈ ℕ`."
 - **Why:** `m_k = M − #(Λ∩R_k)/n` is an integer only if `n` divides `#(Λ∩R_k)`.
 - **Fix:** solve the moment problem with the integer number of points `N_k = Mn − #(Λ∩R_k)` directly. No divisibility
-  is needed once Lemma 15 is proved for any number of points `N ≥ N₀(m)`.
+  is needed once Lemma 15 is proved for any number of points `N₀(m) ≤ N ≤ N₁`.
 - **Status:** B17; M17 (N17-7); M06 #5; rv3; rv5.
 - **Lean:** `lemma15` (any `N_k ∈ [N₀, N₁]`).
 - **TeX:** l. 3540–3541 → "Note that $N_k:=\tilde\mu(R_k)=Mn-\#(\Lambda\cap R_k)$ is an integer with
-  $mn\le N_k\le Mn$." Then apply Lemma~\ref{sigma} with $N_k$ points, stating in Lemma~\ref{sigma} that any number
-  $N\geq N_0(m)$ of points can be used.
+  $mn\le N_k\le Mn$." Then apply Lemma~\ref{sigma} with $N_k$ points ("here $|\tilde\mu_k|(\C)\leq 2Mn\leq
+  (2M/m)N_k$ and $m^2\leq N_k\leq Mn$ if $n\geq m$"), stating after Lemma~\ref{sigma} that any number
+  $m^2\leq N_p\leq N_1$ of points can be used.
+  - *After refereeing the corrected TeX* (2026-11-05): the general form must bound `N_p` above, since a uniformly
+    `ρ`-separated set has boundedly many points in each `CR_p` (M06 §2.4). It must also put the location bound at the
+    scale of the cell: `|w_i − a_p| ≤ C(m,K) diam(R_p)`, which is `≫ ρ_φ(a_p)` for the cells of mass `Mn` of
+    Theorem 41. The separation constant depends also on `N_1` and on `sup_p diam(R_p)/ρ(a_p)`. This is the form of
+    `lemma15`: `Bρ_ν(c_k)` with `ν` the unit-mass reference measure, `c₀` depending on `N₁`.
 
 ### N-135 (G) — Theorem 41, proof, p. 907: Lemma 15 for signed measures, and avoidance
 - **Printed** (l. 3542–3546): "Applying Lemma 15 we obtain a sequence `Σ` … Furthermore, it is clear that we can choose
@@ -1974,6 +2006,11 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - What is needed, and suffices with the fix of N-143, is a cluster version with `Λ` fixed: adding at most `N` points
     within `ρ(z₀)/ε` of some `z₀`, `ε`-separated from each other and from `Λ`, multiplies the interpolation constant by
     at most `C(N, ε, Λ)`. It follows from the weak-limit proof of Lemma 33.
+- *After refereeing the corrected TeX* (2026-11-05): the TeX now says how (M13 §4.26): the proof of Lemma 33 is
+  applied inductively, one point at a time, to the sets `Λ ∪ F` (`F` the points already added), which are uniformly
+  separated and, by induction, interpolating with a uniform constant; this uses Proposition 28(b) for sets with
+  uniformly bounded interpolation constants, which its proof gives. Also "a cluster of `M+1` points" → "at most
+  `M+1`" (for `z_k ∈ Λ` only `c_1, …, c_M` are added).
 - **Status:** M18 (N18-4); M13 (S-30); rv3 (finding 1); rv7 (F2).
 - **Lean:** `lemma33_uniform`.
 
