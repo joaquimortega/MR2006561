@@ -371,7 +371,7 @@ and `h/R = t/r` (`mul_div_mul_right`, `ρ ≠ 0`). Since `ball z (R+h) ⊆ ball 
 
 ---
 
-## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Corona.lean`)
+## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Corona.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Integrals
@@ -447,10 +447,12 @@ def rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
 theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} :
     w ∈ rhoRect μ z α r ↔
       (-(r * massRadius μ z) ≤ (w - z).re ∧ (w - z).re < r * massRadius μ z) ∧
-        (-(α * r * massRadius μ z) ≤ (w - z).im ∧ (w - z).im < α * r * massRadius μ z) := sorry
+        (-(α * r * massRadius μ z) ≤ (w - z).im ∧ (w - z).im < α * r * massRadius μ z) := by
+  …
 
 theorem measurableSet_rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) :
-    MeasurableSet (rhoRect μ z α r) := sorry
+    MeasurableSet (rhoRect μ z α r) := by
+  …
 
 /-- The open rectangle `Q^{rρ(z)}_α(z)`, the ball of radius `rρ(z)` of the gauge `rectGauge α`:
 the proof device for Remark 4 (Lemma 12 and annular decay for gauges). -/
@@ -459,22 +461,78 @@ def rhoRectOpen (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
 
 theorem mem_rhoRectOpen {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} (hα : 0 < α) :
     w ∈ rhoRectOpen μ z α r ↔
-      |(w - z).re| < r * massRadius μ z ∧ |(w - z).im| < α * (r * massRadius μ z) := sorry
+      |(w - z).re| < r * massRadius μ z ∧ |(w - z).im| < α * (r * massRadius μ z) := by
+  …
 
 /-- The half-open and the open quasi-squares have the same mass: they differ by parts of two
 lines, which are null for a doubling measure. -/
 theorem measure_rhoRect_eq_open {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
     (z : ℂ) {α : ℝ} (hα : 0 < α) (r : ℝ) :
-    μ (rhoRect μ z α r) = μ (rhoRectOpen μ z α r) := sorry
+    μ (rhoRect μ z α r) = μ (rhoRectOpen μ z α r) := by
+  …
 
-theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 := sorry
+theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 := by
+  …
 
 /-- The rectangle gauges with ratio `α ∈ [L⁻¹, L]` are comparable to the norm with the uniform
 constant `2L`. -/
 theorem isComparableGauge_rectGauge {L α : ℝ} (hL : 1 ≤ L) (hα₁ : L⁻¹ ≤ α) (hα₂ : α ≤ L) :
-    IsComparableGauge (rectGauge α) (2 * L) := sorry
+    IsComparableGauge (rectGauge α) (2 * L) := by
+  …
 
-theorem gaugeBall_norm (z : ℂ) (t : ℝ) : gaugeBall (fun w : ℂ ↦ ‖w‖) z t = ball z t := sorry
+theorem gaugeBall_norm (z : ℂ) (t : ℝ) : gaugeBall (fun w : ℂ ↦ ‖w‖) z t = ball z t := by
+  …
+
+/-! ### Elementary properties of comparable gauges (implementation helpers, blueprint §3.1) -/
+
+namespace IsComparableGauge
+
+variable {N : ℂ → ℝ} {c : ℝ}
+
+theorem pos_const (hN : IsComparableGauge N c) : 0 < c := by
+  …
+
+theorem zero (hN : IsComparableGauge N c) : N 0 = 0 := by
+  …
+
+theorem nonneg (hN : IsComparableGauge N c) (w : ℂ) : 0 ≤ N w := by
+  …
+
+theorem pos (hN : IsComparableGauge N c) {w : ℂ} (hw : w ≠ 0) : 0 < N w := by
+  …
+
+/-- Homogeneity for real factors of any sign: `N(t w) = |t| N(w)`. -/
+theorem smul_abs (hN : IsComparableGauge N c) (t : ℝ) (w : ℂ) : N (t * w) = |t| * N w := by
+  …
+
+/-- The reverse triangle inequality `|N(a) - N(b)| ≤ N(a - b)`. -/
+theorem abs_sub_le (hN : IsComparableGauge N c) (a b : ℂ) : |N a - N b| ≤ N (a - b) := by
+  …
+
+theorem lipschitzWith (hN : IsComparableGauge N c) : LipschitzWith (Real.toNNReal c) N := by
+  …
+
+theorem continuous (hN : IsComparableGauge N c) : Continuous N :=
+  hN.lipschitzWith.continuous
+
+theorem measurable_sub (hN : IsComparableGauge N c) (z : ℂ) : Measurable fun ζ ↦ N (ζ - z) :=
+  (hN.continuous.comp (continuous_id.sub continuous_const)).measurable
+
+theorem ball_subset_gaugeBall (hN : IsComparableGauge N c) (z : ℂ) (t : ℝ) :
+    ball z (t / c) ⊆ gaugeBall N z t := by
+  …
+
+theorem gaugeBall_subset_ball (hN : IsComparableGauge N c) (z : ℂ) (t : ℝ) :
+    gaugeBall N z t ⊆ ball z (c * t) := by
+  …
+
+/-- Projection on the gauge sphere `{N(· - z) = x}`, `x ≥ 0`: every `ζ` has a point `ζ'` on it
+with `N(ζ - ζ') = |N(ζ - z) - x|` (radial projection; for `ζ = z` any point of the sphere). -/
+theorem exists_proj (hN : IsComparableGauge N c) (z ζ : ℂ) {x : ℝ} (hx : 0 ≤ x) :
+    ∃ ζ' : ℂ, N (ζ' - z) = x ∧ N (ζ - ζ') = |N (ζ - z) - x| := by
+  …
+
+end IsComparableGauge
 
 /-! ## Lemma 9 -/
 
@@ -485,15 +543,6 @@ def flowerF (μ : Measure ℂ) (r : ℝ) (z : ℂ) (s : ℝ) : Set ℂ :=
 /-- `G_r(z, s) = ⋃_{ζ ∈ D^s(z)} D^r(ζ)` (paper, p. 873). -/
 def flowerG (μ : Measure ℂ) (r : ℝ) (z : ℂ) (s : ℝ) : Set ℂ :=
   ⋃ ζ ∈ rhoBall μ z s, rhoBall μ ζ r
-
-/-- **Lemma 9** (p. 873), corrected: with `ε(s) = A r (1 + s)^{1-δ}` (so `ε(s)/s → 0`),
-`G_r(z, s) ⊆ D^{s + ε(s)}(z)` and `D^{s - ε(s)}(z) ⊆ F_r(z, s)`, for all `z`, `r ≥ 0`, `s ≥ 0`.
-(The printed `ε(s) = c r / s^{γ²}` makes (a) false already for Lebesgue measure; NOTEBOOK, B3.) -/
-theorem lemma9 (Cd : ℝ≥0) :
-    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ (z : ℂ) (r s : ℝ), 0 ≤ r → 0 ≤ s →
-        flowerG μ r z s ⊆ rhoBall μ z (s + A * r * (1 + s) ^ (1 - δ)) ∧
-          rhoBall μ z (s - A * r * (1 + s) ^ (1 - δ)) ⊆ flowerF μ r z s := sorry
 
 /-- **Lemma 9 for a gauge** (the paper's "similarly to the proof of Lemma 9" for the rectangles
 `R^s_α(z)` in the proof of Theorem 43, p. 906):
@@ -506,7 +555,18 @@ theorem lemma9_gauge (Cd : ℝ≥0) (c : ℝ) :
         (⋃ ζ ∈ gaugeBall N z (s * massRadius μ z), ball ζ (r * massRadius μ ζ)) ⊆
             gaugeBall N z ((s + A * r * (1 + s) ^ (1 - δ)) * massRadius μ z) ∧
           gaugeBall N z ((s - A * r * (1 + s) ^ (1 - δ)) * massRadius μ z) ⊆
-            {ζ | ball ζ (r * massRadius μ ζ) ⊆ gaugeBall N z (s * massRadius μ z)} := sorry
+            {ζ | ball ζ (r * massRadius μ ζ) ⊆ gaugeBall N z (s * massRadius μ z)} := by
+  …
+
+/-- **Lemma 9** (p. 873), corrected: with `ε(s) = A r (1 + s)^{1-δ}` (so `ε(s)/s → 0`),
+`G_r(z, s) ⊆ D^{s + ε(s)}(z)` and `D^{s - ε(s)}(z) ⊆ F_r(z, s)`, for all `z`, `r ≥ 0`, `s ≥ 0`.
+(The printed `ε(s) = c r / s^{γ²}` makes (a) false already for Lebesgue measure; NOTEBOOK, B3.) -/
+theorem lemma9 (Cd : ℝ≥0) :
+    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z : ℂ) (r s : ℝ), 0 ≤ r → 0 ≤ s →
+        flowerG μ r z s ⊆ rhoBall μ z (s + A * r * (1 + s) ^ (1 - δ)) ∧
+          rhoBall μ z (s - A * r * (1 + s) ^ (1 - δ)) ⊆ flowerF μ r z s := by
+  …
 
 /-! ## Lemma 12: the projected measures are doubling -/
 
@@ -519,21 +579,64 @@ def radialProj (μ : Measure ℂ) (z : ℂ) : Measure ℝ :=
 def gaugeProj (μ : Measure ℂ) (N : ℂ → ℝ) (z : ℂ) : Measure ℝ :=
   μ.map fun ζ ↦ N (ζ - z)
 
-/-- **Lemma 12** (p. 874), with a corrected proof (NOTEBOOK, B18): `ν_z` is doubling at every
-centre `x ≥ 0`, `ν_z(I^{2r}(x)) ≤ K ν_z(I^r(x))`, with `K` depending only on `Cd` (the proof
-gives `K = Cd³`), uniformly in `z` and `μ`.  (For centres `x < 0` the inequality fails.) -/
-theorem lemma12 (Cd : ℝ≥0) :
-    ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
-      radialProj μ z (ball x (2 * r)) ≤ K * radialProj μ z (ball x r) := sorry
+/-- The projection measure of a set: `ν(B) = μ({ζ : N(ζ - z) ∈ B})`. -/
+theorem gaugeProj_apply {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) (μ : Measure ℂ)
+    (z : ℂ) {B : Set ℝ} (hB : MeasurableSet B) :
+    gaugeProj μ N z B = μ {ζ | N (ζ - z) ∈ B} := by
+  …
+
+/-- `ν(I^t(x)) = μ({ζ : |N(ζ - z) - x| < t})` (the "annulus" `A^t_z(x)` of the paper). -/
+theorem gaugeProj_ball {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) (μ : Measure ℂ)
+    (z : ℂ) (x t : ℝ) :
+    gaugeProj μ N z (ball x t) = μ {ζ | |N (ζ - z) - x| < t} := by
+  …
+
+/-- **Lemma 12 for a gauge, explicit constant** (blueprint §3.3, with Vitali's covering lemma in
+place of a maximal separated set): `ν(I^{2r}(x)) ≤ Cd^k ν(I^r(x))` for `x ≥ 0`, `r > 0`, whenever
+`6c² ≤ 2^k`.  The balls `D(b, r/(2c))` centred on the gauge sphere `{N(· - z) = x}` given by
+`Vitali.exists_disjoint_subfamily_covering_enlargement` are disjoint, lie in `A^r` and, enlarged
+to `D(b, 3cr)`, cover `A^{2r}`; their family is countable (disjoint open sets of `ℂ`). -/
+theorem gaugeProj_ball_two_mul_le {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) {k : ℕ} (hk : 6 * c ^ 2 ≤ 2 ^ k) (z : ℂ)
+    {x r : ℝ} (hx : 0 ≤ x) (hr : 0 < r) :
+    gaugeProj μ N z (ball x (2 * r)) ≤ (Cd : ℝ≥0∞) ^ k * gaugeProj μ N z (ball x r) := by
+  …
 
 /-- **Lemma 12 for a gauge** (the projection of Remark 4): the constant depends only on `Cd` and
 the comparability constant `c`. -/
 theorem lemma12_gauge (Cd : ℝ≥0) (c : ℝ) :
     ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ N : ℂ → ℝ, IsComparableGauge N c →
       ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
-        gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) := sorry
+        gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) := by
+  …
+
+/-- **Lemma 12** (p. 874), with a corrected proof (NOTEBOOK, B18): `ν_z` is doubling at every
+centre `x ≥ 0`, `ν_z(I^{2r}(x)) ≤ K ν_z(I^r(x))`, with `K` depending only on `Cd` (the proof
+gives `K = Cd³`), uniformly in `z` and `μ`.  (For centres `x < 0` the inequality fails.) -/
+theorem lemma12 (Cd : ℝ≥0) :
+    ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
+      radialProj μ z (ball x (2 * r)) ≤ K * radialProj μ z (ball x r) := by
+  …
 
 /-! ## The one-dimensional decay lemma and annular decay (quantitative Lemma 11) -/
+
+/-- Iterated doubling at a nonnegative centre, for a measure on `ℝ` doubling at centres `x ≥ 0`. -/
+theorem measure_ball_two_pow_le_of_doubling_nonneg {ν : Measure ℝ} {K : ℝ≥0}
+    (hd : ∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r))
+    {x : ℝ} (hx : 0 ≤ x) {r : ℝ} (hr : 0 < r) (k : ℕ) :
+    ν (ball x (2 ^ k * r)) ≤ (K : ℝ≥0∞) ^ k * ν (ball x r) := by
+  …
+
+/-- One step of the one-dimensional decay (blueprint §3.4):
+`ν(I^h(R)) ≤ (1 - K⁻³) ν(I^{2h}(R))`, because `I^{h/2}(R - 3h/2)` is disjoint from `I^h(R)`,
+lies in `I^{2h}(R)` and carries at least `K⁻³ ν(I^{2h}(R))` (three doublings at
+`R - 3h/2 ≥ 0`). -/
+theorem interval_decay_step {ν : Measure ℝ} {K : ℝ≥0} (hK : 1 ≤ K)
+    (hfin : ∀ x r : ℝ, ν (ball x r) < ∞)
+    (hd : ∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r))
+    {R h : ℝ} (hh : 0 < h) (hhR : 3 * h ≤ 2 * R) :
+    ν (ball R h) ≤ ENNReal.ofReal (1 - ((K : ℝ) ^ 3)⁻¹) * ν (ball R (2 * h)) := by
+  …
 
 /-- **Decay of intervals for measures on `ℝ` doubling at centres `x ≥ 0`** (the "version of
 Lemma 1 for doubling measures in `ℝ⁺`" used in the proof of Lemma 11):
@@ -543,7 +646,8 @@ theorem interval_decay (K : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ ν : Measure ℝ, (∀ x r : ℝ, ν (ball x r) < ∞) →
       (∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r)) →
       ∀ R h : ℝ, 0 < R → 0 < h → h ≤ R →
-        ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := sorry
+        ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+  …
 
 /-- **Annular decay for gauge balls** (quantitative Lemma 11 / Remark 4): for `0 ≤ h ≤ R`, the
 gauge annuli of width `h` at the outer and inner side of `B_N(z, R)` carry at most
@@ -554,7 +658,8 @@ theorem annular_decay_gauge (Cd : ℝ≥0) (c : ℝ) :
         μ (gaugeBall N z (R + h) \ gaugeBall N z R) ≤
             ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) ∧
           μ (gaugeBall N z R \ gaugeBall N z (R - h)) ≤
-            ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) := sorry
+            ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) := by
+  …
 
 /-- **Annular decay for discs** (quantitative Lemma 11):
 `μ(D(z, R + h) \ D(z, R)) ≤ A (h/R)^γ μ(D(z, R))` and
@@ -563,10 +668,38 @@ theorem annular_decay (Cd : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z : ℂ) (R h : ℝ), 0 < R → 0 ≤ h → h ≤ R →
         μ (ball z (R + h) \ ball z R) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * μ (ball z R) ∧
-          μ (ball z R \ ball z (R - h)) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * μ (ball z R) :=
-  sorry
+          μ (ball z R \ ball z (R - h)) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * μ (ball z R) := by
+  …
 
 /-! ## Lemma 11 and Remark 4 (limit form) -/
+
+/-- `μ(s) ≤ μ(t) + μ(s \ t)`. -/
+private theorem measure_le_add_sdiff (μ : Measure ℂ) (s t : Set ℂ) : μ s ≤ μ t + μ (s \ t) :=
+  calc μ s ≤ μ (t ∪ s \ t) := measure_mono fun x hx ↦ by
+        by_cases hxt : x ∈ t
+        · exact Or.inl hxt
+        · exact Or.inr ⟨hx, hxt⟩
+    _ ≤ μ t + μ (s \ t) := measure_union_le _ _
+
+theorem gaugeBall_mono {N : ℂ → ℝ} (z : ℂ) {t t' : ℝ} (h : t ≤ t') :
+    gaugeBall N z t ⊆ gaugeBall N z t' :=
+  fun _ hw ↦ lt_of_lt_of_le hw h
+
+/-- **Lemma 11 for gauge balls, at every scale** (the common core of `lemma11`, `lemma11_ratio`
+and `remark4`): for `η > 0` there is `θ > 0`, depending only on `Cd`, `c` and `η`, with
+`μ(B_N(z, R + h)) ≤ (1 + η) μ(B_N(z, R))` and `μ(B_N(z, R)) ≤ (1 + η) μ(B_N(z, R - h))` whenever
+`|h| ≤ θ R` (either sign of `h`). -/
+theorem gauge_ratio (Cd : ℝ≥0) (c : ℝ) {η : ℝ} (hη : 0 < η) :
+    ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ N : ℂ → ℝ,
+      IsComparableGauge N c → ∀ (z : ℂ) (R h : ℝ), 0 < R → |h| ≤ θ * R →
+        μ (gaugeBall N z (R + h)) ≤ ENNReal.ofReal (1 + η) * μ (gaugeBall N z R) ∧
+          μ (gaugeBall N z R) ≤ ENNReal.ofReal (1 + η) * μ (gaugeBall N z (R - h)) := by
+  …
+
+/-- From `ε(r)/r → 0`: there is `R₀ ≥ 1` with `|ε(r)| ≤ θ r` for `r ≥ R₀`. -/
+theorem exists_abs_le_of_tendsto {ε : ℝ → ℝ} (hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0))
+    {θ : ℝ} (hθ : 0 < θ) : ∃ R₀ : ℝ, 1 ≤ R₀ ∧ ∀ r : ℝ, R₀ ≤ r → |ε r| ≤ θ * r := by
+  …
 
 /-- **Lemma 11** (p. 874): if `ε(r)/r → 0` then `μ(D^{r ± ε(r)}(z))/μ(D^r(z)) → 1` uniformly in
 `z` (and in `μ` with doubling constant `Cd`).  Stated as: for every `η > 0` there is `R₀` with
@@ -576,7 +709,8 @@ theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r
     (hη : 0 < η) :
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), R₀ ≤ r →
       μ (rhoBall μ z (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) ∧
-        μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r)) := sorry
+        μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r)) := by
+  …
 
 /-- **Lemma 11, quantitative form** (what the proof gives, at every scale):
 `μ(D^{r+t}(z)) ≤ (1 + A (t/r)^γ) μ(D^r(z))` for `0 ≤ t ≤ r`, with `A, γ` depending only on `Cd`.
@@ -584,8 +718,8 @@ theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r
 theorem lemma11_quant (Cd : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r t : ℝ),
       0 < r → 0 ≤ t → t ≤ r →
-        μ (rhoBall μ z (r + t)) ≤ ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (rhoBall μ z r) :=
-  sorry
+        μ (rhoBall μ z (r + t)) ≤ ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (rhoBall μ z r) := by
+  …
 
 /-- **Lemma 11, scale-invariant ratio form**: for every `η > 0` there is `θ > 0`, depending only
 on `Cd` and `η`, with `μ(D^s(z)) ≤ (1 + η) μ(D^r(z))` whenever `0 < r` and `s ≤ (1 + θ) r`.
@@ -593,7 +727,8 @@ on `Cd` and `η`, with `μ(D^s(z)) ≤ (1 + η) μ(D^r(z))` whenever `0 < r` and
 theorem lemma11_ratio (Cd : ℝ≥0) :
     ∀ η : ℝ, 0 < η → ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z : ℂ) (r s : ℝ), 0 < r → s ≤ (1 + θ) * r →
-        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) := sorry
+        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) := by
+  …
 
 /-- **Remark 4** (p. 875), with the second limit corrected to `r - ε(r)` (NOTEBOOK, B26): the
 analogue of Lemma 11 for the (half-open) quasi-squares `R^r_α(z)`, uniformly in `z`, in `μ` and
@@ -603,7 +738,8 @@ theorem remark4 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) (ε : ℝ → ℝ)
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (α r : ℝ),
       L⁻¹ ≤ α → α ≤ L → R₀ ≤ r →
         μ (rhoRect μ z α (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α r) ∧
-          μ (rhoRect μ z α r) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α (r - ε r)) := sorry
+          μ (rhoRect μ z α r) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α (r - ε r)) := by
+  …
 
 end MMO
 ```

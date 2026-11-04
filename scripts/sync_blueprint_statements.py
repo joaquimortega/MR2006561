@@ -26,8 +26,10 @@ FILES = {
     "M18": ["InterpolationNecessity.lean"], "M19": ["Main.lean"], "M20": ["WeightedSpaces.lean"],
     "M21": ["Metric.lean"],
 }
-# Files with complete proofs: the blueprint shows statements only.
-PROVED = {"Foundations/NormalFamily.lean"}
+# Files with complete proofs (no `sorry`): the blueprint shows statements only.
+PROVED = {str(f.relative_to(pathlib.Path(__file__).resolve().parent.parent / "MarcoMassanedaOrtega"))
+          for f in (pathlib.Path(__file__).resolve().parent.parent / "MarcoMassanedaOrtega").rglob("*.lean")
+          if "sorry" not in f.read_text()}
 
 
 def elide_proofs(text: str) -> str:
