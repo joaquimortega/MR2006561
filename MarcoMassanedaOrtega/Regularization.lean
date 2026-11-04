@@ -778,8 +778,6 @@ theorem massRadius_smoothed (Cd : ℝ≥0) :
 
 /-! ## The correction potential -/
 
-theorem continuous_smoothingPot (hμ : IsDoublingMeasure μ Cd) : Continuous (smoothingPot μ) :=
-  sorry
 
 theorem ae_ne_of_isDoublingMeasure (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : ∀ᵐ ζ ∂μ, ζ ≠ z := by
   rw [ae_iff]
@@ -879,17 +877,152 @@ theorem smoothingPot_le (Cd : ℝ≥0) :
       (smoothingPot_integrand_nonneg hμ z)]
   exact (ENNReal.ofReal_le_ofReal_iff hC.le).1 (h1.trans (h μ hμ z))
 
+/-- The piece `V_k(z) = ∫_{A_k} G_{2^{k-1}}(z - ζ) dμ(ζ)` of the correction potential. -/
+def piecePot (μ : Measure ℂ) (k : ℤ) (z : ℂ) : ℝ :=
+  OC.localPot (μ.restrict (dyadicPiece μ k)) (fun _ ↦ (2 : ℝ) ^ (k - 1)) z
+
+/-- Each piece `(μ|_{A_k}, 2^{k-1})` satisfies the hypotheses of the vendored local potentials
+(constant, hence bounded, radius). -/
+theorem isLocalPotData_piece (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    OC.IsLocalPotData univ (μ.restrict (dyadicPiece μ k)) (fun _ ↦ (2 : ℝ) ^ (k - 1)) where
+  isOpen := isOpen_univ
+  measurable := measurable_const
+  pos := fun _ _ ↦ zpow_pos two_pos _
+  bdd := ⟨_, fun _ ↦ le_rfl⟩
+  ball_subset := fun _ _ ↦ subset_univ _
+  carried := by simp
+  sFinite := by
+    have := hμ.sigmaFinite
+    infer_instance
+  noAtoms := fun z ↦ nonpos_iff_eq_zero.1
+    ((Measure.le_iff'.1 Measure.restrict_le_self {z}).trans (hμ.measure_singleton z).le)
+  locFin := fun K _ hK ↦ by
+    obtain ⟨T, hT⟩ := hK.isBounded.subset_closedBall 0
+    refine ((Measure.le_iff'.1 Measure.restrict_le_self _).trans
+      (measure_mono fun ζ hζ ↦ ?_)).trans_lt
+      (hμ.measure_closedBall_lt_top 0 (T + (2 : ℝ) ^ (k - 1)))
+    obtain ⟨z, hz, hd⟩ := hζ
+    have h1 := hT hz
+    rw [mem_closedBall] at h1 ⊢
+    have := dist_triangle ζ z 0
+    rw [dist_comm ζ z] at this
+    linarith
+  logSmall := fun K _ hK η hη ↦ by
+    have := hμ.isLocallyFiniteMeasure
+    obtain ⟨δ, hδ, hδ1, h⟩ := OC.logSmall_plane
+      (OC.IsDoubling.isLocallyDoubling ⟨Cd, hμ.doublingWith⟩)
+      (fun K hK ↦ hK.measure_lt_top) hK hη
+    exact ⟨δ, hδ, hδ1, fun z hz ↦
+      (lintegral_mono' (Measure.restrict_mono subset_rfl Measure.restrict_le_self) le_rfl).trans
+        (h z hz)⟩
+
+theorem continuous_piecePot (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    Continuous (piecePot μ k) :=
+  continuousOn_univ.mp (isLocalPotData_piece hμ k).continuousOn_localPot
+
+/-- Locally, `V = ∑_{k ∈ F} V_k`. -/
+theorem smoothingPot_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
+    (hF : ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) R) :
+    smoothingPot μ z = ∑ k ∈ F, piecePot μ k z := by
+  unfold smoothingPot OC.localPot
+  rw [integral_eq_sum_dyadicPiece hμ (F := F)]
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    unfold piecePot OC.localPot
+    exact setIntegral_congr_fun (measurableSet_dyadicPiece hμ k) fun ζ hζ ↦ by
+      simp only [smoothingRadius_eq_of_mem hζ]
+  · intro ζ hζ
+    refine hF z hz ζ ?_
+    by_contra h
+    exact hζ (OC.bumpPot_eq_zero (smoothingRadius_pos ζ)
+      (by rw [← dist_eq_norm]; exact (not_le.1 h).le))
+  · exact fun k _ ↦ (integrable_smoothingPot_integrand hμ z).integrableOn
+
+theorem continuous_smoothingPot (hμ : IsDoublingMeasure μ Cd) : Continuous (smoothingPot μ) := by
+  rw [continuous_iff_continuousAt]
+  intro z₀
+  obtain ⟨F, hF⟩ := exists_finset_smoothingIndex hμ (‖z₀‖ + 1)
+  have hev : (fun z ↦ ∑ k ∈ F, piecePot μ k z) =ᶠ[𝓝 z₀] smoothingPot μ :=
+    (eventually_mem_closedBall_norm_add_one z₀).mono fun z hz ↦
+      (smoothingPot_eq_sum hμ hF hz).symm
+  exact (continuous_finsetSum F fun k _ ↦ continuous_piecePot hμ k).continuousAt.congr hev
+
 /-- **`ΔV = w dm - μ`** in the sense of distributions. -/
 theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
     ∫ z, smoothingPot μ z * Laplacian.laplacian χ z =
-      (∫ z, χ z * smoothedDens μ z) - ∫ z, χ z ∂μ := sorry
+      (∫ z, χ z * smoothedDens μ z) - ∫ z, χ z ∂μ := by
+  have := hμ.isLocallyFiniteMeasure
+  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
+  obtain ⟨F, hF⟩ := exists_finset_smoothingIndex hμ R
+  have hΔc := OC.continuous_laplacian hχ
+  have hΔs := OC.hasCompactSupport_laplacian hc
+  have hχ0 : ∀ z, z ∉ closedBall (0 : ℂ) R → χ z = 0 := fun z hz ↦
+    image_eq_zero_of_notMem_tsupport fun h ↦ hz (hR h)
+  have e1 : (fun z ↦ smoothingPot μ z * Laplacian.laplacian χ z) =
+      fun z ↦ ∑ k ∈ F, piecePot μ k z * Laplacian.laplacian χ z := by
+    funext z
+    by_cases hz : z ∈ closedBall (0 : ℂ) R
+    · rw [smoothingPot_eq_sum hμ hF hz, Finset.sum_mul]
+    · have : z ∉ tsupport χ := fun h ↦ hz (hR h)
+      simp [OC.laplacian_eq_zero_of_notMem_tsupport this]
+  have e3 : ∀ k : ℤ, ∫ z, piecePot μ k z * Laplacian.laplacian χ z =
+      (∫ z, χ z * pieceDens μ k z) - ∫ z in dyadicPiece μ k, χ z ∂μ := fun k ↦ by
+    have ht : (0 : ℝ) < 2 ^ (k - 1) := zpow_pos two_pos _
+    unfold piecePot
+    rw [(isLocalPotData_piece hμ k).integral_localPot_mul_laplacian hχ hc (subset_univ _)]
+    congr 1
+    have e : OC.smoothedDensity (μ.restrict (dyadicPiece μ k)) (fun _ ↦ (2 : ℝ) ^ (k - 1)) =
+        fun x ↦ ENNReal.ofReal (pieceDens μ k x) := by
+      funext x
+      unfold OC.smoothedDensity pieceDens
+      rw [ofReal_integral_eq_lintegral_ofReal (integrable_bumpKernel_comp_sub hμ ht _ x)
+        (Eventually.of_forall fun _ ↦ OC.bumpKernel_nonneg ht _)]
+    rw [e]
+    exact integral_densityMeasure (contDiff_pieceDens hμ k).continuous.measurable
+      (pieceDens_nonneg k) χ
+  rw [e1, integral_finsetSum F (f := fun k z ↦ piecePot μ k z * Laplacian.laplacian χ z)
+    (fun k _ ↦ ((continuous_piecePot hμ k).mul hΔc).integrable_of_hasCompactSupport
+      hΔs.mul_left)]
+  simp_rw [e3]
+  rw [Finset.sum_sub_distrib]
+  congr 1
+  · rw [← integral_finsetSum F (f := fun k z ↦ χ z * pieceDens μ k z)
+      (fun k _ ↦ (hχ.continuous.mul (contDiff_pieceDens hμ k).continuous).integrable_of_hasCompactSupport
+        hc.mul_right)]
+    congr 1
+    funext z
+    by_cases hz : z ∈ closedBall (0 : ℂ) R
+    · rw [← Finset.mul_sum, smoothedDens_eq_sum hμ hF hz]
+    · simp [hχ0 z hz]
+  · rw [integral_eq_sum_dyadicPiece hμ (F := F)]
+    · intro ζ hζ
+      exact hF ζ (hR (subset_tsupport _ hζ)) ζ (by rw [dist_self]; exact (smoothingRadius_pos ζ).le)
+    · exact fun k _ ↦ (hχ.continuous.integrable_of_hasCompactSupport hc).integrableOn
 
 /-- `Δ(φ + V) = w dm`. -/
 theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
     (hμ : IsDoublingMeasure μ Cd) :
-    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) :=
-  sorry
+    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) where
+  continuousOn := hφ.continuousOn.add (continuous_smoothingPot hμ).continuousOn
+  finite_of_compact := fun K _ hK ↦ by
+    obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
+    exact (measure_mono hR).trans_lt (smoothed_ball_lt_top hμ 0 R)
+  carried := by simp
+  laplacian_eq := fun χ hχ hc _ ↦ by
+    have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (by simp)
+    have hΔc := OC.continuous_laplacian hχ2
+    have hΔs := OC.hasCompactSupport_laplacian hc
+    have hi1 : Integrable (fun z ↦ φ z * Laplacian.laplacian χ z) :=
+      (isSubharmonicWeight_iff_oc.1 hφ).integrable_mul isOpen_univ hΔc hΔs (subset_univ _)
+    have hi2 : Integrable (fun z ↦ smoothingPot μ z * Laplacian.laplacian χ z) :=
+      ((continuous_smoothingPot hμ).mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+    show ∫ z, (φ z + smoothingPot μ z) * Laplacian.laplacian χ z = _
+    simp_rw [add_mul]
+    rw [integral_add hi1 hi2, hφ.laplacian_eq χ hχ hc (subset_univ _),
+      integral_smoothingPot_mul_laplacian hμ hχ2 hc,
+      integral_densityMeasure (contDiff_smoothedDens hμ).continuous.measurable smoothedDens_nonneg]
+    ring
 
 /-! ## Smoothness of `ψ = φ + V`
 
@@ -997,7 +1130,8 @@ theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
 /-- The regularised weight `ψ = φ + V` is `C^∞`. -/
 theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
     (hμ : IsDoublingMeasure μ Cd) : ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ φ z + smoothingPot μ z) :=
-  sorry
+  contDiff_of_isSubharmonicWeight (isSubharmonicWeight_add_smoothingPot hφ hμ)
+    (contDiff_smoothedDens hμ) smoothedDens_nonneg
 
 /-! ## Theorem 14 and Remark 5 -/
 
