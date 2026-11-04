@@ -1075,6 +1075,17 @@ filter: dominated convergence would need a countably generated filter), `finite_
 (via M03 `countRho_le`), `encard_inter_closedBall_le_of_tendsto` and `le_encard_inter_closedBall_of_tendsto` (the two
 counting inequalities of Lemma 26, for an arbitrary nontrivial filter), `tendsto_ofReal_one_add`.
 
+**Upstream names actually used, in addition to §7.** M01: `exists_subseq_tendstoLocallyUniformly_of_lipschitz`
+(local form, §4.10) and `tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz` (§4.6), besides the `_closedBall` forms
+(§4.3, §4.14). M02: `IsDoublingMeasure.{measure_ball_pos, measure_ball_lt_top, continuous_massRadius,
+one_le_measure_ball_iff}`, `massRadius_nonneg`. M03: `countRho_le` (finiteness, §4.13). Mathlib: `Filter.limsup_comp`,
+`Filter.liminf_comp`, `ENNReal.tsum_comp_le_tsum_of_injective`, `ENNReal.tsum_set_const`,
+`Set.encard_le_encard_of_injOn`, `Filter.eventually_all_finite`, `IsCompact.exists_isMinOn`, `frontier_closedBall'`,
+`hausdorffEDist_ne_top_of_nonempty_of_bounded`, `exists_dist_lt_of_hausdorffDist_lt'`,
+`extraction_of_frequently_atTop`, `IsCompact.tendsto_subseq`, `ENNReal.le_div_iff_mul_le`, `ENNReal.div_le_iff`.
+Not used: `EquicontinuousOn.tendsto_uniformOnFun_iff_pi`, `lintegral_withDensity_eq_lintegral_mul`,
+`massRadius_pullback_self_zero` is used only through `massRadius_translDensity_zero`.
+
 **Deviations from §4.**
 - §4.1 (`definition6_iff`, ⇒): no case distinction on `K = ∅` is needed: `hausdorffDist_le_of_infDist` holds for
   empty sets (`infDist x ∅ = 0`). ⇐: `frontier_closedBall'` (any radius) and
