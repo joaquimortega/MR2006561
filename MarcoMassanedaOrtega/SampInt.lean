@@ -1,5 +1,4 @@
-import MarcoMassanedaOrtega.WeakLimits
-import MarcoMassanedaOrtega.TheoremC
+import MarcoMassanedaOrtega.SampInt.Basic
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -33,23 +32,41 @@ def IsUniquenessSet (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (Λ :
   ∀ f : ℂ → ℂ, MemFock φ μ p f → (∀ a ∈ Λ, f a = 0) → f = 0
 
 theorem isSampling_iff_exists_isSamplingWith (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞)
-    (Λ : Set ℂ) : IsSampling φ μ p Λ ↔ ∃ C : ℝ≥0, 0 < C ∧ IsSamplingWith φ μ p Λ C := sorry
+    (Λ : Set ℂ) : IsSampling φ μ p Λ ↔ ∃ C : ℝ≥0, 0 < C ∧ IsSamplingWith φ μ p Λ C := Iff.rfl
 
 theorem IsInterpolatingWith.isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
     {Λ : Set ℂ} {M : ℝ≥0} (h : IsInterpolatingWith φ μ p Λ M) : IsInterpolating φ μ p Λ :=
-  sorry
+  fun v hv ↦ (h v hv).imp fun _ hf ↦ ⟨hf.1, hf.2.1⟩
 
 /-- **The interpolation constant** (paper, p. 864): an interpolating sequence interpolates with
 a bound `‖f‖ ≤ M ‖v‖`.  Proof by the Baire category theorem in `ℓ^p(Λ)`, normal families and
 Fatou's lemma. -/
 theorem IsInterpolating.exists_isInterpolatingWith {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
     {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
-    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M := sorry
+    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M :=
+  SampIntAux.exists_isInterpolatingWith_of_isInterpolating hφ hp h
 
 /-- A sampling sequence is a uniqueness set.  (The weight hypothesis matters: for `μ = 0` the
 measure `σ` vanishes and `∅` is sampling for every `p < ∞`.) -/
 theorem IsSampling.isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
-    (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ := sorry
+    (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ := by
+  intro f hf hzero
+  obtain ⟨C, hC, hS⟩ := h
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- for `p = 0` there is no sampling sequence: `seqNorm = 1`, `fockNorm = 0`
+    have h1 := (hS f hf).1 (by simp)
+    have hseq : seqNorm φ 0 Λ f = 1 := by simp [seqNorm]
+    have hfock : fockNorm φ μ 0 f = 0 := by
+      rw [fockNorm_of_ne_top (by simp), eLpNorm_exponent_zero]
+      exact (hf.1.continuous.mul (continuous_ofReal.comp (Real.continuous_exp.comp
+        (SampIntAux.continuous_of_isDoublingWeight hφ).neg))).aestronglyMeasurable
+    rw [hseq, hfock, mul_one, nonpos_iff_eq_zero, ENNReal.inv_eq_zero] at h1
+    exact absurd h1 ENNReal.coe_ne_top
+  have hseq : seqNorm φ p Λ f = 0 := (seqNorm_eq_zero_iff hp0).2 hzero
+  have h0 : fockNorm φ μ p f = 0 := by
+    have := (hS f hf).2
+    rwa [hseq, mul_zero, nonpos_iff_eq_zero] at this
+  exact SampIntAux.eq_zero_of_fockNorm_eq_zero hφ hp0 hf.1.continuous h0
 
 /-- An interpolating uniqueness set is sampling (paper, p. 896: "otherwise `Λ` would also be
 sampling"): the interpolant of `f|Λ` is `f` itself. -/

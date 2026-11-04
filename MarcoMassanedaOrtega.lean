@@ -30,5 +30,6 @@ import MarcoMassanedaOrtega.Multiplier
 import MarcoMassanedaOrtega.Peak
 import MarcoMassanedaOrtega.TheoremC
 import MarcoMassanedaOrtega.WeakLimits
+import MarcoMassanedaOrtega.SampInt.Basic
 import MarcoMassanedaOrtega.SampInt
 import MarcoMassanedaOrtega.NoSampInt
