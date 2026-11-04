@@ -580,7 +580,44 @@ theorem isSampling_of_tendstoWeak {ι : Type*} {l : Filter ι} [l.NeBot] {Λs : 
     (hsep : ∀ i, IsRhoSeparatedWith (densityMeasure (ws i)) δ (Λs i))
     (hS : ∀ i, IsSamplingWith (φs i) (densityMeasure (ws i)) p (Λs i) C)
     (hlim : TendstoWeak Λs φs ws l Λ' φ' w') :
-    IsSampling φ' (densityMeasure w') p Λ' := sorry
+    IsSampling φ' (densityMeasure w') p Λ' := by
+  have hsep' := isRhoSeparatedWith_of_tendstoWeak hreg hreg' hsep hlim
+  obtain ⟨CB, hCB, hbes⟩ := bessel Cd δ hδ
+  set C' : ℝ≥0 := max (max C CB.toNNReal) 1 with hC'
+  have hC'0 : 0 < C' := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hCC' : (C : ℝ≥0∞) ≤ C' := by exact_mod_cast le_trans (le_max_left _ _) (le_max_left _ _)
+  have hBC' : ENNReal.ofReal CB ≤ C' := by
+    rw [ENNReal.ofReal]
+    exact_mod_cast le_trans (le_max_right _ _) (le_max_left _ _)
+  refine ⟨C', hC'0, fun f hf ↦ ⟨fun _ ↦ ?_, ?_⟩⟩
+  · have hs := hbes φ' _ hreg'.doublingWeight hreg'.doublingWith Λ' hsep' p hp f hf.1
+    have hC'ne : (C' : ℝ≥0∞) ≠ 0 := by exact_mod_cast hC'0.ne'
+    calc (C' : ℝ≥0∞)⁻¹ * seqNorm φ' p Λ' f
+        ≤ (C' : ℝ≥0∞)⁻¹ * (C' * fockNorm φ' (densityMeasure w') p f) := by
+          gcongr; exact hs.trans (by gcongr)
+      _ = fockNorm φ' (densityMeasure w') p f := by
+          rw [← mul_assoc, ENNReal.inv_mul_cancel hC'ne ENNReal.coe_ne_top, one_mul]
+  · have key : fockNorm φ' (densityMeasure w') p f ≤ C * seqNorm φ' p Λ' f := by
+      refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+      set η : ℝ := ε / (C + 1) with hη
+      have hη0 : 0 < η := by positivity
+      obtain ⟨i, G, hG, h1, -, h3, -⟩ :=
+        (exists_approx_of_tendstoWeak hp hreg hreg' hδ hsep hlim hf hη0 0).exists
+      have h4 := (hS i G hG).2
+      calc fockNorm φ' (densityMeasure w') p f
+          ≤ fockNorm (φs i) (densityMeasure (ws i)) p G + ENNReal.ofReal η := h1
+        _ ≤ C * (seqNorm φ' p Λ' f + ENNReal.ofReal η) + ENNReal.ofReal η := by
+            gcongr; exact h4.trans (by gcongr)
+        _ = C * seqNorm φ' p Λ' f + ENNReal.ofReal (C * η + η) := by
+            rw [mul_add, add_assoc, ENNReal.ofReal_add (by positivity) hη0.le,
+              ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
+        _ ≤ C * seqNorm φ' p Λ' f + ε := by
+            gcongr
+            rw [← ENNReal.ofReal_coe_nnreal]
+            refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
+            rw [hη]
+            field_simp
+    exact key.trans (by gcongr)
 
 /-- **Proposition 28(b), abstract form** (transfer from the approximants to the limit): weak
 limits of sequences that are interpolating with a common constant `M` are interpolating with
@@ -599,7 +636,14 @@ theorem isInterpolatingWith_of_tendstoWeak {Λs : ℕ → Set ℂ} {φs ws : ℕ
 theorem proposition28a {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hsep : IsRhoSeparated (densityMeasure w) Λ)
     (hS : IsSampling φ (densityMeasure w) p Λ) (hL : IsWeakLimit φ w Λ φ' w' Λ') :
-    IsSampling φ' (densityMeasure w') p Λ' := sorry
+    IsSampling φ' (densityMeasure w') p Λ' := by
+  obtain ⟨C, -, hSC⟩ := (isSampling_iff_exists_isSamplingWith _ _ _ _).1 hS
+  obtain ⟨δ, hδ, hsepδ⟩ := hsep
+  have hreg' := hL.isRegularWeight hφ
+  obtain ⟨x, H, hH, hlim⟩ := hL
+  exact isSampling_of_tendstoWeak (l := atTop) hp (fun n ↦ hφ.transl (x n) (hH n)) hreg' hδ
+    (fun n ↦ (isRhoSeparatedWith_transl_iff hφ (x n) δ Λ).2 hsepδ)
+    (fun n ↦ (isSamplingWith_transl_iff hφ (x n) (hH n) p Λ C).2 hSC) hlim
 
 /-- **Proposition 28(b)** (p. 892).  (The printed hypothesis "`Λ` `ρ`-separated" is automatic,
 Lemma 27(a).) -/
