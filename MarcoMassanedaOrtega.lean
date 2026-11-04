@@ -18,6 +18,8 @@ import MarcoMassanedaOrtega.Translations
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Corona
 import MarcoMassanedaOrtega.Partition
+import MarcoMassanedaOrtega.Partition.Coarse
+import MarcoMassanedaOrtega.Partition.Fine
 import MarcoMassanedaOrtega.CellPotentials
 import MarcoMassanedaOrtega.Discretization
 import MarcoMassanedaOrtega.Local

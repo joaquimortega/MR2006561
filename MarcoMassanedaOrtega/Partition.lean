@@ -1,5 +1,6 @@
 import MarcoMassanedaOrtega.Corona
 import OrtegaCerdaMultipliers.Partition.Rectangles
+import MarcoMassanedaOrtega.Partition.Fine
 
 /-!
 # M05 — Partition of `ℂ` into quasi-squares of constant mass (paper, pp. 871–874)
@@ -126,6 +127,66 @@ theorem measure_toSet_eq_gaugeBall {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDo
     rw [show b.width / (2 * massRadius μ b.centre) * massRadius μ b.centre = b.width / 2 by
       field_simp]
 
+/-- Inner and outer discs of a box of mass one (Theorem 8 (c), corrected; blueprint §3.3):
+`D(c, ρ(c)/(2L)) ⊆ b ⊆ D̄(c, 2Lρ(c))`. -/
+theorem inner_outer {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) {L : ℝ} {b : Box}
+    (hb : b.IsRatioLE L) (h1 : μ b.toSet = 1) :
+    ball b.centre (1 / (2 * L) * massRadius μ b.centre) ⊆ b.toSet ∧
+      b.toSet ⊆ closedBall b.centre (2 * L * massRadius μ b.centre) := by
+  obtain ⟨hx, hy, hW, hH⟩ := hb
+  have hw0 : 0 < b.x₂ - b.x₁ := sub_pos.2 hx
+  have hh0 : 0 < b.y₂ - b.y₁ := sub_pos.2 hy
+  set m := min (b.x₂ - b.x₁) (b.y₂ - b.y₁) with hm
+  set M := max (b.x₂ - b.x₁) (b.y₂ - b.y₁) with hM
+  have hm0 : 0 < m := lt_min hw0 hh0
+  have hmw : m ≤ b.x₂ - b.x₁ := min_le_left _ _
+  have hmh : m ≤ b.y₂ - b.y₁ := min_le_right _ _
+  have hMw : b.x₂ - b.x₁ ≤ M := le_max_left _ _
+  have hMh : b.y₂ - b.y₁ ≤ M := le_max_right _ _
+  have hMLm : M ≤ L * m := by
+    rcases le_total (b.x₂ - b.x₁) (b.y₂ - b.y₁) with hwh | hwh
+    · rw [hM, hm, max_eq_right hwh, min_eq_left hwh]; exact hH
+    · rw [hM, hm, max_eq_left hwh, min_eq_right hwh]; exact hW
+  have hL : 0 < L := by
+    by_contra hL
+    push Not at hL
+    nlinarith
+  have hρ : 0 < massRadius μ b.centre := hμ.massRadius_pos b.centre
+  have hre : b.centre.re = (b.x₁ + b.x₂) / 2 := rfl
+  have him : b.centre.im = (b.y₁ + b.y₂) / 2 := rfl
+  have hin : ball b.centre (m / 2) ⊆ b.toSet := by
+    intro z hz
+    obtain ⟨h1, h2⟩ := OC.rect_abs_lt_of_mem_ball hz
+    rw [abs_lt, hre] at h1
+    rw [abs_lt, him] at h2
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  have hout : b.toSet ⊆ closedBall b.centre M := by
+    rintro z ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+    rw [mem_closedBall, Complex.dist_eq]
+    have h0 := Complex.norm_le_abs_re_add_abs_im (z - b.centre)
+    have e1 : |(z - b.centre).re| ≤ (b.x₂ - b.x₁) / 2 := by
+      rw [Complex.sub_re, hre, abs_le]; constructor <;> linarith
+    have e2 : |(z - b.centre).im| ≤ (b.y₂ - b.y₁) / 2 := by
+      rw [Complex.sub_im, him, abs_le]; constructor <;> linarith
+    linarith
+  have h2 : m / 2 ≤ massRadius μ b.centre := by
+    by_contra hlt
+    push Not at hlt
+    have h := hμ.strictMonoOn_measure_ball b.centre (show massRadius μ b.centre ∈ Ioi 0 from hρ)
+      (show m / 2 ∈ Ioi 0 from by rw [mem_Ioi]; positivity) hlt
+    dsimp only at h
+    rw [hμ.measure_ball_massRadius] at h
+    exact lt_irrefl _ (h.trans_le ((measure_mono hin).trans h1.le))
+  have h3 : massRadius μ b.centre ≤ M := by
+    rw [← hμ.one_le_measure_ball_iff, ← hμ.measure_closedBall_eq]
+    exact h1.symm.le.trans (measure_mono hout)
+  constructor
+  · refine (ball_subset_ball ?_).trans hin
+    rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  · refine hout.trans (closedBall_subset_closedBall ?_)
+    nlinarith
+
 end Box
 
 /-! ## Quasi-square partitions -/
@@ -145,7 +206,17 @@ structure IsQuasiSquarePartition (μ ν : Measure ℂ) (s L a A : ℝ) (R : ℕ 
 `L, a, A` depending only on the doubling constant. -/
 theorem theorem8 (Cd : ℝ≥0) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ 1 L a A R := sorry
+      ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ 1 L a A R := by
+  have hL := Partition.one_le_unitRatioBound Cd
+  refine ⟨Partition.unitRatioBound Cd, 1 / (2 * Partition.unitRatioBound Cd),
+    2 * Partition.unitRatioBound Cd, hL, by positivity, by positivity, fun μ hμ ↦ ?_⟩
+  obtain ⟨q, hdisj, hcov, hq⟩ := Partition.exists_unit_partition hμ
+  set R : ℕ → Box := fun i ↦ ⟨(q i).1, (q i).2.1, (q i).2.2.1, (q i).2.2.2⟩ with hR
+  have hR1 : ∀ k, μ (R k).toSet = 1 := fun k ↦ (hq k).1
+  have hRL : ∀ k, (R k).IsRatioLE (Partition.unitRatioBound Cd) := fun k ↦ (hq k).2
+  have hio := fun k ↦ Box.inner_outer hμ (hRL k) (hR1 k)
+  exact ⟨R, ⟨hRL, hdisj, hcov, fun k ↦ by rw [ENNReal.ofReal_one]; exact hR1 k,
+    fun k ↦ (hio k).1, fun k ↦ (hio k).2⟩⟩
 
 /-- **Remark 3** (p. 871), uniform form: quasi-squares of mass `s`, obtained from Theorem 8 for
 `s⁻¹ μ`.  The constants depend only on `Cd`; the scale is `ρ_{s⁻¹μ}`. -/
