@@ -83,13 +83,277 @@ theorem sum_massRadius_mul_div_sq_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : 
     ∃ S : ℝ, ∀ b ∈ Λ, ∀ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ → b ∉ F →
       ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S := sorry
 
+/-- One dyadic scale of the geometric half of Theorem 31 (blueprint §4.17, steps 2–3): the discs
+`D^r(a)`, `ρ(a) ≤ ρ(b)`, covering `D(c, t/2) ∖ D(w, t/4) ⊆ D(0, M)` lie at distance `≍ t` from
+`b` and contribute at least `3/(64 r²)` to the sum (15). -/
+private theorem geom_scale {μ : Measure ℂ} {r M ρs t : ℝ} {b w : ℂ} (T : Finset ℂ)
+    (hr : 0 < r) (hM : 0 < M) (hw : ‖w‖ < M) (hwb : dist w b < r * ρs) (hρs : 0 < ρs)
+    (ht1 : 16 * r * ρs ≤ t) (ht2 : t ≤ M)
+    (hcovT : ∀ z, ‖z‖ < M → ∃ a ∈ T, dist z a < r * massRadius μ a)
+    (hmax : ∀ a ∈ T, massRadius μ a ≤ ρs) :
+    3 / (64 * r ^ 2) ≤ ∑ a ∈ T.filter (fun a ↦ t / 8 < dist a b ∧ dist a b < 2 * t),
+      massRadius μ a * ρs / ‖a - b‖ ^ 2 := by
+  classical
+  set C := T.filter (fun a ↦ t / 8 < dist a b ∧ dist a b < 2 * t) with hC
+  have hrρ : 0 < r * ρs := mul_pos hr hρs
+  have ht : 0 < t := by nlinarith
+  set c : ℂ := ((1 - t / (2 * M) : ℝ) : ℂ) * w with hc
+  have hl0 : 0 ≤ 1 - t / (2 * M) := by
+    rw [sub_nonneg, div_le_one (by positivity)]
+    linarith
+  have hcnorm : ‖c‖ = (1 - t / (2 * M)) * ‖w‖ := by
+    rw [hc, norm_mul, Complex.norm_real, Real.norm_of_nonneg hl0]
+  have hcw : dist c w = t / (2 * M) * ‖w‖ := by
+    have : c - w = ((-(t / (2 * M)) : ℝ) : ℂ) * w := by
+      rw [hc]
+      push_cast
+      ring
+    rw [dist_eq_norm, this, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_neg,
+      abs_of_nonneg (by positivity)]
+  have hcw' : dist c w ≤ t / 2 := by
+    rw [hcw]
+    calc t / (2 * M) * ‖w‖ ≤ t / (2 * M) * M := by gcongr
+      _ = t / 2 := by field_simp
+  have hsub : ball c (t / 2) \ ball w (t / 4) ⊆ ⋃ a ∈ C, ball a (r * massRadius μ a) := by
+    intro z hz
+    obtain ⟨hz1, hz2⟩ := hz
+    rw [mem_ball] at hz1
+    rw [mem_ball, not_lt] at hz2
+    have hzM : ‖z‖ < M := by
+      have h1 : ‖z‖ ≤ ‖c‖ + dist z c := by
+        rw [dist_eq_norm]
+        exact norm_le_norm_add_norm_sub' z c
+      have h2 : (1 - t / (2 * M)) * ‖w‖ ≤ (1 - t / (2 * M)) * M :=
+        mul_le_mul_of_nonneg_left hw.le hl0
+      have h3 : (1 - t / (2 * M)) * M = M - t / 2 := by field_simp
+      rw [hcnorm] at h1
+      linarith
+    have hzw : dist z w < t := by
+      have := dist_triangle z c w
+      linarith
+    obtain ⟨a, haT, hza⟩ := hcovT z hzM
+    have hρa := hmax a haT
+    have hρa0 := massRadius_nonneg μ a
+    have hrρa : r * massRadius μ a ≤ r * ρs := mul_le_mul_of_nonneg_left hρa hr.le
+    have h1 : dist a b < 2 * t := by
+      have := dist_triangle4 a z w b
+      rw [dist_comm a z] at this
+      linarith
+    have h2 : t / 8 < dist a b := by
+      have := dist_triangle4 z a b w
+      rw [dist_comm b w] at this
+      linarith
+    exact mem_biUnion (Finset.mem_filter.2 ⟨haT, h2, h1⟩) (mem_ball.2 hza)
+  have hvol_le : volume (ball c (t / 2) \ ball w (t / 4)) ≤
+      ENNReal.ofReal (∑ a ∈ C, Real.pi * (r * massRadius μ a) ^ 2) := by
+    refine (measure_mono hsub).trans ((measure_biUnion_finset_le C _).trans ?_)
+    rw [ENNReal.ofReal_sum_of_nonneg (fun a _ ↦ by positivity)]
+    refine Finset.sum_le_sum fun a _ ↦ ?_
+    rw [volume_ball_eq_ofReal a (mul_nonneg hr.le (massRadius_nonneg μ a))]
+  have hvol_ge : ENNReal.ofReal (3 * Real.pi * t ^ 2 / 16) ≤
+      volume (ball c (t / 2) \ ball w (t / 4)) := by
+    refine le_trans ?_ le_measure_sdiff
+    rw [volume_ball_eq_ofReal c (by positivity), volume_ball_eq_ofReal w (by positivity),
+      ← ENNReal.ofReal_sub _ (by positivity)]
+    apply le_of_eq
+    congr 1
+    ring
+  have hsum : 3 * Real.pi * t ^ 2 / 16 ≤ ∑ a ∈ C, Real.pi * (r * massRadius μ a) ^ 2 :=
+    (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun a _ ↦ by positivity)).1
+      (hvol_ge.trans hvol_le)
+  have hterm : ∀ a ∈ C, Real.pi * (r * massRadius μ a) ^ 2 / (4 * Real.pi * r ^ 2 * t ^ 2) ≤
+      massRadius μ a * ρs / ‖a - b‖ ^ 2 := by
+    intro a ha
+    obtain ⟨haT, h1, h2⟩ := Finset.mem_filter.1 ha
+    have hρa := hmax a haT
+    have hρa0 := massRadius_nonneg μ a
+    have hab : 0 < ‖a - b‖ := by
+      rw [← dist_eq_norm]
+      linarith
+    have hab2 : ‖a - b‖ ^ 2 ≤ 4 * t ^ 2 := by
+      rw [← dist_eq_norm]
+      nlinarith [dist_nonneg (x := a) (y := b)]
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have h3 : massRadius μ a ^ 2 * ‖a - b‖ ^ 2 ≤ massRadius μ a * ρs * (4 * t ^ 2) := by
+      calc massRadius μ a ^ 2 * ‖a - b‖ ^ 2 ≤ massRadius μ a * ρs * ‖a - b‖ ^ 2 := by
+            rw [sq (massRadius μ a)]
+            gcongr
+        _ ≤ massRadius μ a * ρs * (4 * t ^ 2) := by gcongr
+    have hpr : 0 ≤ Real.pi * r ^ 2 := by positivity
+    calc Real.pi * (r * massRadius μ a) ^ 2 * ‖a - b‖ ^ 2
+        = Real.pi * r ^ 2 * (massRadius μ a ^ 2 * ‖a - b‖ ^ 2) := by ring
+      _ ≤ Real.pi * r ^ 2 * (massRadius μ a * ρs * (4 * t ^ 2)) := by gcongr
+      _ = massRadius μ a * ρs * (4 * Real.pi * r ^ 2 * t ^ 2) := by ring
+  calc 3 / (64 * r ^ 2) = (3 * Real.pi * t ^ 2 / 16) / (4 * Real.pi * r ^ 2 * t ^ 2) := by
+        field_simp
+        ring
+    _ ≤ (∑ a ∈ C, Real.pi * (r * massRadius μ a) ^ 2) / (4 * Real.pi * r ^ 2 * t ^ 2) := by
+        gcongr
+    _ = ∑ a ∈ C, Real.pi * (r * massRadius μ a) ^ 2 / (4 * Real.pi * r ^ 2 * t ^ 2) :=
+        Finset.sum_div _ _ _
+    _ ≤ ∑ a ∈ C, massRadius μ a * ρs / ‖a - b‖ ^ 2 := Finset.sum_le_sum hterm
+
+/-- The geometric half of Theorem 31 for `r ≥ 1` and the covering in pointwise form. -/
+private theorem exists_sum_gt_aux {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (hΛ : IsRhoSeparatedWith μ δ Λ) {r : ℝ} (hr : 1 ≤ r)
+    (hcov : ∀ z, ∃ a ∈ Λ, dist z a < r * massRadius μ a) (S : ℝ) :
+    ∃ b ∈ Λ, ∃ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ ∧ b ∉ F ∧
+      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := by
+  classical
+  have hr0 : 0 < r := by linarith
+  obtain ⟨A, γ, hA, hγ, hcor⟩ := corollary3 Cd
+  obtain ⟨C₀, η, β, hC₀, -, hβ, hβ1, hrem⟩ := remark1_five hμ
+  have hρ0 : 0 < massRadius μ 0 := hμ.massRadius_pos 0
+  set B := C₀ + massRadius μ 0 + 1 with hB
+  have hBpos : 0 < B := by positivity
+  set B' := A * r ^ γ * B with hB'
+  have hArγ : 0 < A * r ^ γ := by positivity
+  have hB'pos : 0 < B' := by positivity
+  have hgrowth : ∀ M : ℝ, 1 ≤ M → ∀ w : ℂ, ‖w‖ < M → massRadius μ w ≤ B * M ^ β := by
+    intro M hM w hw
+    have hMβ : 1 ≤ M ^ β := Real.one_le_rpow hM hβ.le
+    rcases le_or_gt ‖w‖ 1 with h | h
+    · have h1 := massRadius_le_add_dist μ w 0
+      rw [dist_zero_right] at h1
+      have h2 : B ≤ B * M ^ β := le_mul_of_one_le_right hBpos.le hMβ
+      linarith
+    · have h1 := (hrem w h).2
+      have h2 : ‖w‖ ^ β ≤ M ^ β := Real.rpow_le_rpow (norm_nonneg _) hw.le hβ.le
+      have h3 : C₀ * ‖w‖ ^ β ≤ C₀ * M ^ β := mul_le_mul_of_nonneg_left h2 hC₀.le
+      have h4 : C₀ * M ^ β ≤ B * M ^ β :=
+        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+      linarith
+  have hcomp : ∀ a w : ℂ, dist w a < r * massRadius μ a →
+      massRadius μ a ≤ A * r ^ γ * massRadius μ w := by
+    intro a w h
+    have h1 := (hcor μ hμ a w r hr (by rw [dist_comm]; exact h.le)).2
+    rwa [div_le_iff₀ (hμ.massRadius_pos w)] at h1
+  set K : ℕ := ⌈S * (64 * r ^ 2) / 3⌉₊ with hK
+  set X : ℝ := 16 ^ (K + 1) * r * B' with hX
+  have hX0 : 0 < X := by positivity
+  set M : ℝ := max 1 (X ^ (1 - β)⁻¹) with hMdef
+  have hM1 : 1 ≤ M := le_max_left _ _
+  have hM0 : 0 < M := by linarith
+  have hXM : X * M ^ β ≤ M := by
+    have h1 : X ≤ M ^ (1 - β) := by
+      calc X = (X ^ (1 - β)⁻¹) ^ (1 - β) := by
+            rw [← Real.rpow_mul hX0.le, inv_mul_cancel₀ (by linarith), Real.rpow_one]
+        _ ≤ M ^ (1 - β) :=
+            Real.rpow_le_rpow (by positivity) (le_max_right _ _) (by linarith)
+    calc X * M ^ β ≤ M ^ (1 - β) * M ^ β := by gcongr
+      _ = M := by rw [← Real.rpow_add hM0]; simp
+  set AM : Set ℂ := {a ∈ Λ | ∃ z, ‖z‖ < M ∧ dist z a < r * massRadius μ a} with hAM
+  have hAMρ : ∀ a ∈ AM, massRadius μ a ≤ B' * M ^ β := by
+    rintro a ⟨-, z, hz, hza⟩
+    have h1 := hcomp a z hza
+    have h2 := hgrowth M hM1 z hz
+    calc massRadius μ a ≤ A * r ^ γ * massRadius μ z := h1
+      _ ≤ A * r ^ γ * (B * M ^ β) := by gcongr
+      _ = B' * M ^ β := by ring
+  have hAMfin : AM.Finite := by
+    set R' := max 1 ((M + r * (B' * M ^ β)) / massRadius μ 0) with hR'
+    obtain ⟨Cc, s, -, -, hcnt⟩ := countRho_le Cd δ hδ
+    have h1 := hcnt μ hμ Λ hΛ 0 R' (le_max_left _ _)
+    have hfin : (Λ ∩ rhoClosedBall μ 0 R').Finite := by
+      rw [← Set.encard_ne_top_iff]
+      intro htop
+      simp only [countRho] at h1
+      rw [htop] at h1
+      simp at h1
+    refine hfin.subset fun a ha ↦ ⟨ha.1, ?_⟩
+    have hρa := hAMρ a ha
+    obtain ⟨z, hz, hza⟩ := ha.2
+    show dist a 0 ≤ R' * massRadius μ 0
+    have h2 : (M + r * (B' * M ^ β)) / massRadius μ 0 ≤ R' := le_max_right _ _
+    rw [div_le_iff₀ hρ0] at h2
+    have h3 : dist a 0 ≤ dist a z + dist z 0 := dist_triangle _ _ _
+    rw [dist_zero_right, dist_comm] at h3
+    have h4 : r * massRadius μ a ≤ r * (B' * M ^ β) := mul_le_mul_of_nonneg_left hρa hr0.le
+    rw [dist_zero_right] at h3 ⊢
+    linarith
+  have hAMne : AM.Nonempty := by
+    obtain ⟨a, ha, h0a⟩ := hcov 0
+    exact ⟨a, ha, 0, by simpa using hM0, h0a⟩
+  set T := hAMfin.toFinset with hT
+  obtain ⟨b, hbT, hbmax⟩ := T.exists_max_image (massRadius μ) (hAMfin.toFinset_nonempty.2 hAMne)
+  have hbAM : b ∈ AM := hAMfin.mem_toFinset.1 hbT
+  have hρsle : massRadius μ b ≤ B' * M ^ β := hAMρ b hbAM
+  obtain ⟨hbΛ, w, hw, hwb⟩ := hbAM
+  have hρs : 0 < massRadius μ b := hμ.massRadius_pos b
+  have hcovT : ∀ z, ‖z‖ < M → ∃ a ∈ T, dist z a < r * massRadius μ a := by
+    intro z hz
+    obtain ⟨a, ha, hza⟩ := hcov z
+    exact ⟨a, hAMfin.mem_toFinset.2 ⟨ha, z, hz, hza⟩, hza⟩
+  set t : ℕ → ℝ := fun k ↦ 16 ^ k * (16 * r * massRadius μ b) with ht
+  set cover : ℕ → Finset ℂ :=
+    fun k ↦ T.filter (fun a ↦ t k / 8 < dist a b ∧ dist a b < 2 * t k) with hcover
+  have h16 : 0 < 16 * r * massRadius μ b := by positivity
+  have htM : ∀ k ∈ Finset.range (K + 1), t k ≤ M := by
+    intro k hk
+    have hk' : k ≤ K := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+    calc t k = 16 ^ k * (16 * r * massRadius μ b) := rfl
+      _ ≤ 16 ^ K * (16 * r * massRadius μ b) := by
+          gcongr
+          norm_num
+      _ = 16 ^ (K + 1) * r * massRadius μ b := by ring
+      _ ≤ 16 ^ (K + 1) * r * (B' * M ^ β) := by gcongr
+      _ = X * M ^ β := by ring
+      _ ≤ M := hXM
+  have ht1 : ∀ k, 16 * r * massRadius μ b ≤ t k := fun k ↦
+    le_mul_of_one_le_left h16.le (one_le_pow₀ (by norm_num))
+  have htt : ∀ k k' : ℕ, k < k' → 16 * t k ≤ t k' := by
+    intro k k' hkk'
+    have : (16 : ℝ) ^ (k + 1) ≤ 16 ^ k' := pow_le_pow_right₀ (by norm_num) hkk'
+    calc 16 * t k = 16 ^ (k + 1) * (16 * r * massRadius μ b) := by simp only [t]; ring
+      _ ≤ 16 ^ k' * (16 * r * massRadius μ b) := by gcongr
+  have hdisj : Set.PairwiseDisjoint (↑(Finset.range (K + 1)) : Set ℕ) cover := by
+    intro k _ k' _ hkk'
+    rw [Function.onFun, Finset.disjoint_left]
+    intro a ha ha'
+    obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 ha
+    obtain ⟨-, h1', h2'⟩ := Finset.mem_filter.1 ha'
+    rcases lt_or_gt_of_ne hkk' with h | h
+    · have := htt k k' h
+      linarith
+    · have := htt k' k h
+      linarith
+  refine ⟨b, hbΛ, (Finset.range (K + 1)).biUnion cover, ?_, ?_, ?_⟩
+  · intro a ha
+    obtain ⟨k, -, hak⟩ := Finset.mem_biUnion.1 ha
+    exact (hAMfin.mem_toFinset.1 (Finset.mem_filter.1 hak).1).1
+  · intro hb
+    obtain ⟨k, -, hbk⟩ := Finset.mem_biUnion.1 hb
+    have h1 := (Finset.mem_filter.1 hbk).2.1
+    rw [dist_self] at h1
+    have := ht1 k
+    linarith
+  · rw [Finset.sum_biUnion hdisj]
+    have hKS : S * (64 * r ^ 2) / 3 ≤ K := Nat.le_ceil _
+    have hr2 : 0 < 64 * r ^ 2 := by positivity
+    calc S < (K + 1) * (3 / (64 * r ^ 2)) := by
+          rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 3)] at hKS
+          rw [mul_div_assoc', lt_div_iff₀ hr2]
+          linarith
+      _ = ∑ k ∈ Finset.range (K + 1), 3 / (64 * r ^ 2) := by simp
+      _ ≤ ∑ k ∈ Finset.range (K + 1), ∑ a ∈ cover k,
+            massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 :=
+          Finset.sum_le_sum fun k hk ↦ geom_scale T hr0 hM0 hw hwb hρs (ht1 k) (htM k hk) hcovT
+            (fun a ha ↦ hbmax a ha)
+
 /-- **The geometric half of Theorem 31** (p. 895): if the discs `D^r(λ)` of a `ρ`-separated `Λ`
 cover `ℂ`, the partial sums of (15) are unbounded. -/
 theorem exists_sum_massRadius_mul_div_sq_gt {μ : Measure ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) {r : ℝ}
     (hcov : ⋃ a ∈ Λ, rhoBall μ a r = univ) (S : ℝ) :
     ∃ b ∈ Λ, ∃ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ ∧ b ∉ F ∧
-      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := sorry
+      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := by
+  obtain ⟨δ, hδ, hΛ⟩ := hsep
+  refine exists_sum_gt_aux hμ hδ hΛ (le_max_right r 1) (fun z ↦ ?_) S
+  have hz : z ∈ ⋃ a ∈ Λ, rhoBall μ a r := hcov ▸ mem_univ z
+  obtain ⟨a, ha, hza⟩ := mem_iUnion₂.1 hz
+  exact ⟨a, ha, lt_of_lt_of_le (mem_ball.1 hza)
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg μ a))⟩
 
 /-- **Theorem 31** (paper, p. 894).  There is no sequence that is both sampling and
 interpolating for `F^p_φ`, `p ∈ [1, ∞]`. -/
