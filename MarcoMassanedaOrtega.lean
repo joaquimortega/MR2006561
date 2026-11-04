@@ -25,7 +25,6 @@ import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Multiplier
 import MarcoMassanedaOrtega.Peak
 import MarcoMassanedaOrtega.TheoremC
-import MarcoMassanedaOrtega.Interface.WeakLimits
 import MarcoMassanedaOrtega.WeakLimits
 import MarcoMassanedaOrtega.SampInt
 import MarcoMassanedaOrtega.NoSampInt

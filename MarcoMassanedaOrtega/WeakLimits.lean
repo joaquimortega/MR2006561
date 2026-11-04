@@ -1,6 +1,7 @@
-import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Translations
+import MarcoMassanedaOrtega.Corona
+import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Foundations.NormalFamily
-import MarcoMassanedaOrtega.Interface.WeakLimits
 
 /-!
 # M12 — Weak limits (paper, §3.5, pp. 888–890)
@@ -14,6 +15,10 @@ Blueprint: `blueprint/M12_WeakLimits.md`.
   compactwise, weights and Laplacian densities converge locally uniformly.
 * Definition 7 (`IsWeakLimitSet`) and the set `W(Λ, φ)` of weak limits (`IsWeakLimit`): limits of
   translates `φ ∘ τ_{x_n} - Re H_n` (`H_n` entire; blueprint §3.2).
+* Translates are M11's objects with the standard scale `s = ρ(x)`: `τ_x = tau x (ρ x)`,
+  `Λ_x = tau x (ρ x) ⁻¹' Λ`, `w_x = pullbackDensity w x (ρ x)`, `T f = transOp x (ρ x) H f`.  The
+  wrappers `IsRegularWeight.transl`, `massRadius_translDensity`, `fockNorm_transl`, … restate
+  M11's Lemmas 22–23 for the measure `densityMeasure w_x` (M11 states them for `pullback μ x s`).
 * Lemma 24 (compactness of normalised regular weights, for an arbitrary sequence of regular
   weights with fixed constants, and for translates), Corollary 25, Lemma 26 (densities).
 * The toolbox used in §4: convergence of `ρ`, regularity and separation of limits, sums over
@@ -94,20 +99,107 @@ theorem TendstoWeak.comp {ι' : Type*} {Λs : ι → Set ℂ} {φs ws : ι → �
     {l' : Filter ι'} (hk : Tendsto k l' l) :
     TendstoWeak (Λs ∘ k) (φs ∘ k) (ws ∘ k) l' Λ' φ' w' := sorry
 
-/-- **Definition 7** (p. 888): `Λ'` is a weak limit of `Λ` if `Λ_{x_n} ⇀ Λ'` for some `x_n`. -/
+/-- **Definition 7** (p. 888): `Λ'` is a weak limit of `Λ` if `Λ_{x_n} ⇀ Λ'` for some `x_n`, where
+`Λ_x = τ_x⁻¹(Λ)` and `τ_x(z) = x + ρ(x) z`. -/
 def IsWeakLimitSet (μ : Measure ℂ) (Λ Λ' : Set ℂ) : Prop :=
-  ∃ x : ℕ → ℂ, TendstoCompactwise (fun n ↦ translSet μ (x n) Λ) atTop Λ'
+  ∃ x : ℕ → ℂ, TendstoCompactwise (fun n ↦ tau (x n) (massRadius μ (x n)) ⁻¹' Λ) atTop Λ'
 
-/-- **The set `W(Λ, φ)`** (p. 890): `(Λ', φ', w') ∈ W(Λ, φ)` (with `Δφ' = w' dm`) if for some
+/-- **The set `W(Λ, φ)`** (p. 890): `(φ', w', Λ') ∈ W(φ, w, Λ)` (with `Δφ' = w' dm`) if for some
 sequence `x_n` and entire functions `H_n`, the translates
-`(Λ_{x_n}, φ ∘ τ_{x_n} - Re H_n, w_{x_n})` converge weakly to `(Λ', φ', w')`.
+`(Λ_{x_n}, φ ∘ τ_{x_n} - Re H_n, w_{x_n})` converge weakly to `(Λ', φ', w')`; here
+`τ_x = tau x (ρ(x))` and `w_x = pullbackDensity w x (ρ(x))` (M11).
 (The paper uses the canonical translates `φ_{x_n}`; allowing every `H_n` adds exactly the weights
 `φ' + Re G`, `G` entire, which define isometric spaces: blueprint `M12_WeakLimits.md` §3.2.) -/
-def IsWeakLimit (φ w : ℂ → ℝ) (Λ Λ' : Set ℂ) (φ' w' : ℂ → ℝ) : Prop :=
+def IsWeakLimit (φ w : ℂ → ℝ) (Λ : Set ℂ) (φ' w' : ℂ → ℝ) (Λ' : Set ℂ) : Prop :=
   ∃ (x : ℕ → ℂ) (H : ℕ → ℂ → ℂ), (∀ n, Differentiable ℂ (H n)) ∧
-    TendstoWeak (fun n ↦ translSet (densityMeasure w) (x n) Λ)
-      (fun n z ↦ φ (scaledTransl (densityMeasure w) (x n) z) - (H n z).re)
-      (fun n ↦ translDensity w (x n)) atTop Λ' φ' w'
+    TendstoWeak (fun n ↦ tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ)
+      (fun n z ↦ φ (tau (x n) (massRadius (densityMeasure w) (x n)) z) - (H n z).re)
+      (fun n ↦ pullbackDensity w (x n) (massRadius (densityMeasure w) (x n))) atTop Λ' φ' w'
+
+/-! ## Translates of a regular weight (consumer-side wrappers of M11, blueprint §7)
+
+For a regular weight `(φ, w)` the standard scale `ρ(x) = massRadius (densityMeasure w) x` is
+positive, so `densityMeasure (pullbackDensity w x (ρ x)) = pullback (densityMeasure w) x (ρ x)`
+(`pullback_densityMeasure`), and M11's Lemmas 22–23 transfer to the density form used here. -/
+
+/-- Identity (11) (p. 887) for the standard translate: `ρ_{w_x}(z) = ρ(τ_x z)/ρ(x)`. -/
+theorem massRadius_translDensity {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) (x z : ℂ) :
+    massRadius (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) z =
+      massRadius (densityMeasure w) (tau x (massRadius (densityMeasure w) x) z) /
+        massRadius (densityMeasure w) x := sorry
+
+/-- Lemma 22(a): `ρ_{w_x}(0) = 1`. -/
+theorem massRadius_translDensity_zero {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) (x : ℂ) :
+    massRadius (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) 0 = 1 :=
+  sorry
+
+/-- Every translate `φ ∘ τ_x - Re H` (`H` entire) of a regular weight is regular with the same
+constants and density `w_x` (M11 `IsRegularWeight.comp_tau`, plus a harmonic correction). -/
+theorem IsRegularWeight.transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) (x : ℂ) {H : ℂ → ℂ} (hH : Differentiable ℂ H) :
+    IsRegularWeight (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re)
+      (pullbackDensity w x (massRadius (densityMeasure w) x)) Cd K := sorry
+
+/-- Lemma 23(a) (p. 888) for the standard translate, with the same constant. -/
+theorem isRhoSeparatedWith_transl_iff {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) (x : ℂ) (δ : ℝ) (Λ : Set ℂ) :
+    IsRhoSeparatedWith (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) δ
+        (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) ↔
+      IsRhoSeparatedWith (densityMeasure w) δ Λ := sorry
+
+/-- The identity (13) of the proof of Lemma 23(c) (p. 888) for the standard translate. -/
+theorem densityQuot_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
+    (x : ℂ) (Λ : Set ℂ) (r : ℝ) (z : ℂ) :
+    densityQuot (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x)))
+        (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) r z =
+      densityQuot (densityMeasure w) Λ r (tau x (massRadius (densityMeasure w) x) z) := sorry
+
+/-- Lemma 22(b) (p. 887) for the standard translate and any `H`: `T f = (f ∘ τ_x) e^{-H}` is an
+isometry `F^p_φ → F^p_{φ ∘ τ_x - Re H}`. -/
+theorem fockNorm_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
+    (x : ℂ) (H : ℂ → ℂ) (p : ℝ≥0∞) (f : ℂ → ℂ) :
+    fockNorm (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re)
+        (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p
+        (transOp x (massRadius (densityMeasure w) x) H f) =
+      fockNorm φ (densityMeasure w) p f := sorry
+
+/-- Lemma 22(b), membership, for the standard translate and any entire `H`. -/
+theorem memFock_transl_iff {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
+    (x : ℂ) {H : ℂ → ℂ} (hH : Differentiable ℂ H) (p : ℝ≥0∞) (f : ℂ → ℂ) :
+    MemFock (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re)
+        (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p
+        (transOp x (massRadius (densityMeasure w) x) H f) ↔
+      MemFock φ (densityMeasure w) p f := sorry
+
+/-- `‖v|Λ‖_{ℓ^p_φ(Λ)} = ‖T v|Λ_x‖` (proof of Lemma 23(b)) for the standard translate. -/
+theorem seqNorm_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
+    (x : ℂ) (H : ℂ → ℂ) (p : ℝ≥0∞) (Λ : Set ℂ) (v : ℂ → ℂ) :
+    seqNorm (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re) p
+        (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ)
+        (transOp x (massRadius (densityMeasure w) x) H v) =
+      seqNorm φ p Λ v := sorry
+
+/-- Lemma 23(b) (p. 888), sampling, same constant, for the standard translate and any entire
+`H`. -/
+theorem isSamplingWith_transl_iff {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) (x : ℂ) {H : ℂ → ℂ} (hH : Differentiable ℂ H)
+    (p : ℝ≥0∞) (Λ : Set ℂ) (C : ℝ≥0) :
+    IsSamplingWith (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re)
+        (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p
+        (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) C ↔
+      IsSamplingWith φ (densityMeasure w) p Λ C := sorry
+
+/-- Lemma 23(b) (p. 888), interpolation, same constant, for the standard translate and any entire
+`H`. -/
+theorem isInterpolatingWith_transl_iff {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) (x : ℂ) {H : ℂ → ℂ} (hH : Differentiable ℂ H)
+    (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0) :
+    IsInterpolatingWith (fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re)
+        (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p
+        (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) M ↔
+      IsInterpolatingWith φ (densityMeasure w) p Λ M := sorry
 
 /-! ## Limits of regular weights -/
 
@@ -136,23 +228,11 @@ theorem isRhoSeparatedWith_of_tendstoWeak {Λs : ι → Set ℂ} {φs ws : ι �
     (h : TendstoWeak Λs φs ws l Λ' φ' w') :
     IsRhoSeparatedWith (densityMeasure w') δ Λ' := sorry
 
-/-- Auxiliary for Lemma 24 (the kernel `K_q` of p. 886): densities with a uniform polynomial
-bound that converge locally uniformly have potentials (`Δψ_n = w_n`, `Δψ' = w'`) that converge
-locally uniformly. -/
-theorem exists_potential_tendstoLocallyUniformly {ws : ℕ → ℂ → ℝ} {w' : ℂ → ℝ}
-    (hw : ∀ n, Continuous (ws n)) (hw0 : ∀ n z, 0 ≤ ws n z)
-    (hlim : TendstoLocallyUniformly ws w' atTop) {A s : ℝ}
-    (hA : ∀ n z, ws n z ≤ A * (1 + ‖z‖) ^ s) :
-    ∃ (ψs : ℕ → ℂ → ℝ) (ψ' : ℂ → ℝ),
-      (∀ n, IsSubharmonicWeight univ (ψs n) (densityMeasure (ws n))) ∧
-      IsSubharmonicWeight univ ψ' (densityMeasure w') ∧ TendstoLocallyUniformly ψs ψ' atTop :=
-  sorry
-
 /-- **Lemma 24** (p. 888), for an arbitrary sequence of regular weights with fixed constants
 `Cd, K`, normalised by `ρ_n(0) ∈ [a, b] ⊂ (0, ∞)`: along a subsequence, the densities converge
 locally uniformly, the weights converge locally uniformly after subtracting harmonic functions
 `Re H_k`, the limit is a regular weight with the same constants, and `ρ_n → ρ*` locally
-uniformly. -/
+uniformly.  (The potentials are M11's `potK`.) -/
 theorem exists_subseq_tendsto_of_isRegularWeight (Cd : ℝ≥0) (K a b : ℝ) (ha : 0 < a)
     (φs ws : ℕ → ℂ → ℝ) (hreg : ∀ n, IsRegularWeight (φs n) (ws n) Cd K)
     (hρ : ∀ n, a ≤ massRadius (densityMeasure (ws n)) 0 ∧
@@ -170,10 +250,14 @@ theorem lemma24 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
     ∃ (ns : ℕ → ℕ) (H : ℕ → ℂ → ℂ) (φ' w' : ℂ → ℝ), StrictMono ns ∧
       (∀ k, Differentiable ℂ (H k)) ∧ IsRegularWeight φ' w' Cd K ∧
       TendstoLocallyUniformly
-        (fun k z ↦ φ (scaledTransl (densityMeasure w) (x (ns k)) z) - (H k z).re) φ' atTop ∧
-      TendstoLocallyUniformly (fun k ↦ translDensity w (x (ns k))) w' atTop ∧
+        (fun k z ↦ φ (tau (x (ns k)) (massRadius (densityMeasure w) (x (ns k))) z) - (H k z).re)
+        φ' atTop ∧
       TendstoLocallyUniformly
-        (fun k ↦ massRadius (densityMeasure (translDensity w (x (ns k)))))
+        (fun k ↦ pullbackDensity w (x (ns k)) (massRadius (densityMeasure w) (x (ns k)))) w'
+        atTop ∧
+      TendstoLocallyUniformly
+        (fun k ↦ massRadius (densityMeasure
+          (pullbackDensity w (x (ns k)) (massRadius (densityMeasure w) (x (ns k))))))
         (massRadius (densityMeasure w')) atTop := sorry
 
 /-- **Corollary 25** (p. 890): for a `ρ`-separated `Λ` and any sequence `z_n`, a subsequence of
@@ -181,63 +265,65 @@ the translates converges weakly to a triple `(Λ', φ', w')` with `(φ', w')` re
 constants and `Λ'` `ρ'`-separated with the same constant. -/
 theorem corollary25 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K δ : ℝ} (hφ : IsRegularWeight φ w Cd K)
     {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith (densityMeasure w) δ Λ) (z : ℕ → ℂ) :
-    ∃ (ns : ℕ → ℕ) (H : ℕ → ℂ → ℂ) (Λ' : Set ℂ) (φ' w' : ℂ → ℝ), StrictMono ns ∧
+    ∃ (ns : ℕ → ℕ) (H : ℕ → ℂ → ℂ) (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), StrictMono ns ∧
       (∀ k, Differentiable ℂ (H k)) ∧ IsRegularWeight φ' w' Cd K ∧
       IsRhoSeparatedWith (densityMeasure w') δ Λ' ∧
-      TendstoWeak (fun k ↦ translSet (densityMeasure w) (z (ns k)) Λ)
-        (fun k ζ ↦ φ (scaledTransl (densityMeasure w) (z (ns k)) ζ) - (H k ζ).re)
-        (fun k ↦ translDensity w (z (ns k))) atTop Λ' φ' w' := sorry
+      TendstoWeak (fun k ↦ tau (z (ns k)) (massRadius (densityMeasure w) (z (ns k))) ⁻¹' Λ)
+        (fun k ζ ↦ φ (tau (z (ns k)) (massRadius (densityMeasure w) (z (ns k))) ζ) - (H k ζ).re)
+        (fun k ↦ pullbackDensity w (z (ns k)) (massRadius (densityMeasure w) (z (ns k)))) atTop
+        Λ' φ' w' := sorry
 
 /-! ## Properties of `W(Λ, φ)` -/
 
 theorem IsWeakLimit.isRegularWeight {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
-    (hφ : IsRegularWeight φ w Cd K) (h : IsWeakLimit φ w Λ Λ' φ' w') :
+    (hφ : IsRegularWeight φ w Cd K) (h : IsWeakLimit φ w Λ φ' w' Λ') :
     IsRegularWeight φ' w' Cd K := sorry
 
 theorem IsWeakLimit.isRhoSeparatedWith {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0}
     {K δ : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    (hΛ : IsRhoSeparatedWith (densityMeasure w) δ Λ) (h : IsWeakLimit φ w Λ Λ' φ' w') :
+    (hΛ : IsRhoSeparatedWith (densityMeasure w) δ Λ) (h : IsWeakLimit φ w Λ φ' w' Λ') :
     IsRhoSeparatedWith (densityMeasure w') δ Λ' := sorry
 
 /-- Changing the limit weight by `Re G`, `G` entire, stays in `W(Λ, φ)`. -/
 theorem IsWeakLimit.add_re {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ}
-    (h : IsWeakLimit φ w Λ Λ' φ' w') {G : ℂ → ℂ} (hG : Differentiable ℂ G) :
-    IsWeakLimit φ w Λ Λ' (fun z ↦ φ' z + (G z).re) w' := sorry
+    (h : IsWeakLimit φ w Λ φ' w' Λ') {G : ℂ → ℂ} (hG : Differentiable ℂ G) :
+    IsWeakLimit φ w Λ (fun z ↦ φ' z + (G z).re) w' Λ' := sorry
 
 theorem IsWeakLimit.isWeakLimitSet {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ}
-    (h : IsWeakLimit φ w Λ Λ' φ' w') : IsWeakLimitSet (densityMeasure w) Λ Λ' := sorry
+    (h : IsWeakLimit φ w Λ φ' w' Λ') : IsWeakLimitSet (densityMeasure w) Λ Λ' := sorry
 
 /-! ## Lemma 26: densities of weak limits -/
 
 /-- **Lemma 26**, quantitative form of (a): `D⁺_{Δφ*}(Λ*) ≤ D⁺_{Δφ}(Λ)`. -/
 theorem lemma26_upperDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
-    (h : IsWeakLimit φ w Λ Λ' φ' w') :
+    (h : IsWeakLimit φ w Λ φ' w' Λ') :
     upperDensity (densityMeasure w') Λ' ≤ upperDensity (densityMeasure w) Λ := sorry
 
 /-- **Lemma 26**, quantitative form of (b): `D⁻_{Δφ}(Λ) ≤ D⁻_{Δφ*}(Λ*)`. -/
 theorem lemma26_lowerDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
-    (h : IsWeakLimit φ w Λ Λ' φ' w') :
+    (h : IsWeakLimit φ w Λ φ' w' Λ') :
     lowerDensity (densityMeasure w) Λ ≤ lowerDensity (densityMeasure w') Λ' := sorry
 
 /-- **Lemma 26(a)** (p. 890). -/
 theorem lemma26a {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
-    (h : IsWeakLimit φ w Λ Λ' φ' w') (hD : upperDensity (densityMeasure w) Λ < criticalDensity) :
+    (h : IsWeakLimit φ w Λ φ' w' Λ') (hD : upperDensity (densityMeasure w) Λ < criticalDensity) :
     upperDensity (densityMeasure w') Λ' < criticalDensity := sorry
 
 /-- **Lemma 26(b)** (p. 890). -/
 theorem lemma26b {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
-    (h : IsWeakLimit φ w Λ Λ' φ' w') (hD : criticalDensity < lowerDensity (densityMeasure w) Λ) :
+    (h : IsWeakLimit φ w Λ φ' w' Λ') (hD : criticalDensity < lowerDensity (densityMeasure w) Λ) :
     criticalDensity < lowerDensity (densityMeasure w') Λ' := sorry
 
 /-! ## Normal families for converging weights -/
 
 /-- **Montel for varying weights** (sup form): if `φs n → φ'` locally uniformly (`φ'` continuous)
 and `|f_n| e^{-φs n} ≤ C`, a subsequence converges locally uniformly to an entire `g` with
-`|g| e^{-φ'} ≤ C`. -/
+`|g| e^{-φ'} ≤ C`.  (Corollary of M01's
+`exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall`.) -/
 theorem exists_subseq_tendsto_of_norm_mul_exp_le {φs : ℕ → ℂ → ℝ} {φ' : ℂ → ℝ}
     (hφ' : Continuous φ') (hφ : TendstoLocallyUniformly φs φ' atTop) {f : ℕ → ℂ → ℂ}
     (hf : ∀ n, Differentiable ℂ (f n)) {C : ℝ}
@@ -248,7 +334,8 @@ theorem exists_subseq_tendsto_of_norm_mul_exp_le {φs : ℕ → ℂ → ℝ} {φ
 
 /-- **Normal families in `F^p` for converging regular weights** (Montel + Fatou): a bounded
 sequence `f_n ∈ F^p_{φ_n}` has a subsequence converging locally uniformly to `g ∈ F^p_{φ'}` with
-`‖g‖ ≤ liminf ‖f_{n_k}‖`. -/
+`‖g‖ ≤ liminf ‖f_n‖`.  (Corollary of M07's `exists_subseq_tendsto_fock`, with the convergence of
+`ρ` from `tendstoLocallyUniformly_massRadius`.) -/
 theorem exists_subseq_tendsto_of_fockNorm_le {φs ws : ℕ → ℂ → ℝ} {φ' w' : ℂ → ℝ}
     {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hreg : ∀ n, IsRegularWeight (φs n) (ws n) Cd K) (hreg' : IsRegularWeight φ' w' Cd K)
@@ -258,7 +345,6 @@ theorem exists_subseq_tendsto_of_fockNorm_le {φs ws : ℕ → ℂ → ℝ} {φ'
     ∃ (ns : ℕ → ℕ) (g : ℂ → ℂ), StrictMono ns ∧ MemFock φ' (densityMeasure w') p g ∧
       TendstoLocallyUniformly (fun k ↦ f (ns k)) g atTop ∧
       fockNorm φ' (densityMeasure w') p g ≤
-        liminf (fun k ↦ fockNorm (φs (ns k)) (densityMeasure (ws (ns k))) p (f (ns k))) atTop :=
-  sorry
+        liminf (fun n ↦ fockNorm (φs n) (densityMeasure (ws n)) p (f n)) atTop := sorry
 
 end MMO

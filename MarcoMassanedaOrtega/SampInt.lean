@@ -1,4 +1,5 @@
 import MarcoMassanedaOrtega.WeakLimits
+import MarcoMassanedaOrtega.TheoremC
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -10,7 +11,7 @@ Blueprint: `blueprint/M13_SampInt.md`.
   in `ℓ^p(Λ)`; the paper's "closed graph theorem", p. 864).
 * Lemma 27 (a)–(d), with gradient-free proofs.
 * The two transfer lemmas between a weak limit and its approximants
-  (`exists_approx_of_tendstoWeak`, limit → approximants, via Theorem C;
+  (`exists_approx_of_tendstoWeak`, limit → approximants, via Theorem C in `L^p(σ)`;
   `isInterpolatingWith_of_tendstoWeak`, approximants → limit, via normal families and Fatou),
   and Proposition 28 (a), (b) in the abstract form (`isSampling_of_tendstoWeak`) and as printed.
 * Lemma 29 and Corollary 30 (Beurling's characterisation of `Samp F^∞_φ`).
@@ -102,6 +103,14 @@ theorem exists_cutoff : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 < R�
       (∀ z, ‖z‖ ≤ R₁ → X z = 1) ∧ (∀ z, R₂ ≤ ‖z‖ → X z = 0) ∧
       ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁) := sorry
 
+/-- The product rule for `∂̄` with a smooth real cut-off (proof of Proposition 28(a)):
+`∂̄(f X) = f ∂̄X` weakly on `ℂ` for `f` entire and `X` smooth.  (From the vendored
+`OC.isWeakDbarSol_of_contDiffOn`, `OC.dbar_mul`, `OC.dbar_eq_zero_of_differentiableAt`.) -/
+theorem isWeakDbarSol_mul_smooth {f : ℂ → ℂ} (hf : Differentiable ℂ f) {X : ℂ → ℝ}
+    (hX : ContDiff ℝ (⊤ : ℕ∞) X) :
+    IsWeakDbarSol univ (fun z ↦ f z * (X z : ℂ)) (fun z ↦ f z * dbar (fun ζ ↦ (X ζ : ℂ)) z) :=
+  sorry
+
 /-- **Transfer from the limit to the approximants** (the construction in the proof of
 Proposition 28(a), p. 892, and of Lemma 33, p. 897): a function `f ∈ F^p_{φ'}` of the limit space
 is approximated, for `i` eventually, by `G ∈ F^p_{φs i}` with almost the same norm, almost
@@ -145,14 +154,14 @@ theorem isInterpolatingWith_of_tendstoWeak {Λs : ℕ → Set ℂ} {φs ws : ℕ
 /-- **Proposition 28(a)** (p. 892). -/
 theorem proposition28a {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hsep : IsRhoSeparated (densityMeasure w) Λ)
-    (hS : IsSampling φ (densityMeasure w) p Λ) (hL : IsWeakLimit φ w Λ Λ' φ' w') :
+    (hS : IsSampling φ (densityMeasure w) p Λ) (hL : IsWeakLimit φ w Λ φ' w' Λ') :
     IsSampling φ' (densityMeasure w') p Λ' := sorry
 
 /-- **Proposition 28(b)** (p. 892).  (The printed hypothesis "`Λ` `ρ`-separated" is automatic,
 Lemma 27(a).) -/
 theorem proposition28b {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hI : IsInterpolating φ (densityMeasure w) p Λ)
-    (hL : IsWeakLimit φ w Λ Λ' φ' w') : IsInterpolating φ' (densityMeasure w') p Λ' := sorry
+    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ' := sorry
 
 /-! ## Lemma 29 and Corollary 30 -/
 
@@ -163,12 +172,12 @@ theorem exists_isWeakLimit_not_isUniquenessSet {φ w : ℂ → ℝ} {Cd : ℝ≥
     (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ} (ε : ℕ → ℝ) (hε : Tendsto ε atTop (𝓝 0))
     (hns : ∀ n : ℕ, ¬ IsSamplingWith (fun z ↦ (1 + ε n) * φ z)
       (ENNReal.ofReal (1 + ε n) • densityMeasure w) ∞ Λ ((n : ℝ≥0) + 1)) :
-    ∃ (Λ' : Set ℂ) (φ' w' : ℂ → ℝ), IsWeakLimit φ w Λ Λ' φ' w' ∧
+    ∃ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' ∧
       ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
 
 /-- **Lemma 29** (p. 894). -/
 theorem lemma29 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ}
-    (h : ∀ (Λ' : Set ℂ) (φ' w' : ℂ → ℝ), IsWeakLimit φ w Λ Λ' φ' w' →
+    (h : ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' →
       IsUniquenessSet φ' (densityMeasure w') ∞ Λ') :
     ∃ ε : ℝ, 0 < ε ∧
       IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
@@ -177,7 +186,7 @@ theorem lemma29 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
 /-- **Corollary 30** (p. 894). -/
 theorem corollary30 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ) :
-    IsSampling φ (densityMeasure w) ∞ Λ ↔ ∀ (Λ' : Set ℂ) (φ' w' : ℂ → ℝ),
-      IsWeakLimit φ w Λ Λ' φ' w' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
+    IsSampling φ (densityMeasure w) ∞ Λ ↔ ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ),
+      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
 
 end MMO
