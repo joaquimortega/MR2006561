@@ -2145,3 +2145,8 @@ Found while implementing M07 (`Local.lean`). The triangle inequality `fockNorm_a
 `Continuous φ`, `Continuous f`, `Continuous g`, which its proof does not need (in Mathlib `eLpNorm_add_le` holds without
 measurability, because a non-measurable function has `eLpNorm = ∞`). They were removed (approved change) to fix the
 unused-variables linter warnings. No change to the paper.
+
+### I-04 (D) — Unused hypothesis removed from `beurling_insert`
+Found while implementing M13 (`NoSampInt.lean`). After I-03, the hypothesis `Continuous φ` of the frozen
+`beurling_insert` (Beurling's inequality `M(Λ ∪ {z}) ≤ M + (1 + C₀M)/σ`) became unused; it was removed (approved
+change). No change to the paper.
