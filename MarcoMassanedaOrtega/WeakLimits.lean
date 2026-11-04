@@ -899,6 +899,180 @@ theorem IsWeakLimit.isWeakLimitSet {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ
 
 /-! ## Lemma 26: densities of weak limits -/
 
+/-- A `ρ`-separated set (constant `δ > 0`, doubling measure) has finitely many points in every
+disc `D̄(z, rρ(z))` (M03 `countRho_le`). -/
+theorem finite_inter_closedBall_of_isRhoSeparatedWith {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ}
+    (hδ : 0 < δ) (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ)
+    (z : ℂ) (r : ℝ) : (Λ ∩ closedBall z (r * massRadius μ z)).Finite := by
+  obtain ⟨C, s, -, -, hcnt⟩ := countRho_le Cd δ hδ
+  have h := hcnt μ hμ Λ hΛ z (max r 1) (le_max_right _ _)
+  have h' : (countRho μ Λ z (max r 1) : ℝ≥0∞) < ∞ := h.trans_lt ENNReal.ofReal_lt_top
+  rw [ENat.toENNReal_lt_top, countRho, rhoClosedBall, Set.encard_lt_top_iff] at h'
+  refine h'.subset (inter_subset_inter_right _ (closedBall_subset_closedBall ?_))
+  exact mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _)
+
+/-- **Upper counting inequality** (proof of Lemma 26(a)): if `Λs i ⇀ Λ'`, the densities converge
+and `#(Λs i ∩ D̄_i^{r+1}(z)) / μ_i(D_i^{r+1}(z)) ≤ S` for all `i`, then
+`#(Λ' ∩ D̄_*^r(z)) ≤ S μ'(D_*^{r+2}(z))`. -/
+theorem encard_inter_closedBall_le_of_tendsto {Λs : ι → Set ℂ} {ws : ι → ℂ → ℝ}
+    {l : Filter ι} [l.NeBot] {Λ' : Set ℂ} {w' : ℂ → ℝ} {Cd : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
+    (hd : ∀ i, IsDoublingMeasure (densityMeasure (ws i)) Cd)
+    (hd' : IsDoublingMeasure (densityMeasure w') Cd)
+    (hsep' : IsRhoSeparatedWith (densityMeasure w') δ Λ')
+    (hΛ : TendstoCompactwise Λs l Λ') (hw : TendstoLocallyUniformly ws w' l)
+    {r : ℝ} (hr : 0 < r) (z : ℂ) {S : ℝ≥0∞}
+    (hS : ∀ i, densityQuot (densityMeasure (ws i)) (Λs i) (r + 1) z ≤ S) :
+    ((Λ' ∩ closedBall z (r * massRadius (densityMeasure w') z)).encard : ℝ≥0∞) ≤
+      S * densityMeasure w' (ball z ((r + 2) * massRadius (densityMeasure w') z)) := by
+  set μ' := densityMeasure w' with hμ'
+  set ρ' := massRadius μ' with hρ'
+  have hρz : 0 < ρ' z := hd'.massRadius_pos z
+  set Z := Λ' ∩ closedBall z (r * ρ' z) with hZ
+  have hZfin : Z.Finite := finite_inter_closedBall_of_isRhoSeparatedWith hδ hd' hsep' z r
+  -- a positive lower bound for `ρ'` on the disc
+  obtain ⟨y₀, -, hy₀⟩ := (isCompact_closedBall z (r * ρ' z)).exists_isMinOn
+    (nonempty_closedBall.2 (by positivity)) hd'.continuous_massRadius.continuousOn
+  set m := ρ' y₀ with hm
+  have hm0 : 0 < m := hd'.massRadius_pos y₀
+  set θ := min (δ * m / 3) (ρ' z / 2) with hθ
+  have hθ0 : 0 < θ := lt_min (by positivity) (by positivity)
+  have hθm : θ ≤ δ * m / 3 := min_le_left _ _
+  have hθρ : θ ≤ ρ' z / 2 := min_le_right _ _
+  have hρT := TendstoLocallyUniformly.tendsto_apply
+    (tendstoLocallyUniformly_massRadius hd hd' hw) z
+  have hlo : (r * ρ' z + θ) / (r + 1) < ρ' z := by
+    rw [div_lt_iff₀ (by linarith)]; nlinarith
+  have hhi : ρ' z < (r + 2) / (r + 1) * ρ' z := by
+    rw [div_mul_eq_mul_div, lt_div_iff₀ (by linarith)]; nlinarith
+  have hev : ∀ᶠ i in l, (Z.encard : ℝ≥0∞) ≤
+      S * densityMeasure (ws i) (ball z ((r + 2) * ρ' z)) := by
+    filter_upwards [(Filter.eventually_all_finite hZfin).2 fun y hy ↦ hΛ.1 y hy.1 θ hθ0,
+      hρT.eventually (lt_mem_nhds hlo), hρT.eventually (gt_mem_nhds hhi)] with i h1 h2 h3
+    set ρi := massRadius (densityMeasure (ws i)) z with hρi
+    choose! f hfΛ hfd using h1
+    have hmaps : MapsTo f Z (Λs i ∩ closedBall z ((r + 1) * ρi)) := fun y hy ↦ by
+      refine ⟨hfΛ y hy, ?_⟩
+      rw [mem_closedBall]
+      have e1 := hfd y hy
+      have e2 : dist y z ≤ r * ρ' z := hy.2
+      have e3 := (div_lt_iff₀ (by linarith : (0 : ℝ) < r + 1)).1 h2
+      linarith [dist_triangle (f y) y z]
+    have hinj : InjOn f Z := fun y hy y' hy' hyy' ↦ by
+      by_contra hne
+      have e1 := hfd y hy
+      have e2 := hfd y' hy'
+      rw [hyy'] at e1
+      have e3 : dist y y' < 2 * θ := by
+        linarith [dist_triangle_left y y' (f y')]
+      have e4 := hsep' y hy.1 y' hy'.1 hne
+      have e5 : m ≤ ρ' y := hy₀ hy.2
+      have e6 : ρ' y ≤ max (ρ' y) (ρ' y') := le_max_left _ _
+      nlinarith
+    have hρi0 : 0 < ρi := (hd i).massRadius_pos z
+    have hcard := Set.encard_le_encard_of_injOn hmaps hinj
+    have hq := hS i
+    unfold densityQuot at hq
+    rw [ENNReal.div_le_iff ((hd i).measure_ball_pos z (by positivity)).ne'
+      ((hd i).measure_ball_lt_top _ _).ne] at hq
+    calc (Z.encard : ℝ≥0∞) ≤ ((Λs i ∩ closedBall z ((r + 1) * ρi)).encard : ℝ≥0∞) :=
+          ENat.toENNReal_le.2 hcard
+      _ ≤ S * densityMeasure (ws i) (ball z ((r + 1) * ρi)) := hq
+      _ ≤ S * densityMeasure (ws i) (ball z ((r + 2) * ρ' z)) := by
+          refine mul_le_mul_of_nonneg_left (measure_mono (ball_subset_ball ?_)) zero_le
+          rw [div_mul_eq_mul_div, lt_div_iff₀ (by linarith)] at h3
+          linarith
+  exact ge_of_tendsto (ENNReal.Tendsto.const_mul (tendsto_densityMeasure_ball hw z _
+    (hd'.measure_ball_lt_top _ _).ne) (Or.inl (hd'.measure_ball_pos z (by positivity)).ne')) hev
+
+/-- **Lower counting inequality** (proof of Lemma 26(b)): if `Λs i ⇀ Λ'` (uniformly
+`ρ`-separated), the densities converge and `I ≤ #(Λs i ∩ D̄_i^{r-1}(z)) / μ_i(D_i^{r-1}(z))` for
+all `i`, then `I μ'(D_*^{r-2}(z)) ≤ #(Λ' ∩ D̄_*^r(z))`. -/
+theorem le_encard_inter_closedBall_of_tendsto {Λs : ι → Set ℂ} {ws : ι → ℂ → ℝ}
+    {l : Filter ι} [l.NeBot] {Λ' : Set ℂ} {w' : ℂ → ℝ} {Cd : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
+    (hd : ∀ i, IsDoublingMeasure (densityMeasure (ws i)) Cd)
+    (hd' : IsDoublingMeasure (densityMeasure w') Cd)
+    (hsep : ∀ i, IsRhoSeparatedWith (densityMeasure (ws i)) δ (Λs i))
+    (hΛ : TendstoCompactwise Λs l Λ') (hw : TendstoLocallyUniformly ws w' l)
+    {r : ℝ} (hr : 2 < r) (z : ℂ) {I : ℝ≥0∞}
+    (hI : ∀ i, I ≤ densityQuot (densityMeasure (ws i)) (Λs i) (r - 1) z) :
+    I * densityMeasure w' (ball z ((r - 2) * massRadius (densityMeasure w') z)) ≤
+      ((Λ' ∩ closedBall z (r * massRadius (densityMeasure w') z)).encard : ℝ≥0∞) := by
+  set μ' := densityMeasure w' with hμ'
+  set ρ' := massRadius μ' with hρ'
+  have hρz : 0 < ρ' z := hd'.massRadius_pos z
+  set Z := Λ' ∩ closedBall z (r * ρ' z) with hZ
+  set R₀ := ‖z‖ + r * ρ' z + 1 with hR₀
+  obtain ⟨y₀, -, hy₀⟩ := (isCompact_closedBall (0 : ℂ) R₀).exists_isMinOn
+    (nonempty_closedBall.2 (by positivity)) hd'.continuous_massRadius.continuousOn
+  set m := ρ' y₀ with hm
+  have hm0 : 0 < m := hd'.massRadius_pos y₀
+  set θ := min (δ * m / 6) (ρ' z / 2) with hθ
+  have hθ0 : 0 < θ := lt_min (by positivity) (by positivity)
+  have hθm : θ ≤ δ * m / 6 := min_le_left _ _
+  have hθρ : θ ≤ ρ' z / 2 := min_le_right _ _
+  have hρU := tendstoLocallyUniformly_massRadius hd hd' hw
+  have hρT := TendstoLocallyUniformly.tendsto_apply hρU z
+  have hhi : ρ' z < (r * ρ' z - θ) / (r - 1) := by
+    rw [lt_div_iff₀ (by linarith)]; nlinarith
+  have hlo : (r - 2) / (r - 1) * ρ' z < ρ' z := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ (by linarith)]; nlinarith
+  have hev : ∀ᶠ i in l,
+      I * densityMeasure (ws i) (ball z ((r - 2) * ρ' z)) ≤ (Z.encard : ℝ≥0∞) := by
+    filter_upwards [hΛ.2 R₀ θ hθ0,
+      Metric.tendstoUniformlyOn_iff.1 (tendstoLocallyUniformly_iff_forall_isCompact.1 hρU _
+        (isCompact_closedBall (0 : ℂ) R₀)) (m / 2) (half_pos hm0),
+      hρT.eventually (gt_mem_nhds hhi), hρT.eventually (lt_mem_nhds hlo)] with i h1 h2 h3 h4
+    set ρi := massRadius (densityMeasure (ws i)) z with hρi
+    have hρi0 : 0 < ρi := (hd i).massRadius_pos z
+    have h3' : (r - 1) * ρi ≤ r * ρ' z - θ := by
+      rw [lt_div_iff₀ (by linarith)] at h3; linarith
+    set T := Λs i ∩ closedBall z ((r - 1) * ρi) with hT
+    have hTR : ∀ a ∈ T, ‖a‖ ≤ R₀ := fun a ha ↦ by
+      have e1 : dist a z ≤ (r - 1) * ρi := ha.2
+      have e2 := norm_le_norm_add_norm_sub' a z
+      rw [← dist_eq_norm] at e2
+      linarith
+    choose! π hπΛ hπd using h1
+    have hmaps : MapsTo π T Z := fun a ha ↦ by
+      refine ⟨hπΛ a ha.1 (hTR a ha), ?_⟩
+      rw [mem_closedBall]
+      have e1 := hπd a ha.1 (hTR a ha)
+      have e2 : dist a z ≤ (r - 1) * ρi := ha.2
+      linarith [dist_triangle (π a) a z, dist_comm (π a) a]
+    have hinj : InjOn π T := fun a ha a' ha' haa' ↦ by
+      by_contra hne
+      have e1 := hπd a ha.1 (hTR a ha)
+      have e2 := hπd a' ha'.1 (hTR a' ha')
+      rw [haa'] at e1
+      have e3 : dist a a' < 2 * θ := by
+        linarith [dist_triangle a (π a') a', dist_comm (π a') a']
+      have e4 := hsep i a ha.1 a' ha'.1 hne
+      have e5 := h2 a (mem_closedBall_zero_iff.2 (hTR a ha))
+      rw [Real.dist_eq] at e5
+      have e6 : m ≤ ρ' a := hy₀ (mem_closedBall_zero_iff.2 (hTR a ha))
+      have e7 : massRadius (densityMeasure (ws i)) a ≤
+          max (massRadius (densityMeasure (ws i)) a) (massRadius (densityMeasure (ws i)) a') :=
+        le_max_left _ _
+      have e8 : m / 2 ≤ massRadius (densityMeasure (ws i)) a := by linarith [abs_lt.1 e5]
+      have e9 := mul_le_mul_of_nonneg_left (e8.trans e7) hδ.le
+      linarith
+    have hcard := Set.encard_le_encard_of_injOn hmaps hinj
+    have hq := hI i
+    unfold densityQuot at hq
+    rw [ENNReal.le_div_iff_mul_le
+      (Or.inl ((hd i).measure_ball_pos z (mul_pos (by linarith) hρi0)).ne')
+      (Or.inl ((hd i).measure_ball_lt_top _ _).ne)] at hq
+    calc I * densityMeasure (ws i) (ball z ((r - 2) * ρ' z))
+        ≤ I * densityMeasure (ws i) (ball z ((r - 1) * ρi)) := by
+          refine mul_le_mul_of_nonneg_left (measure_mono (ball_subset_ball ?_)) zero_le
+          rw [div_mul_eq_mul_div, div_lt_iff₀ (by linarith)] at h4
+          linarith
+      _ ≤ (T.encard : ℝ≥0∞) := hq
+      _ ≤ (Z.encard : ℝ≥0∞) := ENat.toENNReal_le.2 hcard
+  exact le_of_tendsto (ENNReal.Tendsto.const_mul (tendsto_densityMeasure_ball hw z _
+    (hd'.measure_ball_lt_top _ _).ne)
+    (Or.inl (hd'.measure_ball_pos z (mul_pos (by linarith) hρz)).ne')) hev
+
 /-- **Lemma 26**, quantitative form of (a): `D⁺_{Δφ*}(Λ*) ≤ D⁺_{Δφ}(Λ)`. -/
 theorem lemma26_upperDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
