@@ -56,6 +56,7 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED = {
+    "beurling_insert": "hypothesis hφ unused after the I-03 change of fockNorm_add_le; removed (NOTEBOOK I-04)",
     "fockNorm_add_le": "hypotheses hφ, hf, hg unused (eLpNorm_add_le needs no measurability); removed to fix the linter (NOTEBOOK I-03)",
     "fockNorm_le": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
     "exists_fockNorm_le": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
