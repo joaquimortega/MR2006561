@@ -34,6 +34,23 @@ namespace MMO
 
 variable {ι : Type*}
 
+/-! ## Two facts on locally uniform convergence -/
+
+/-- Reindexing a locally uniform convergence along `k` with `Tendsto k l' l` (Mathlib's
+`TendstoLocallyUniformly.comp` composes in the space variable). -/
+theorem TendstoLocallyUniformly.reindex {α β : Type*} [TopologicalSpace α] [UniformSpace β]
+    {ι' : Type*} {F : ι → α → β} {f : α → β} {l : Filter ι} (h : TendstoLocallyUniformly F f l)
+    {k : ι' → ι} {l' : Filter ι'} (hk : Tendsto k l' l) :
+    TendstoLocallyUniformly (F ∘ k) f l' := fun u hu x ↦
+  let ⟨t, ht, h'⟩ := h u hu x
+  ⟨t, ht, hk.eventually h'⟩
+
+/-- Pointwise convergence from locally uniform convergence. -/
+theorem TendstoLocallyUniformly.tendsto_apply {α β : Type*} [TopologicalSpace α]
+    [UniformSpace β] {F : ι → α → β} {f : α → β} {l : Filter ι}
+    (h : TendstoLocallyUniformly F f l) (z : α) : Tendsto (fun i ↦ F i z) l (𝓝 (f z)) :=
+  (h.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ z)
+
 /-! ## Definition 6: compactwise convergence of sets -/
 
 /-- **Definition 6** (p. 888), pointwise form: `Λs i ⇀ Λ'` along `l`.
@@ -74,12 +91,112 @@ theorem TendstoCompactwise.union {Λs Λs' : ι → Set ℂ} {l : Filter ι} {Λ
 convergent subsequence, with a closed limit. -/
 theorem exists_subseq_tendstoCompactwise (Λs : ℕ → Set ℂ) :
     ∃ (ns : ℕ → ℕ) (Λ' : Set ℂ), StrictMono ns ∧ IsClosed Λ' ∧
-      TendstoCompactwise (Λs ∘ ns) atTop Λ' := sorry
+      TendstoCompactwise (Λs ∘ ns) atTop Λ' := by
+  classical
+  -- truncated distance functions
+  set d : ℕ → ℂ → ℝ := fun n z ↦ if (Λs n).Nonempty then min 1 (infDist z (Λs n)) else 1
+    with hd
+  have hd0 : ∀ n z, 0 ≤ d n z := fun n z ↦ by
+    simp only [hd]; split_ifs
+    · exact le_min zero_le_one infDist_nonneg
+    · exact zero_le_one
+  have hd1 : ∀ n z, d n z ≤ 1 := fun n z ↦ by
+    simp only [hd]; split_ifs
+    · exact min_le_left _ _
+    · exact le_rfl
+  have hdlip : ∀ n y y', |d n y - d n y'| ≤ dist y y' := fun n y y' ↦ by
+    simp only [hd]; split_ifs
+    · refine (abs_min_sub_min_le_max _ _ _ _).trans ?_
+      rw [sub_self, abs_zero, max_eq_right (abs_nonneg _)]
+      have h1 := infDist_le_infDist_add_dist (x := y) (y := y') (s := Λs n)
+      have h2 := infDist_le_infDist_add_dist (x := y') (y := y) (s := Λs n)
+      rw [dist_comm] at h2
+      exact abs_le.2 ⟨by linarith, by linarith⟩
+    · simp
+  have hdlt : ∀ n z t, t ≤ 1 → d n z < t → ∃ a ∈ Λs n, dist a z < t := fun n z t ht hlt ↦ by
+    simp only [hd] at hlt
+    split_ifs at hlt with hne
+    · rcases min_lt_iff.1 hlt with h | h
+      · linarith
+      · obtain ⟨a, ha, had⟩ := (infDist_lt_iff hne).1 h
+        exact ⟨a, ha, by rwa [dist_comm]⟩
+    · linarith
+  have hdmem : ∀ n a, a ∈ Λs n → d n a = 0 := fun n a ha ↦ by
+    have hne : (Λs n).Nonempty := ⟨a, ha⟩
+    simp only [hd, hne, ↓reduceIte, infDist_zero_of_mem ha, min_eq_right zero_le_one]
+  obtain ⟨ns, hns, D, hDc, hT⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitz_closedBall
+    (F := d) (fun _ ↦ ⟨1, fun n z _ ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (hd0 n z)]; exact hd1 n z⟩)
+    (fun _ ↦ ⟨1, fun n y _ y' _ ↦ by rw [Real.dist_eq, one_mul]; exact hdlip n y y'⟩)
+  refine ⟨ns, D ⁻¹' {0}, hns, isClosed_singleton.preimage hDc, ?_, ?_⟩
+  · -- (W1)
+    intro z hz ε hε
+    have hz0 : D z = 0 := hz
+    have t := TendstoLocallyUniformly.tendsto_apply hT z
+    rw [hz0] at t
+    filter_upwards [t.eventually (gt_mem_nhds (lt_min hε one_pos))] with k hk
+    obtain ⟨a, ha, had⟩ := hdlt (ns k) z (min ε 1) (min_le_right _ _) hk
+    exact ⟨a, ha, had.trans_le (min_le_left _ _)⟩
+  · -- (W2), by contradiction and compactness
+    intro R ε hε
+    by_contra hcon
+    rw [Filter.not_eventually] at hcon
+    have hcon' : ∃ᶠ k in atTop, ∃ a ∈ Λs (ns k), ‖a‖ ≤ R ∧ ∀ z ∈ D ⁻¹' {0}, ε ≤ dist a z :=
+      hcon.mono fun k hk ↦ by
+        push Not at hk
+        obtain ⟨a, ha, haR, hz⟩ := hk
+        exact ⟨a, ha, haR, hz⟩
+    obtain ⟨ψ, hψ, hP⟩ := extraction_of_frequently_atTop hcon'
+    choose a ha haR hfar using hP
+    obtain ⟨b, -, χ, hχ, hab⟩ := (isCompact_closedBall (0 : ℂ) R).tendsto_subseq
+      (x := a) fun j ↦ mem_closedBall_zero_iff.2 (haR j)
+    have hmono : StrictMono (ns ∘ ψ ∘ χ) := hns.comp (hψ.comp hχ)
+    have t1 : Tendsto (fun j ↦ d (ns (ψ (χ j))) b) atTop (𝓝 (D b)) :=
+      TendstoLocallyUniformly.tendsto_apply
+        (TendstoLocallyUniformly.reindex hT (hψ.comp hχ).tendsto_atTop) b
+    have t2 : Tendsto (fun j ↦ dist b (a (χ j))) atTop (𝓝 0) := by
+      have := (tendsto_iff_dist_tendsto_zero.1 hab)
+      simpa [dist_comm] using this
+    have t3 : Tendsto (fun j ↦ d (ns (ψ (χ j))) b) atTop (𝓝 0) := by
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t2
+        (fun j ↦ hd0 _ _) fun j ↦ ?_
+      have h1 := hdlip (ns (ψ (χ j))) b (a (χ j))
+      rw [hdmem _ _ (ha (χ j)), sub_zero, abs_of_nonneg (hd0 _ _)] at h1
+      exact h1
+    have hb : b ∈ D ⁻¹' {0} := tendsto_nhds_unique t1 t3
+    obtain ⟨j, hj⟩ := (Metric.tendsto_atTop.1 hab ε hε)
+    exact absurd (hfar (χ j) b hb) (not_le.2 (hj j le_rfl))
 
 /-- Partners: a point of the limit is the limit of points of the sets. -/
 theorem TendstoCompactwise.exists_tendsto {Λs : ℕ → Set ℂ} {Λ' : Set ℂ}
     (h : TendstoCompactwise Λs atTop Λ') {z : ℂ} (hz : z ∈ Λ') :
-    ∃ a : ℕ → ℂ, Tendsto a atTop (𝓝 z) ∧ ∀ᶠ n in atTop, a n ∈ Λs n := sorry
+    ∃ a : ℕ → ℂ, Tendsto a atTop (𝓝 z) ∧ ∀ᶠ n in atTop, a n ∈ Λs n := by
+  classical
+  have hex : ∀ n, (Λs n).Nonempty →
+      ∃ a ∈ Λs n, dist a z < infDist z (Λs n) + 1 / ((n : ℝ) + 1) := fun n hn ↦ by
+    obtain ⟨y, hy, hyd⟩ := (infDist_lt_iff hn).1
+      (lt_add_of_pos_right (infDist z (Λs n)) (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)))
+    exact ⟨y, hy, by rwa [dist_comm]⟩
+  set a : ℕ → ℂ := fun n ↦ if hn : (Λs n).Nonempty then (hex n hn).choose else z with ha
+  refine ⟨a, ?_, ?_⟩
+  · rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨N₁, hN₁⟩ := eventually_atTop.1 (h.1 z hz (ε / 2) (half_pos hε))
+    obtain ⟨N₂, hN₂⟩ := exists_nat_one_div_lt (half_pos hε)
+    refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
+    obtain ⟨b, hb, hbd⟩ := hN₁ n (le_of_max_le_left hn)
+    have hne : (Λs n).Nonempty := ⟨b, hb⟩
+    have h1 : infDist z (Λs n) ≤ dist z b := infDist_le_dist_of_mem hb
+    have h2 := (hex n hne).choose_spec.2
+    have h3 : 1 / ((n : ℝ) + 1) ≤ 1 / ((N₂ : ℝ) + 1) :=
+      one_div_le_one_div_of_le (by positivity)
+        (by have := le_of_max_le_right hn; exact_mod_cast Nat.add_le_add_right this 1)
+    simp only [ha, hne, ↓reduceDIte]
+    rw [dist_comm] at hbd
+    linarith
+  · filter_upwards [h.1 z hz 1 one_pos] with n ⟨b, hb, _⟩
+    have hne : (Λs n).Nonempty := ⟨b, hb⟩
+    simp only [ha, hne, ↓reduceDIte]
+    exact (hex n hne).choose_spec.1
 
 /-- **Upper semicontinuity of sums over compacts.**  If the sets are eventually uniformly
 separated on `closedBall 0 (R + 1)` and `g i → g'` uniformly there (`g'` continuous), then
@@ -92,7 +209,65 @@ theorem TendstoCompactwise.eventually_tsum_le {Λs : ι → Set ℂ} {l : Filter
     (hg' : ContinuousOn g' (closedBall 0 (R + 1)))
     (hg : TendstoUniformlyOn g g' l (closedBall 0 (R + 1))) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ i in l, ∑' a : ↥(Λs i ∩ closedBall 0 R), ENNReal.ofReal (g i a) ≤
-      ∑' z : ↥(Λ' ∩ closedBall 0 (R + 1)), ENNReal.ofReal (g' z) + ENNReal.ofReal η := sorry
+      ∑' z : ↥(Λ' ∩ closedBall 0 (R + 1)), ENNReal.ofReal (g' z) + ENNReal.ofReal η := by
+  set B := Λ' ∩ closedBall (0 : ℂ) (R + 1) with hB
+  set N := hfin.toFinset.card with hN
+  set η' := η / (2 * ((N : ℝ) + 1)) with hη'
+  have hη'0 : 0 < η' := by positivity
+  obtain ⟨θ₀, hθ₀, hunif⟩ := Metric.uniformContinuousOn_iff.1
+    ((isCompact_closedBall (0 : ℂ) (R + 1)).uniformContinuousOn_of_continuous hg') η' hη'0
+  set θ := min (min θ₀ 1) (s / 2) with hθ
+  have hθ0 : 0 < θ := lt_min (lt_min hθ₀ one_pos) (half_pos hs)
+  have hθθ₀ : θ ≤ θ₀ := (min_le_left _ _).trans (min_le_left _ _)
+  have hθ1 : θ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
+  have hθs : θ ≤ s / 2 := min_le_right _ _
+  filter_upwards [h.2 R θ hθ0, hsep, Metric.tendstoUniformlyOn_iff.1 hg η' hη'0]
+    with i h1 h2 h3
+  choose! π hπΛ hπd using h1
+  have hπB : ∀ a : ↥(Λs i ∩ closedBall 0 R), π a ∈ B := fun a ↦ by
+    have ha := mem_closedBall_zero_iff.1 a.2.2
+    refine ⟨hπΛ a a.2.1 ha, mem_closedBall_zero_iff.2 ?_⟩
+    have := hπd a a.2.1 ha
+    have h' := norm_le_norm_add_norm_sub' (π a) (a : ℂ)
+    rw [← dist_eq_norm, dist_comm] at h'
+    linarith
+  set πA : ↥(Λs i ∩ closedBall 0 R) → ↥B := fun a ↦ ⟨π a, hπB a⟩ with hπA
+  have hinj : Function.Injective πA := by
+    intro a a' haa'
+    have he : π a = π a' := congrArg Subtype.val haa'
+    by_contra hne
+    have hne' : (a : ℂ) ≠ a' := fun h ↦ hne (Subtype.ext h)
+    have ha := mem_closedBall_zero_iff.1 a.2.2
+    have ha' := mem_closedBall_zero_iff.1 a'.2.2
+    have hs' := h2 a a.2.1 a' a'.2.1 hne' (by linarith) (by linarith)
+    have d1 := hπd a a.2.1 ha
+    have d2 := hπd a' a'.2.1 ha'
+    have := dist_triangle_right (a : ℂ) a' (π a)
+    rw [he] at this d1
+    linarith
+  set F : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (g' z) + ENNReal.ofReal (2 * η') with hF
+  have hle : ∀ a : ↥(Λs i ∩ closedBall 0 R), ENNReal.ofReal (g i a) ≤ F (πA a) := fun a ↦ by
+    have ha := mem_closedBall_zero_iff.1 a.2.2
+    have haB : (a : ℂ) ∈ closedBall (0 : ℂ) (R + 1) := mem_closedBall_zero_iff.2 (by linarith)
+    have e1 := h3 a haB
+    have e2 := hunif a haB (π a) (hπB a).2 ((hπd a a.2.1 ha).trans_le hθθ₀)
+    rw [Real.dist_eq, abs_lt] at e1 e2
+    refine (ENNReal.ofReal_le_ofReal (?_ : g i a ≤ g' (π a) + 2 * η')).trans
+      ENNReal.ofReal_add_le
+    linarith
+  calc ∑' a : ↥(Λs i ∩ closedBall 0 R), ENNReal.ofReal (g i a)
+      ≤ ∑' a : ↥(Λs i ∩ closedBall 0 R), F (πA a) := ENNReal.tsum_le_tsum hle
+    _ ≤ ∑' z : ↥B, F z := ENNReal.tsum_comp_le_tsum_of_injective hinj (fun z : ↥B ↦ F z)
+    _ = ∑' z : ↥B, ENNReal.ofReal (g' z) + B.encard * ENNReal.ofReal (2 * η') := by
+        rw [ENNReal.tsum_add, ENNReal.tsum_set_const]
+    _ ≤ ∑' z : ↥B, ENNReal.ofReal (g' z) + ENNReal.ofReal η := by
+        gcongr
+        rw [hfin.encard_eq_coe_toFinset_card, ← hN]
+        simp only [ENat.toENNReal_coe]
+        rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [hη', mul_div_assoc', mul_div_assoc', div_le_iff₀ (by positivity)]
+        nlinarith
 
 /-! ## Weak convergence of triples `(Λ, φ, Δφ)` -/
 
@@ -104,15 +279,6 @@ structure TendstoWeak (Λs : ι → Set ℂ) (φs ws : ι → ℂ → ℝ) (l : 
   sets : TendstoCompactwise Λs l Λ'
   weight : TendstoLocallyUniformly φs φ' l
   density : TendstoLocallyUniformly ws w' l
-
-/-- Reindexing a locally uniform convergence along `k` with `Tendsto k l' l` (Mathlib's
-`TendstoLocallyUniformly.comp` composes in the space variable). -/
-theorem TendstoLocallyUniformly.reindex {α β : Type*} [TopologicalSpace α] [UniformSpace β]
-    {ι' : Type*} {F : ι → α → β} {f : α → β} {l : Filter ι} (h : TendstoLocallyUniformly F f l)
-    {k : ι' → ι} {l' : Filter ι'} (hk : Tendsto k l' l) :
-    TendstoLocallyUniformly (F ∘ k) f l' := fun u hu x ↦
-  let ⟨t, ht, h'⟩ := h u hu x
-  ⟨t, ht, hk.eventually h'⟩
 
 theorem TendstoWeak.comp {ι' : Type*} {Λs : ι → Set ℂ} {φs ws : ι → ℂ → ℝ} {l : Filter ι}
     {Λ' : Set ℂ} {φ' w' : ℂ → ℝ} (h : TendstoWeak Λs φs ws l Λ' φ' w') {k : ι' → ι}
@@ -653,6 +819,7 @@ theorem lemma26b {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {
 
 /-! ## Normal families for converging weights -/
 
+
 /-- **Montel for varying weights** (sup form): if `φs n → φ'` locally uniformly (`φ'` continuous)
 and `|f_n| e^{-φs n} ≤ C`, a subsequence converges locally uniformly to an entire `g` with
 `|g| e^{-φ'} ≤ C`.  (Corollary of M01's
@@ -663,7 +830,38 @@ theorem exists_subseq_tendsto_of_norm_mul_exp_le {φs : ℕ → ℂ → ℝ} {φ
     (hC : ∀ n z, ‖f n z‖ * Real.exp (-φs n z) ≤ C) :
     ∃ (ns : ℕ → ℕ) (g : ℂ → ℂ), StrictMono ns ∧ Differentiable ℂ g ∧
       TendstoLocallyUniformly (fun k ↦ f (ns k)) g atTop ∧
-      ∀ z, ‖g z‖ * Real.exp (-φ' z) ≤ C := sorry
+      ∀ z, ‖g z‖ * Real.exp (-φ' z) ≤ C := by
+  have hbd : ∀ R : ℝ, ∃ B : ℝ, ∀ n, ∀ z ∈ closedBall (0 : ℂ) R, ‖f n z‖ ≤ B := by
+    intro R
+    obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R).exists_bound_of_continuousOn
+      hφ'.continuousOn
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1
+      (tendstoLocallyUniformly_iff_forall_isCompact.1 hφ _ (isCompact_closedBall 0 R)) 1 one_pos)
+    choose B hB using fun n ↦ (isCompact_closedBall (0 : ℂ) R).exists_bound_of_continuousOn
+      (hf n).continuous.continuousOn
+    refine ⟨max (max C 0 * Real.exp (M + 1)) (∑ n ∈ Finset.range N, |B n|), fun n z hz ↦ ?_⟩
+    rcases lt_or_ge n N with hn | hn
+    · refine le_max_of_le_right ((hB n z hz).trans ((le_abs_self _).trans ?_))
+      exact Finset.single_le_sum (f := fun n ↦ |B n|) (fun _ _ ↦ abs_nonneg _)
+        (Finset.mem_range.2 hn)
+    · refine le_max_of_le_left ?_
+      have h1 := hN n hn z hz
+      have h2 := hM z hz
+      rw [Real.dist_eq] at h1
+      rw [Real.norm_eq_abs] at h2
+      have hφn : φs n z ≤ M + 1 := by linarith [abs_lt.1 h1, abs_le.1 h2]
+      calc ‖f n z‖ = ‖f n z‖ * Real.exp (-φs n z) * Real.exp (φs n z) := by
+            rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+        _ ≤ max C 0 * Real.exp (φs n z) :=
+            mul_le_mul_of_nonneg_right ((hC n z).trans (le_max_left _ _)) (Real.exp_pos _).le
+        _ ≤ max C 0 * Real.exp (M + 1) :=
+            mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hφn) (le_max_right _ _)
+  obtain ⟨ns, hns, g, hg, hT⟩ := exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall hf hbd
+  refine ⟨ns, g, hns, hg, hT, fun z ↦ ?_⟩
+  have t1 := (TendstoLocallyUniformly.tendsto_apply hT z).norm
+  have t2 := (TendstoLocallyUniformly.tendsto_apply
+    (TendstoLocallyUniformly.reindex hφ hns.tendsto_atTop) z).neg.rexp
+  exact le_of_tendsto' (t1.mul t2) fun k ↦ hC (ns k) z
 
 /-- **Normal families in `F^p` for converging regular weights** (Montel + Fatou): a bounded
 sequence `f_n ∈ F^p_{φ_n}` has a subsequence converging locally uniformly to `g ∈ F^p_{φ'}` with
@@ -678,6 +876,15 @@ theorem exists_subseq_tendsto_of_fockNorm_le {φs ws : ℕ → ℂ → ℝ} {φ'
     ∃ (ns : ℕ → ℕ) (g : ℂ → ℂ), StrictMono ns ∧ MemFock φ' (densityMeasure w') p g ∧
       TendstoLocallyUniformly (fun k ↦ f (ns k)) g atTop ∧
       fockNorm φ' (densityMeasure w') p g ≤
-        liminf (fun n ↦ fockNorm (φs n) (densityMeasure (ws n)) p (f n)) atTop := sorry
+        liminf (fun n ↦ fockNorm (φs n) (densityMeasure (ws n)) p (f n)) atTop := by
+  have hd : ∀ n, IsDoublingMeasure (densityMeasure (ws n)) Cd := fun n ↦
+    (hreg n).doublingWeight.isDoublingMeasure (hreg n).doublingWith
+  have hd' := hreg'.doublingWeight.isDoublingMeasure hreg'.doublingWith
+  have hρ := tendstoLocallyUniformly_massRadius hd hd' hw
+  obtain ⟨ns, g, hns, hg, hT, hle⟩ := exists_subseq_tendsto_fock Cd hp
+    (fun n ↦ (hreg n).doublingWeight) (fun n ↦ (hreg n).doublingWith) hφ (TendstoLocallyUniformly.tendsto_apply hρ)
+    (fun n ↦ (hf n).1) (M := C.toNNReal) fun n ↦ by rw [ENNReal.coe_toNNReal hC]; exact hfC n
+  refine ⟨ns, g, hns, ⟨hg, hle.trans_lt ?_⟩, hT, hle⟩
+  exact (liminf_le_of_frequently_le' (Frequently.of_forall hfC)).trans_lt hC.lt_top
 
 end MMO
