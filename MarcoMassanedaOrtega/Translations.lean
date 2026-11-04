@@ -538,7 +538,30 @@ def potK (q : ℕ) (f : ℂ → ℝ) (z : ℂ) : ℝ :=
 /-- Far-field bound of the kernel (the corrected form of the bound in the proof of Lemma 24,
 NOTEBOOK B8): `|κ_q(z, ζ)| ≤ (|z|/|ζ|)^{q+1}` for `|ζ| ≥ max(1, 2|z|)`. -/
 theorem abs_kappa_le (q : ℕ) {z ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) (hz : 2 * ‖z‖ ≤ ‖ζ‖) :
-    |kappa q z ζ| ≤ (‖z‖ / ‖ζ‖) ^ (q + 1) := sorry
+    |kappa q z ζ| ≤ (‖z‖ / ‖ζ‖) ^ (q + 1) := by
+  have hζ0 : 0 < ‖ζ‖ := lt_of_lt_of_le one_pos hζ
+  set u : ℂ := -(z / ζ) with hu
+  have hun : ‖u‖ = ‖z‖ / ‖ζ‖ := by rw [hu, norm_neg, norm_div]
+  have hu2 : ‖u‖ ≤ 1 / 2 := by rw [hun, div_le_iff₀ hζ0]; linarith
+  have hu1 : ‖u‖ < 1 := by linarith
+  have hk : kappa q z ζ = (2 * Real.pi)⁻¹ * (Complex.log (1 + u) - logTaylor (q + 1) u).re := by
+    rw [kappa, ite_eq_left hζ, Complex.sub_re, Complex.log_re, hu, ← sub_eq_add_neg]
+  have hbound := Complex.norm_log_sub_logTaylor_le q hu1
+  rw [hk, abs_mul, abs_of_pos (by positivity), ← hun]
+  have h1 : ‖u‖ ^ (q + 1) * (1 - ‖u‖)⁻¹ / (q + 1) ≤ 2 * ‖u‖ ^ (q + 1) := by
+    have h2 : (1 - ‖u‖)⁻¹ ≤ 2 := by
+      rw [inv_le_comm₀ (by linarith) two_pos]; linarith
+    calc ‖u‖ ^ (q + 1) * (1 - ‖u‖)⁻¹ / (q + 1) ≤ ‖u‖ ^ (q + 1) * (1 - ‖u‖)⁻¹ :=
+          div_le_self (by have := inv_pos.2 (by linarith : (0 : ℝ) < 1 - ‖u‖); positivity)
+            (by have : (0 : ℝ) ≤ q := q.cast_nonneg; linarith)
+      _ ≤ ‖u‖ ^ (q + 1) * 2 := mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ = 2 * ‖u‖ ^ (q + 1) := by ring
+  calc (2 * Real.pi)⁻¹ * |(Complex.log (1 + u) - logTaylor (q + 1) u).re|
+      ≤ (2 * Real.pi)⁻¹ * (2 * ‖u‖ ^ (q + 1)) := by
+        gcongr
+        exact (Complex.abs_re_le_norm _).trans (hbound.trans h1)
+    _ = ‖u‖ ^ (q + 1) / Real.pi := by field_simp
+    _ ≤ ‖u‖ ^ (q + 1) := div_le_self (by positivity) (by linarith [Real.pi_gt_three])
 
 theorem integrable_kappa_mul {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) (z : ℂ) :
@@ -559,7 +582,13 @@ theorem isSubharmonicWeight_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : C
     IsSubharmonicWeight univ (potK q f) (densityMeasure f) := sorry
 
 theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
-    potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := sorry
+    potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := by
+  funext z
+  simp only [potK]
+  rw [← integral_const_mul]
+  congr 1
+  funext ζ
+  ring
 
 /-- **Continuity of `K`** (used in Lemma 24, M12): locally uniform convergence of the densities,
 with a uniform growth bound, gives locally uniform convergence of the potentials.  (The limit `f`
@@ -578,12 +607,17 @@ def translatedWeight (q : ℕ) (w : ℂ → ℝ) (x : ℂ) (s : ℝ) (z : ℂ) :
   potK q (pullbackDensity w x s) z - potK q (pullbackDensity w x s) 0
 
 theorem translatedWeight_zero (q : ℕ) (w : ℂ → ℝ) (x : ℂ) (s : ℝ) :
-    translatedWeight q w x s 0 = 0 := sorry
+    translatedWeight q w x s 0 = 0 := sub_self _
 
 /-- Linearity: the translated weight of `c φ` (density `c w`) is `c φ_{x,s}`.  This is how the
 weights `(1 + ε) φ_x` of Lemma 29 and Theorem 36(b) arise. -/
 theorem translatedWeight_const_mul (q : ℕ) (c : ℝ) (w : ℂ → ℝ) (x : ℂ) (s : ℝ) :
-    translatedWeight q (fun z ↦ c * w z) x s = fun z ↦ c * translatedWeight q w x s z := sorry
+    translatedWeight q (fun z ↦ c * w z) x s = fun z ↦ c * translatedWeight q w x s z := by
+  have : pullbackDensity (fun z ↦ c * w z) x s = fun z ↦ c * pullbackDensity w x s z := by
+    funext z; simp only [pullbackDensity]; ring
+  funext z
+  simp only [translatedWeight, this, potK_const_mul]
+  ring
 
 /-- **Lemma 22(a)** (p. 887), for every scale `s > 0` and with the regular class: `φ_{x,s}` is a
 regular weight with the same constants `Cd, K` and density `w_{x,s}`, `φ_{x,s}(0) = 0`,
@@ -612,7 +646,8 @@ theorem kernelDegree_spec (Cd : ℝ≥0) (K : ℝ) (φ w : ℂ → ℝ) (x : ℂ
       massRadius (densityMeasure (pullbackDensity w x s)) 0 =
         massRadius (densityMeasure w) x / s ∧
       InnerProductSpace.HarmonicOnNhd
-        (fun z ↦ φ (tau x s z) - translatedWeight (kernelDegree Cd) w x s z) univ := sorry
+        (fun z ↦ φ (tau x s z) - translatedWeight (kernelDegree Cd) w x s z) univ :=
+  Classical.choose_spec (lemma22a Cd) _ le_rfl K φ w x s h hs
 
 /-- The standard translated weight `φ_x` of p. 887: scale `s = ρ(x)` and degree `kernelDegree Cd`.
 Its Laplacian has density `pullbackDensity w x (ρ(x))` and `ρ_{φ_x}(0) = 1`. -/
@@ -621,7 +656,9 @@ def stdTranslatedWeight (Cd : ℝ≥0) (w : ℂ → ℝ) (x : ℂ) : ℂ → ℝ
 
 /-- A harmonic function on `ℂ` is the real part of an entire function (the `H_x` of p. 887). -/
 theorem exists_differentiable_re_eq {h : ℂ → ℝ} (hh : InnerProductSpace.HarmonicOnNhd h univ) :
-    ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ ∀ z, (H z).re = h z := sorry
+    ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ ∀ z, (H z).re = h z := by
+  obtain ⟨F, hF, hre⟩ := hh.exists_analyticOnNhd_univ_re_eq
+  exact ⟨F, fun z ↦ (hF z (mem_univ z)).differentiableAt, fun z ↦ congrFun hre z⟩
 
 /-! ## The translation operator `T_x` and Lemma 22(b) -/
 
