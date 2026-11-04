@@ -640,17 +640,212 @@ theorem balancedCells_atomSet_finite {Cd : ℝ≥0} {δ A M E : ℝ} {m : ℕ} {
         gcongr
         exact hwc.trans (by gcongr; exact h1.trans (by gcongr))
 
+/-! ## Continuity, local integrability, Laplacian -/
+
+namespace IsBalancedCells
+
+variable {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ} {c : ℕ → ℂ} {α β : ℕ → Measure ℂ}
+  {Λ : ℕ → Finset ℂ}
+
+/-- Each cell potential is continuous off its atoms. -/
+theorem continuousAt_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k : ℕ} {z : ℂ}
+    (hz : z ∉ Λ k) : ContinuousAt (cellPot α β Λ k) z := by
+  have h1 := (hC.tame_α k).continuous_logPot.continuousAt (x := z)
+  have h2 := (hC.tame_β k).continuous_logPot.continuousAt (x := z)
+  have h3 : ContinuousAt (fun z ↦ ∑ w ∈ Λ k, Real.log ‖z - w‖) z := by
+    refine tendsto_finsetSum (Λ k) fun w hw ↦ ?_
+    have hne : z - w ≠ 0 := sub_ne_zero.2 fun h ↦ hz (h ▸ hw)
+    exact ((continuous_norm.comp (continuous_id.sub continuous_const)).continuousAt.log
+      (norm_ne_zero_iff.2 hne) :)
+  exact (h1.sub h2).sub h3
+
+theorem continuousOn_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k : ℕ} {s : Set ℂ}
+    (hs : ∀ z ∈ s, z ∉ Λ k) : ContinuousOn (cellPot α β Λ k) s :=
+  fun z hz ↦ (hC.continuousAt_cellPot (hs z hz)).continuousWithinAt
+
+/-- Each cell potential is locally integrable. -/
+theorem locallyIntegrable_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+    LocallyIntegrable (cellPot α β Λ k) := by
+  have h1 := (hC.tame_α k).continuous_logPot.locallyIntegrable (μ := volume)
+  have h2 := (hC.tame_β k).continuous_logPot.locallyIntegrable (μ := volume)
+  have h3 : LocallyIntegrable (fun z ↦ ∑ w ∈ Λ k, Real.log ‖z - w‖) := by
+    have := locallyIntegrable_finsetSum (Λ k) fun w _ ↦ OC.locallyIntegrable_log_norm_sub w
+    convert this using 1
+  exact (h1.sub h2).sub h3
+
+end IsBalancedCells
+
+/-- **Local control of the tail**: around every point, all but finitely many cells are
+uniformly far, with a summable bound. -/
+theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ m₀ : ℕ, 1 ≤ m₀ ∧ ∀ m : ℕ, m₀ ≤ m → ∀ (A M E : ℝ) (μ : Measure ℂ),
+      IsDoublingMeasure μ Cd → ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ),
+      IsBalancedCells μ δ A M E m c α β Λ → ∀ (z₀ : ℂ) (R : ℝ), ∃ (F : Finset ℕ) (b : ℕ → ℝ),
+        (∀ k, 0 ≤ b k) ∧ Summable b ∧ ∀ k, k ∉ F → ∀ z ∈ closedBall z₀ R,
+          |cellPot α β Λ k z| ≤ b k ∧ max A 0 * massRadius μ (c k) < dist z (c k) := by
+  obtain ⟨m₀, hm₀1, hser⟩ := exists_series_bound Cd hδ
+  refine ⟨m₀, hm₀1, fun m hm A M E μ hμ c α β Λ hC z₀ R ↦ ?_⟩
+  have hm1 : 1 ≤ m := hm₀1.trans hm
+  obtain ⟨C₆, -, h6⟩ := hser m hm
+  obtain ⟨hsum, -⟩ := h6 μ hμ c hC.separated z₀
+  set A' := max A 0 with hA'
+  have hA'0 : 0 ≤ A' := le_max_right _ _
+  obtain ⟨L₀, hL₀1, hL₀⟩ := exists_far_threshold Cd (2 * max (2 * A') 1)
+  set F : Finset ℕ := (finite_setOf_dist_le hμ hδ hC.separated z₀
+    (max (L₀ * massRadius μ z₀) (2 * R))).toFinset with hF
+  set K := 6 * M * A' ^ m * 2 ^ m * 2 ^ m with hK
+  have hK0 : 0 ≤ K := by have := hC.M_nonneg; positivity
+  have hf0 : ∀ k, 0 ≤ ((1 + qdist μ (c k) z₀) ^ m)⁻¹ := fun k ↦ by
+    have : 0 ≤ qdist μ (c k) z₀ := div_nonneg dist_nonneg (massRadius_nonneg _ _)
+    positivity
+  refine ⟨F, fun k ↦ K * ((1 + qdist μ (c k) z₀) ^ m)⁻¹, fun k ↦ mul_nonneg hK0 (hf0 k),
+    hsum.mul_left K, fun k hk z hz ↦ ?_⟩
+  have hk' : max (L₀ * massRadius μ z₀) (2 * R) < dist z₀ (c k) := by
+    rw [hF, Set.Finite.mem_toFinset] at hk
+    simpa using hk
+  have hd1 : L₀ * massRadius μ z₀ < dist z₀ (c k) := (le_max_left _ _).trans_lt hk'
+  have hd2 : 2 * R < dist z₀ (c k) := (le_max_right _ _).trans_lt hk'
+  have hT := hL₀ μ hμ z₀ (c k) hd1.le
+  rw [mem_closedBall] at hz
+  have hzc : dist z₀ (c k) / 2 < dist z (c k) := by
+    have := dist_triangle z₀ z (c k)
+    rw [dist_comm z₀ z] at this
+    linarith
+  have hρ := hμ.massRadius_pos (c k)
+  have hfar : max (2 * A') 1 * massRadius μ (c k) ≤ dist z (c k) := by
+    have : max (2 * A') 1 * massRadius μ (c k) ≤ dist z₀ (c k) / 2 := by linarith
+    linarith
+  refine ⟨?_, ?_⟩
+  · refine (hC.abs_cellPot_le_series hμ hm1 hfar).trans ?_
+    have hq : (1 + qdist μ (c k) z₀) ≤ 2 * (1 + qdist μ (c k) z) := by
+      rw [qdist, qdist, dist_comm (c k) z₀, dist_comm (c k) z]
+      have : dist z₀ (c k) / massRadius μ (c k) ≤ 2 * (dist z (c k) / massRadius μ (c k)) := by
+        rw [← mul_div_assoc]; gcongr; linarith
+      have : 0 ≤ dist z (c k) / massRadius μ (c k) := div_nonneg dist_nonneg hρ.le
+      linarith
+    have hq0 : 0 < 1 + qdist μ (c k) z₀ := by
+      have : 0 ≤ qdist μ (c k) z₀ := div_nonneg dist_nonneg hρ.le
+      linarith
+    have hq1 : 0 < 1 + qdist μ (c k) z := by
+      have : 0 ≤ qdist μ (c k) z := div_nonneg dist_nonneg hρ.le
+      linarith
+    have hinv : ((1 + qdist μ (c k) z) ^ m)⁻¹ ≤ 2 ^ m * ((1 + qdist μ (c k) z₀) ^ m)⁻¹ := by
+      calc ((1 + qdist μ (c k) z) ^ m)⁻¹ = 2 ^ m * ((2 * (1 + qdist μ (c k) z)) ^ m)⁻¹ := by
+            rw [mul_pow, mul_inv, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
+        _ ≤ 2 ^ m * ((1 + qdist μ (c k) z₀) ^ m)⁻¹ := by gcongr
+    rw [hK]
+    calc 6 * M * A' ^ m * 2 ^ m * ((1 + qdist μ (c k) z) ^ m)⁻¹
+        ≤ 6 * M * A' ^ m * 2 ^ m * (2 ^ m * ((1 + qdist μ (c k) z₀) ^ m)⁻¹) := by
+          have := hC.M_nonneg; gcongr
+      _ = _ := by ring
+  · have : A' * massRadius μ (c k) ≤ max (2 * A') 1 * massRadius μ (c k) := by
+      gcongr; exact (by linarith : A' ≤ 2 * A').trans (le_max_left _ _)
+    have h2 : max (2 * A') 1 * massRadius μ (c k) ≤ dist z₀ (c k) / 2 := by linarith
+    linarith
+
+/-- Local decomposition `U = Σ_{k ∈ F} cellPot k + tail` on a disc, with a continuous tail. -/
+theorem IsBalancedCells.local_decomposition {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+    {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
+    (hC : IsBalancedCells μ δ A M E m c α β Λ) {z₀ : ℂ} {R : ℝ} {F : Finset ℕ} {b : ℕ → ℝ}
+    (hb0 : ∀ k, 0 ≤ b k) (hb : Summable b)
+    (hF : ∀ k, k ∉ F → ∀ z ∈ closedBall z₀ R,
+      |cellPot α β Λ k z| ≤ b k ∧ max A 0 * massRadius μ (c k) < dist z (c k)) :
+    ContinuousOn (fun z ↦ ∑' k, if k ∈ F then 0 else cellPot α β Λ k z) (closedBall z₀ R) ∧
+      ∀ z ∈ closedBall z₀ R, cellSum α β Λ z =
+        ∑ k ∈ F, cellPot α β Λ k z + ∑' k, if k ∈ F then 0 else cellPot α β Λ k z := by
+  constructor
+  · refine continuousOn_tsum (u := b) (fun k ↦ ?_) hb (fun k z hz ↦ ?_)
+    · by_cases hk : k ∈ F
+      · simp only [hk, ↓reduceIte]; exact continuousOn_const
+      · simp only [hk, ↓reduceIte]
+        refine hC.continuousOn_cellPot fun z hz hzk ↦ ?_
+        have h1 := (hF k hk z hz).2
+        have h2 := hC.atoms_mem' k z hzk
+        linarith
+    · by_cases hk : k ∈ F
+      · simp only [hk, ↓reduceIte, norm_zero]; exact hb0 k
+      · simp only [hk, ↓reduceIte, Real.norm_eq_abs]; exact (hF k hk z hz).1
+  · intro z hz
+    have hsum : Summable fun k ↦ cellPot α β Λ k z := by
+      refine Summable.of_norm_bounded_eventually hb ?_
+      filter_upwards [F.finite_toSet.compl_mem_cofinite] with k hk
+      rw [Real.norm_eq_abs]
+      exact (hF k hk z hz).1
+    exact tsum_eq_sum_add_tsum_ite hsum F
+
+/-- The distributional Laplacian of one cell potential. -/
+theorem IsBalancedCells.integral_cellPot_mul_laplacian {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+    {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
+    (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) {χ : ℂ → ℝ}
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) :
+    Integrable (fun z ↦ cellPot α β Λ k z * Laplacian.laplacian χ z) ∧
+      ∫ z, cellPot α β Λ k z * Laplacian.laplacian χ z =
+        2 * Real.pi * (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w) := by
+  have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hΔc := OC.continuous_laplacian hχ2
+  have hΔs := OC.hasCompactSupport_laplacian hc
+  have := hC.isFiniteMeasure_α k
+  have := hC.isFiniteMeasure_β k
+  have i1 : Integrable fun z ↦ (∫ ζ, Real.log ‖z - ζ‖ ∂(α k)) * Laplacian.laplacian χ z :=
+    ((hC.tame_α k).continuous_logPot.mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+  have i2 : Integrable fun z ↦ (∫ ζ, Real.log ‖z - ζ‖ ∂(β k)) * Laplacian.laplacian χ z :=
+    ((hC.tame_β k).continuous_logPot.mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+  have i3 : ∀ w, Integrable fun z ↦ Real.log ‖z - w‖ * Laplacian.laplacian χ z := fun w ↦ by
+    simpa [smul_eq_mul] using
+      (OC.locallyIntegrable_log_norm_sub w).integrable_smul_right_of_hasCompactSupport hΔc hΔs
+  have i4 : Integrable fun z ↦ ∑ w ∈ Λ k, Real.log ‖z - w‖ * Laplacian.laplacian χ z :=
+    integrable_finsetSum _ fun w _ ↦ i3 w
+  have e1 := OC.integral_logPotential_mul_laplacian (α k)
+    (isCompact_closedBall (c k) (max A 0 * massRadius μ (c k))) (hC.support_α' k) χ hχ hc
+  have e2 := OC.integral_logPotential_mul_laplacian (β k)
+    (isCompact_closedBall (c k) (max A 0 * massRadius μ (c k))) (hC.support_β' k) χ hχ hc
+  have hfun : (fun z ↦ cellPot α β Λ k z * Laplacian.laplacian χ z) = fun z ↦
+      (∫ ζ, Real.log ‖z - ζ‖ ∂(α k)) * Laplacian.laplacian χ z -
+        (∫ ζ, Real.log ‖z - ζ‖ ∂(β k)) * Laplacian.laplacian χ z -
+          ∑ w ∈ Λ k, Real.log ‖z - w‖ * Laplacian.laplacian χ z := by
+    ext z; simp [cellPot, sub_mul, Finset.sum_mul]
+  have i12 : Integrable fun z ↦ (∫ ζ, Real.log ‖z - ζ‖ ∂(α k)) * Laplacian.laplacian χ z -
+      (∫ ζ, Real.log ‖z - ζ‖ ∂(β k)) * Laplacian.laplacian χ z := i1.sub i2
+  rw [hfun]
+  refine ⟨i12.sub i4, ?_⟩
+  rw [integral_sub i12 i4, integral_sub i1 i2, e1, e2,
+    integral_finsetSum _ (fun w _ ↦ i3 w),
+    Finset.sum_congr rfl (fun w _ ↦ OC.integral_log_norm_sub_mul_laplacian hχ2 hc w),
+    ← Finset.mul_sum]
+  ring
+
 /-- `U` is continuous off the atoms. -/
 theorem balancedCells_continuousOn (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E : ℝ) (μ : Measure ℂ), IsDoublingMeasure μ Cd →
       ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ),
-        IsBalancedCells μ δ A M E m c α β Λ → ContinuousOn (cellSum α β Λ) (atomSet Λ)ᶜ := sorry
+        IsBalancedCells μ δ A M E m c α β Λ → ContinuousOn (cellSum α β Λ) (atomSet Λ)ᶜ := by
+  obtain ⟨m₀, -, hloc⟩ := exists_local_bound Cd hδ
+  refine ⟨m₀, fun m hm A M E μ hμ c α β Λ hC z₀ hz₀ ↦ ?_⟩
+  obtain ⟨F, b, hb0, hb, hF⟩ := hloc m hm A M E μ hμ c α β Λ hC z₀ 1
+  obtain ⟨htc, hdec⟩ := hC.local_decomposition hb0 hb hF
+  have hhead : ContinuousAt (fun z ↦ ∑ k ∈ F, cellPot α β Λ k z) z₀ :=
+    tendsto_finsetSum F fun k _ ↦
+      hC.continuousAt_cellPot fun h ↦ hz₀ (mem_iUnion.2 ⟨k, h⟩)
+  have htail := htc.continuousAt (closedBall_mem_nhds z₀ one_pos)
+  refine ((hhead.add htail).congr_of_eventuallyEq ?_).continuousWithinAt
+  filter_upwards [closedBall_mem_nhds z₀ one_pos] with z hz
+  exact hdec z hz
 
 /-- `U` is locally integrable. -/
 theorem balancedCells_locallyIntegrable (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E : ℝ) (μ : Measure ℂ), IsDoublingMeasure μ Cd →
       ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ),
-        IsBalancedCells μ δ A M E m c α β Λ → LocallyIntegrable (cellSum α β Λ) := sorry
+        IsBalancedCells μ δ A M E m c α β Λ → LocallyIntegrable (cellSum α β Λ) := by
+  obtain ⟨m₀, -, hloc⟩ := exists_local_bound Cd hδ
+  refine ⟨m₀, fun m hm A M E μ hμ c α β Λ hC z₀ ↦ ?_⟩
+  obtain ⟨F, b, hb0, hb, hF⟩ := hloc m hm A M E μ hμ c α β Λ hC z₀ 1
+  obtain ⟨htc, hdec⟩ := hC.local_decomposition hb0 hb hF
+  refine ⟨closedBall z₀ 1, closedBall_mem_nhds z₀ one_pos, ?_⟩
+  have hhead : IntegrableOn (fun z ↦ ∑ k ∈ F, cellPot α β Λ k z) (closedBall z₀ 1) :=
+    integrable_finsetSum F fun k _ ↦
+      (hC.locallyIntegrable_cellPot k).integrableOn_isCompact (isCompact_closedBall z₀ 1)
+  have htail := htc.integrableOn_compact (μ := volume) (isCompact_closedBall z₀ 1)
+  exact (hhead.add htail).congr_fun (fun z hz ↦ (hdec z hz).symm) measurableSet_closedBall
 
 /-- **The distributional Laplacian** `ΔU = 2π Σ_k σ_k`:
 `∫ U Δχ = 2π Σ_k (∫ χ dα_k - ∫ χ dβ_k - Σ_{w ∈ Λ_k} χ(w))` for test functions `χ`. -/
@@ -660,7 +855,103 @@ theorem balancedCells_laplacian (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         IsBalancedCells μ δ A M E m c α β Λ → ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ →
           HasCompactSupport χ →
           ∫ z, cellSum α β Λ z * Laplacian.laplacian χ z =
-            2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w) := sorry
+            2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w) := by
+  obtain ⟨m₀, -, hloc⟩ := exists_local_bound Cd hδ
+  obtain ⟨m₁, hli⟩ := balancedCells_locallyIntegrable Cd δ hδ
+  refine ⟨max m₀ m₁, fun m hm A M E μ hμ c α β Λ hC χ hχ hc ↦ ?_⟩
+  have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hΔc := OC.continuous_laplacian hχ2
+  have hΔs := OC.hasCompactSupport_laplacian hc
+  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
+  obtain ⟨F, b, hb0, hb, hF⟩ := hloc m ((le_max_left _ _).trans hm) A M E μ hμ c α β Λ hC 0 R
+  obtain ⟨-, hdec⟩ := hC.local_decomposition hb0 hb hF
+  have hU := hli m ((le_max_right _ _).trans hm) A M E μ hμ c α β Λ hC
+  set head : ℂ → ℝ := fun z ↦ ∑ k ∈ F, cellPot α β Λ k z with hhead_def
+  set tail : ℂ → ℝ := fun z ↦ ∑' k, if k ∈ F then 0 else cellPot α β Λ k z with htail_def
+  have hΔ0 : ∀ z, z ∉ closedBall (0 : ℂ) R → Laplacian.laplacian χ z = 0 := fun z hz ↦
+    OC.laplacian_eq_zero_of_notMem_tsupport fun h ↦ hz (hR h)
+  have hfarχ : ∀ k, k ∉ F → ∀ ζ ∈ closedBall (c k) (max A 0 * massRadius μ (c k)), χ ζ = 0 := by
+    intro k hk ζ hζ
+    refine image_eq_zero_of_notMem_tsupport fun hζt ↦ ?_
+    have := (hF k hk ζ (hR hζt)).2
+    rw [mem_closedBall] at hζ
+    linarith
+  have hterm0 : ∀ k, k ∉ F → ∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w = 0 := by
+    intro k hk
+    have h1 : ∫ ζ, χ ζ ∂(α k) = 0 := integral_eq_zero_of_ae (by
+      filter_upwards [mem_ae_iff.mpr (hC.support_α' k)] with ζ hζ
+      exact hfarχ k hk ζ hζ)
+    have h2 : ∫ ζ, χ ζ ∂(β k) = 0 := integral_eq_zero_of_ae (by
+      filter_upwards [mem_ae_iff.mpr (hC.support_β' k)] with ζ hζ
+      exact hfarχ k hk ζ hζ)
+    have h3 : ∑ w ∈ Λ k, χ w = 0 := Finset.sum_eq_zero fun w hw ↦
+      hfarχ k hk w (by rw [mem_closedBall]; exact hC.atoms_mem' k w hw)
+    rw [h1, h2, h3]; ring
+  have hRHS : ∑' k, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w) =
+      ∑ k ∈ F, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w) :=
+    tsum_eq_sum fun k hk ↦ hterm0 k hk
+  have hhead_int : Integrable fun z ↦ head z * Laplacian.laplacian χ z := by
+    simp_rw [hhead_def, Finset.sum_mul]
+    exact integrable_finsetSum F fun k _ ↦ (hC.integral_cellPot_mul_laplacian k hχ hc).1
+  have hhead : ∫ z, head z * Laplacian.laplacian χ z =
+      2 * Real.pi * ∑ k ∈ F, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w) := by
+    simp_rw [hhead_def, Finset.sum_mul]
+    rw [integral_finsetSum F fun k _ ↦ (hC.integral_cellPot_mul_laplacian k hχ hc).1,
+      Finset.sum_congr rfl fun k _ ↦ (hC.integral_cellPot_mul_laplacian k hχ hc).2,
+      Finset.mul_sum]
+  have hUeq : ∀ z, cellSum α β Λ z * Laplacian.laplacian χ z =
+      head z * Laplacian.laplacian χ z + tail z * Laplacian.laplacian χ z := by
+    intro z
+    by_cases hz : z ∈ closedBall (0 : ℂ) R
+    · rw [hdec z hz]; ring
+    · simp [hΔ0 z hz]
+  have htail_int : Integrable fun z ↦ tail z * Laplacian.laplacian χ z := by
+    have hUi : Integrable fun z ↦ cellSum α β Λ z * Laplacian.laplacian χ z := by
+      simpa [smul_eq_mul] using hU.integrable_smul_right_of_hasCompactSupport hΔc hΔs
+    refine (hUi.sub hhead_int).congr (Eventually.of_forall fun z ↦ ?_)
+    simp only [Pi.sub_apply]
+    rw [hUeq z]; ring
+  have htail : ∫ z, tail z * Laplacian.laplacian χ z = 0 := by
+    set G : ℕ → ℂ → ℝ := fun k z ↦
+      (if k ∈ F then 0 else cellPot α β Λ k z) * Laplacian.laplacian χ z with hG
+    have hG_int : ∀ k, Integrable (G k) := by
+      intro k
+      by_cases hk : k ∈ F
+      · simp only [hG, hk, ↓reduceIte, zero_mul]; exact integrable_zero _ _ _
+      · simp only [hG, hk, ↓reduceIte]; exact (hC.integral_cellPot_mul_laplacian k hχ hc).1
+    have hG0 : ∀ k, ∫ z, G k z = 0 := by
+      intro k
+      by_cases hk : k ∈ F
+      · simp [hG, hk]
+      · simp only [hG, hk, ↓reduceIte]
+        rw [(hC.integral_cellPot_mul_laplacian k hχ hc).2, hterm0 k hk, mul_zero]
+    have hΔi : Integrable fun z ↦ |Laplacian.laplacian χ z| :=
+      (hΔc.integrable_of_hasCompactSupport hΔs).abs
+    have hGnorm : ∀ k, ∫ z, ‖G k z‖ ≤ b k * ∫ z, |Laplacian.laplacian χ z| := by
+      intro k
+      rw [← integral_const_mul]
+      refine integral_mono (hG_int k).norm (hΔi.const_mul _) fun z ↦ ?_
+      by_cases hz : z ∈ closedBall (0 : ℂ) R
+      · by_cases hk : k ∈ F
+        · simp only [hG, hk, ↓reduceIte, zero_mul, norm_zero]
+          exact mul_nonneg (hb0 k) (abs_nonneg _)
+        · simp only [hG, hk, ↓reduceIte, norm_mul, Real.norm_eq_abs]
+          gcongr
+          exact (hF k hk z hz).1
+      · simp [hG, hΔ0 z hz]
+    have hsumG : Summable fun k ↦ ∫ z, ‖G k z‖ :=
+      (hb.mul_right _).of_nonneg_of_le (fun k ↦ integral_nonneg fun _ ↦ norm_nonneg _) hGnorm
+    have h1 := integral_tsum_of_summable_integral_norm hG_int hsumG
+    have e : (fun z ↦ ∑' k, G k z) = fun z ↦ tail z * Laplacian.laplacian χ z := by
+      ext z; simp only [hG, htail_def]; rw [tsum_mul_right]
+    rw [← e, ← h1]
+    simp [hG0]
+  calc ∫ z, cellSum α β Λ z * Laplacian.laplacian χ z
+      = ∫ z, (head z * Laplacian.laplacian χ z + tail z * Laplacian.laplacian χ z) := by
+        congr 1; ext z; exact hUeq z
+    _ = (∫ z, head z * Laplacian.laplacian χ z) + ∫ z, tail z * Laplacian.laplacian χ z :=
+        integral_add hhead_int htail_int
+    _ = _ := by rw [hhead, htail, hRHS, add_zero]
 
 /-- **The multiplier** (pp. 880, 908): if `Δφ = ν` and `ν = 2π Σ_k (α_k - β_k)` as distributions,
 there is an entire `g` vanishing exactly on the atoms, with simple zeros, and
