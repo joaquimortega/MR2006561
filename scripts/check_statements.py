@@ -56,6 +56,13 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED = {
+    "fockNorm_le": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "exists_fockNorm_le": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "memFock_iff": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "isSampling_iff": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "isInterpolating_iff": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "isSampling_iff_of_comparable": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "isInterpolating_iff_of_comparable": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
 }
 
 bad = 0
