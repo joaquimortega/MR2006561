@@ -118,7 +118,7 @@ with the exceptions listed in §4.
 | M20 | `M20_WeightedSpaces.md` | `WeightedSpaces.lean` | §2.3: Lemma 16 and `weightedSpace` | pp. 863, 879–880 |
 | M21 | `M21_Metric.md` | `Metric.lean` | the metric `d_φ` (polygonal paths) and Lemma 4 (corrected) | pp. 869–870 |
 
-Provisional interface files (to be removed when reconciled): `Interface/InterpolationSufficiency.lean`, `Interface/WeakLimits.lean`.
+Provisional interface files (to be removed when reconciled): `Interface/InterpolationSufficiency.lean`.
 
 ### Dependency graph
 
