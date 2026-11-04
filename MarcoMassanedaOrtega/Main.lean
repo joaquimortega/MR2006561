@@ -26,7 +26,7 @@ The theorems are assembled directly for general doubling weights from §§4–8:
 `theoremA`, `theoremA_top` and `theoremB` are verbatim copies of the statements in
 `comparator/statements.lean`.
 
-All proofs are complete (they use the statements of M13, M14, M17, M18 as black boxes).
+All declarations are proved.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
