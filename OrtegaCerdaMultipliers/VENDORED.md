@@ -80,3 +80,4 @@ OrtegaCerdaMultipliers.Defs`), content in `@[expose] public noncomputable sectio
 Lake's "consider adding `module`" hint.  `@[expose]` keeps all definition bodies unfoldable
 downstream, so the `rfl` bridge lemmas still hold; the remaining files are unchanged non-module
 files importing them.
+- `Doubling/Abstract.lean`: the file-level `set_option linter.unusedSectionVars false` was removed; the 27 theorems that do not use some of the section instances (`[MeasurableSpace X]`, `[OpensMeasurableSpace X]`) now carry explicit `omit … in` clauses.
