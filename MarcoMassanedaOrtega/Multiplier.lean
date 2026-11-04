@@ -238,6 +238,21 @@ theorem exists_countRho_ge (Cd : ℝ≥0) (C₁ κ : ℝ) (hκ : κ < 1) (M : �
   rw [← ENat.toENNReal_coe] at hM
   exact ENat.toENNReal_le.1 hM
 
+/-- Separation transfers between measures with comparable mass radii. -/
+theorem IsRhoSeparatedWith.of_massRadius_le {μ ν : Measure ℂ} {δ K : ℝ} {S : Set ℂ}
+    (h : IsRhoSeparatedWith ν δ S) (hδ : 0 ≤ δ) (hK : 0 < K)
+    (hρ : ∀ z, massRadius μ z ≤ K * massRadius ν z) : IsRhoSeparatedWith μ (δ / K) S := by
+  intro x hx y hy hxy
+  refine le_trans ?_ (h x hx y hy hxy)
+  have hmax : max (massRadius μ x) (massRadius μ y) ≤
+      K * max (massRadius ν x) (massRadius ν y) := by
+    rw [mul_max_of_nonneg _ _ hK.le]
+    exact max_le_max (hρ x) (hρ y)
+  calc δ / K * max (massRadius μ x) (massRadius μ y)
+      ≤ δ / K * (K * max (massRadius ν x) (massRadius ν y)) :=
+        mul_le_mul_of_nonneg_left hmax (div_nonneg hδ hK.le)
+    _ = δ * max (massRadius ν x) (massRadius ν y) := by field_simp
+
 /-- **Theorem 17, uniform strong form.**  Given `δ₀ > 0`, with constants depending only on
 `(Cd, δ₀)`: for every set `Λ₀` that is `ρ`-separated with constant `δ₀` there is a multiplier `g`
 for `φ` whose zeros avoid `Λ₀`, such that `Z(g) ∪ Λ₀` is `ρ`-separated with constant `δ`
@@ -254,8 +269,222 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
           ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t - C₁ * (1 + t) ^ κ)) ≤
               (countRho μ {w | g w = 0} z t : ℝ≥0∞) ∧
             (countRho μ {w | g w = 0} z t : ℝ≥0∞) ≤
-              ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t + C₁ * (1 + t) ^ κ)) :=
-  sorry
+              ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t + C₁ * (1 + t) ^ κ)) := by
+  /- Constants, in the order of their dependencies. -/
+  obtain ⟨L, a, A, -, ha, hA, hpart⟩ := remark3 Cd
+  obtain ⟨m₀, hm₀⟩ := multiplier_of_balancedCells Cd a ha
+  set m := max m₀ 1 with hm_def
+  obtain ⟨N, hN1, hl15⟩ := lemma15 Cd m
+  obtain ⟨B, hB, hl15B⟩ := hl15 A 1
+  set B' := max A B with hB'_def
+  have hB' : 0 < B' := lt_max_of_lt_left hA
+  have hN : (0 : ℝ) < N := by exact_mod_cast hN1
+  set c₂ : ℝ := (N : ℝ)⁻¹ * (1 / (2 * Real.pi)) with hc₂_def
+  have hc₂ : 0 < c₂ := by positivity
+  obtain ⟨A₀, hA₀, hcmp⟩ := massRadius_smul_comparison Cd c₂ hc₂
+  have hA₀0 : 0 < A₀ := by linarith
+  set δ := min a (δ₀ / A₀) with hδ_def
+  have hδ : 0 < δ := lt_min ha (div_pos hδ₀ hA₀0)
+  obtain ⟨c₀, hc₀, hl15c⟩ := hl15B δ N hδ
+  obtain ⟨E, hE⟩ := isBalancedCells_of_partition Cd N
+  obtain ⟨Cg, Rg, hCg, hmult⟩ := hm₀ m (le_max_left _ _) B' (max (N : ℝ) 0) E c₀ A hc₀
+  obtain ⟨A₁, δ₁, hA₁, hδ₁, hδ₁1, hcor⟩ := corollary10 Cd (B' * A₀)
+  set κ := 1 - δ₁ with hκ_def
+  have hκ0 : 0 < κ := by linarith
+  set C₁ := 1 + 2 ^ κ * A₁ with hC₁_def
+  have h2κ : 1 ≤ (2 : ℝ) ^ κ := Real.one_le_rpow (by norm_num) hκ0.le
+  have hC₁A₁ : A₁ ≤ C₁ := by nlinarith
+  refine ⟨Cg * A₀, max Rg 0 * A₀ + 1, c₀ / A₀, C₁, κ, by positivity, by positivity,
+    by positivity, by positivity, hκ0, by linarith, ?_⟩
+  /- The construction for a given weight. -/
+  intro φ μ hφ hd Λ₀ hΛ₀
+  have hμ := hφ.isDoublingMeasure hd
+  have hρ := hμ.massRadius_pos
+  have h2π : (0 : ℝ) < 1 / (2 * Real.pi) := by positivity
+  set μ' := ENNReal.ofReal (1 / (2 * Real.pi)) • μ with hμ'_def
+  have hμ' : IsDoublingMeasure μ' Cd :=
+    hμ.smul (ENNReal.ofReal_pos.2 h2π).ne' ENNReal.ofReal_ne_top
+  obtain ⟨R, hR⟩ := hpart μ' hμ' N hN
+  set ν := ENNReal.ofReal (N : ℝ)⁻¹ • μ' with hν_def
+  have hν : IsDoublingMeasure ν Cd :=
+    hμ'.smul (ENNReal.ofReal_pos.2 (inv_pos.2 hN)).ne' ENNReal.ofReal_ne_top
+  have hν_eq : ν = ENNReal.ofReal c₂ • μ := by
+    rw [hν_def, hμ'_def, smul_smul, ← ENNReal.ofReal_mul (inv_pos.2 hN).le]
+  have hρν : ∀ z, A₀⁻¹ * massRadius μ z ≤ massRadius ν z ∧
+      massRadius ν z ≤ A₀ * massRadius μ z := fun z ↦ by
+    rw [hν_eq]
+    exact hcmp μ hμ z
+  have hρνμ : ∀ z, massRadius μ z ≤ A₀ * massRadius ν z := fun z ↦ by
+    have h := (hρν z).1
+    rw [inv_mul_le_iff₀ hA₀0] at h
+    exact h
+  set c : ℕ → ℂ := fun k ↦ (R k).centre with hc_def
+  /- Lemma 15 for the cells `μ'|R_k`, avoiding `Λ₀`. -/
+  have hΛ₀ν : IsRhoSeparatedWith ν δ Λ₀ :=
+    (IsRhoSeparatedWith.of_massRadius_le hΛ₀ hδ₀.le hA₀0 fun z ↦ (hρν z).2).mono
+      (min_le_right _ _) subset_rfl
+  obtain ⟨Z, hZcard, hZdist, hZmom, hZdisj, hZΛ₀, hZsep⟩ :=
+    hl15c ν hν c (fun k ↦ μ'.restrict (R k).toSet) (fun _ ↦ ∅) (fun _ ↦ N) Λ₀
+      (fun k l hkl ↦ (mul_le_mul_of_nonneg_right (min_le_left _ _)
+        (le_max_of_le_left (massRadius_nonneg ν _))).trans (hR.separated k l hkl))
+      (fun k ↦ by
+        rw [Measure.restrict_apply' (Box.measurableSet_toSet _)]
+        exact measure_mono_null (fun x hx ↦ hx.1 (hR.subset_closedBall k hx.2)) measure_empty)
+      (fun k ↦ by
+        rw [Measure.restrict_apply_univ, hR.measure_eq k, Finset.card_empty, add_zero,
+          ENNReal.ofReal_natCast])
+      (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ by simp [hN.le])
+      (fun _ w hw ↦ absurd hw (Finset.notMem_empty w)) hΛ₀ν
+  /- The balanced cells. -/
+  have hμ'ν : μ' ≤ ENNReal.ofReal N • ν := by
+    refine le_of_eq ?_
+    rw [hν_def, smul_smul, ← ENNReal.ofReal_mul hN.le, mul_inv_cancel₀ hN.ne', ENNReal.ofReal_one,
+      one_smul]
+  have hZB' : ∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B' * massRadius ν (c k) := fun k w hw ↦
+    (hZdist k w hw).trans (mul_le_mul_of_nonneg_right (le_max_right _ _)
+      (massRadius_nonneg ν _))
+  have hcells := hE μ' ν hν hμ'ν N L a A B' R hR (le_max_left _ _) m Z (le_max_right _ _) hZB'
+    hZdisj (fun k j hj ↦ by
+      rw [hZmom k j hj]
+      simp)
+  /- The multiplier. -/
+  have := hμ'.isLocallyFiniteMeasure
+  have hlap : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      ∫ ζ, χ ζ ∂μ = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂((fun k ↦ μ'.restrict (R k).toSet) k) -
+        ∫ ζ, χ ζ ∂((0 : ℕ → Measure ℂ) k)) := by
+    intro χ hχ hχc
+    have hint : Integrable χ (Measure.sum fun k ↦ μ'.restrict (R k).toSet) := by
+      rw [hR.sum_restrict]
+      exact hχ.continuous.integrable_of_hasCompactSupport hχc
+    simp only [Pi.zero_apply, integral_zero_measure, sub_zero]
+    rw [← integral_sum_measure hint, hR.sum_restrict, hμ'_def, integral_smul_measure,
+      ENNReal.toReal_ofReal h2π.le, smul_eq_mul]
+    field_simp
+  obtain ⟨g, hgd, hgZ, hgdense, hgb⟩ := hmult ν hν φ μ hφ.weight c _ 0 Z hcells
+    (fun z ↦ by
+      obtain ⟨k, hk⟩ := mem_iUnion.1 (hR.iUnion_eq.symm ▸ mem_univ z :
+        z ∈ ⋃ k, (R k).toSet)
+      exact ⟨k, hR.subset_closedBall k hk⟩)
+    (fun k ↦ Finset.card_pos.1 (by rw [hZcard k]; exact hN1))
+    (hZsep.mono le_rfl subset_union_right) hlap
+  have hZset : {w | g w = 0} = atomSet Z := hgZ
+  have hatom : atomSet Z ⊆ Λ₀ ∪ ⋃ k, (Z k : Set ℂ) := subset_union_right
+  have hsepμ : IsRhoSeparatedWith μ (c₀ / A₀) (Λ₀ ∪ ⋃ k, (Z k : Set ℂ)) :=
+    IsRhoSeparatedWith.of_massRadius_le hZsep hc₀.le hA₀0 hρνμ
+  refine ⟨g, ⟨hgd, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · rw [hZset]
+    exact hsepμ.mono le_rfl hatom
+  · intro z
+    obtain ⟨w, hw, hwz⟩ := hgdense z
+    refine ⟨w, show w ∈ {w | g w = 0} by rw [hZset]; exact hw, hwz.trans ?_⟩
+    calc Rg * massRadius ν z ≤ max Rg 0 * massRadius ν z :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg ν z)
+      _ ≤ max Rg 0 * (A₀ * massRadius μ z) :=
+          mul_le_mul_of_nonneg_left (hρν z).2 (le_max_right _ _)
+      _ ≤ (max Rg 0 * A₀ + 1) * massRadius μ z := by nlinarith [hρ z]
+  · intro z
+    have h1 := (hgb z).1
+    rw [hZset]
+    have hν0 := hν.massRadius_pos z
+    calc (Cg * A₀)⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius μ z))
+        = Cg⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Z) / (A₀ * massRadius μ z))) := by
+          rw [mul_inv]
+          field_simp
+      _ ≤ Cg⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius ν z)) := by
+          gcongr
+          · exact infDist_nonneg
+          · exact (hρν z).2
+      _ ≤ ‖g z‖ := h1
+  · intro z
+    have h2 := (hgb z).2
+    rw [hZset]
+    have hν0 := hν.massRadius_pos z
+    calc ‖g z‖ ≤ Cg * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius ν z)) := h2
+      _ ≤ Cg * (Real.exp (φ z) * (infDist z (atomSet Z) / (A₀⁻¹ * massRadius μ z))) := by
+          refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
+            hCg.le
+          exact div_le_div_of_nonneg_left infDist_nonneg (mul_pos (inv_pos.2 hA₀0) (hρ z))
+            (hρν z).1
+      _ = Cg * A₀ * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius μ z)) := by
+          field_simp
+  · rw [hZset]
+    exact disjoint_iUnion_left.2 hZΛ₀
+  · rw [hZset]
+    exact hsepμ.mono le_rfl (union_subset hatom subset_union_left)
+  · /- The counting bound: each cell `R_k` has mass `2πN` and carries exactly `N` zeros, all in
+    `S_k = D̄(c_k, B'ρ_ν(c_k))`; Corollary 10 compares unions of cells with discs. -/
+    have hkey : ∀ I : Set ℕ,
+        Measure.count (⋃ k ∈ I, (Z k : Set ℂ)) = μ' (⋃ k ∈ I, (R k).toSet) := by
+      intro I
+      rw [measure_biUnion I.to_countable (fun k _ l _ hkl ↦ Finset.disjoint_coe.2 (hZdisj hkl))
+          (fun k _ ↦ (Z k).measurableSet),
+        measure_biUnion I.to_countable (fun k _ l _ hkl ↦ hR.pairwise_disjoint hkl)
+          (fun k _ ↦ Box.measurableSet_toSet _)]
+      refine tsum_congr fun k ↦ ?_
+      rw [Measure.count_apply_finset, hZcard, hR.measure_eq, ENNReal.ofReal_natCast]
+    have hcount_eq : ∀ z t, (countRho μ {w | g w = 0} z t : ℝ≥0∞) =
+        Measure.count ({w | g w = 0} ∩ rhoClosedBall μ z t) := by
+      intro z t
+      have hm : MeasurableSet ({w | g w = 0} ∩ rhoClosedBall μ z t) :=
+        (isClosed_eq hgd.continuous continuous_const).measurableSet.inter measurableSet_closedBall
+      rw [Measure.count_apply hm]
+      rfl
+    set S : ℕ → Set ℂ := fun k ↦ closedBall (c k) (B' * massRadius ν (c k)) with hS_def
+    have hRS : ∀ k, (R k).toSet ⊆ S k := fun k ↦ (hR.subset_closedBall k).trans
+      (closedBall_subset_closedBall (mul_le_mul_of_nonneg_right (le_max_left _ _)
+        (massRadius_nonneg ν _)))
+    have hST : ∀ k, S k ⊆ closedBall (c k) (B' * A₀ * massRadius μ (c k)) := fun k ↦
+      closedBall_subset_closedBall (by
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left (hρν _).2 hB'.le)
+    have hZS : ∀ k, (Z k : Set ℂ) ⊆ S k := fun k w hw ↦ hZB' k w hw
+    have hcov := hcor μ hμ (fun k ↦ (R k).toSet) S c hR.iUnion_eq hRS hST
+    intro z t ht
+    have hsmul : ∀ X, ENNReal.ofReal (1 / (2 * Real.pi)) * μ X = μ' X := fun X ↦ by
+      rw [hμ'_def, Measure.smul_apply, smul_eq_mul]
+    rw [hsmul, hsmul, hcount_eq]
+    have hρz := hρ z
+    have h1t : 1 ≤ (1 + t) ^ κ := Real.one_le_rpow (by linarith) hκ0.le
+    constructor
+    · obtain ⟨-, hlow⟩ := hcov z t ht
+      calc μ' (rhoBall μ z (t - C₁ * (1 + t) ^ κ))
+          ≤ μ' (rhoBall μ z (t - A₁ * (1 + t) ^ κ)) := by
+            refine measure_mono (ball_subset_ball (mul_le_mul_of_nonneg_right ?_ hρz.le))
+            nlinarith
+        _ ≤ μ' (⋃ k ∈ {k | S k ⊆ rhoBall μ z t}, (R k).toSet) := measure_mono hlow
+        _ = Measure.count (⋃ k ∈ {k | S k ⊆ rhoBall μ z t}, (Z k : Set ℂ)) := (hkey _).symm
+        _ ≤ Measure.count ({w | g w = 0} ∩ rhoClosedBall μ z t) := by
+          refine measure_mono (iUnion₂_subset fun k hk w hw ↦ ⟨?_, ?_⟩)
+          · show w ∈ {w | g w = 0}
+            rw [hZset]
+            exact mem_iUnion.2 ⟨k, hw⟩
+          · exact ball_subset_closedBall (hk (hZS k hw))
+    · obtain ⟨hup, -⟩ := hcov z (t + 1) (by linarith)
+      have hrad : t + 1 + A₁ * (1 + (t + 1)) ^ κ ≤ t + C₁ * (1 + t) ^ κ := by
+        have h2 : (1 + (t + 1)) ^ κ ≤ 2 ^ κ * (1 + t) ^ κ := by
+          rw [← Real.mul_rpow (by norm_num) (by linarith)]
+          exact Real.rpow_le_rpow (by linarith) (by linarith) hκ0.le
+        have h3 : A₁ * (1 + (t + 1)) ^ κ ≤ A₁ * (2 ^ κ * (1 + t) ^ κ) :=
+          mul_le_mul_of_nonneg_left h2 hA₁.le
+        nlinarith
+      calc Measure.count ({w | g w = 0} ∩ rhoClosedBall μ z t)
+          ≤ Measure.count (⋃ k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty},
+              (Z k : Set ℂ)) := by
+            refine measure_mono fun w hw ↦ ?_
+            obtain ⟨hw, hwz⟩ := hw
+            have hw' : w ∈ atomSet Z := hZset ▸ hw
+            obtain ⟨k, hk⟩ := mem_iUnion.1 hw'
+            refine mem_biUnion (show k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty} from
+              ⟨w, hZS k hk, ?_⟩) hk
+            have hwz' : dist w z ≤ t * massRadius μ z := hwz
+            show dist w z < (t + 1) * massRadius μ z
+            nlinarith
+        _ = μ' (⋃ k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty}, (R k).toSet) := hkey _
+        _ ≤ μ' (⋃ k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty}, S k) :=
+            measure_mono (biUnion_mono subset_rfl fun k _ ↦ hRS k)
+        _ ≤ μ' (rhoBall μ z (t + 1 + A₁ * (1 + (t + 1)) ^ κ)) := measure_mono hup
+        _ ≤ μ' (rhoBall μ z (t + C₁ * (1 + t) ^ κ)) :=
+            measure_mono (ball_subset_ball (mul_le_mul_of_nonneg_right hrad hρz.le))
 
 /-- **Multipliers with the counting bound** (nets, Lemma 37): a multiplier whose zero set `Z`
 satisfies, for every `θ > 0` and `t ≥ t₀(θ)`,
