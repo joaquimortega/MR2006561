@@ -1014,3 +1014,63 @@ M07 owns the `seqNorm` API, including `seqNorm_mono` and `seqNorm_iUnion_le` (us
   measurability of the smaller function. All functions in this module are continuous on the relevant set (holomorphic
   `f`, continuous `φ`), so this only costs a `ContinuousOn.aestronglyMeasurable` per use; in `bessel_local` the
   non-measurable case (`F` not AEStronglyMeasurable for `σ|U`) is trivial (right side `∞`).
+
+### 7.1 Formal proof (implementation, branch `impl/im-local`)
+
+All 36 declarations of `Local.lean` are proved; the only `sorryAx` they depend on comes from the upstream
+M02/M03 statements (`IsDoublingWeight.isDoublingMeasure`, `.exists_isDoublingMeasure`,
+`IsDoublingMeasure.massRadius_pos`, `.measure_singleton`, `.locallyIntegrable_log_norm_sub`,
+`.sigmaMeasure_ball_lt_top`, `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any`,
+`measure_rhoBall_bounds`, `lemma5a`, `lemma5a_offCenter`, `isRhoSeparated_iff`,
+`IsRhoSeparatedWith.pairwiseDisjoint`). `lipschitzWith_massRadius`, `continuous_massRadius` and `corollary3`
+(listed in §6) are not needed: `massRadius_le_add_dist` gives `ρ(ζ) ≤ (1 + t)ρ(z)` on `D^t(z)`.
+
+**Files.**
+- `Local/MeanValue.lean` (Mathlib + vendored `OC` polar coordinates only): `ofReal_two_pi_mul_norm_le_lintegral_circle`,
+  `enorm_mul_volume_le_lintegral_annulus` (`‖G(c)‖·|A| ≤ ∫_A ‖G‖`), `volume_annulus`,
+  `enorm_mul_volume_rpow_le_eLpNorm_annulus` (`‖G(c)‖|A|^{1/p} ≤ ‖G‖_{L^p(A)}`), and the form used by Lemma 19,
+  `enorm_le_eLpNorm_annulus_of_le`: if `ν ≥ κ dm` on `A = D(c,s) ∖ D(c,r')`, then
+  `‖G(c)‖ ≤ max(1, 1/(κ|A|)) ‖G‖_{L^p(ν|A)}`.
+- `Local/LogEstimates.lean`: `abs_log_sub_log_le_log_add_log`, `abs_log_sub_log_le_of_two_mul_le`,
+  `measurable_ofReal_log_div_dist`, `lintegral_abs_log_sub_le_near` (the near-part estimate, see below),
+  `integrableOn_log_norm_sub_ball`, `measurable_sigmaDensity`, `IsDoublingMeasure.isOpenPosMeasure_sigma`,
+  `ofReal_mul_volume_le_sigmaMeasure` (`σ ≥ ((1+t)ρ(z))⁻² dm` on `D^t(z)`).
+- Auxiliary lemmas in `Local.lean`: `fockNorm_of_ne_top`, `fockNorm_top`, `rpow_sum_fin_le_sum_rpow`,
+  `abs_localPotential_sub_le_lintegral`, `abs_exp_sub_one_le_exp_abs_mul`, `fockNorm_eq_lintegral`,
+  `fockNorm_sub_comm`. Declarations were reordered where a proof uses a later one (`lemma13` after
+  `lemma13_holomorphic`, `lemma19a`/`lemma19a_pow` after `lemma19c`, `lemma20` after `lemma20_radius`, `bessel`
+  after `bessel_local`, `memFock_complete` after `fockNorm_le_liminf`).
+
+**Deviations from §4.**
+- *`fockNorm_add_le` (§4.1).* In this Mathlib `eLpNorm_add_le` has no measurability hypotheses (a
+  non-AEStronglyMeasurable summand has `eLpNorm = ∞`), and the `p = ∞` case is pointwise. So the frozen hypotheses
+  `hφ`, `hf`, `hg` are **unused** (linter warning; reported for central handling, not renamed).
+- *`fockNorm_top_eq_eLpNorm` (§4.1)* as planned, with `IsOpenPosMeasure σ` proved from `withDensity_apply_eq_zero`.
+- *Near part (§4.2).* One lemma covers P1 and P2: if `N ⊆ D(x,S) ∩ D(w,S)` is measurable then
+  `∫_N |log|w−η| − log|x−η|| dμ ≤ C μ(D(x,S))`, from `lemma5a` at `(x,S)` and `lemma5a_offCenter` at `(x,w,S)` (both
+  centred at `x`, so the doubling step `D(w,S) ⊆ D(x,2S)` of §4.2 is not needed). P1 applies it with `x = z`, `S = 2R`
+  and one doubling step, `C_{P1} = (2π)⁻¹ C max(Cd,1)`. P2 uses the radius `L = √(tρ(x))` (`= Mt`) for the split and
+  `S = L + t`. The Bochner integral is bounded through `norm_integral_le_lintegral_norm`; all splitting is done in
+  `∫⁻` (`lintegral_inter_add_sdiff`), with the singular points `η = x, w` removed by `measure_singleton`.
+- *Lemma 19 (§4.4).* `lemma19c` is proved first (with `r₊ = max(r,0)` and `G = e^{−φ(z)} f e^{−H}`), and `lemma19a`
+  is its case `r = 0` (`D^0(z) = ∅`). The `dm → dσ` comparison is the hypothesis `ν ≥ κ dm` of
+  `enorm_le_eLpNorm_annulus_of_le` with `κ = ((1+s)ρ(z))⁻²`; the resulting constant
+  `max(1, (1+s)²/(π(s² − r₊²)))` is the blueprint's. `p = ∞` needs no separate treatment (Hölder with `q = ∞`).
+- *Oscillation (§4.5).* Single local sup constant `C_b = C_{19a}(r/(2+r))`, valid on `|ξ − z| ≤ (r/2)ρ`
+  (`D^{r/(2+r)}(ξ) ⊆ D^r(z)` since `ρ(ξ) ≤ (1 + r/2)ρ`); Cauchy estimates on circles of radius `(r/4)ρ` around the
+  points of `D̄(z, τ₀ρ)`, `τ₀ = min(r/4, 1/4)`; constant `C' = 4e^{2V}C_b/r + C_b e^V C_{P2}(1 + m_r)`. Note that
+  `t/ρ ≤ 1` (used to replace `t/ρ` by `(t/ρ)^κ`) holds only in the near case; for `r > 2` the far case has
+  `t/ρ ≤ r/2`, where only `(t/ρ)^κ ≥ τ₀^κ` is used.
+- *Bessel (§4.8).* `bessel` is `bessel_local` with `U = ℂ` plus `fockNorm_top_eq_eLpNorm` for `p = ∞`.
+- *`MemFock.of_norm_le` (§4.7).* The majorant is real-valued, `M'·1_D + |C|·‖F‖` with `M' = max(M,0)`
+  (`MemLp.mono'`): a complex-valued sum would not have norm equal to the sum.
+- *Fatou (§4.9).* Through the explicit formula `fockNorm_eq_lintegral`
+  (`‖h‖ = (∫ ofReal((|h|e^{−ψ})^p ρ_ν^{−2}) dm)^{1/p}`, valid for every measure `ν`), so that Fatou's lemma is
+  applied to `dm` with the density inside the integrand. `g` and `φ'` are measurable as pointwise limits
+  (`measurable_of_tendsto_metrizable`); this is also needed for `p = 0`, where `eLpNorm _ 0 _ = 0` requires
+  AEStronglyMeasurable in this Mathlib. The last step is `Monotone.map_liminf_of_continuousAt` for `x ↦ x^{1/p}`.
+- *Normal families (§4.9).* The local bound on `D̄(0,R)` uses `e^{max(sup|φ'|+1, ∑_{n<N} sup|φ_n|)}`.
+
+**[NOTEBOOK] candidates.** None new: the formal proofs confirm the M07 entries of §1 (Lemma 13 (G), Lemma 19 (S),
+19(c) (T), 19(b) (E, G, D), Lemma 20 (S)). A minor (S) remark: Lemma 19(a) is the degenerate case (inner radius `0`)
+of 19(c), so one mean value argument on annuli proves both.
