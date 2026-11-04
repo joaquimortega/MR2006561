@@ -10,6 +10,13 @@ The densities need more: they are unchanged by a bounded rescaling of the radius
 (`densityWith_eq_of_comparable`), and by replacing `μ` by a measure `ν` that is asymptotically
 equal to `μ` on large discs (`density_eq_of_sandwich`; this uses Lemma 11 of M04, `lemma11`).
 The last section restates these facts in the forms used by M14–M19.
+
+**Measurability.** The `F^p` part (`p < ∞`) needs `φ` and `ψ` measurable: `eLpNorm` is `∞` for a
+function that is not `AEStronglyMeasurable`, and `f e^{-ψ}` need not be when `ψ` is an arbitrary
+function with `|φ - ψ| ≤ C`.  The proved forms are the `*_of_measurable` lemmas; the scaffold forms
+without measurability (`fockNorm_le`, `exists_fockNorm_le`, `memFock_iff`, `isSampling_iff`,
+`isInterpolating_iff`, `isSampling_iff_of_comparable`, `isInterpolating_iff_of_comparable`) are
+false and keep their `sorry` (blueprint M08, §7).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

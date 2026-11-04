@@ -1122,3 +1122,78 @@ end MMO
 - **Corollaries (§4.10).** `IsDoublingWeight.doubling` is `∃ Cd, IsDoublingWith μ Cd`; destructure
   `theorem14_regular` as `⟨Cd', K, C, ε, -, h⟩` and `h φ μ hφ hd` as
   `⟨hreg, hcomp, hw, hψ, hD, hsand⟩`.
+
+### 7.1 Implementation notes for `Transfer.lean` (formal proof, branch `impl/im-transfer`)
+
+**Status.** 17 of the 24 frozen statements are proved; the other 7 are **false as stated** and keep
+their `sorry` (below). Every proved theorem depends only on `propext`, `Classical.choice`,
+`Quot.sound` and on upstream `sorry`s: `massRadius_nonneg`, `massRadius_antitone_measure`,
+`massRadius_smul_comparison`, `IsDoublingMeasure.{smul, massRadius_pos, one_le_measure_ball_iff}` (M02)
+and `lemma11` (M04). `isRhoSeparated_iff` (M03) is not used: `IsRhoSeparated μ Λ` is definitionally
+`∃ δ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ`.
+
+**False frozen statements: measurability of the weights.** `IsComparableWeight φ μ ψ ν C` says
+nothing about the measurability of `φ, ψ`, and in this Mathlib `eLpNorm g p μ = ∞` whenever `g` is
+not `AEStronglyMeasurable` (also for `p = 0`); `eLpNorm_mono` needs the measurability of the smaller
+function. Counterexample: `μ = ν = volume` (so `ρ_μ = ρ_ν ≡ π^{-1/2}`, `σ = π·volume`), `C = 1`,
+`φ = |z|²`, `ψ = φ + 1_V` with `V ⊂ ℂ` not Lebesgue measurable. All four fields of
+`IsComparableWeight φ μ ψ ν 1` hold. For an entire `f ≢ 0`, `f e^{-ψ}` is not a.e. equal to a
+measurable function (otherwise `e^{-1_V} = (f e^{-ψ}) e^{φ}/f` a.e. would make `V` null-measurable),
+so `fockNorm ψ ν p f = ∞` for every `p < ∞` and `F^p_ψ = {0}`. Hence:
+- `fockNorm_le` (`p = 1`, `f = 1`: left side `∞`, right side `e·π²`), `exists_fockNorm_le`
+  (`p = 2`, `f = 1`), `memFock_iff` (`f = 1`, `p = 2`) are false;
+- `isSampling_iff` (`p = 2`, `Λ = ∅`: `IsSampling ψ ν 2 ∅` holds since `F^2_ψ = {0}`, while
+  `IsSampling φ μ 2 ∅` fails for `f = 1`) and `isInterpolating_iff` (`p = 2`, `Λ = {0}`, `v = 1`:
+  no `f ∈ F^2_ψ = {0}` interpolates it, while constants interpolate in `F^2_φ`) are false;
+- `isSampling_iff_of_comparable`, `isInterpolating_iff_of_comparable` are false by the same example.
+
+The `p = ∞` cases are true without measurability (`fockNorm_top_le`). **Proposed correction**: add
+`(hφ : Measurable φ) (hψ : Measurable ψ)` to the five `IsComparableWeight.*` lemmas and
+`(hm₁ : Measurable φ₁) (hm₂ : Measurable φ₂)` to the two `*_of_comparable` lemmas (every consumer has
+continuous weights: `IsDoublingWeight.weight.continuousOn`, `IsRegularWeight.doublingWeight`, so
+`continuousOn_univ.mp … |>.measurable`). An alternative is a field `measurable_sub :
+Measurable (fun z ↦ φ z - ψ z)` of `IsComparableWeight` (this is all the proof uses; it would have to be
+supplied by `theorem14_regular`). The corrected statements are **proved** under the names
+`IsComparableWeight.{fockNorm_le_of_measurable, exists_fockNorm_le_of_measurable,
+memFock_iff_of_measurable, isSampling_iff_of_measurable, isInterpolating_iff_of_measurable}`,
+`isSampling_iff_of_comparable_of_measurable`, `isInterpolating_iff_of_comparable_of_measurable`
+(measurability hypotheses inserted after `h`, resp. after `hρ`), so after the statement change each frozen
+proof is one line. Downstream (`exists_regularWeight_transfer` in `Regularization.lean`, M14, M15, M19)
+must then pass the measurability of the two weights.
+
+**Deviations from §4.1–§4.2.**
+- `exists_fockNorm_le`: the constant for `p = 0` is not `0` (`0 · ∞ = 0` but `eLpNorm g 0 σ = ∞` for
+  non-measurable `g`); one formula `c = (C²)^{(1/p).toReal} e^C` covers every `p < ∞`
+  (`(1/0).toReal = 0`). The core estimate is `eLpNorm_le_of_measurable`: if `f e^{-φ}` is not
+  `AEStronglyMeasurable` for `σ_μ` the right side is `∞`; otherwise
+  `f e^{-ψ} = (f e^{-φ}) e^{φ-ψ}` is, and it transfers to `σ_ν` through
+  `eLpNorm_mono_measure` (no measurability needed) and `eLpNorm_smul_measure_of_ne_top`
+  (needs it for `σ_μ`), with `σ_ν ≤ C² σ_μ` (`sigmaMeasure_le`, `withDensity_smul'`, `withDensity_mono`).
+- `isRhoSeparated_iff_of_massRadius_le` works with the definitions directly (no `isRhoSeparated_iff`).
+- `densityWith_eq_of_comparable`: instead of `limsup_eq_iInf_iSup` and windows `[r/C, rC]`, the
+  one-sided lemma `densityWith_le_of_le` (`ρ ≤ Cρ'`, `ρ > 0` ⟹ `D⁺_{ρ'} ≤ D⁺_ρ` and
+  `D⁻_ρ ≤ D⁻_{ρ'}`) compares the sets of eventual bounds in `Filter.limsup_eq` / `Filter.liminf_eq`
+  (`sInf_le_sInf`, `sSup_le_sSup`): an eventual bound `F_ρ(t) ≤ a` for `t ≥ R` gives
+  `F_{ρ'}(r) ≤ a` for `r ≥ max(CR, 0)`, since `Q_{ρ'}(r,z) = Q_ρ(rρ'(z)/ρ(z), z)`
+  (`densityQuotWith_eq_rescale`) and `rρ'(z)/ρ(z) ≥ r/C ≥ R`. Only the lower bound
+  `ρ'/ρ ≥ C⁻¹` is used in each direction; the theorem applies the lemma twice.
+- `densityWith_eq_of_sandwich`: the pointwise comparison is the helper
+  `ENNReal_div_le_mul_div_of_le_mul` (`x ≤ a y ⟹ N/y ≤ a (N/x)`), used symmetrically for
+  `μ(D^s) ≤ (1+η)ν(D^s)` and `ν(D^s) ≤ (1+η)μ(D^s)`; the limit `η → 0` is
+  `ENNReal_le_of_forall_le_one_add_mul` (`ge_of_tendsto` along `𝓝[>] 0`).
+- `density_smul`: `densityQuot (c'μ) Λ r z = c'⁻¹ · densityQuotWith μ ρ_{c'μ} Λ r z`, then
+  `ENNReal.mul_iSup` / `mul_iInf_of_ne`, `ENNReal.limsup_const_mul_of_ne_top` /
+  `liminf_const_mul_of_ne_zero_of_ne_top`, and `densityWith_eq_of_comparable`.
+- `isRhoSeparated_smul_iff` is derived from `isRhoSeparated_iff_of_massRadius_le` directly (it precedes
+  `isRhoSeparated_iff_of_comparable` in the file).
+
+**Auxiliary declarations added** (all in `Transfer.lean`): `IsComparableWeight.{pos, exp_neg_le,
+ofReal_norm_mul_exp_neg_le, sigmaMeasure_le, fockNorm_top_le, eLpNorm_le_of_measurable,
+fockNorm_le_of_ne_top, isSampling_of_isSampling_of_measurable,
+isInterpolating_of_isInterpolating_of_measurable}`, the seven `*_of_measurable` corrected forms
+listed above, `isComparableWeight_of_comparable` (the hypotheses of `*_of_comparable` give
+`IsComparableWeight … (max C 1)`), `densityQuotWith_eq_rescale`, `densityWith_le_of_le`,
+`ENNReal_div_le_mul_div_of_le_mul`, `ENNReal_le_of_forall_le_one_add_mul`.
+
+No new problem of the paper was found in this part (the transfer of the spaces in Remark 5 concerns
+continuous weights, where the measurability issue does not arise).
