@@ -569,7 +569,7 @@ elsewhere). Then `seqNorm φ p Λ' v' < ∞`:
 `ofReal(1+ε') • ofReal(1−ε) • μ = ofReal((1+ε')(1−ε)) • μ = μ` (`smul_smul`, `ENNReal.ofReal_mul`, `ENNReal.ofReal_one`,
 `one_smul`). So `Z ∈ Int F^p_φ` and `IsInterpolating.mono` gives `Λ ∈ Int F^p_φ`. ∎
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationSufficiency.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationSufficiency.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Discretization
@@ -595,7 +595,9 @@ Blueprint: `blueprint/M17_InterpolationSufficiency.md`.
 The rectangles `rhoRect μ z α s` are the half-open quasi-squares
 `[x - sρ, x + sρ) × [y - αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`) of M04.
 
-All statements are proved in the blueprint; proofs here are `sorry`.
+All statements are proved here (deviations from the blueprint proofs: blueprint §6.1).
+`theorem41` and `interpolation_sufficiency` use M06 (`lemma15`, `isBalancedCells_of_partition`,
+`multiplier_of_balancedCells`) and M14 (`lemma38_int`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -609,12 +611,14 @@ namespace MMO
 
 /-- A quasi-square of ratio `α ≥ L⁻¹` (`L ≥ 1`) contains the disc `D^{s/L}(z)`. -/
 theorem rhoBall_subset_rhoRect {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL : 1 ≤ L) (hα : L⁻¹ ≤ α) :
-    rhoBall μ z (L⁻¹ * s) ⊆ rhoRect μ z α s := sorry
+    rhoBall μ z (L⁻¹ * s) ⊆ rhoRect μ z α s := by
+  …
 
 /-- A quasi-square of ratio `α ≤ L` (`L ≥ 1`) is contained in the disc `D^{2Ls}(z)`.  (For the
 half-open `rhoRect` no lower bound on `α` is needed: for `α ≤ 0` the rectangle is empty.) -/
 theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL : 1 ≤ L) (hα : α ≤ L) :
-    rhoRect μ z α s ⊆ rhoBall μ z (2 * L * s) := sorry
+    rhoRect μ z α s ⊆ rhoBall μ z (2 * L * s) := by
+  …
 
 /-! ## Lemma 42 -/
 
@@ -622,19 +626,22 @@ theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL :
 `Ω(ζ) = {z : |z - ζ| < τ(z)}` contains `D(ζ, τ(ζ)/(1+η))`. -/
 theorem ball_subset_setOf_dist_lt {τ : ℂ → ℝ} {η : ℝ}
     (hlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hη : 0 ≤ η) (ζ : ℂ) :
-    ball ζ (τ ζ / (1 + η)) ⊆ {z | dist z ζ < τ z} := sorry
+    ball ζ (τ ζ / (1 + η)) ⊆ {z | dist z ζ < τ z} := by
+  …
 
 /-- **Lemma 42, geometry (outer disc).**  If `τ` is `η`-Lipschitz with `η < 1`, then
 `Ω(ζ) ⊆ D(ζ, τ(ζ)/(1-η))`. -/
 theorem setOf_dist_lt_subset_ball {τ : ℂ → ℝ} {η : ℝ}
     (hlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hη1 : η < 1) (ζ : ℂ) :
-    {z | dist z ζ < τ z} ⊆ ball ζ (τ ζ / (1 - η)) := sorry
+    {z | dist z ζ < τ z} ⊆ ball ζ (τ ζ / (1 - η)) := by
+  …
 
 /-- **Lemma 42, geometry (values of `τ`).**  On `Ω(ζ)`,
 `τ(ζ)/(1+η) ≤ τ(z) ≤ τ(ζ)/(1-η)`. -/
 theorem le_and_le_of_dist_lt {τ : ℂ → ℝ} {η : ℝ}
     (hlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hη : 0 ≤ η) (hη1 : η < 1) {z ζ : ℂ}
-    (hz : dist z ζ < τ z) : τ ζ / (1 + η) ≤ τ z ∧ τ z ≤ τ ζ / (1 - η) := sorry
+    (hz : dist z ζ < τ z) : τ ζ / (1 + η) ≤ τ z ∧ τ z ≤ τ ζ / (1 - η) := by
+  …
 
 /-- **Lemma 42, abstract form** (no change of variables).  For a positive `η`-Lipschitz `τ` with
 `η ≤ 1/2`, `I(ζ) = ∫_{|z-ζ|<τ(z)} dm(z)/(π τ(z)²)` satisfies `1 - 4η ≤ I(ζ) ≤ 1 + 16η`. -/
@@ -643,7 +650,8 @@ theorem lemma42_lipschitz {τ : ℂ → ℝ} {η : ℝ} (hη : 0 ≤ η) (hη2 :
     ENNReal.ofReal (1 - 4 * η) ≤
         ∫⁻ z in {z | dist z ζ < τ z}, ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹) ∧
       ∫⁻ z in {z | dist z ζ < τ z}, ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹) ≤
-        ENNReal.ofReal (1 + 16 * η) := sorry
+        ENNReal.ofReal (1 + 16 * η) := by
+  …
 
 /-- **Lemma 42** (p. 905), corrected (NOTEBOOK: the printed bound `< 1/r` is not what the printed
 argument gives; any `o(1)` suffices).  With `φ_r = e^{-r}φ`, i.e. `ρ_r = ρ_{e^{-r}μ}`,
@@ -654,15 +662,29 @@ theorem lemma42 {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd
     |(∫⁻ z in {z | dist z ζ < massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r},
         ENNReal.ofReal
           (r ^ 2 / (Real.pi * massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z ^ 2))).toReal - 1|
-      ≤ 16 / r := sorry
+      ≤ 16 / r := by
+  …
 
 /-- **(16)** (p. 905): `lim_{r→∞} ρ_{φ_r}(z)/(r ρ_φ(z)) = ∞` uniformly in `z`, with
 `ρ_{φ_r} = ρ_{e^{-r}μ}`; uniform also in the measure (constants depend only on `Cd`). -/
 theorem eq16 (Cd : ℝ≥0) (T : ℝ) :
     ∃ r₁ : ℝ, 0 < r₁ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ r : ℝ, r₁ ≤ r → ∀ z : ℂ,
-      T * r * massRadius μ z ≤ massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z := sorry
+      T * r * massRadius μ z ≤ massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z := by
+  …
 
 /-! ## Theorem 43 -/
+
+/-- Monotonicity of the quasi-squares in the size. -/
+private theorem rhoRect_mono_size {μ : Measure ℂ} {z : ℂ} {α t t' : ℝ} (hα : 0 ≤ α)
+    (h : t ≤ t') : rhoRect μ z α t ⊆ rhoRect μ z α t' := by
+  …
+
+/-- A point at distance `< L⁻¹ e ρ(z)` from the quasi-square `R^t_α(z)` (`α ≥ L⁻¹`, `L ≥ 1`)
+lies in `R^{t+e}_α(z)`. -/
+private theorem mem_rhoRect_add_of_dist_lt {μ : Measure ℂ} {z w w' : ℂ} {L α t e : ℝ}
+    (hL : 1 ≤ L) (hα : L⁻¹ ≤ α) (hw : w ∈ rhoRect μ z α t)
+    (hd : dist w' w < L⁻¹ * (e * massRadius μ z)) : w' ∈ rhoRect μ z α (t + e) := by
+  …
 
 /-- **Theorem 43** (p. 906).  Let `μ` be doubling and `ν` a positive measure with
 `ν(D^r(z)) ≤ (1-ε) μ(D^r(z))` for all `r ≥ r₀` and all `z` (17).  There is `s₀` such that
@@ -672,7 +694,8 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ μ ν : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ r : ℝ, r₀ ≤ r → ∀ z : ℂ, ν (rhoBall μ z r) ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r)) →
       ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
-        ν (rhoRect μ z α s) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRect μ z α s) := sorry
+        ν (rhoRect μ z α s) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRect μ z α s) := by
+  …
 
 /-- **The upper density in quasi-squares** (Theorem 43 for the counting measure of `Λ`): if
 `D⁺_μ(Λ) < θ`, then `#(Λ ∩ R^s_α(z)) ≤ θ μ(R^s_α(z))` for all large `s`, all `α ∈ [L⁻¹, L]`
@@ -680,7 +703,8 @@ and all `z`. -/
 theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {θ : ℝ≥0∞} (hD : upperDensity μ Λ < θ) {L : ℝ} (hL : 1 ≤ L) :
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
-      ((Λ ∩ rhoRect μ z α s).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z α s) := sorry
+      ((Λ ∩ rhoRect μ z α s).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z α s) := by
+  …
 
 /-! ## Theorem 41 -/
 
@@ -697,19 +721,22 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
       ∀ z, C⁻¹ * (Real.exp ((1 - ε) * φ z) *
             (infDist z {w | g w = 0} / massRadius (ENNReal.ofReal (1 - ε) • μ) z)) ≤ ‖g z‖ ∧
         ‖g z‖ ≤ C * (Real.exp ((1 - ε) * φ z) *
-            (infDist z {w | g w = 0} / massRadius (ENNReal.ofReal (1 - ε) • μ) z)) := sorry
+            (infDist z {w | g w = 0} / massRadius (ENNReal.ofReal (1 - ε) • μ) z)) := by
+  …
 
 /-! ## Sufficiency in Theorem B -/
 
 /-- Subsets of interpolating sequences are interpolating (extend the data by `0`). -/
 theorem IsInterpolating.mono {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
-    (h : IsInterpolating φ μ p Λ') (hsub : Λ ⊆ Λ') : IsInterpolating φ μ p Λ := sorry
+    (h : IsInterpolating φ μ p Λ') (hsub : Λ ⊆ Λ') : IsInterpolating φ μ p Λ := by
+  …
 
 /-- **Sufficiency in Theorem B** (p. 905: Theorem 41 and Lemma 38), for general doubling weights:
 a `ρ`-separated `Λ` with `D⁺_{Δφ}(Λ) < 1/2π` is interpolating for `F^p_φ`, `1 ≤ p ≤ ∞`. -/
 theorem interpolation_sufficiency {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) (hD : upperDensity μ Λ < criticalDensity)
-    (p : ℝ≥0∞) (hp : 1 ≤ p) : IsInterpolating φ μ p Λ := sorry
+    (p : ℝ≥0∞) (hp : 1 ≤ p) : IsInterpolating φ μ p Λ := by
+  …
 
 end MMO
 ```
@@ -732,3 +759,56 @@ end MMO
 - **`theorem41`.** The constants must be fixed in the order of Step 3 (`m` before `N`, `N` before `δ`, `c₀`, `E`, `C`).
   The cell-size argument (Step 5) and the count (Step 6) can be local `have`s. `Λ'_k` is
   `(Set.finite_of_encard_le_coe h).toFinset`; `N_k := N - (Λ' k).card` (natural subtraction, `#Λ'_k ≤ N`).
+
+### 6.1 Formal proof (branch `impl/im-intsuff`)
+
+All 13 statements are proved; the file contains no `sorry` and builds without warnings. `#print axioms`:
+`propext`, `Classical.choice`, `Quot.sound` for everything except `theorem41` and `interpolation_sufficiency`, whose
+`sorryAx` comes only from upstream declarations still being proved in parallel: M06 (`lemma15`,
+`isBalancedCells_of_partition`, `multiplier_of_balancedCells`) and M14 (`lemma38_int`). No frozen statement has an
+unused hypothesis.
+
+**Auxiliary lemmas added** (both `private`, in `InterpolationSufficiency.lean`):
+- `rhoRect_mono_size`: `R^t_α(z) ⊆ R^{t'}_α(z)` for `t ≤ t'`, `α ≥ 0`.
+- `mem_rhoRect_add_of_dist_lt`: for `L ≥ 1`, `α ≥ L⁻¹`, a point at distance `< L⁻¹ e ρ(z)` from a point of
+  `R^t_α(z)` lies in `R^{t+e}_α(z)`. This single lemma gives both inclusions of §4.4 Step 3.
+
+**Deviations from §4.**
+- `eq16` (§4.3): proved from M05's `massRadius_inv_smul_ge` (`ρ_{μ/t} ≥ c t^γ ρ_μ` for `t ≥ 1`) with `t = e^r`,
+  instead of `measure_rhoBall_bounds` + `measure_ball_lt_one_iff` with a case split. Then
+  `e^{γr} ≥ (1 + γr/2)² ≥ (γr/2)²`, so `r₁ = max(1, 4|T|/(cγ²))`.
+- `theorem43` (§4.4):
+  - **No case split on `ε ≥ 1`.** The main argument runs for every `ε > 0`; only the final numerical inequality
+    distinguishes `ε < 1` (real inequality `(1−ε)(1+16η)(1+ε/8) ≤ (1−4η)(1−ε/2)`) from `ε ≥ 1`
+    (`ofReal(1−ε) = 0`). Consequently `r := max(8, 200/ε, r₁)` (the bound `η = 1/r ≤ 1/8` keeps
+    `1 − 4η > 0` for the cancellation also when `ε ≥ 1`).
+  - Constants: `K = B_rA₂/r`, `E₁(s) = 2LK(1+4Ls)^{1−δ₂}` (the blueprint's `2a⁻¹T(2s)` with `a = L⁻¹`), `E = 2E₁`;
+    on `R(2s)`, `τ ≤ L⁻¹(E₁(s)/2)ρ₀`. `E(s)/s → 0` from `(1+4Ls)^{1−δ₂} ≤ (5L)^{1−δ₂}s·s^{−δ₂}` for `s ≥ 1`.
+  - Fubini: `F(z,ζ) = 1_{R̂}(z) w(z) 1_U(z,ζ)`, `U = {(z,ζ) : |z−ζ| < τ(z)}` open; `lintegral_lintegral_swap` is used
+    twice (for `ν` and for `μ`). The inner `dm(z)` integrals are not computed as set integrals: for `ζ ∈ R(s)`,
+    `F(·,ζ) = 1_{Ω(ζ)} w` (Step 3(i)); for every `ζ`, `F(·,ζ) ≤ 1_{Ω(ζ)} w`, and `F(·,ζ) = 0` if `ζ ∉ R(s+E(s))`
+    (Step 3(ii)). Lean pitfall: `∫⁻ ζ, ∫⁻ z, F z ζ ∂ν` parses as `∫⁻ ζ, (∫⁻ z, F z ζ ∂ν)`; the outer measure must
+    be written `∫⁻ ζ, (∫⁻ z, F z ζ) ∂ν`.
+  - σ-finiteness of `ν`: `IsLocallyFiniteMeasure ν` from (17) at `r = max(r₀, 1)` and `measure_ball_lt_top`, then the
+    instance `sigmaFinite_of_locallyFinite`.
+- `encard_inter_rhoRect_le` (§4.5): instead of the case `θ = ∞` (which needs `μ(R) > 0`), the proof replaces `θ` by
+  the finite level `θ' = min(θ, D⁺_μ(Λ) + 1)` and uses `θ' ≤ θ` at the end; `ν := θ'⁻¹ • count|_Λ`.
+- `theorem41` (§4.6): the proof follows `theorem17_strong` (M09, `Multiplier.lean`) step by step, applied to the
+  weight `((1−ε)φ, μ₁)` with prescribed atoms `Λ ∩ R_k`.
+  - Parameters: a real `x` with `D⁺_μ(Λ) < x < 1/2π` (`ENNReal.lt_iff_exists_real_btwn`), `y = 2πx < 1`,
+    `ε = (1−y)/3`, and the density level `θ = 1 − ε` (instead of `(1 + y/(1−ε))/2`): `y < (1−ε)²` because
+    `(2+y)² − 9y = (1−y)(4−y) > 0`, hence `D⁺_{μ_p}(Λ) ≤ y/(1−ε) < 1 − ε`. Then `K = (1−ε)/ε` and `N_k ≥ εN`.
+  - `μ_p := ofReal(1/2π) • μ₁` (equal to `ofReal((1−ε)/2π) • μ`, `hμp_eq`), so that the Laplacian identity is
+    literally the one of `theorem17_strong` with `μ ↦ μ₁`.
+  - Separation of `Λ` at the scale `ρ_ν`: two constants of `massRadius_smul_comparison`, `A₀` (`ν = ofReal(N⁻¹/2π) • μ₁`
+    vs `μ₁`) and `A₃` (`μ₁` vs `μ`), `ρ_ν ≤ A₀A₃ρ_μ`, `δ = min(a, δ_Λ/(A₀A₃))`; `A₀` alone is used in Step 10.
+  - Step 5 (cells are large): `w_k/2 ≥ aρ_ν(c_k)` because the point `c_k + w_k/2` has real part `x₂`, so it is not in
+    `R_k ⊇ D(c_k, aρ_ν(c_k))`.
+- `IsInterpolating.mono`, `interpolation_sufficiency`, the geometry lemmas and Lemma 42: as in §4.
+
+**[NOTEBOOK] candidates.** No new problem in the paper was found; the formal proof confirms the corrections
+N17-1 (Lemma 42 by the sandwich argument, bound `16/r`), N17-4 (in the reversed integral only the `ζ` with
+`Ω(ζ) ∩ R̂ ≠ ∅` contribute; they lie in `R^{s+2E₁(s)}`), N17-6/N17-7 (level `1 − ε` per cell and any integer number
+`N − #(Λ∩R_k) ≥ N₀` of new points; no divisibility), N17-11 (no auxiliary `g` vanishing on `Λ`) and N17-12
+(`ε' = ε/(1−ε)`, subsets of interpolating sequences). Simplification (not an error): (16) is immediate from
+Remark 3's growth `ρ_{μ/t} ≥ c t^γ ρ_μ` (M05 `massRadius_inv_smul_ge`), no need for (9).

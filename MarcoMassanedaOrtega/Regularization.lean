@@ -235,14 +235,14 @@ theorem pieceDens_nonneg (k : ℤ) (x : ℂ) : 0 ≤ pieceDens μ k x :=
 theorem contDiff_pieceDens (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
     ContDiff ℝ (⊤ : ℕ∞) (pieceDens μ k) := by
   have := hμ.isLocallyFiniteMeasure
-  exact contDiff_integral_comp_sub (OC.contDiff_bumpKernel (zpow_pos two_pos _))
+  exact contDiff_integral_comp_sub (OC.contDiff_bumpKernel _)
     (OC.hasCompactSupport_bumpKernel (zpow_pos two_pos _))
 
 theorem integrable_bumpKernel_comp_sub (hμ : IsDoublingMeasure μ Cd) {t : ℝ} (ht : 0 < t)
     (A : Set ℂ) (x : ℂ) :
     Integrable (fun ζ ↦ OC.bumpKernel t (x - ζ)) (μ.restrict A) := by
   have := hμ.isLocallyFiniteMeasure
-  exact ((OC.contDiff_bumpKernel ht).continuous.comp
+  exact ((OC.contDiff_bumpKernel t).continuous.comp
     (continuous_const.sub continuous_id)).integrable_of_hasCompactSupport
     ((OC.hasCompactSupport_bumpKernel ht).comp_homeomorph (Homeomorph.subLeft x))
 
@@ -341,10 +341,10 @@ theorem norm_iteratedFDeriv_smoothedDens_le (hμ : IsDoublingMeasure μ Cd) {j :
         have e : pieceDens μ k = fun x ↦
             ∫ ζ, OC.bumpKernel ((2 : ℝ) ^ (k - 1)) (x - ζ) ∂(μ.restrict (dyadicPiece μ k)) := rfl
         rw [e]
-        refine (norm_iteratedFDeriv_integral_comp_sub_le j (OC.contDiff_bumpKernel ht)
+        refine (norm_iteratedFDeriv_integral_comp_sub_le j (OC.contDiff_bumpKernel _)
           (OC.hasCompactSupport_bumpKernel ht) x).trans ?_
         refine setIntegral_mono_on ?_ hBint.integrableOn (measurableSet_dyadicPiece hμ k) (hpt k)
-        exact (((OC.contDiff_bumpKernel ht).continuous_iteratedFDeriv (by simp)).comp
+        exact (((OC.contDiff_bumpKernel _).continuous_iteratedFDeriv (by simp)).comp
           (continuous_const.sub continuous_id)).norm.integrable_of_hasCompactSupport
           (((OC.hasCompactSupport_bumpKernel ht).iteratedFDeriv j).comp_homeomorph
             (Homeomorph.subLeft x)).norm
@@ -473,7 +473,7 @@ theorem smoothed_ball_sandwich (hμ : IsDoublingMeasure μ Cd) (a : ℂ) (t : �
     · rw [indicator_of_mem hζ, Pi.one_apply]
       have hs := smoothingRadius_pos (μ := μ) ζ
       have hint : Integrable (fun x ↦ OC.bumpKernel (smoothingRadius μ ζ) (x - ζ)) :=
-        ((OC.contDiff_bumpKernel hs).continuous.integrable_of_hasCompactSupport
+        ((OC.contDiff_bumpKernel _).continuous.integrable_of_hasCompactSupport
           (OC.hasCompactSupport_bumpKernel hs)).comp_sub_right ζ
       have hg1 : g ζ = 1 := by
         simp only [hgdef]
