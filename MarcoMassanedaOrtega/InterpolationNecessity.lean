@@ -452,6 +452,188 @@ theorem upperDensity_le_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
 
 /-! ## Lemmas 45 and 46 (corrected) -/
 
+/-- `q` points on the segment from `z + r` to `z + 2r`, pairwise at distance `≥ r/(q+1)` (they
+replace the paper's points `c_j` on a circle: only distinctness and separation matter). -/
+private theorem exists_cluster (q : ℕ) (z : ℂ) {r : ℝ} (hr : 0 < r) :
+    ∃ S : Finset ℂ, S.card = q ∧ (∀ c ∈ S, r ≤ dist c z ∧ dist c z ≤ 2 * r) ∧
+      ∀ c ∈ S, ∀ c' ∈ S, c ≠ c' → r / (q + 1) ≤ dist c c' := by
+  set f : ℕ → ℂ := fun j ↦ z + ((r * (1 + j / (q + 1)) : ℝ) : ℂ) with hf
+  have hd : ∀ i j : ℕ, dist (f i) (f j) = r / (q + 1) * |(i : ℝ) - j| := by
+    intro i j
+    rw [hf, dist_add_left, dist_eq_norm, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_eq_abs, show r * (1 + i / (q + 1)) - r * (1 + j / (q + 1)) =
+        r / (q + 1) * ((i : ℝ) - j) by ring, abs_mul, abs_of_pos (by positivity)]
+  have hdz : ∀ j : ℕ, dist (f j) z = r * (1 + j / (q + 1)) := by
+    intro j
+    rw [hf, dist_eq_norm, add_sub_cancel_left, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity)]
+  have hone : ∀ i j : ℕ, i ≠ j → (1 : ℝ) ≤ |(i : ℝ) - j| := by
+    intro i j hij
+    rcases lt_or_gt_of_ne hij with h | h
+    · have : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
+      rw [abs_sub_comm, abs_of_nonneg (by linarith)]
+      linarith
+    · have : (j : ℝ) + 1 ≤ i := by exact_mod_cast h
+      rw [abs_of_nonneg (by linarith)]
+      linarith
+  have hinj : Set.InjOn f (Finset.range q) := by
+    intro i _ j _ hij
+    by_contra hne
+    have h1 := hd i j
+    rw [hij, dist_self] at h1
+    have h2 := hone i j hne
+    have h3 : 0 < r / (q + 1) := by positivity
+    nlinarith
+  refine ⟨(Finset.range q).image f, by rw [Finset.card_image_of_injOn hinj, Finset.card_range],
+    ?_, ?_⟩
+  · intro c hc
+    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hc
+    rw [hdz]
+    have hj' : (j : ℝ) < q + 1 := by
+      have : j < q := Finset.mem_range.1 hj
+      have : (j : ℝ) < q := by exact_mod_cast this
+      linarith
+    have h1 : (j : ℝ) / (q + 1) < 1 := (div_lt_one (by positivity)).2 hj'
+    have h0 : 0 ≤ (j : ℝ) / (q + 1) := by positivity
+    constructor <;> nlinarith
+  · intro c hc c' hc' hne
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hc
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hc'
+    rw [hd]
+    have hij : i ≠ j := fun h ↦ hne (h ▸ rfl)
+    have h3 : 0 < r / (q + 1) := by positivity
+    nlinarith [hone i j hij]
+
+/-- **Division by finitely many zeros**: an entire function vanishing on a finite set `S` is
+`Π_{σ ∈ S} (z - σ)` times an entire function.  (Copied from `Peak.lean`, where it is private.) -/
+private theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F)
+    (S : Finset ℂ) (hS : ∀ σ ∈ S, F σ = 0) :
+    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = (∏ σ ∈ S, (z - σ)) * Q z := by
+  induction S using Finset.induction_on generalizing F with
+  | empty => exact ⟨F, hF, fun z ↦ by simp⟩
+  | insert σ S hσ ih =>
+    have hFσ : F σ = 0 := hS σ (Finset.mem_insert_self σ S)
+    obtain ⟨Q, hQ, hFQ⟩ := ih (M09.differentiable_dslope hF σ) (fun τ hτ ↦ by
+      have hτσ : τ ≠ σ := fun h ↦ hσ (h ▸ hτ)
+      have h := M09.eq_sub_mul_dslope hFσ τ
+      rw [hS τ (Finset.mem_insert_of_mem hτ)] at h
+      exact (mul_eq_zero.1 h.symm).resolve_left (sub_ne_zero.2 hτσ))
+    refine ⟨Q, hQ, fun z ↦ ?_⟩
+    rw [M09.eq_sub_mul_dslope hFσ z, hFQ z, Finset.prod_insert hσ, mul_assoc]
+
+/-- `g · Π_{c ∈ S} (z_k - c)/(z - c)` as an entire function, for `g` vanishing on `S`. -/
+private theorem exists_divided {g : ℂ → ℂ} (hg : Differentiable ℂ g) (S : Finset ℂ)
+    (hS : ∀ c ∈ S, g c = 0) (zk : ℂ) :
+    ∃ G : ℂ → ℂ, Differentiable ℂ G ∧
+      ∀ z, G z * ∏ c ∈ S, (z - c) = g z * ∏ c ∈ S, (zk - c) := by
+  obtain ⟨Q, hQ, hgQ⟩ := exists_eq_prod_mul_of_eq_zero hg S hS
+  refine ⟨fun z ↦ (∏ c ∈ S, (zk - c)) * Q z, (differentiable_const _).mul hQ, fun z ↦ ?_⟩
+  rw [hgQ z]
+  ring
+
+/-- Far from the cluster `S ⊆ D̄(z_k, 2sρ)`, i.e. for `|z - z_k| ≥ 4sρ`, the factor
+`Π_{c ∈ S} (z_k - c)/(z - c)` is `≤ ((1 + 4s)/(1 + |z - z_k|/ρ))^{#S}`. -/
+private theorem norm_mul_pow_le_of_far {G g : ℂ → ℂ} {S : Finset ℂ} {zk z : ℂ} {ρ s : ℝ}
+    (hρ : 0 < ρ) (hs : 0 < s) (hS : ∀ c ∈ S, dist c zk ≤ 2 * s * ρ)
+    (hz : 4 * s * ρ ≤ dist zk z)
+    (hG : G z * ∏ c ∈ S, (z - c) = g z * ∏ c ∈ S, (zk - c)) :
+    ‖G z‖ * (1 + dist zk z / ρ) ^ S.card ≤ ‖g z‖ * (1 + 4 * s) ^ S.card := by
+  set t := dist zk z / ρ with htdef
+  have htρ : t * ρ = dist zk z := by rw [htdef]; field_simp
+  have ht : 4 * s ≤ t := by rw [htdef, le_div_iff₀ hρ]; linarith
+  have hfar : ∀ c ∈ S, t * ρ - 2 * s * ρ ≤ ‖z - c‖ := by
+    intro c hc
+    rw [← dist_eq_norm]
+    have := dist_triangle zk c z
+    rw [dist_comm zk c, dist_comm c z] at this
+    linarith [hS c hc]
+  have hfac : ∀ c ∈ S, ‖zk - c‖ * (1 + t) ≤ (1 + 4 * s) * ‖z - c‖ := by
+    intro c hc
+    have h1 : ‖zk - c‖ ≤ 2 * s * ρ := by
+      rw [← dist_eq_norm, dist_comm]
+      exact hS c hc
+    have h3 : 2 * s * ρ * (1 + t) ≤ (1 + 4 * s) * (t * ρ - 2 * s * ρ) := by
+      have : 0 ≤ (t - 4 * s) * (1 + 2 * s) * ρ := by
+        have := mul_nonneg (sub_nonneg.2 ht) (by linarith : (0 : ℝ) ≤ 1 + 2 * s)
+        exact mul_nonneg this hρ.le
+      nlinarith
+    calc ‖zk - c‖ * (1 + t) ≤ 2 * s * ρ * (1 + t) :=
+          mul_le_mul_of_nonneg_right h1 (by linarith)
+      _ ≤ (1 + 4 * s) * (t * ρ - 2 * s * ρ) := h3
+      _ ≤ (1 + 4 * s) * ‖z - c‖ := mul_le_mul_of_nonneg_left (hfar c hc) (by linarith)
+  have hpos : 0 < ∏ c ∈ S, ‖z - c‖ := Finset.prod_pos fun c hc ↦ by
+    have := hfar c hc
+    nlinarith
+  have hprod : ∏ c ∈ S, (‖zk - c‖ * (1 + t)) ≤ ∏ c ∈ S, ((1 + 4 * s) * ‖z - c‖) :=
+    Finset.prod_le_prod₀ (fun c _ ↦ mul_nonneg (norm_nonneg _) (by linarith)) hfac
+  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const,
+    Finset.prod_const] at hprod
+  have hn : ‖G z‖ * ∏ c ∈ S, ‖z - c‖ = ‖g z‖ * ∏ c ∈ S, ‖zk - c‖ := by
+    have := congrArg norm hG
+    simpa only [norm_mul, norm_prod] using this
+  have h : ‖G z‖ * (1 + t) ^ S.card * ∏ c ∈ S, ‖z - c‖ ≤
+      ‖g z‖ * (1 + 4 * s) ^ S.card * ∏ c ∈ S, ‖z - c‖ := by
+    calc ‖G z‖ * (1 + t) ^ S.card * ∏ c ∈ S, ‖z - c‖
+        = ‖g z‖ * ((∏ c ∈ S, ‖zk - c‖) * (1 + t) ^ S.card) := by rw [mul_right_comm, hn, mul_assoc]
+      _ ≤ ‖g z‖ * ((1 + 4 * s) ^ S.card * ∏ c ∈ S, ‖z - c‖) :=
+          mul_le_mul_of_nonneg_left hprod (norm_nonneg _)
+      _ = _ := by ring
+  exact le_of_mul_le_mul_right h hpos
+
+/-- The factors killing the points `σ` of `Γ` near `z_k`:
+`|Π_σ (z - σ)/(z_k - σ)| ≤ (δ₀⁻¹ (1 + |z - z_k|/ρ))^{#T}` if `|σ - z_k| ≥ δ₀ ρ`, `δ₀ ≤ 1`. -/
+private theorem norm_prod_div_le {T : Finset ℂ} {zk z : ℂ} {ρ δ₀ : ℝ} (hρ : 0 < ρ)
+    (hδ₀ : 0 < δ₀) (hδ₀1 : δ₀ ≤ 1) (hT : ∀ σ ∈ T, δ₀ * ρ ≤ dist zk σ) :
+    ‖∏ σ ∈ T, (z - σ) / (zk - σ)‖ ≤ (δ₀⁻¹ * (1 + dist zk z / ρ)) ^ T.card := by
+  rw [norm_prod, ← Finset.prod_const]
+  refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun σ hσ ↦ ?_
+  have h1 := hT σ hσ
+  rw [dist_eq_norm] at h1
+  have hpos : 0 < ‖zk - σ‖ := lt_of_lt_of_le (by positivity) h1
+  rw [norm_div, div_le_iff₀ hpos]
+  have h2 : ‖z - σ‖ ≤ ‖z - zk‖ + ‖zk - σ‖ := norm_sub_le_norm_sub_add_norm_sub z zk σ
+  set t := dist zk z / ρ with htdef
+  have ht0 : 0 ≤ t := by positivity
+  have htρ : ‖z - zk‖ = t * ρ := by rw [htdef, ← dist_eq_norm, dist_comm]; field_simp
+  have hinv : 1 ≤ δ₀⁻¹ := one_le_inv₀ hδ₀ |>.2 hδ₀1
+  have hA : ‖zk - σ‖ ≤ δ₀⁻¹ * ‖zk - σ‖ := le_mul_of_one_le_left hpos.le hinv
+  have hB : ρ ≤ δ₀⁻¹ * ‖zk - σ‖ := by
+    rw [← div_eq_inv_mul, le_div_iff₀ hδ₀]
+    linarith
+  have hC : t * ρ ≤ t * (δ₀⁻¹ * ‖zk - σ‖) := mul_le_mul_of_nonneg_left hB ht0
+  nlinarith
+
+/-- `‖v|Λ‖ ≤ ‖v|S‖` when `v` vanishes on `Λ ∖ S` (copied from `NoSampInt.lean`, where it is
+private). -/
+private theorem seqNorm_le_of_eq_zero' {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ S : Set ℂ}
+    {v : ℂ → ℂ} (hv : ∀ a ∈ Λ, a ∉ S → v a = 0) : seqNorm φ p Λ v ≤ seqNorm φ p S v := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  calc seqNorm φ p Λ v ≤ seqNorm φ p (S ∪ Λ \ S) v :=
+        seqNorm_mono (fun a ha ↦ by
+          by_cases h : a ∈ S
+          · exact Or.inl h
+          · exact Or.inr ⟨ha, h⟩) v
+    _ ≤ seqNorm φ p S v + seqNorm φ p (Λ \ S) v := seqNorm_union_le hp _ _ v
+    _ = seqNorm φ p S v := by
+        rw [(seqNorm_eq_zero_iff (Λ := Λ \ S) hp0).2 fun a ha ↦ hv a ha.1 ha.2, add_zero]
+
+/-- The `ℓ^p_φ` norm of the datum `δ_{a}` is `≤ e^{-φ(a)}`. -/
+private theorem seqNorm_ite_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ : Set ℂ) (a : ℂ) :
+    seqNorm φ p Λ (fun z ↦ if z = a then 1 else 0) ≤ ENNReal.ofReal (Real.exp (-φ a)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  refine (seqNorm_le_of_eq_zero' (S := {a}) hp fun b _ hb ↦ by
+    simp only [mem_singleton_iff] at hb
+    simp [hb]).trans (le_of_eq ?_)
+  rw [seqNorm]
+  split_ifs with hpt
+  · rw [iSup_singleton]
+    simp
+  · have hq : p.toReal ≠ 0 := (ENNReal.toReal_pos hp0 hpt).ne'
+    rw [tsum_singleton (f := fun b ↦ ENNReal.ofReal
+        (‖(if b = a then (1 : ℂ) else 0)‖ * Real.exp (-φ b)) ^ p.toReal),
+      one_div, ENNReal.rpow_rpow_inv hq]
+    simp
+
 /-- **Lemma 45** (p. 909), corrected.  Let `Λ ∈ Int F^p_φ`, `δ > 0` and `m, N ∈ ℕ`.  There is `C`
 such that for every `Γ` and `R` with `Z = Λ ∪ Γ` `δ`-separated, and every `z_k ∈ Z` with
 `#(Γ ∩ D̄^R(z_k)) ≤ N`, there is `f_k ∈ F^∞_φ` with
@@ -468,7 +650,268 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
           (∀ a ∈ Γ ∩ rhoClosedBall (densityMeasure w) zk R, a ≠ zk → f a = 0) ∧
           fockNorm φ (densityMeasure w) ∞ f ≤ ENNReal.ofReal (C * Real.exp (-φ zk)) ∧
           ∀ z, ‖f z‖ ≤
-            C * Real.exp (φ z - φ zk) * (1 + qdist (densityMeasure w) zk z) ^ (-(m : ℝ)) := sorry
+            C * Real.exp (φ z - φ zk) * (1 + qdist (densityMeasure w) zk z) ^ (-(m : ℝ)) := by
+  set μ := densityMeasure w with hμdef
+  have hμ : IsDoublingMeasure μ Cd := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
+  set δ₀ := min δ 1 with hδ₀def
+  have hδ₀ : 0 < δ₀ := lt_min hδ one_pos
+  have hδ₀1 : δ₀ ≤ 1 := min_le_right _ _
+  have hδ₀δ : δ₀ ≤ δ := min_le_left _ _
+  set s := δ₀ / 4 with hsdef
+  have hs : 0 < s := by positivity
+  set q := m + N with hqdef
+  set ε₀ : ℝ := s / (2 * (q + 1)) with hε₀def
+  have hε₀ : 0 < ε₀ := by positivity
+  obtain ⟨M₀, hM₀⟩ := IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hΛ
+  obtain ⟨C₃₃, hC₃₃⟩ := lemma33_uniform hφ hp hΛ (q + 1) hε₀
+  set Ms : ℝ≥0 := C₃₃ * (1 + M₀) with hMs
+  obtain ⟨Ci, hCi, hCi'⟩ := norm_le_fockNorm Cd
+  obtain ⟨Cm, hCm, hCm'⟩ := norm_mul_exp_le_of_sphere Cd
+  set C₁ := max Cm 1 with hC₁def
+  have hC₁ : 1 ≤ C₁ := le_max_right _ _
+  set C : ℝ := C₁ * Ci * ((Ms : ℝ) + 1) * (1 + 4 * s) ^ q * δ₀⁻¹ ^ N with hCdef
+  have hC : 0 < C := by positivity
+  refine ⟨C, hC, fun Γ R hsep zk hzk hcard ↦ ?_⟩
+  set ρk := massRadius μ zk with hρkdef
+  have hρk : 0 < ρk := hμ.massRadius_pos zk
+  have hsρ : 0 < s * ρk := mul_pos hs hρk
+  -- (D1) the other points of `Λ ∪ Γ` are at distance `≥ δ₀ ρ(z_k) = 4 s ρ(z_k)`
+  have hD1 : ∀ x ∈ Λ ∪ Γ, x ≠ zk → δ₀ * ρk ≤ dist x zk := fun x hx hne ↦
+    (mul_le_mul hδ₀δ (le_max_right _ _) hρk.le hδ.le).trans (hsep x hx zk hzk hne)
+  -- the cluster points `c_j`
+  obtain ⟨S, hScard, hSd, hSsep⟩ := exists_cluster q zk hsρ
+  have hzkS : zk ∉ S := fun h ↦ by
+    have := (hSd zk h).1
+    rw [dist_self] at this
+    linarith
+  have hD3 : ∀ x ∈ Λ ∪ Γ, x ≠ zk → ∀ c ∈ S, 2 * (s * ρk) ≤ dist x c := by
+    intro x hx hne c hc
+    have h1 := hD1 x hx hne
+    have h2 := (hSd c hc).2
+    have h3 := dist_triangle x c zk
+    have h4 : δ₀ * ρk = 4 * (s * ρk) := by rw [hsdef]; ring
+    linarith
+  have hxS : ∀ x ∈ Λ ∪ Γ, x ≠ zk → x ∉ S := fun x hx hne hxS ↦ by
+    have := hD3 x hx hne x hxS
+    rw [dist_self] at this
+    linarith
+  -- Lemma 33 for `Λ ∪ {z_k} ∪ {c_j}`
+  set F : Finset ℂ := insert zk S with hFdef
+  have hFcard : F.card ≤ q + 1 := (Finset.card_insert_le _ _).trans (by rw [hScard])
+  have hρF : ∀ b ∈ F, massRadius μ b ≤ 2 * ρk := by
+    intro b hb
+    rcases Finset.mem_insert.1 hb with rfl | hb
+    · linarith
+    · have h1 := massRadius_le_add_dist μ b zk
+      have h2 := (hSd b hb).2
+      have h3 : s ≤ 1 / 4 := by rw [hsdef]; linarith
+      nlinarith
+  have hq1 : s / (q + 1) * ρk ≤ s * ρk := by
+    have : s / (q + 1) ≤ s := div_le_self hs.le (by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)])
+    exact mul_le_mul_of_nonneg_right this hρk.le
+  have hq1' : s / (q + 1) * ρk = s * ρk / (q + 1) := by ring
+  have hdF : ∀ b ∈ F, ∀ a ∈ Λ ∪ (F : Set ℂ), a ≠ b → s / (q + 1) * ρk ≤ dist a b := by
+    intro b hb a ha hab
+    have hδ4 : δ₀ * ρk = 4 * (s * ρk) := by rw [hsdef]; ring
+    rcases Finset.mem_insert.1 hb with rfl | hbS
+    · rcases ha with ha | ha
+      · have := hD1 a (Or.inl ha) hab
+        linarith
+      · rcases Finset.mem_insert.1 (Finset.mem_coe.1 ha) with rfl | haS
+        · exact absurd rfl hab
+        · linarith [(hSd a haS).1]
+    · rcases ha with ha | ha
+      · by_cases hazk : a = zk
+        · subst hazk
+          rw [dist_comm]
+          linarith [(hSd b hbS).1]
+        · linarith [hD3 a (Or.inl ha) hazk b hbS]
+      · rcases Finset.mem_insert.1 (Finset.mem_coe.1 ha) with rfl | haS
+        · rw [dist_comm]
+          linarith [(hSd b hbS).1]
+        · rw [hq1']
+          exact hSsep a haS b hbS hab
+  have hsepF : ∀ b ∈ F, ∀ a ∈ Λ ∪ (F : Set ℂ), a ≠ b →
+      ε₀ * massRadius μ b ≤ dist a b := fun b hb a ha hab ↦ by
+    calc ε₀ * massRadius μ b ≤ ε₀ * (2 * ρk) := mul_le_mul_of_nonneg_left (hρF b hb) hε₀.le
+      _ = s / (q + 1) * ρk := by rw [hε₀def]; field_simp
+      _ ≤ dist a b := hdF b hb a ha hab
+  have hIF := hC₃₃ M₀ hM₀ F hFcard hsepF
+  -- `g_k`: `1` at `z_k`, `0` on `Λ ∪ F ∖ {z_k}`
+  set v : ℂ → ℂ := fun z ↦ if z = zk then 1 else 0 with hvdef
+  obtain ⟨g, hgF, hgv, hgn⟩ := hIF v ((seqNorm_ite_le hp _ zk).trans_lt ENNReal.ofReal_lt_top)
+  have hg : Differentiable ℂ g := hgF.1
+  set B : ℝ := Ci * Ms * Real.exp (-φ zk) with hBdef
+  have hB : 0 ≤ B := by positivity
+  have hgbound : ∀ z, ‖g z‖ * Real.exp (-φ z) ≤ B := by
+    intro z
+    have h1 := hCi' φ μ hφ.doublingWeight hφ.doublingWith p hp g hg z
+    have h2 : ENNReal.ofReal Ci * fockNorm φ μ p g ≤ ENNReal.ofReal B := by
+      calc ENNReal.ofReal Ci * fockNorm φ μ p g
+          ≤ ENNReal.ofReal Ci * ((Ms : ℝ≥0∞) * ENNReal.ofReal (Real.exp (-φ zk))) := by
+            gcongr
+            exact hgn.trans (by gcongr; exact seqNorm_ite_le hp _ zk)
+        _ = ENNReal.ofReal B := by
+            rw [hBdef, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hCi.le,
+              ENNReal.ofReal_coe_nnreal, mul_assoc]
+    exact (ENNReal.ofReal_le_ofReal_iff hB).1 (h1.trans h2)
+  have hgzk : g zk = 1 := by
+    rw [hgv zk (Or.inr (Finset.mem_coe.2 (Finset.mem_insert_self _ _)))]
+    simp [hvdef]
+  have hgΛ : ∀ a ∈ Λ, a ≠ zk → g a = 0 := fun a ha hne ↦ by
+    rw [hgv a (Or.inl ha)]
+    simp [hvdef, hne]
+  have hgS : ∀ c ∈ S, g c = 0 := fun c hc ↦ by
+    rw [hgv c (Or.inr (Finset.mem_coe.2 (Finset.mem_insert_of_mem hc)))]
+    simp [hvdef, show c ≠ zk from fun h ↦ hzkS (h ▸ hc)]
+  -- `G = g_k Π (z_k - c_j)/(z - c_j)`
+  obtain ⟨G, hG, hGeq⟩ := exists_divided hg S hgS zk
+  have hprod_ne : ∀ x, x ∉ S → ∏ c ∈ S, (x - c) ≠ 0 := fun x hx ↦
+    Finset.prod_ne_zero_iff.2 fun c hc ↦ sub_ne_zero.2 fun h ↦ hx (h ▸ hc)
+  have hGzk : G zk = 1 := by
+    have := hGeq zk
+    rw [hgzk, one_mul] at this
+    exact (mul_eq_right₀ (hprod_ne zk hzkS)).1 this
+  have hGΛ : ∀ a ∈ Λ, a ≠ zk → G a = 0 := fun a ha hne ↦ by
+    have := hGeq a
+    rw [hgΛ a ha hne, zero_mul] at this
+    exact (mul_eq_zero.1 this).resolve_right (hprod_ne a (hxS a (Or.inl ha) hne))
+  have hS2 : ∀ c ∈ S, dist c zk ≤ 2 * s * ρk := fun c hc ↦ by
+    have := (hSd c hc).2
+    linarith
+  have hfar : ∀ z, 4 * s * ρk ≤ dist zk z →
+      ‖G z‖ * (1 + qdist μ zk z) ^ q ≤ ‖g z‖ * (1 + 4 * s) ^ q := by
+    intro z hz
+    have := norm_mul_pow_le_of_far hρk hs hS2 hz (hGeq z)
+    rwa [hScard] at this
+  have hGbound : ∀ z, ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ q ≤
+      C₁ * B * (1 + 4 * s) ^ q := by
+    intro z
+    have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
+    have he := Real.exp_pos (-φ z)
+    rcases le_or_gt (4 * s * ρk) (dist zk z) with hz | hz
+    · have h1 := hfar z hz
+      calc ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ q
+          = ‖G z‖ * (1 + qdist μ zk z) ^ q * Real.exp (-φ z) := by ring
+        _ ≤ ‖g z‖ * (1 + 4 * s) ^ q * Real.exp (-φ z) := mul_le_mul_of_nonneg_right h1 he.le
+        _ = ‖g z‖ * Real.exp (-φ z) * (1 + 4 * s) ^ q := by ring
+        _ ≤ B * (1 + 4 * s) ^ q := mul_le_mul_of_nonneg_right (hgbound z) (by positivity)
+        _ ≤ C₁ * B * (1 + 4 * s) ^ q := by
+            have : B ≤ C₁ * B := le_mul_of_one_le_left hB hC₁
+            exact mul_le_mul_of_nonneg_right this (by positivity)
+    · -- near `z_k`: weighted maximum principle on the circle `|w - z_k| = δ₀ ρ(z_k)`
+      have hsph : ∀ w ∈ sphere zk (δ₀ * ρk), ‖G w‖ * Real.exp (-φ w) ≤ B := by
+        intro w hw
+        rw [mem_sphere] at hw
+        have hw' : 4 * s * ρk ≤ dist zk w := by rw [dist_comm, hw, hsdef]; linarith
+        have h1 := hfar w hw'
+        have hqw : qdist μ zk w = 4 * s := by
+          rw [qdist, dist_comm, hw, hsdef, ← hρkdef]
+          field_simp
+        rw [hqw] at h1
+        have hGg : ‖G w‖ ≤ ‖g w‖ := le_of_mul_le_mul_right h1 (by positivity)
+        exact (mul_le_mul_of_nonneg_right hGg (Real.exp_pos _).le).trans (hgbound w)
+      have hzb : z ∈ closedBall zk (δ₀ * ρk) := by
+        rw [mem_closedBall, dist_comm]
+        have : δ₀ * ρk = 4 * s * ρk := by rw [hsdef]; ring
+        linarith
+      have h1 := hCm' φ μ hφ.doublingWeight hφ.doublingWith G hG zk δ₀ B hδ₀ hδ₀1 hsph z hzb
+      have hq : qdist μ zk z ≤ 4 * s := by
+        rw [qdist, div_le_iff₀ hρk]
+        linarith
+      calc ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ q
+          ≤ (C₁ * B) * (1 + 4 * s) ^ q := by
+            apply mul_le_mul _ _ (by positivity) (by positivity)
+            · exact h1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hB)
+            · exact pow_le_pow_left₀ (by linarith) (by linarith) q
+        _ = C₁ * B * (1 + 4 * s) ^ q := rfl
+  -- killing the points of `Γ ∩ D̄^R(z_k)`
+  set Sk : Set ℂ := (Γ ∩ rhoClosedBall μ zk R) \ {zk} with hSkdef
+  have hSk : Sk.encard ≤ N := (encard_mono sdiff_subset).trans hcard
+  have hSkfin : Sk.Finite := Set.finite_of_encard_le_coe hSk
+  set T := hSkfin.toFinset with hTdef
+  have hTcard : T.card ≤ N := by
+    rw [hSkfin.encard_eq_coe_toFinset_card] at hSk
+    exact_mod_cast hSk
+  have hTd : ∀ σ ∈ T, δ₀ * ρk ≤ dist zk σ := fun σ hσ ↦ by
+    rw [hTdef, Set.Finite.mem_toFinset] at hσ
+    rw [dist_comm]
+    exact hD1 σ (Or.inr hσ.1.1) hσ.2
+  have hTne : ∀ σ ∈ T, zk - σ ≠ 0 := fun σ hσ ↦ by
+    have := hTd σ hσ
+    rw [dist_eq_norm] at this
+    exact norm_pos_iff.1 (lt_of_lt_of_le (by positivity) this)
+  set P : ℂ → ℂ := fun z ↦ ∏ σ ∈ T, (z - σ) / (zk - σ) with hPdef
+  have hPd : Differentiable ℂ P :=
+    Differentiable.fun_finsetProd fun σ _ ↦ (differentiable_id.sub_const σ).div_const _
+  have hPzk : P zk = 1 := Finset.prod_eq_one fun σ hσ ↦ div_self (hTne σ hσ)
+  have hPbound : ∀ z, ‖P z‖ ≤ δ₀⁻¹ ^ N * (1 + qdist μ zk z) ^ N := by
+    intro z
+    have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
+    calc ‖P z‖ ≤ (δ₀⁻¹ * (1 + dist zk z / ρk)) ^ T.card := norm_prod_div_le hρk hδ₀ hδ₀1 hTd
+      _ ≤ (δ₀⁻¹ * (1 + qdist μ zk z)) ^ N := by
+          refine pow_le_pow_right₀ ?_ hTcard
+          have : 1 ≤ δ₀⁻¹ := (one_le_inv₀ hδ₀).2 hδ₀1
+          have : 0 ≤ dist zk z / ρk := div_nonneg dist_nonneg hρk.le
+          nlinarith
+      _ = δ₀⁻¹ ^ N * (1 + qdist μ zk z) ^ N := mul_pow _ _ _
+  -- `f_k = G P`
+  set f : ℂ → ℂ := fun z ↦ G z * P z with hfdef
+  have hf : Differentiable ℂ f := hG.mul hPd
+  have hkey : ∀ z, ‖f z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ m ≤
+      C * Real.exp (-φ zk) := by
+    intro z
+    have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
+    have h1 := hGbound z
+    have h2 := hPbound z
+    have hGe : 0 ≤ ‖G z‖ * Real.exp (-φ z) := by positivity
+    calc ‖f z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ m
+        = ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ m * ‖P z‖ := by
+          rw [hfdef, norm_mul]
+          ring
+      _ ≤ ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ m *
+            (δ₀⁻¹ ^ N * (1 + qdist μ zk z) ^ N) :=
+          mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ = δ₀⁻¹ ^ N * (‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ q) := by
+          rw [hqdef, pow_add]
+          ring
+      _ ≤ δ₀⁻¹ ^ N * (C₁ * B * (1 + 4 * s) ^ q) := mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ ≤ C * Real.exp (-φ zk) := by
+          rw [hBdef, hCdef]
+          have : (Ms : ℝ) ≤ Ms + 1 := by linarith
+          have hpos : 0 ≤ δ₀⁻¹ ^ N * C₁ * Ci * (1 + 4 * s) ^ q * Real.exp (-φ zk) := by
+            positivity
+          nlinarith
+  have hpt : ∀ z, ‖f z‖ * Real.exp (-φ z) ≤ C * Real.exp (-φ zk) := by
+    intro z
+    have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
+    have h1 : 1 ≤ (1 + qdist μ zk z) ^ m := one_le_pow₀ (by linarith)
+    have h2 : 0 ≤ ‖f z‖ * Real.exp (-φ z) := by positivity
+    exact (le_mul_of_one_le_right h2 h1).trans (hkey z)
+  have hfn : fockNorm φ μ ∞ f ≤ ENNReal.ofReal (C * Real.exp (-φ zk)) := by
+    rw [fockNorm_top]
+    exact iSup_le fun z ↦ ENNReal.ofReal_le_ofReal (hpt z)
+  refine ⟨f, ⟨hf, hfn.trans_lt ENNReal.ofReal_lt_top⟩, ?_, ?_, ?_, hfn, ?_⟩
+  · simp only [hfdef, hGzk, hPzk, mul_one]
+  · intro a ha hne
+    simp only [hfdef, hGΛ a ha hne, zero_mul]
+  · intro a ha hne
+    have haT : a ∈ T := by
+      rw [hTdef, Set.Finite.mem_toFinset]
+      exact ⟨ha, hne⟩
+    simp only [hfdef, hPdef]
+    rw [Finset.prod_eq_zero haT (by rw [sub_self, zero_div]), mul_zero]
+  · intro z
+    have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
+    have h1 := hkey z
+    have hpos : 0 < Real.exp (-φ z) * (1 + qdist μ zk z) ^ m := by positivity
+    rw [Real.rpow_neg (by linarith), Real.rpow_natCast, sub_eq_add_neg, Real.exp_add,
+      show C * (Real.exp (φ z) * Real.exp (-φ zk)) * ((1 + qdist μ zk z) ^ m)⁻¹ =
+        C * Real.exp (-φ zk) / (Real.exp (-φ z) * (1 + qdist μ zk z) ^ m) by
+          rw [Real.exp_neg (φ z)]
+          field_simp,
+      le_div_iff₀ hpos]
+    linarith
 
 /-- **Lemma 46** (p. 909), corrected: `Z = Λ ∪ Γ ∈ Int F^∞_φ` (same `φ`, NOTEBOOK) as soon as
 `Z` is `δ`-separated and `Γ` is sparse at a scale `R` that depends only on `Λ`, `δ`, `N`. -/
