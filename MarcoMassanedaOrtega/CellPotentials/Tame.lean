@@ -289,7 +289,8 @@ theorem continuous_logPot_trunc {α : Measure ℂ} [IsFiniteMeasure α] {c : ℂ
     Continuous fun z ↦ ∫ ζ, Real.log (max ‖z - ζ‖ t) ∂α := by
   refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
   set S := ‖z₀‖ + 1 + ‖c‖ + |r| + t with hS
-  have hS0 : t ≤ S := by have := abs_nonneg r; have := norm_nonneg z₀; have := norm_nonneg c; linarith
+  have hS0 : t ≤ S := by
+    have := abs_nonneg r; have := norm_nonneg z₀; have := norm_nonneg c; linarith
   refine continuousAt_of_dominated (bound := fun _ ↦ |Real.log t| + |Real.log S|) ?_ ?_
     (integrable_const _) ?_
   · exact Eventually.of_forall fun z ↦ (by fun_prop : Measurable fun ζ ↦

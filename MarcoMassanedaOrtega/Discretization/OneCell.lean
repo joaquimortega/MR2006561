@@ -50,7 +50,8 @@ theorem four_div_le_norm_rootPt_sub {n a b : ℕ} (ha : a < n) (hb : b < n) (hab
   set d := a - b with hd
   have hd1 : 1 ≤ d := by omega
   have hdn : d < n := by omega
-  have e1 : rootPt n a = rootPt n b * Complex.exp (Complex.I * ((2 * Real.pi * d / n : ℝ) : ℂ)) := by
+  have e1 : rootPt n a =
+      rootPt n b * Complex.exp (Complex.I * ((2 * Real.pi * d / n : ℝ) : ℂ)) := by
     rw [rootPt, rootPt, ← Complex.exp_add]
     congr 1
     have : (a : ℂ) = b + d := by rw [hd]; push_cast [Nat.cast_sub hlt.le]; ring

@@ -420,7 +420,8 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
   refine ⟨c₀, lt_min hδ (by positivity), fun μ hμ c α Λ' N Γ hsep hsupp hmass hN hΛK hΛA hΓ ↦ ?_⟩
   set r : ℕ → ℝ := fun k ↦ massRadius μ (c k) with hr
   have hr0 : ∀ k, 0 < r k := fun k ↦ hμ.massRadius_pos _
-  have hfinα : ∀ k, IsFiniteMeasure (α k) := fun k ↦ ⟨by rw [hmass k]; exact ENNReal.natCast_lt_top _⟩
+  have hfinα : ∀ k, IsFiniteMeasure (α k) := fun k ↦
+    ⟨by rw [hmass k]; exact ENNReal.natCast_lt_top _⟩
   have hsupp' : ∀ k, α k (closedBall (c k) (A' * r k))ᶜ = 0 := fun k ↦
     measure_mono_null (compl_subset_compl.2 (closedBall_subset_closedBall
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (hr0 k).le))) (hsupp k)

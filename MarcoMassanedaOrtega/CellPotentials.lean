@@ -162,7 +162,8 @@ theorem abs_cellPot_le_of_far {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset
       Integrable (fun ζ ↦ Real.log ‖z - ζ‖) γ := by
     intro γ _ hγ
     obtain ⟨C, hC⟩ := (isCompact_closedBall c r).exists_bound_of_continuousOn hlogc
-    refine Integrable.of_bound (by fun_prop : Measurable fun ζ ↦ Real.log ‖z - ζ‖).aestronglyMeasurable
+    refine Integrable.of_bound
+      (by fun_prop : Measurable fun ζ ↦ Real.log ‖z - ζ‖).aestronglyMeasurable
       C ?_
     filter_upwards [mem_ae_iff.mpr hγ] with ζ hζ
     exact hC ζ hζ
@@ -241,7 +242,8 @@ private theorem support_β' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k :
     β k (closedBall (c k) (max A 0 * massRadius μ (c k)))ᶜ = 0 :=
   measure_mono_null (compl_subset_compl.2 (closedBall_subset μ A c k)) (hC.support_β k)
 
-private theorem atoms_mem' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) (w : ℂ) (hw : w ∈ Λ k) :
+private theorem atoms_mem' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) (w : ℂ)
+    (hw : w ∈ Λ k) :
     dist w (c k) ≤ max A 0 * massRadius μ (c k) :=
   (hC.atoms_mem k w hw).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
@@ -265,7 +267,8 @@ private theorem mass_balance (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm
   exact_mod_cast h1
 
 /-- The cell bound far from the cell. -/
-private theorem abs_cellPot_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ}
+private theorem abs_cellPot_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m)
+    {k : ℕ} {z : ℂ}
     (h : 2 * max A 0 * massRadius μ (c k) ≤ dist z (c k)) :
     |cellPot α β Λ k z| ≤ 6 * M * (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m := by
   have := hC.isFiniteMeasure_α k
@@ -371,7 +374,8 @@ theorem balancedCells_farField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       _ ≤ K * C₆ + 1 := by linarith
 
 /-- Near cells: the diffuse part plus the atoms, at the scale `ρ(z)`. -/
-private theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+private theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Measure ℂ} {δ A M E : ℝ}
+    {m : ℕ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hμ : IsDoublingMeasure μ Cd)
     (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ} {B : ℝ}
     (hz : z ∉ Λ k)
