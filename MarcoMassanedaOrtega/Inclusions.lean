@@ -598,11 +598,125 @@ theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p 
 
 /-! ## Theorem 36 -/
 
+/-- **Theorem 36, step (c)** (paper, pp. 900–901), general doubling weights: if a `ρ`-separated
+`Λ` is in `Samp F^∞_{(1+ε)φ}` for some `ε > 0`, then `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`.
+(Proved without duality: apply the `F^∞_{(1+ε)φ}` sampling inequality to `f P_z`.) -/
+theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {ε : ℝ} (hε : 0 < ε)
+    {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ)
+    (hΛ : IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) ∞ Λ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := by
+  obtain ⟨L, -, hL⟩ := hΛ
+  refine isSampling_of_forall_le_tsum hφ hsep (fun m ↦ ?_) hp
+  obtain ⟨C₁₈, hP⟩ := theorem18 φ μ hφ ε hε m
+  set Cp := max C₁₈ 0 with hCp
+  have hCp0 : 0 ≤ Cp := le_max_right _ _
+  refine ⟨L * Cp, fun f hf z ↦ ?_⟩
+  obtain ⟨P, hPd, hP1, hPb⟩ := hP z
+  have hD : ∀ ζ, 1 ≤ 1 + (dist ζ z / massRadius μ z) ^ m := fun ζ ↦ by
+    have := pow_nonneg (div_nonneg (dist_nonneg (x := ζ) (y := z)) (massRadius_nonneg μ z)) m
+    linarith
+  -- `|P(ζ)| ≤ C₊ e^{ε(φ(ζ) - φ(z))} / (1 + (|ζ - z|/ρ(z))^m)`
+  have hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) /
+      (1 + (dist ζ z / massRadius μ z) ^ m) := fun ζ ↦
+    (hPb ζ).trans (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)
+      (zero_le_one.trans (hD ζ)))
+  have hpt : ∀ ζ, ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ)) ≤ fockNorm φ μ ∞ f := fun ζ ↦ by
+    rw [fockNorm_top]; exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ))) ζ
+  set H := (fockNorm φ μ ∞ f).toReal with hH
+  have hfH : ∀ ζ, ‖f ζ‖ ≤ H * Real.exp (φ ζ) := fun ζ ↦ by
+    have h1 := (ENNReal.ofReal_le_iff_le_toReal hf.2.ne).1 (hpt ζ)
+    calc ‖f ζ‖ = ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (φ ζ) := by
+          rw [mul_assoc, ← Real.exp_add]; simp
+      _ ≤ H * Real.exp (φ ζ) := by gcongr
+  -- `f P ∈ F^∞_{(1+ε)φ}`
+  have hmem : MemFock (fun ζ ↦ (1 + ε) * φ ζ) (ENNReal.ofReal (1 + ε) • μ) ∞
+      (fun ζ ↦ f ζ * P ζ) := by
+    refine ⟨hf.1.mul hPd, ?_⟩
+    rw [fockNorm_top]
+    refine lt_of_le_of_lt (iSup_le fun ζ ↦ ENNReal.ofReal_le_ofReal (q := H * Cp *
+      Real.exp (-(ε * φ z))) ?_) ENNReal.ofReal_lt_top
+    have hP' : ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) :=
+      (hPb' ζ).trans (div_le_self (by positivity) (hD ζ))
+    rw [norm_mul]
+    calc ‖f ζ‖ * ‖P ζ‖ * Real.exp (-((1 + ε) * φ ζ))
+        ≤ (H * Real.exp (φ ζ)) * (Cp * Real.exp (ε * (φ ζ - φ z))) *
+            Real.exp (-((1 + ε) * φ ζ)) := by
+          gcongr
+          exact hfH ζ
+      _ = H * Cp * (Real.exp (φ ζ) * Real.exp (ε * (φ ζ - φ z)) *
+            Real.exp (-((1 + ε) * φ ζ))) := by ring
+      _ = H * Cp * Real.exp (-(ε * φ z)) := by
+          rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+  have hsamp := (hL _ hmem).2
+  -- the sampling inequality at `z`
+  set T := ∑' a : Λ, ENNReal.ofReal
+    (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) with hT
+  have hseq : seqNorm (fun ζ ↦ (1 + ε) * φ ζ) ∞ Λ (fun ζ ↦ f ζ * P ζ) ≤
+      ENNReal.ofReal (Cp * Real.exp (-(ε * φ z))) * T := by
+    simp only [seqNorm, ↓reduceIte]
+    refine iSup₂_le fun a ha ↦ ?_
+    calc ENNReal.ofReal (‖f a * P a‖ * Real.exp (-((1 + ε) * φ a)))
+        ≤ ENNReal.ofReal (Cp * Real.exp (-(ε * φ z)) *
+            (‖f a‖ * Real.exp (-φ a) / (1 + (dist a z / massRadius μ z) ^ m))) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [norm_mul]
+          calc ‖f a‖ * ‖P a‖ * Real.exp (-((1 + ε) * φ a))
+              ≤ ‖f a‖ * (Cp * Real.exp (ε * (φ a - φ z)) /
+                  (1 + (dist a z / massRadius μ z) ^ m)) * Real.exp (-((1 + ε) * φ a)) := by
+                gcongr; exact hPb' a
+            _ = Cp * (Real.exp (ε * (φ a - φ z)) * Real.exp (-((1 + ε) * φ a))) *
+                (‖f a‖ / (1 + (dist a z / massRadius μ z) ^ m)) := by ring
+            _ = Cp * (Real.exp (-(ε * φ z)) * Real.exp (-φ a)) *
+                (‖f a‖ / (1 + (dist a z / massRadius μ z) ^ m)) := by
+                rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+            _ = _ := by ring
+      _ = ENNReal.ofReal (Cp * Real.exp (-(ε * φ z))) *
+            ENNReal.ofReal (‖f a‖ * Real.exp (-φ a) / (1 + (dist a z / massRadius μ z) ^ m)) :=
+          ENNReal.ofReal_mul (by positivity)
+      _ ≤ _ := by
+          gcongr
+          exact ENNReal.le_tsum (f := fun a : Λ ↦ ENNReal.ofReal
+            (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m))) ⟨a, ha⟩
+  have hfz : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) =
+      ENNReal.ofReal (‖f z * P z‖ * Real.exp (-((1 + ε) * φ z))) *
+        ENNReal.ofReal (Real.exp (ε * φ z)) := by
+    rw [← ENNReal.ofReal_mul (by positivity), hP1, mul_one, mul_assoc, ← Real.exp_add]
+    ring_nf
+  have hfz' : ENNReal.ofReal (‖f z * P z‖ * Real.exp (-((1 + ε) * φ z))) ≤
+      fockNorm (fun ζ ↦ (1 + ε) * φ ζ) (ENNReal.ofReal (1 + ε) • μ) ∞ (fun ζ ↦ f ζ * P ζ) := by
+    rw [fockNorm_top]
+    exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖f ζ * P ζ‖ * Real.exp (-((1 + ε) * φ ζ)))) z
+  have hone : ENNReal.ofReal (Cp * Real.exp (-(ε * φ z))) * ENNReal.ofReal (Real.exp (ε * φ z)) =
+      ENNReal.ofReal Cp := by
+    rw [← ENNReal.ofReal_mul (by positivity), mul_assoc, ← Real.exp_add]; simp
+  calc ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))
+      ≤ L * (ENNReal.ofReal (Cp * Real.exp (-(ε * φ z))) * T) *
+          ENNReal.ofReal (Real.exp (ε * φ z)) := by
+        rw [hfz]; gcongr; exact hfz'.trans (hsamp.trans (by gcongr))
+    _ = L * ENNReal.ofReal Cp * T := by rw [← hone]; ring
+    _ = ENNReal.ofReal (L * Cp) * T := by
+        rw [ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+
+/-- The hypothesis of M13's `lemma29` for a separated sampling sequence of a regular weight:
+every weak limit is a uniqueness set for `F^∞` (Proposition 28(a) and
+`IsSampling.isUniquenessSet_top`). -/
+private theorem exists_isSampling_one_add {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ}
+    (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    (hsep : IsRhoSeparated (densityMeasure w) Λ) (hΛ : IsSampling φ (densityMeasure w) p Λ) :
+    ∃ ε : ℝ, 0 < ε ∧
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
+  lemma29 hφ fun _ _ _ hL ↦
+    (proposition28a hφ hp hsep hΛ hL).isUniquenessSet_top (hL.isRegularWeight hφ).doublingWeight
+      hp
+
 /-- **Theorem 36, step (a)** (paper, p. 899), regular weights: a `ρ`-separated
 `Λ ∈ Samp F^p_φ` is in `Samp F^∞_φ`. -/
 theorem theorem36a {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : IsRegularWeight φ w Cd K)
     {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ)
-    (hΛ : IsSampling φ (densityMeasure w) p Λ) : IsSampling φ (densityMeasure w) ∞ Λ := sorry
+    (hΛ : IsSampling φ (densityMeasure w) p Λ) : IsSampling φ (densityMeasure w) ∞ Λ := by
+  obtain ⟨ε, hε, hS⟩ := exists_isSampling_one_add hφ hp hsep hΛ
+  exact theorem36c hφ.doublingWeight hε hsep hS le_top
 
 /-- **Theorem 36, step (b)** (paper, pp. 899–900), regular weights: a `ρ`-separated
 `Λ ∈ Samp F^∞_φ` is in `Samp F^∞_{(1+ε)φ}` for some `ε > 0`. -/
@@ -611,15 +725,7 @@ theorem theorem36b {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : IsRegula
     (hΛ : IsSampling φ (densityMeasure w) ∞ Λ) :
     ∃ ε : ℝ, 0 < ε ∧
       IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
-  sorry
-
-/-- **Theorem 36, step (c)** (paper, pp. 900–901), general doubling weights: if a `ρ`-separated
-`Λ` is in `Samp F^∞_{(1+ε)φ}` for some `ε > 0`, then `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`.
-(Proved without duality: apply the `F^∞_{(1+ε)φ}` sampling inequality to `f P_z`.) -/
-theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {ε : ℝ} (hε : 0 < ε)
-    {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ)
-    (hΛ : IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) ∞ Λ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := sorry
+  exists_isSampling_one_add hφ le_top hsep hΛ
 
 /-- **Theorem 36 for regular weights**: if `Λ ∈ Samp F^p_φ` is `ρ`-separated, there is `ε > 0`
 with `Λ ∈ Samp F^{p'}_{(1+ε)φ}` for all `p' ∈ [1, ∞]`. -/
@@ -627,14 +733,88 @@ theorem theorem36_regular {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : I
     {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsSampling φ (densityMeasure w) p Λ)
     (hsep : IsRhoSeparated (densityMeasure w) Λ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ p' : ℝ≥0∞, 1 ≤ p' →
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) p' Λ :=
-  sorry
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) p' Λ := by
+  obtain ⟨ε₀, hε₀, hS⟩ := exists_isSampling_one_add hφ hp hsep hΛ
+  set ε := Real.sqrt (1 + ε₀) - 1 with hεdef
+  have hsq : (1 + ε) * (1 + ε) = 1 + ε₀ := by
+    rw [hεdef, add_sub_cancel, Real.mul_self_sqrt (by linarith)]
+  have hε : 0 < ε := by
+    rw [hεdef, sub_pos]
+    exact Real.lt_sqrt_of_sq_lt (by linarith)
+  have hc : (0 : ℝ) < 1 + ε := by linarith
+  have hμ := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
+  have hψ := hφ.doublingWeight.const_mul hc
+  have hsepν : IsRhoSeparated (ENNReal.ofReal (1 + ε) • densityMeasure w) Λ :=
+    (isRhoSeparated_smul_iff hμ hc Λ).2 hsep
+  have hSψ : IsSampling (fun z ↦ (1 + ε) * ((fun z ↦ (1 + ε) * φ z) z))
+      (ENNReal.ofReal (1 + ε) • ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ := by
+    have e1 : (fun z ↦ (1 + ε) * ((fun z ↦ (1 + ε) * φ z) z)) = fun z ↦ (1 + ε₀) * φ z :=
+      funext fun z ↦ by simp only; rw [← mul_assoc, hsq]
+    have e2 : ENNReal.ofReal (1 + ε) • ENNReal.ofReal (1 + ε) • densityMeasure w =
+        ENNReal.ofReal (1 + ε₀) • densityMeasure w := by
+      rw [smul_smul, ← ENNReal.ofReal_mul hc.le, hsq]
+    rw [e1, e2]; exact hS
+  exact ⟨ε, hε, fun p' hp' ↦ theorem36c hψ hε hsepν hSψ hp'⟩
 
 /-- **Theorem 36** (paper, p. 899): if `Λ ∈ Samp F^p_φ` is `ρ`-separated, there is `ε > 0` such
 that `Λ ∈ Samp F^{p'}_{(1+ε)φ}` for all `p' ∈ [1, ∞]`. -/
 theorem theorem36 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞)
     (hp : 1 ≤ p) (Λ : Set ℂ) (hΛ : IsSampling φ μ p Λ) (hsep : IsRhoSeparated μ Λ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ p' : ℝ≥0∞, 1 ≤ p' →
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := sorry
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := by
+  obtain ⟨ψ, w, Cd', K, C, hreg, hC, hψφ, hρ, -⟩ := exists_isRegularWeight_comparable hφ
+  have hmφ : Measurable φ := (continuousOn_univ.1 hφ.weight.continuousOn).measurable
+  have hmψ : Measurable ψ :=
+    (continuousOn_univ.1 hreg.doublingWeight.weight.continuousOn).measurable
+  have hφψ : ∀ z, |φ z - ψ z| ≤ C := fun z ↦ by rw [abs_sub_comm]; exact hψφ z
+  have hΛ' := (isSampling_iff_of_comparable hC hφψ hρ hmφ hmψ p Λ).1 hΛ
+  have hsep' := (isRhoSeparated_iff_of_comparable hρ hC Λ).1 hsep
+  obtain ⟨ε, hε, hS⟩ := theorem36_regular hreg hp hΛ' hsep'
+  refine ⟨ε, hε, fun p' hp' ↦ ?_⟩
+  have hc : (0 : ℝ) < 1 + ε := by linarith
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  have hν := hreg.doublingWeight.isDoublingMeasure hreg.doublingWith
+  obtain ⟨Aμ, hAμ1, hAμ⟩ := massRadius_smul_comparison Cd (1 + ε) hc
+  obtain ⟨Aν, hAν1, hAν⟩ := massRadius_smul_comparison Cd' (1 + ε) hc
+  set C' := max ((1 + ε) * C) (Aν * Aμ * C) with hC'def
+  have hC' : 0 < C' := lt_of_lt_of_le (by positivity) (le_max_left _ _)
+  have hAμ0 : 0 < Aμ := by linarith
+  have hAν0 : 0 < Aν := by linarith
+  have hcmp : ∀ z, C'⁻¹ * massRadius (ENNReal.ofReal (1 + ε) • μ) z ≤
+      massRadius (ENNReal.ofReal (1 + ε) • densityMeasure w) z ∧
+      massRadius (ENNReal.ofReal (1 + ε) • densityMeasure w) z ≤
+        C' * massRadius (ENNReal.ofReal (1 + ε) • μ) z := by
+    intro z
+    set ρ₁ := massRadius (ENNReal.ofReal (1 + ε) • μ) z
+    set ρ₂ := massRadius (ENNReal.ofReal (1 + ε) • densityMeasure w) z
+    have hρ₁ : 0 ≤ ρ₁ := massRadius_nonneg _ _
+    have hρ₂ : 0 ≤ ρ₂ := massRadius_nonneg _ _
+    have a1 : massRadius μ z ≤ Aμ * ρ₁ := (inv_mul_le_iff₀ hAμ0).1 (hAμ μ hμ z).1
+    have a2 : massRadius (densityMeasure w) z ≤ Aν * ρ₂ :=
+      (inv_mul_le_iff₀ hAν0).1 (hAν _ hν z).1
+    have a3 : massRadius μ z ≤ C * massRadius (densityMeasure w) z :=
+      (inv_mul_le_iff₀ hC).1 (hρ z).1
+    have a4 := (hρ z).2
+    have a5 := (hAμ μ hμ z).2
+    have a6 := (hAν _ hν z).2
+    have hK : Aν * Aμ * C ≤ C' := le_max_right _ _
+    constructor
+    · rw [inv_mul_le_iff₀ hC']
+      calc ρ₁ ≤ Aμ * massRadius μ z := a5
+        _ ≤ Aμ * (C * (Aν * ρ₂)) := by
+            gcongr; exact a3.trans (mul_le_mul_of_nonneg_left a2 hC.le)
+        _ = (Aν * Aμ * C) * ρ₂ := by ring
+        _ ≤ C' * ρ₂ := mul_le_mul_of_nonneg_right hK hρ₂
+    · calc ρ₂ ≤ Aν * massRadius (densityMeasure w) z := a6
+        _ ≤ Aν * (C * (Aμ * ρ₁)) := by
+            gcongr; exact a4.trans (mul_le_mul_of_nonneg_left a1 hC.le)
+        _ = (Aν * Aμ * C) * ρ₁ := by ring
+        _ ≤ C' * ρ₁ := mul_le_mul_of_nonneg_right hK hρ₁
+  have hφ₁₂ : ∀ z, |(1 + ε) * φ z - (1 + ε) * ψ z| ≤ C' := by
+    intro z
+    rw [← mul_sub, abs_mul, abs_of_pos hc]
+    exact (mul_le_mul_of_nonneg_left (hφψ z) hc.le).trans (le_max_left _ _)
+  exact (isSampling_iff_of_comparable hC' hφ₁₂ hcmp (measurable_const.mul hmφ)
+    (measurable_const.mul hmψ) p' Λ).2 (hS p' hp')
 
 end MMO
