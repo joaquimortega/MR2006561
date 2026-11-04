@@ -1071,7 +1071,106 @@ theorem tendstoLocallyUniformly_potK {ι : Type*} {l : Filter ι} {q : ℕ} {F :
     {f : ℂ → ℝ} {a B : ℝ} (hF : ∀ i, Continuous (F i))
     (hFB : ∀ i ζ, |F i ζ| ≤ B * (1 + ‖ζ‖) ^ a)
     (hq : a + 1 < q) (hlim : TendstoLocallyUniformly F f l) :
-    TendstoLocallyUniformly (fun i ↦ potK q (F i)) (potK q f) l := sorry
+    TendstoLocallyUniformly (fun i ↦ potK q (F i)) (potK q f) l := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact fun _ _ _ ↦ ⟨univ, univ_mem, Filter.eventually_bot⟩
+  -- the limit is continuous, with the same growth bound
+  have hfc : Continuous f := hlim.continuous (Frequently.of_forall hF)
+  have hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a := fun ζ ↦ by
+    have ht := (hlim.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ ζ)
+    exact le_of_tendsto' (continuous_abs.continuousAt.tendsto.comp ht) fun i ↦ hFB i ζ
+  have hB := nonneg_of_growth hfB
+  rw [tendstoLocallyUniformly_iff_forall_isCompact]
+  intro Kc hKc
+  obtain ⟨R₀', hR₀'⟩ := hKc.isBounded.subset_closedBall 0
+  set R₀ : ℝ := max R₀' 0 with hR₀def
+  have hR₀ : 0 ≤ R₀ := le_max_right _ _
+  have hzK : ∀ z ∈ Kc, ‖z‖ ≤ R₀ := fun z hz ↦ by
+    have := hR₀' hz
+    rw [mem_closedBall, dist_zero_right] at this
+    exact this.trans (le_max_left _ _)
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  set G : ℂ → ℝ := fun ζ ↦ (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) with hGdef
+  have hGi : Integrable G := integrable_one_add_norm_rpow hq
+  have hG0 : ∀ ζ, 0 ≤ G ζ := fun ζ ↦ by positivity
+  set Cf : ℝ := (2 * R₀) ^ (q + 1) * (2 * B) with hCf
+  have hCf0 : 0 ≤ Cf := by positivity
+  -- the tail of `G` outside a large disc
+  have htail : ∃ N : ℕ, ∫ ζ in (closedBall (0 : ℂ) N)ᶜ, G ζ < ε / (2 * (Cf + 1)) := by
+    have hmono : Monotone fun n : ℕ ↦ closedBall (0 : ℂ) n := fun m n hmn ↦
+      closedBall_subset_closedBall (Nat.cast_le.2 hmn)
+    have hlimG := tendsto_setIntegral_of_monotone (μ := volume) (f := G)
+      (fun n ↦ measurableSet_closedBall) hmono hGi.integrableOn
+    rw [iUnion_closedBall_nat, Measure.restrict_univ] at hlimG
+    obtain ⟨N, hN⟩ := (hlimG.eventually_const_lt
+      (sub_lt_self (∫ ζ, G ζ) (by positivity : 0 < ε / (2 * (Cf + 1))))).exists
+    refine ⟨N, ?_⟩
+    have := integral_add_compl (measurableSet_closedBall (x := (0 : ℂ)) (ε := (N : ℝ))) hGi
+    linarith
+  obtain ⟨N, hN⟩ := htail
+  set R : ℝ := max N (max 1 (2 * R₀)) with hRdef
+  have hR1 : 1 ≤ R := (le_max_left _ _).trans (le_max_right _ _)
+  have hR2 : 2 * R₀ ≤ R := (le_max_right _ _).trans (le_max_right _ _)
+  have hRN : (N : ℝ) ≤ R := le_max_left _ _
+  obtain ⟨Mn, hMn⟩ := exists_integral_abs_kappa_near q R₀ R
+  set M : ℝ := max Mn 0 with hM
+  have hM0 : 0 ≤ M := le_max_right _ _
+  set δ : ℝ := ε / (2 * (M + 1)) with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hunif := tendstoLocallyUniformly_iff_forall_isCompact.1 hlim (closedBall 0 R)
+    (isCompact_closedBall _ _)
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif δ hδ0] with i hi z hz
+  have hz' := hzK z hz
+  obtain ⟨hIn, hInle⟩ := hMn z hz'
+  have hIf := integrable_kappa_mul hfc hfB hq z
+  have hIF := integrable_kappa_mul (hF i) (hFB i) hq z
+  have hdiffB : ∀ ζ, |f ζ - F i ζ| ≤ 2 * B * (1 + ‖ζ‖) ^ a := fun ζ ↦ by
+    have := abs_sub (f ζ) (F i ζ)
+    linarith [hfB ζ, hFB i ζ]
+  have hI : Integrable fun ζ ↦ |kappa q z ζ * f ζ - kappa q z ζ * F i ζ| := (hIf.sub hIF).abs
+  rw [Real.dist_eq, potK, potK, ← integral_sub hIf hIF]
+  refine (abs_integral_le_integral_abs).trans_lt ?_
+  rw [← integral_add_compl measurableSet_closedBall hI]
+  have hnear : ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ * f ζ - kappa q z ζ * F i ζ| ≤
+      δ * M := by
+    calc ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ * f ζ - kappa q z ζ * F i ζ|
+        ≤ ∫ ζ in closedBall (0 : ℂ) R, δ * |kappa q z ζ| :=
+          setIntegral_mono_on hI.integrableOn (hIn.abs.const_mul _) measurableSet_closedBall
+            fun ζ hζ ↦ by
+              rw [← mul_sub, abs_mul, mul_comm]
+              refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+              have := hi ζ hζ
+              rw [Real.dist_eq] at this
+              exact this.le
+      _ = δ * ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ| := integral_const_mul _ _
+      _ ≤ δ * M := mul_le_mul_of_nonneg_left (hInle.trans (le_max_left _ _)) hδ0.le
+  have hfar : ∫ ζ in (closedBall (0 : ℂ) R)ᶜ, |kappa q z ζ * f ζ - kappa q z ζ * F i ζ| ≤
+      Cf * (ε / (2 * (Cf + 1))) := by
+    have hb : ∀ ζ ∈ (closedBall (0 : ℂ) R)ᶜ,
+        |kappa q z ζ * f ζ - kappa q z ζ * F i ζ| ≤ Cf * G ζ := fun ζ hζ ↦ by
+      have hζ' : R < ‖ζ‖ := by simpa using hζ
+      rw [← mul_sub]
+      have := abs_kappa_mul_le_far q hR₀ hdiffB hz' (f := fun ζ ↦ f ζ - F i ζ) (ζ := ζ)
+        (by linarith) (by linarith)
+      simpa only [hCf, hGdef, mul_assoc] using this
+    calc ∫ ζ in (closedBall (0 : ℂ) R)ᶜ, |kappa q z ζ * f ζ - kappa q z ζ * F i ζ|
+        ≤ ∫ ζ in (closedBall (0 : ℂ) R)ᶜ, Cf * G ζ :=
+          setIntegral_mono_on hI.integrableOn (hGi.const_mul _).integrableOn
+            measurableSet_closedBall.compl hb
+      _ = Cf * ∫ ζ in (closedBall (0 : ℂ) R)ᶜ, G ζ := integral_const_mul _ _
+      _ ≤ Cf * ∫ ζ in (closedBall (0 : ℂ) N)ᶜ, G ζ := by
+          refine mul_le_mul_of_nonneg_left (setIntegral_mono_set hGi.integrableOn
+            (Eventually.of_forall hG0) (Eventually.of_forall ?_)) hCf0
+          exact compl_subset_compl.2 (closedBall_subset_closedBall hRN)
+      _ ≤ Cf * (ε / (2 * (Cf + 1))) := mul_le_mul_of_nonneg_left hN.le hCf0
+  have h1 : δ * M < ε / 2 := by
+    rw [hδ, div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
+    nlinarith
+  have h2 : Cf * (ε / (2 * (Cf + 1))) < ε / 2 := by
+    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) two_pos]
+    nlinarith
+  linarith
 
 /-! ## The translated weights `φ_x` (p. 887) -/
 
