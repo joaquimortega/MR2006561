@@ -17,11 +17,16 @@ Blueprint: `blueprint/M04_Corona.md`.
 * **annular decay** (`annular_decay`, `annular_decay_gauge`): the quantitative form of Lemma 11,
   `μ(D(z, R + h) \ D(z, R)) ≲ (h/R)^γ μ(D(z, R))`;
 * **Lemma 11** (`lemma11`) and **Remark 4** (`remark4`, rectangles `R^r_α(z)`), in the limit form,
-  uniform in `z`, in `μ` (doubling constant `Cd`) and, for Remark 4, in `α ∈ [L⁻¹, L]`.
+  uniform in `z`, in `μ` (doubling constant `Cd`) and, for Remark 4, in `α ∈ [L⁻¹, L]`;
+  the quantitative forms `lemma11_quant` (`μ(D^{r+t}) ≤ (1 + A(t/r)^γ) μ(D^r)`) and
+  `lemma11_ratio` (`μ(D^s) ≤ (1 + η) μ(D^r)` for `s ≤ (1 + θ) r`).
 
-The rectangles of Remark 4 are the balls of the gauge `max(|Re w|, |Im w|/α)`, so Lemma 12,
-annular decay and Lemma 9 are proved once for a gauge comparable to the Euclidean norm
-(`IsComparableGauge`).
+The quasi-squares `R^r_α(z)` of Remark 4 are the **half-open** rectangles `rhoRect μ z α r`
+(definitionally an `OC.rect`, so that the cells of an exact partition, M05, are of this form).
+For the proofs we use the open rectangles `rhoRectOpen μ z α r`, which are the balls of the gauge
+`max(|Re w|, |Im w|/α)`: Lemma 12, annular decay and Lemma 9 are proved once for a gauge comparable
+to the Euclidean norm (`IsComparableGauge`), and the boundary is `μ`-null
+(`measure_rhoRect_eq_open`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -53,14 +58,38 @@ open rectangle `Q^t_α(z)` with vertices `z ± t(1 ± iα)` (Remark 4, p. 875). 
 def rectGauge (α : ℝ) (w : ℂ) : ℝ :=
   max |w.re| (|w.im| / α)
 
-/-- `R^r_α(z) = Q^{rρ(z)}_α(z)` (Remark 4, p. 875; also p. 906): the open rectangle centred at `z`
-with half-width `rρ(z)` and half-height `α r ρ(z)`. -/
+/-- **The quasi-square** `R^r_α(z)` (Remark 4, p. 875; also pp. 905–906): the half-open rectangle
+`[x - rρ, x + rρ) × [y - αrρ, y + αrρ)` centred at `z = x + iy`, `ρ = ρ(z)`, i.e. with vertices
+`z ± rρ(z)(1 ± iα)`.  It is definitionally an `OC.rect`, so the cells of the exact partitions of
+M05 are quasi-squares (`Box.toSet_eq_rhoRect`).  Half-open, so that partitions are exact and
+point counts (Theorem 43) are not ambiguous; for `μ` the boundary is null
+(`measure_rhoRect_eq_open`). -/
 def rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
+  OC.rect (z.re - r * massRadius μ z) (z.re + r * massRadius μ z)
+    (z.im - α * r * massRadius μ z) (z.im + α * r * massRadius μ z)
+
+theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} :
+    w ∈ rhoRect μ z α r ↔
+      (-(r * massRadius μ z) ≤ (w - z).re ∧ (w - z).re < r * massRadius μ z) ∧
+        (-(α * r * massRadius μ z) ≤ (w - z).im ∧ (w - z).im < α * r * massRadius μ z) := sorry
+
+theorem measurableSet_rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) :
+    MeasurableSet (rhoRect μ z α r) := sorry
+
+/-- The open rectangle `Q^{rρ(z)}_α(z)`, the ball of radius `rρ(z)` of the gauge `rectGauge α`:
+the proof device for Remark 4 (Lemma 12 and annular decay for gauges). -/
+def rhoRectOpen (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
   gaugeBall (rectGauge α) z (r * massRadius μ z)
 
-theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} (hα : 0 < α) :
-    w ∈ rhoRect μ z α r ↔
+theorem mem_rhoRectOpen {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} (hα : 0 < α) :
+    w ∈ rhoRectOpen μ z α r ↔
       |(w - z).re| < r * massRadius μ z ∧ |(w - z).im| < α * (r * massRadius μ z) := sorry
+
+/-- The half-open and the open quasi-squares have the same mass: they differ by parts of two
+lines, which are null for a doubling measure. -/
+theorem measure_rhoRect_eq_open {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    (z : ℂ) {α : ℝ} (hα : 0 < α) (r : ℝ) :
+    μ (rhoRect μ z α r) = μ (rhoRectOpen μ z α r) := sorry
 
 theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 := sorry
 
@@ -90,7 +119,8 @@ theorem lemma9 (Cd : ℝ≥0) :
         flowerG μ r z s ⊆ rhoBall μ z (s + A * r * (1 + s) ^ (1 - δ)) ∧
           rhoBall μ z (s - A * r * (1 + s) ^ (1 - δ)) ⊆ flowerF μ r z s := sorry
 
-/-- **Lemma 9 for a gauge** (used with the rectangles `R^s_α(z)` in Theorem 43, p. 906):
+/-- **Lemma 9 for a gauge** (the paper's "similarly to the proof of Lemma 9" for the rectangles
+`R^s_α(z)` in the proof of Theorem 43, p. 906):
 `⋃_{ζ ∈ B_N(z, sρ(z))} D(ζ, rρ(ζ)) ⊆ B_N(z, (s + ε(s))ρ(z))` and
 `B_N(z, (s - ε(s))ρ(z)) ⊆ {ζ : D(ζ, rρ(ζ)) ⊆ B_N(z, sρ(z))}`, `ε(s) = A r (1 + s)^{1-δ}`, with
 `A` depending only on `Cd` and the comparability constant `c` of the gauge. -/
@@ -172,9 +202,26 @@ theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r
       μ (rhoBall μ z (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) ∧
         μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r)) := sorry
 
+/-- **Lemma 11, quantitative form** (what the proof gives, at every scale):
+`μ(D^{r+t}(z)) ≤ (1 + A (t/r)^γ) μ(D^r(z))` for `0 ≤ t ≤ r`, with `A, γ` depending only on `Cd`.
+(Used for densities of weak limits, M12.) -/
+theorem lemma11_quant (Cd : ℝ≥0) :
+    ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r t : ℝ),
+      0 < r → 0 ≤ t → t ≤ r →
+        μ (rhoBall μ z (r + t)) ≤ ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (rhoBall μ z r) :=
+  sorry
+
+/-- **Lemma 11, scale-invariant ratio form**: for every `η > 0` there is `θ > 0`, depending only
+on `Cd` and `η`, with `μ(D^s(z)) ≤ (1 + η) μ(D^r(z))` whenever `0 < r` and `s ≤ (1 + θ) r`.
+(Used for densities in M14, Lemma 37, and M16, Theorem 39.) -/
+theorem lemma11_ratio (Cd : ℝ≥0) :
+    ∀ η : ℝ, 0 < η → ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z : ℂ) (r s : ℝ), 0 < r → s ≤ (1 + θ) * r →
+        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) := sorry
+
 /-- **Remark 4** (p. 875), with the second limit corrected to `r - ε(r)` (NOTEBOOK, B26): the
-analogue of Lemma 11 for the rectangles `R^r_α(z)`, uniformly in `z`, in `μ` and in the ratio
-`α ∈ [L⁻¹, L]`. -/
+analogue of Lemma 11 for the (half-open) quasi-squares `R^r_α(z)`, uniformly in `z`, in `μ` and
+in the ratio `α ∈ [L⁻¹, L]`. -/
 theorem remark4 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) (ε : ℝ → ℝ)
     (hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0)) (η : ℝ) (hη : 0 < η) :
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (α r : ℝ),

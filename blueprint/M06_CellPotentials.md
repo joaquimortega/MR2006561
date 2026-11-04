@@ -1,9 +1,10 @@
-# M06 — Cell potentials and discretization: Lemma 15 and the machinery of Theorems 14, 17, 41
+# M06 — Cell potentials and discretization: Lemma 15 and the machinery of Theorems 17, 41
 
 **Lean files:** `MarcoMassanedaOrtega/CellPotentials.lean` (balanced cells, potentials, multiplier),
 `MarcoMassanedaOrtega/Discretization.lean` (Lemma 15). Namespace `MMO`.
 
-**Paper:** pp. 876–877 (Lemma 15 and its proof), pp. 877–879 (proof of Theorem 14: the potential, `I₁`, `I₂`),
+**Paper:** pp. 876–877 (Lemma 15 and its proof), pp. 877–879 (proof of Theorem 14: the potential, `I₁`, `I₂`, the
+model of the far/near-field estimates; Theorem 14 itself is proved differently in M08),
 pp. 880–881 (proof of Theorem 17: `S₁`, `S₂`), pp. 906–908 (proof of Theorem 41: construction of `Σ` and `h`).
 PDF pages 15–20, 45–47.
 
@@ -14,25 +15,26 @@ PDF pages 15–20, 45–47.
 | Lemma 15 (p. 876) | `lemma15` | signed, avoiding a separated set; any integer mass (NOTEBOOK B17) |
 | one cell of Lemma 15 | `exists_separated_psum` | Newton–Vieta + roots of unity + pigeonhole |
 | the potential `∫ log|z−ζ| dσ`, `σ = Σ_k σ_k` | `IsBalancedCells`, `cellPot`, `cellSum`, `atomSet` | |
-| log-integrability of the cell measures | `IsLogTame`, `isLogTame_zero`, `isLogTame_of_le_smul`, `isLogTame_of_le_smul_sigma` | |
+| log-integrability of the cell measures | `IsLogTame`, `isLogTame_zero`, `isLogTame_of_le_smul` | |
 | Taylor + moments, one cell | `abs_cellPot_le_of_far` | |
 | `I₁`, `S₁` (far field) | `balancedCells_farField` | also absolute summability |
 | `I₂`, `S₂` (near field) | `balancedCells_nearField` | two-sided, with the atoms |
 | local finiteness, continuity, `L¹_loc` | `balancedCells_atomSet_finite`, `balancedCells_continuousOn`, `balancedCells_locallyIntegrable` | |
 | `Δ ∫ log|z−ζ| dσ = 2πσ` | `balancedCells_laplacian` | |
 | "there exists `h` entire with `log|h| = v`" (pp. 880, 908) | `exists_multiplier_of_balancedCells` | via vendored `LogModulus` |
-| glue: partition → balanced cells | `isBalancedCells_of_partition` | Theorems 17, 41, 44 |
+| `|g| ≃ e^φ d(z, Λ)/ρ(z)` (pp. 881, 908) | `multiplier_of_balancedCells` | the last step of Theorems 17 and 41, shared |
+| glue: partition → balanced cells | `isBalancedCells_of_partition` | Theorems 17, 41 |
 
 **Depends on.**
 - M00/M02/M03 core API: `IsDoublingMeasure` and `.{massRadius_pos, continuous_massRadius, lipschitzWith_massRadius,
   measure_ball_massRadius, measure_singleton, measure_closedBall_lt_top, measure_ball_two_pow_le, smul}`,
   `massRadius_comparison`, `corollary3`, `lemma5a`, `lemma5a_offCenter`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub`,
-  `sigma_rhoBall_bounds`, `IsDoublingMeasure.sigmaMeasure_ball_lt_top`, `IsRhoSeparatedWith`, `IsRhoSeparatedWith.mono`,
+  `IsRhoSeparatedWith`, `IsRhoSeparatedWith.mono`,
   `lemma6` (second form, `qdist μ a z`), `countRho_le`, `encard_setOf_mem_rhoBall_le`.
 - M05: `IsQuasiSquarePartition` (`.separated`, `.subset_closedBall`, `.measure_eq`), `Box.measurableSet_toSet`.
 - Vendored OC (proved): `OC.exists_multiset_psum`, `OC.msPsum`, `OC.sum_shift_rootsOfUnity_pow`,
   `OC.integral_eval_eq_of_moments`, `OC.integrable_pow_sub` (`Quadrature.lean`); `OC.integral_logPotential_mul_laplacian`,
-  `OC.integral_log_norm_sub_mul_laplacian`, `OC.locallyIntegrable_log_norm_sub`, `OC.integrableOn_log_norm_sub_closedBall`,
+  `OC.integral_log_norm_sub_mul_laplacian`, `OC.locallyIntegrable_log_norm_sub`,
   `OC.integrableOn_log_norm_sub_uniform`, `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian`
   (`Potential/Fundamental.lean`); `OC.IsWeakLogModulus`, **`OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`**
   (`LogModulusWeak.lean`, unconditional).
@@ -42,28 +44,27 @@ PDF pages 15–20, 45–47.
   `abs_kerPlane_sub_trunc_le`, `continuous_setIntegral_kerPlane` (truncation argument, to be re-done with `lemma5a`),
   `integrableOn_nodes_kerPlane`, `continuousAt_nodes_kerPlane`, `integral_nodes_kerPlane_mul_laplacian`,
   `tsum_eq_sum_add_tsum_ite`, `finsum_nodeCount_mul`.
-- Mathlib: `Complex.norm_log_sub_logTaylor_le`, `Complex.logTaylor`, `Complex.log_re`, `MeasureTheory.integral_re`,
+- Mathlib: `Complex.norm_log_sub_logTaylor_le`, `Complex.logTaylor`, `Complex.log_re`, `integral_re` (root namespace, `RCLike`),
   `integral_finsetSum`, `MeasureTheory.integral_tsum`, `continuousOn_tsum`, `Summable.of_norm_bounded`,
   `Summable.of_nonneg_of_le`, `norm_tsum_le_tsum_norm`, `tsum_range` (additive of `tprod_range`),
   `ENNReal.summable_toReal`, `MeasureTheory.lintegral_mono'`, `MeasureTheory.lintegral_smul_measure`,
   `MeasureTheory.integral_zero_measure`, `MeasureTheory.Measure.restrict_apply`, `AnalyticAt.analyticOrderAt_eq_zero`,
   `AnalyticAt.analyticOrderAt_eq_natCast`, `AnalyticOnNhd.differentiableOn`, `Real.log_exp`, `Complex.isPrimitiveRoot_exp`,
   `Real.mul_le_sin`, `Complex.norm_exp_ofReal_mul_I`, `Complex.norm_exp_I_mul_ofReal_sub_one`, `Set.Finite.subset`,
-  `Nat.strongRec'`, `finsum_mem_eq_finite_toFinset_sum`, `ENNReal.summable_toReal`, `ENNReal.tsum_coe_ne_top_iff_summable`,
+  `Nat.strongRec`, `finsum_mem_eq_finite_toFinset_sum`, `ENNReal.summable_toReal`, `ENNReal.tsum_coe_ne_top_iff_summable`,
   `MeasureTheory.integral_sum_measure`, `MeasureTheory.tendsto_measure_iInter_atTop`, `TendstoLocallyUniformly.continuous`,
-  `MeasureTheory.continuous_of_dominated`, `measurable_of_tendsto_metrizable'`, `MeasureTheory.Measure.addHaar_smul`,
-  `MeasureTheory.Measure.integral_comp_smul`.
+  `MeasureTheory.continuous_of_dominated`, `measurable_of_tendsto_metrizable'`, `Metric.infDist_le_dist_of_mem`,
+  `Metric.infDist_zero_of_mem`, `Finset.exists_min_image`, `Real.exp_log`, `Real.log_le_log`.
 
 **Used by.**
-- M08, Theorem 14: `IsBalancedCells μ δ A M E m c ν̃ (μ|R) ∅`, `balancedCells_nearField` (with no atoms: `|U| ≤ C`),
-  `balancedCells_continuousOn` (continuity everywhere), `balancedCells_laplacian` (`Δψ = ν̃`), `lemma15`,
-  `isLogTame_of_le_smul`, `isLogTame_of_le_smul_sigma`.
-- M09, Theorem 17 (and Theorem 18, Lemma 21 through it): `lemma15` with `Γ = {z₀}`, `isBalancedCells_of_partition`,
-  `exists_multiplier_of_balancedCells`, `balancedCells_nearField`.
+- M09, Theorem 17 (and Theorem 18, Lemma 21 through it): `lemma15` with `Γ = Λ₀` (avoidance; `Λ₀ = {η}` for Theorem 18)
+  or `Γ = {z₀}`, `isBalancedCells_of_partition`, `multiplier_of_balancedCells` (or, equivalently,
+  `exists_multiplier_of_balancedCells` + `balancedCells_nearField` + `balancedCells_atomSet_finite`, as in M09 §4.1).
 - M14, Lemma 37 (nets): the structure of the construction of Theorem 17 (`N` atoms per cell, all within `Bρ(c_k)`).
-- M17, Theorem 41: `lemma15` with `Γ = Λ`, `Λ'_k = Λ ∩ R_k`; `isBalancedCells_of_partition` for `(1−ε)Δφ/2π`;
-  `exists_multiplier_of_balancedCells` for the weight `(1−ε)φ`; `balancedCells_nearField`.
-- M18, Theorem 44: nets avoiding `Λ` (`lemma15` with `Γ = Λ`).
+- M17, Theorem 41 (§5.3): `lemma15` with `Γ = Λ`, `Λ'_k = Λ ∩ R_k`; `isBalancedCells_of_partition` for
+  `(2π)⁻¹(1−ε)Δφ`; `multiplier_of_balancedCells` for the weight `(1−ε)φ`.
+- (M08 no longer uses this module: Theorem 14 is proved by smoothing `μ`. M18 uses M09's multipliers and its own sparse
+  avoiding sequence, not `lemma15` directly.)
 
 ---
 
@@ -105,7 +106,9 @@ resulting sequence `Γ₁` is `ρ`-separated. Next we choose `τ^{(p)}_j`, `p �
   subtracted from the cell measure, avoidance of a separated set `Γ`; the prescribed zero is `Γ = Λ'_{k₀} = {z₀}`.
 - **[NOTEBOOK] (= B35, T).** Theorem 17's proof takes "`μ(R_p) = 2πmN`" with `N` undefined (it is `k` of Lemma 15).
 
-**Proof of Theorem 14, the potential (pp. 877–879).** "`ψ(z) = φ(z) + (1/2π)∫ log|z−ζ| (ν̃ − Δφ)(ζ)`." Split
+**Proof of Theorem 14, the potential (pp. 877–879).** (Our Theorem 14 is proved differently, by smoothing `μ` (M08);
+the paper's estimates `I₁`, `I₂` below are the model of the far and near field of Theorems 17 and 41, which is why the
+NOTEBOOK items on them are recorded here.) "`ψ(z) = φ(z) + (1/2π)∫ log|z−ζ| (ν̃ − Δφ)(ζ)`." Split
 `2π(ψ − φ) = Σ_{p∈I_{p₀}} ∫ log|z−ζ|(ν̃_p − μ_p) + Σ_{p∉I_{p₀}} …`. "Let `p_M` denote the `M`-th Taylor polynomial of
 `log(|z−ζ|/ρ(z))`. Since `ν̃_p − μ_p` have vanishing moments of order less or equal to `M`, we can estimate
 `I₁ := |Σ_{p∉I} ∫ log|z−ζ|(ν̃_p − μ_p)| = |Σ_{p∉I} ∫ (log(|z−ζ|/ρ(z)) − p_M(ζ))(ν̃_p − μ_p)| ≤ Σ_{p∉I} ∫ (ρ(z)/|z−ζ|)^M (ν̃_p + μ_p)`."
@@ -165,15 +168,17 @@ The signed cell measure is `σ_k = α_k − β_k − Σ_{w∈Λ_k} δ_w`, and
 `cellPot α β Λ k z = ∫ log|z−ζ| dα_k − ∫ log|z−ζ| dβ_k − Σ_{w∈Λ_k} log|z−w|`, `cellSum = Σ'_k cellPot k`.
 
 Why this shape:
-- *Signed measures* are differences of positive measures plus atoms. All three users fit (§5): Theorem 14
-  (`α = ν̃_k`, `β = μ|R_k`, no atoms), Theorem 17 (`α = (2π)⁻¹μ|R_k`, `β = 0`, atoms = Lemma 15 points), Theorem 41
-  (`α = (1−ε)(2π)⁻¹ μ|R_k`, `β = 0`, atoms = `(Λ∩R_k) ∪ Σ_k`). Mathlib's `SignedMeasure` would complicate the integrals
-  and the Laplacian (vendored lemmas are for positive measures).
+- *Signed measures* are differences of positive measures plus atoms. Both users fit (§5): Theorem 17
+  (`α = (2π)⁻¹μ|R_k`, `β = 0`, atoms = Lemma 15 points), Theorem 41 (`α = (2π)⁻¹(1−ε)μ|R_k`, `β = 0`,
+  atoms = `(Λ∩R_k) ∪ Σ_k`). The component `β` is no longer used (it served the bumps of the paper's proof of
+  Theorem 14, which M08 replaces by smoothing); it is kept because it costs nothing in the proofs (every estimate for
+  `α_k` applies verbatim to `β_k`) and keeps the structure symmetric. Mathlib's `SignedMeasure` would complicate the
+  integrals and the Laplacian (vendored lemmas are for positive measures).
 - *Atoms separate from the diffuse part*, because the near-field estimate is two-sided only for the diffuse part; the atoms
   produce the `log(|z−w|/ρ(z))` terms of Theorems 17/41.
-- *Log-tameness instead of "`α ≤ Kμ`"*: the bumps `ν̃_k` of Theorem 14 are not dominated by `μ` (only by `σ = ρ^{−2}dm`). The
-  two instance lemmas `isLogTame_of_le_smul` (for `α ≤ Kμ`) and `isLogTame_of_le_smul_sigma` (for `α ≤ Kσ`) cover all uses.
-  The energy bound excludes atoms (a doubling `μ` has continuous positive `ρ`), so the diffuse parts never see the junk
+- *Log-tameness instead of "`α ≤ Kμ`"*: it isolates the two properties of the cell measures that the potential theory
+  uses (bounded logarithmic energy at scale `ρ`, continuous potential). The instance lemma `isLogTame_of_le_smul`
+  (for `α ≤ Kμ` with bounded support) covers both current users. The energy bound excludes atoms (a doubling `μ` has continuous positive `ρ`), so the diffuse parts never see the junk
   value `log 0 = 0`.
 - *Centres separated* (not a partition): Lemma 6 (`lemma6`, second form, `qdist μ a z = |a − z|/ρ(a)`) bounds the far field
   directly; `countRho_le` bounds the number of near cells; no partition structure is needed in this module.
@@ -186,7 +191,7 @@ Why this shape:
 ### 2.2 The near-field estimate
 `balancedCells_nearField`: for every `L > 0` there is `C` with
 `|U(z) + Σ_{w ∈ atoms, |z−w| < Lρ(z)} log(|z−w|/ρ(z))| ≤ C` for `z` off the atoms (`∑ᶠ` over the finite set
-`atomSet Λ ∩ ball z (Lρ(z))`). With no atoms this is `|U| ≤ C` (Theorem 14). For Theorem 17 it gives
+`atomSet Λ ∩ ball z (Lρ(z))`). With no atoms this is `|U| ≤ C`. For Theorem 17 it gives
 `log|g(z)| − φ(z) = Σ_{near atoms} log(|z−w|/ρ(z)) + O(1)`, and the separation of the atoms turns the sum into
 `log(d(z,Λ)/ρ(z)) + O(1)` (M09). For Theorem 41 the same with `(1−ε)φ` (M17).
 
@@ -197,20 +202,30 @@ property `μ = Σ_k μ|R_k` (`IsQuasiSquarePartition.sum_restrict`). Conclusion:
 `g'(w) ≠ 0` on the atoms, and `log|g| = φ − U` off the atoms. The reference measure `μ` of the cells (which fixes `ρ`) and
 the Laplacian `ν` of `φ` are independent arguments.
 
+`multiplier_of_balancedCells` packages the step that Theorems 17 and 41 share after the construction of the cells: from
+`exists_multiplier_of_balancedCells` and `balancedCells_nearField`, the two-sided bound
+`C⁻¹e^{φ(z)} d(z, atoms)/ρ(z) ≤ |g(z)| ≤ Ce^{φ(z)} d(z, atoms)/ρ(z)` and the density of the atoms. It needs three extra
+hypotheses, all automatic for cells from a partition: the centres are `D`-dense (`∀ z, ∃ k, |z − c_k| ≤ Dρ(c_k)`; for a
+quasi-square partition `D = A`, since `z ∈ R_k ⊆ D̄(c_k, Aρ(c_k))`), every cell has an atom, and the atoms are
+`c₁`-separated. The density hypothesis is necessary: `IsBalancedCells` does not say that the cells cover `ℂ`, and far from
+all cells `φ` may be harmonic, so that `|g| ≃ e^φ` without zeros nearby. The quantifier order is
+`∃ m₀(Cd, δ), ∀ m ≥ m₀, ∀ A M E c₁ D, ∃ C R`: the moment threshold depends only on the doubling constant and the
+separation of the centres, which for a partition from `remark3` is `a = a(Cd)` (§5).
+
 ### 2.4 Lemma 15
 - **One cell** (`exists_separated_psum`, purely Euclidean at scale `r`): `N` distinct points within `Br` of `c` with
   prescribed centred power sums of order `1 ≤ t < m` (`‖q_t‖ ≤ KNr^t`), `c₀r`-separated and `c₀r`-away from at most `P`
   forbidden points. Quantifier order `∃ N₀, ∀ K, ∃ B, ∀ P N₁, ∃ c₀`: **`N₀` depends only on `m`, `B` only on `m, K`**;
   in particular `B` does not depend on `P`, which is what lets the greedy construction compute `P` from `B`.
 - **Global** (`lemma15`), with the same alternation `∃ N₀(m), ∀ A K, ∃ B(m,A,K), ∀ δ N₁, ∃ c₀(Cd,m,A,K,δ,N₁)`: the
-  users choose the number of points (`mN`, `Mk`, `Mn`) *after* `N₀`, and the separation `δ` may depend on that choice
-  (Theorem 41: the separation of `Λ` at the scale `ρ_{μ/s}` depends on `s = Mn`). Cells (separated centres `c_k`, measures `α_k` carried by `D̄(c_k, Aρ(c_k))`), prescribed atoms
+  users choose the number `N` of atoms per cell *after* `N₀`, and the separation `δ` may depend on that choice
+  (Theorem 41: the separation of `Λ` at the scale `ρ_ν`, `ν = (2πN)⁻¹(1−ε)μ`, depends on `N`). Cells (separated centres `c_k`, measures `α_k` carried by `D̄(c_k, Aρ(c_k))`), prescribed atoms
   `Λ'_k` in the same discs, numbers `N_k ∈ [N₀, N₁]` with `α_k(ℂ) = N_k + #Λ'_k` and `#Λ'_k ≤ KN_k`, and a `δ`-separated
   set `Γ` to avoid. Output: `Z_k` with `#Z_k = N_k`, `Z_k ⊆ D̄(c_k, Bρ(c_k))`, `Σ_{Z_k} w^j = ∫ζ^j dα_k − Σ_{Λ'_k} w^j`
   (`j < m`), the `Z_k` pairwise disjoint and disjoint from `Γ`, and `Γ ∪ ⋃_k Z_k` `c₀`-separated. The cells are processed
   in the order `k = 0, 1, 2, …`; cell `k` avoids `Γ` and all points already placed.
 - The bound `N_k ≤ N₁` is necessary (uniform separation of `N_k` points in a disc of radius `Bρ` forces `N_k ≲ (B/c₀)²`).
-  In the applications `N_k ≤ mN`, `Mk` or `Mn`.
+  In the applications `N_k ≤ N`.
 
 ### 2.5 The partition glue
 `isBalancedCells_of_partition` packages the routine verification of the fields for `α_k = μ|R_k`, `β = 0` and atoms with the
@@ -261,15 +276,6 @@ assume `A ≥ 0`). Note `M ≥ 0` (`card_le`). Constants of the core API: `(A₁
   `|p(z) − p_t(z)| = ∫_{D(z,t)} log(t/|z−ζ|) dα ≤ K∫_{D(z,t)} log(2t/|z−ζ|) dμ ≤ KC₅ μ(D(z,t)) ≤ KC₅ μ(D(z₀, 2t))`
   (`lemma5a`; `α{z} = 0`). Since `μ(D(z₀, 2t)) → μ{z₀} = 0` as `t → 0` (`tendsto_measure_iInter_atTop`, `measure_singleton`), `p` is
   a locally uniform limit of continuous functions, hence continuous (`TendstoLocallyUniformly.continuous`).
-- `isLogTame_of_le_smul_sigma Cd K`: `E := max K 0 · (4 I₀ + A_σ log 2)`, where `I₀ := ∫_{D(0,1/2)} log(1/|w|) dm(w)`
-  (finite: `OC.integrableOn_log_norm_sub_closedBall`) and `A_σ` is `sigma_rhoBall_bounds Cd 1` at `r = 1`.
-  *Energy:* `∫⁻ ofReal(log(ρ(z)/|z−ζ|)) dσ = ∫⁻_{D(z,ρ(z))} … ρ(ζ)^{−2} dm`. On `D(z, ρ(z)/2)`, `ρ(ζ) ≥ ρ(z)/2` (Lipschitz),
-  so this part is `≤ 4ρ(z)^{−2} ∫_{D(z,ρ(z)/2)} log(ρ(z)/|z−ζ|) dm = 4 I₀` (translation and dilation by `ρ(z)`,
-  `MeasureTheory.Measure.integral_comp_smul` and translation invariance). On the annulus
-  `ρ(z)/2 ≤ |z−ζ| < ρ(z)` the log is `≤ log 2` and `σ(D(z,ρ(z))) ≤ A_σ`. Multiply by `K`.
-  *Continuity:* on the bounded support, `ρ ≥ ρ_min > 0` (continuous, positive, compact closure), so
-  `α ≤ (K/ρ_min²) • volume.restrict (D̄(c,R))`; Lebesgue measure is doubling (`Cd = 4`) and the truncation argument applies
-  verbatim (or: convolution of the locally integrable `log|·|` with a bounded compactly supported density is continuous).
 
 ### 3.2 One cell far away (`abs_cellPot_le_of_far`)
 Let `d := |z − c| ≥ 2r` (if `r < 0` everything is empty and both sides vanish; if `r = 0` the cell is carried by `{c}` and
@@ -373,6 +379,53 @@ Given `hP : IsQuasiSquarePartition μ ν s L a A R`, `μ ≤ ofReal K • ν`, `
 `Measure.restrict_apply`); `support_β` (`0`); `atoms_mem`; `disjoint_atoms`; `tame_α` (`μ|R_k ≤ μ ≤ K ν`, bounded
 support); `tame_β` (`isLogTame_zero`); `moments` (`∫ ζ^j ∂0 = 0`, `integral_zero_measure`).
 
+### 3.10 The two-sided bound (`multiplier_of_balancedCells`)
+
+This is M09 §4.1 ("Near field and bounds"), done once for both users.
+
+*Constants, in the order of the statement.* Given `Cd`, `δ > 0`: `m₀ :=` the maximum of the thresholds of
+`exists_multiplier_of_balancedCells Cd δ hδ` and `balancedCells_nearField Cd δ hδ`. Given `m ≥ m₀`, `A, M, E, D` and
+`c₁ > 0`:
+- `(A₁, δ₁, η₁)` from `massRadius_comparison Cd`; `A₊ := max A 0`, `D₊ := max D 0`;
+- `R := (D₊ + A₊) A₁ (1 + D₊)^{η₁} ≥ 0` and `L := R + 1 ≥ 1`;
+- `C_nf :=` the constant of `balancedCells_nearField Cd δ hδ` at `m, A, M, E, L` (`0 < L`);
+- `(C_c, s_c)` from `countRho_le Cd c₁ hc₁`, and `N_L := C_c L^{s_c}` (a bound for the number of atoms in `D̄(z, Lρ(z))`);
+- `κ := min(c₁/2, 1)/2 ∈ (0, 1/2]`;
+- `C := exp(C_nf + N_L (max (log L) 0 + |log κ|)) > 0`.
+All depend only on `Cd, δ, m, A, M, E, c₁, D`. Now fix `μ`, `φ`, `ν`, `c`, `α`, `β`, `Λ` satisfying the hypotheses;
+`ρ := ρ_μ > 0`, `Z := atomSet Λ`, `U := cellSum α β Λ`.
+
+1. *Multiplier.* `exists_multiplier_of_balancedCells` (`m ≥ m₀`, same hypotheses) gives `g` entire with
+   `g(w) = 0 ↔ w ∈ Z` (so `{w | g w = 0} = Z`, `Set.ext`) and `log|g(z)| = φ(z) − U(z)` for `z ∉ Z`.
+2. *Density.* Fix `z`; take `k` with `|z − c_k| ≤ Dρ(c_k)` (hypothesis) and `w ∈ Λ_k` (nonempty), so
+   `|w − c_k| ≤ Aρ(c_k)` (`atoms_mem`). As `ρ(c_k) > 0`, these force `D ≥ 0`, `A ≥ 0`, i.e. `D = D₊`, `A = A₊`. The second
+   conjunct of `massRadius_comparison` at `(z, ζ) := (c_k, z)` gives
+   `ρ(c_k) ≤ A₁ρ(z)(1 + qdist μ c_k z)^{η₁} ≤ A₁ρ(z)(1 + D)^{η₁}` (`qdist μ c_k z = |c_k − z|/ρ(c_k) ≤ D`, `dist_comm`,
+   `Real.rpow_le_rpow`, `η₁ > 0`). Hence `|z − w| ≤ |z − c_k| + |c_k − w| ≤ (D + A)ρ(c_k) ≤ Rρ(z)`, and `w ∈ Z`.
+3. *Nearest atom.* Fix `z ∉ Z`. `F := Z ∩ D̄(z, Rρ(z))` is finite (`balancedCells_atomSet_finite`, `δ > 0`, bounded set)
+   and nonempty (step 2). Let `w* ∈ F` minimise `dist z ·` on `F` (`Finset.exists_min_image` on `F.toFinset`). Every
+   `w ∈ Z` has `|z − w*| ≤ |z − w|` (if `w ∈ F` by minimality, otherwise `|z − w| > Rρ(z) ≥ |z − w*|`), so
+   `d := infDist z Z = |z − w*|` (`Metric.infDist_le_dist_of_mem` and `Metric.le_infDist`), `0 < d` (`w* ≠ z`) and
+   `d ≤ Rρ(z) < Lρ(z)`.
+4. *Near field.* `balancedCells_nearField` gives `|U(z) + S(z)| ≤ C_nf` with
+   `S(z) := Σ_{w ∈ Z_L} log(|z − w|/ρ(z))`, `Z_L := Z ∩ D(z, Lρ(z))` (a finite set; `∑ᶠ`). With step 1,
+   `|log|g(z)| − φ(z) − S(z)| ≤ C_nf`. Now `w* ∈ Z_L`, and `#Z_L ≤ countRho μ Z z L ≤ N_L` (`D(z, Lρ(z)) ⊆ D̄(z, Lρ(z))`;
+   `countRho_le` with `r = L ≥ 1`, `Z` is `c₁`-separated).
+   - *Upper.* For `w ∈ Z_L`, `log(|z − w|/ρ(z)) ≤ log L ≤ max (log L) 0` (`Real.log_le_log`). So
+     `S(z) ≤ log(d/ρ(z)) + N_L max (log L) 0`.
+   - *Lower.* For `w ∈ Z_L ∖ {w*}`: `|z − w| ≥ d` (step 3), and `c₁ρ(w*) ≤ c₁ max(ρ(w), ρ(w*)) ≤ |w − w*| ≤ |z − w| + d ≤ 2|z − w|`
+     (separation). Moreover `ρ(z) ≤ ρ(w*) + d` (`lipschitzWith_massRadius`, constant `1`). Hence
+     `|z − w| ≥ max(c₁ρ(w*)/2, d) ≥ (min(c₁/2,1)ρ(w*) + min(c₁/2,1)d)/2 = κ(ρ(w*) + d) ≥ κρ(z)`, so
+     `log(|z − w|/ρ(z)) ≥ log κ = −|log κ|`. So `S(z) ≥ log(d/ρ(z)) − N_L|log κ|`.
+   Together: `|log|g(z)| − φ(z) − log(d/ρ(z))| ≤ C_nf + N_L(max (log L) 0 + |log κ|) = log C`. Since `|g(z)| > 0` and
+   `d/ρ(z) > 0`, exponentiating (`Real.exp_log`, `Real.exp_le_exp`, `Real.exp_add`, `Real.exp_neg`) gives
+   `C⁻¹ e^{φ(z)} d/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d/ρ(z)`.
+5. *Atoms.* For `z ∈ Z`, `g(z) = 0` and `infDist z Z = 0` (`Metric.infDist_zero_of_mem`): both bounds read `0 ≤ 0`. ∎
+
+*Necessity of the extra hypotheses.* Without the density of the centres the bound fails (`φ` harmonic far from all
+cells: `|g| ≃ e^φ` with no zeros nearby). Without `(Λ k).Nonempty` the atoms need not be dense (all `Λ_k` may be
+empty, and then `Z = ∅`). Without separation of the atoms the lower bound fails (two atoms at distance `≪ ρ`).
+
 ---
 
 ## 4. Detailed proofs: Lemma 15
@@ -440,45 +493,73 @@ Verification.
 
 ## 5. Instances
 
-**Order of the choices (all instances).** The moment threshold `m₀ = m₀(Cd, δ)` of §3 depends on the separation `δ` of the
-centres, and the cell mass depends on `m`. So the separation of the centres must not depend on the mass: use the
-*uniform* partition `remark3` (constants `L, a, A` depending only on `Cd`, scale `ρ_ν` with `ν = s⁻¹μ`), not `remark3'`.
-Order: `(L, a, A) := remark3 Cd` → `m ≥ m₀(Cd, a)` → `N₀ := N₀(m)` (`lemma15`) → the mass `s` (`mN`, `Mk`, `Mn`, with the
-number of points `≥ N₀`) → the partition for `s` and the reference `ν := s⁻¹μ` → `B := B(m, A, K)` → `δ` (the separation of
-`Γ` at scale `ρ_ν`, `min` with `a`) and `N₁` → `c₀`. All later constants (`E`, `M = s`, the near-field `C`) may depend on
-`s`; the users only need uniformity in the weight, not in `s`. Finally `ρ_ν ≃ ρ_μ` with constants depending on `s`
-(`massRadius_smul_comparison`). `isBalancedCells_of_partition` needs `A ≤ B'`: take `B' := max A B`.
+### 5.1 Order of the choices (both instances)
+(Theorem 14 was formerly an instance; M08 now proves it by smoothing `μ`, without this module.) The moment threshold `m₀ = m₀(Cd, δ)` of §3 depends on the separation `δ` of the
+centres, and the number `N` of atoms per cell (hence the cell mass) is chosen after `m`. So the separation of the centres
+must not depend on `N`: use the *uniform* partition `remark3` (constants `L, a, A` depending only on `Cd`, scale `ρ_ν`
+with `ν = N⁻¹μ'`), not `remark3'`, and work with `ν` as the reference measure of the cells. Order:
+`(L, a, A) := remark3 Cd` → `m ≥ m₀(Cd, a)` of `multiplier_of_balancedCells Cd a` → `N₀ := N₀(m)` (`lemma15`) → `K` →
+`B := B(m, A, K)`, `B' := max A B` (`isBalancedCells_of_partition` needs `A ≤ B'`) → `N` (with `N_k ≥ N₀`) → the partition
+for `s = N` and the reference `ν := N⁻¹μ'` → `δ` (the separation of `Γ` at scale `ρ_ν`, `min` with `a`) and `N₁ := N` →
+`c₀` → `E`, `C`, `R`. The constants after `N` depend on `N`; the users only need uniformity in the weight, not in `N`.
+Finally `ρ_ν ≃ ρ_{μ'}` with constants depending on `N` (`massRadius_smul_comparison`).
 
-### 5.1 Theorem 14 (M08)
-`μ = Δφ`, cells `R_k` of `μ`-mass `Mk` (`remark3`, scale `ρ_ν`, `ν = (Mk)⁻¹μ`), centres `c_k`, `a`-separated at scale `ρ_ν`. `lemma15` with
-`α_k = μ|R_k`, `Λ' = ∅`, `Γ = ∅`, `N_k = Mk` gives points `Z_k`, separated. Bumps:
-`ν̃_k := Σ_{λ∈Z_k} b_λ`, `b_λ := X(|ζ−λ|/(rρ(λ)))/(∫X(|ζ'−λ|/(rρ(λ)))dm(ζ')) dm`. Then `IsBalancedCells ν a B' (Mk) E m c ν̃ (μ|R) ∅` (reference `ν`):
-supports in `D̄(c_k, (B + 2r(1+B))ρ(c_k))`; `ν̃_k ≤ (Mk(1+2r)²/(πr²)) • σ` (density of `b_λ` `≤ 1/(πr²ρ(λ)²)` and
-`ρ(ζ) ≤ (1+2r)ρ(λ)` on its support), and `σ_μ ≤ A'² σ_ν` (`ρ_ν ≤ A'ρ_μ`), so tame (reference `ν`) by
-`isLogTame_of_le_smul_sigma`; `μ|R_k ≤ Mk • ν` tame by `isLogTame_of_le_smul` (`K = Mk`); moments: `∫ζ^j db_λ = λ^j` (radial measure, mean value property) and `Σ_{Z_k} λ^j = ∫ζ^j dμ|R_k`. Then
-`ψ := φ + U/(2π)`: continuous (`balancedCells_continuousOn` with `atomSet ∅ = ∅`), `|ψ − φ| ≤ C/(2π)` (`balancedCells_nearField`,
-no atoms), `Δψ = μ + Σ_k(ν̃_k − μ|R_k) = ν̃` (`balancedCells_laplacian`, `IsQuasiSquarePartition.sum_restrict`).
-
-### 5.2 Theorem 17 (M09)
-`μ = Δφ`, `μ' := ofReal (2π)⁻¹ • μ` (doubling `Cd`); `m ≥ m₀(Cd, a)`, `N` with `mN − 1 ≥ N₀(m)`, `s := mN`; cells `R_k` of
-`μ'`-mass `s` at scale `ρ_ν`, `ν := s⁻¹μ'` (`remark3`); `k₀` with `z₀ ∈ R_{k₀}`. `lemma15` (reference `ν`, `δ = a`,
-`K = 1`, `N₁ = mN`) with `α_k = μ'|R_k`, `Γ = {z₀}`, `Λ'_{k₀} = {z₀}`, `Λ'_k = ∅` (`k ≠ k₀`), `N_k = mN − [k = k₀]`. Atoms
-`Λ_k := Λ'_k ∪ Z_k`; `isBalancedCells_of_partition` (`μ := μ'`, `ν`, `K = s`, `B' = max A B`); multiplier hypothesis: `∫χ dμ = 2π ∫χ dμ' = 2π Σ_k ∫_{R_k} χ dμ'` (`sum_restrict`,
-`integral_sum_measure`). `exists_multiplier_of_balancedCells` gives `g`, `g(z₀) = 0`, zero set `= Γ ∪ ⋃ Z_k`
-(`c₀`-separated), and `balancedCells_nearField` gives `|log|g(z)| − φ(z) − Σ_{w near} log(|z−w|/ρ_{μ'}(z))| ≤ C`. M09 then
-concludes with separation and `ρ_ν ≃ ρ_μ` (here `ρ_{μ'}` is replaced by `ρ_ν` throughout).
+### 5.2 Theorem 17 (M09 §4.1)
+`μ = Δφ` (doubling `Cd`), `μ' := ofReal (2π)⁻¹ • μ` (doubling `Cd`, `IsDoublingMeasure.smul`).
+1. `(L, a, A) := remark3 Cd`; `m ≥ m₀(Cd, a)`; `N₀ := N₀(m)`; `K := 1`; `B := B(m, A, 1)`, `B' := max A B`.
+2. `N ≥ N₀ + 1` (so that a cell with one prescribed atom still gets `N − 1 ≥ N₀` new points).
+3. `remark3` for `μ'`, `s = N`: `R` with `IsQuasiSquarePartition μ' ν N L a A R`, `ν := ofReal N⁻¹ • μ'`. `A_N ≥ 1` from
+   `massRadius_smul_comparison` with `ρ_μ ≤ ρ_ν ≤ A_N ρ_μ` (`ν = (2πN)⁻¹μ`, `(2πN)⁻¹ ≤ 1`).
+4. The set to avoid: `Γ := Λ₀` (`δ₀`-separated for `μ`, hence `δ₀/A_N`-separated for `ν`), or `Γ := {z₀}` for a
+   prescribed zero (separated for every constant). `δ := min a (δ₀/A_N)`, `N₁ := N`, `c₀` from `lemma15`.
+5. `lemma15` (reference `ν`, centres `c_k`, `a`-hence-`δ`-separated by `IsQuasiSquarePartition.separated`;
+   `α_k := μ'|R_k`, carried by `D̄(c_k, Aρ_ν(c_k))` by `subset_closedBall`, of mass `N`): with `Λ'_k := ∅`, `N_k := N`;
+   or, for the prescribed zero, `Λ'_{k₀} := {z₀}` (`z₀ ∈ R_{k₀}`), `N_{k₀} := N − 1`. Atoms `Λ_k := Λ'_k ∪ Z_k`.
+6. `isBalancedCells_of_partition Cd N` (`μ' ≤ ofReal N • ν`, `B'`) gives `IsBalancedCells ν a B' N E m c (μ'|R) 0 Λ`.
+7. `multiplier_of_balancedCells Cd a` with `A := B'`, `M := N`, `c₁ := c₀`, `D := A` (every `z` lies in some
+   `R_k ⊆ D̄(c_k, Aρ_ν(c_k))`), the weight `(φ, μ)`, and the test-function identity
+   `∫χ dμ = 2π∫χ dμ' = 2π Σ_k ∫_{R_k} χ dμ'` (`IsQuasiSquarePartition.sum_restrict`, `integral_sum_measure`,
+   `integral_smul_measure`). `(Λ k).Nonempty` since `#Z_k ≥ N₀ ≥ 1`; `atomSet Λ ⊆ Γ ∪ ⋃ Z_k` is `c₀`-separated for `ν`.
+   It gives `g` with zero set `atomSet Λ` (containing `z₀`, avoiding `Λ₀`), `R`-dense, and `|g| ≃ e^φ d(z, Z)/ρ_ν(z)`.
+8. `ρ_μ ≤ ρ_ν ≤ A_N ρ_μ` converts separation (same `c₀`), density (`R A_N`) and the bound (`C A_N`) to the scale `ρ_μ`.
 
 ### 5.3 Theorem 41 (M17)
-`μ' := ofReal ((1−ε)/(2π)) • Δφ`; `m ≥ m₀(Cd, a)`; `M, n` as in the paper with moreover `2εMn ≥ N₀(m)`; `s := Mn`; cells of
-`μ'`-mass `s` at scale `ρ_ν`, `ν := s⁻¹μ'` (`remark3`); `Γ := Λ`, separated at scale `ρ_ν` with some `δ_Λ(s) > 0`
-(`ρ_ν ≃_s ρ_μ`), `δ := min a δ_Λ(s)`; `Λ'_k := (Λ ∩ R_k).toFinset`, `N_k := Mn − #Λ'_k ∈ [2εMn, Mn]` (Theorem 43),
-`K := 1/(2ε)`, `N₁ := Mn`. `lemma15` gives `Σ_k := Z_k`; atoms `Λ_k := Λ'_k ∪ Z_k`; `isBalancedCells_of_partition`; the weight `(1−ε)φ` has
-Laplacian `ofReal(1−ε) • Δφ = 2πμ'` (M17), so `exists_multiplier_of_balancedCells` gives `f` with zero set exactly `Λ ∪ Σ`,
-`log|f| = (1−ε)φ − U`; `balancedCells_nearField` gives (iii) of the paper for `f` (NOTEBOOK: `f = gh` directly).
+Normalisation as in M17: `μ = Δφ`, `μ' := ofReal (1−ε) • μ` (the Laplacian of the weight `φ' := (1−ε)φ`, doubling `Cd`),
+`μ'' := ofReal (2π)⁻¹ • μ'`, `θ < 1` with `D⁺_{μ'}(Λ) < θ/(2π)`, and `δ_Λ > 0` the separation of `Λ` for `μ'` (M17 Steps
+1–2). The paper's `μ = (1−ε)Δφ/2π` is our `μ''`; its masses `Mn` are our `N`.
+1. `(L, a, A) := remark3 Cd`; `m ≥ m₀(Cd, a)` of `multiplier_of_balancedCells Cd a`; `N₀ := N₀(m)`; `K := θ/(1−θ)`;
+   `B := B(m, A, K)`, `B' := max A B`.
+2. `s₀` from M17's `encard_inter_rhoRect_le` (for `μ'`, `Λ`, the density bound `θ/(2π)` and the ratios `Icc L⁻¹ L`),
+   `(c₁', γ)` from `massRadius_inv_smul_ge Cd`. Choose `N ∈ ℕ` with `(1−θ)N ≥ N₀`, `2πN ≥ 1` and
+   `a c₁'(2πN)^γ ≥ s₀`.
+3. `remark3` for `μ''`, `s = N`: `R` with `IsQuasiSquarePartition μ'' ν N L a A R`,
+   `ν := ofReal N⁻¹ • μ'' = ofReal (2πN)⁻¹ • μ'` (`smul_smul`, `ENNReal.ofReal_mul`). So `μ'(R_k) = 2πN`.
+4. *The cells are quasi-squares* (`Box.toSet_eq_rhoRect` for `μ'`): `R_k = rhoRect μ' c_k α_k s_k` with
+   `α_k := H_k/W_k ∈ [L⁻¹, L]` (`Box.IsRatioLE.height_div_width_mem`) and `s_k := W_k/(2ρ_{μ'}(c_k))`. Since
+   `ball c_k (aρ_ν(c_k)) ⊆ R_k` (`ball_subset`), `W_k ≥ 2aρ_ν(c_k)`, and `ρ_ν(c_k) ≥ c₁'(2πN)^γ ρ_{μ'}(c_k)`
+   (`massRadius_inv_smul_ge` for `μ'`, `t = 2πN`); so `s_k ≥ a c₁'(2πN)^γ ≥ s₀`. Theorem 43 in the form
+   `encard_inter_rhoRect_le` gives `#(Λ ∩ R_k) ≤ (θ/2π) μ'(R_k) = θN`.
+5. `Λ'_k := (Λ ∩ R_k).toFinset` (finite by step 4), `N_k := N − #Λ'_k`: `N_k ≥ (1−θ)N ≥ N₀`, `N_k ≤ N`, and
+   `#Λ'_k ≤ θN = K(1−θ)N ≤ K N_k`. `α_k := μ''|R_k` has mass `N = N_k + #Λ'_k`, and `α_k`, `Λ'_k` are carried by
+   `D̄(c_k, Aρ_ν(c_k))` (`subset_closedBall`).
+6. Separation at scale `ρ_ν`: `massRadius_smul_comparison Cd (2πN)⁻¹` gives `A_N ≥ 1` with
+   `ρ_{μ'} ≤ ρ_ν ≤ A_N ρ_{μ'}`, so `Λ` is `δ_Λ/A_N`-separated for `ν`. `δ := min a (δ_Λ/A_N)` (the centres are
+   `a`-, hence `δ`-separated), `N₁ := N`, `c₀` from `lemma15`.
+7. `lemma15` (reference `ν`, `Γ := Λ`) gives `Z_k` (the paper's `Σ ∩ R_k`, up to position); atoms `Λ_k := Λ'_k ∪ Z_k`
+   (disjoint union, `Z_k ∩ Λ = ∅`). Moments: `Σ_{Λ_k} w^j = Σ_{Λ'_k} w^j + Σ_{Z_k} w^j = ∫_{R_k} ζ^j dμ''` (`j < m`).
+   The `Λ_k` are pairwise disjoint (`R_k` disjoint, `Z_k` pairwise disjoint, `Z_k ∩ Λ = ∅`), contained in
+   `D̄(c_k, B'ρ_ν(c_k))`, nonempty (`#Z_k = N_k ≥ 1`), and `atomSet Λ ⊆ Λ ∪ ⋃ Z_k` is `c₀`-separated for `ν`.
+8. `isBalancedCells_of_partition Cd N` (`μ'' ≤ ofReal N • ν`, `B'`, `m`) gives
+   `IsBalancedCells ν a B' N E m c (μ''|R) 0 Λ`.
+9. `multiplier_of_balancedCells Cd a` with `A := B'`, `M := N`, `c₁ := c₀`, `D := A`, the weight `(φ', μ')`
+   (`IsSubharmonicWeight univ φ' μ'` from M08 `IsDoublingWeight.const_mul`) and the test-function identity
+   `∫χ dμ' = 2π∫χ dμ'' = 2π Σ_k ∫_{R_k} χ dμ''` gives `f` entire with zero set exactly `atomSet Λ = Λ ∪ Σ`
+   (`Λ = ⋃_k (Λ ∩ R_k)`), `R`-dense, `|f| ≃ e^{(1−ε)φ} d(z, Λ ∪ Σ)/ρ_ν(z)`; step 6 converts to `ρ_{μ'}` as in §5.2, step 8.
+   This is the conclusion of M17's `theorem41` (the paper's `g·h` is our `f`; NOTEBOOK below).
 
-### 5.4 Theorem 44 (M18) and Lemma 37 (M14)
-Theorem 44: as 5.2 for the weight `2εφ`, with `Γ := Λ`, no prescribed point. Lemma 37: each cell has exactly `mN` atoms
-(mass balance), all in `S_k := D̄(c_k, Bρ(c_k)) ⊇ R_k`; `corollary10` with these `S_k`.
+### 5.4 Lemma 37 (M14)
+Each cell of §5.2 has exactly `N` atoms (mass balance), all in `S_k := D̄(c_k, B'ρ_ν(c_k)) ⊇ R_k`; `corollary10` with
+these `S_k` gives the counting bound (M09).
 
 ---
 
@@ -495,24 +576,25 @@ import OrtegaCerdaMultipliers.LogModulusWeak
 
 Blueprint: `blueprint/M06_CellPotentials.md`.
 
-The analytic machinery shared by Theorem 14 (regularisation), Theorem 17 (the multiplier) and
-Theorem 41 (sufficiency for interpolation).  A family of *balanced cells* consists of centres
+The analytic machinery shared by Theorem 17 (the multiplier, M09) and Theorem 41 (sufficiency for
+interpolation, M17).  A family of *balanced cells* consists of centres
 `c k` (`δ`-separated at the scale `ρ = ρ_μ`) and, for each cell, two finite positive measures
 `α k`, `β k` without atoms and a finite set of atoms `Λ k`, all within `A ρ(c k)` of `c k`, such
 that the signed measure `σ_k = α_k - β_k - Σ_{w ∈ Λ_k} δ_w` has vanishing moments of order `< m`.
 The potential is
 `U(z) = Σ_k ∫ log|z - ζ| dσ_k(ζ)` (`cellSum`).
 
-Instances (see the blueprint, §3):
-* Theorem 14: `α_k = ν̃_k` (smooth bumps), `β_k = μ|R_k`, no atoms;
+Instances (see the blueprint, §5; both have `β_k = 0`, the component `β` is kept for generality):
 * Theorem 17: `α_k = (2π)⁻¹ μ|R_k`, `β_k = 0`, `Λ_k` the points of Lemma 15;
-* Theorem 41: `α_k = (1-ε)(2π)⁻¹ μ|R_k`, `β_k = 0`, `Λ_k = (Λ ∩ R_k) ∪ Σ_k`.
+* Theorem 41: `α_k = (2π)⁻¹ (1-ε) μ|R_k`, `β_k = 0`, `Λ_k = (Λ ∩ R_k) ∪ Σ_k`.
 
 Results: per-cell Taylor bound (`abs_cellPot_le_of_far`), absolute summability and far field
 (`balancedCells_farField`), the near-field estimate (`balancedCells_nearField`: `U(z)` equals
 `-Σ_{w ∈ atoms ∩ D(z, Lρ(z))} log(|z - w|/ρ(z))` up to a bounded error), continuity off the atoms,
-local integrability, the distributional Laplacian `ΔU = 2π Σ_k σ_k`, and the multiplier
-(`exists_multiplier_of_balancedCells`, via the vendored `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`).
+local integrability, the distributional Laplacian `ΔU = 2π Σ_k σ_k`, the multiplier
+(`exists_multiplier_of_balancedCells`, via the vendored `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`)
+and its two-sided bound `|g| ≃ e^φ d(z, atoms)/ρ(z)` (`multiplier_of_balancedCells`, the step shared
+by Theorems 17 and 41).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -538,13 +620,6 @@ theorem isLogTame_zero (μ : Measure ℂ) (E : ℝ) : IsLogTame μ E 0 := sorry
 theorem isLogTame_of_le_smul (Cd : ℝ≥0) (K : ℝ) :
     ∃ E : ℝ, 0 ≤ E ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ α : Measure ℂ,
       α ≤ ENNReal.ofReal K • μ → (∃ (c : ℂ) (r : ℝ), α (closedBall c r)ᶜ = 0) →
-        IsLogTame μ E α := sorry
-
-/-- Measures dominated by `dσ = ρ⁻² dm` with bounded support are log-tame (the smooth bumps of
-Theorem 14). -/
-theorem isLogTame_of_le_smul_sigma (Cd : ℝ≥0) (K : ℝ) :
-    ∃ E : ℝ, 0 ≤ E ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ α : Measure ℂ,
-      α ≤ ENNReal.ofReal K • sigmaMeasure μ → (∃ (c : ℂ) (r : ℝ), α (closedBall c r)ᶜ = 0) →
         IsLogTame μ E α := sorry
 
 /-! ## Balanced cells -/
@@ -656,6 +731,27 @@ theorem exists_multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < 
           (∀ w ∈ atomSet Λ, deriv g w ≠ 0) ∧
           ∀ z, z ∉ atomSet Λ → Real.log ‖g z‖ = φ z - cellSum α β Λ z := sorry
 
+/-- **The multiplier with its two-sided bound** (the last step of Theorems 17 and 41, pp. 881,
+908): if moreover the centres are `D`-dense (every `z` is within `D ρ(c_k)` of some `c_k`), every
+cell has at least one atom and the atoms are `c₁`-separated, then the multiplier `g` vanishes
+exactly on the atoms, the atoms are `R`-dense, and
+`C⁻¹ e^{φ(z)} d(z, atoms)/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, atoms)/ρ(z)` for all `z`.  The threshold
+`m₀` depends only on `Cd` and the separation `δ` of the centres; `C, R` on `Cd, δ, m, A, M, E, c₁, D`.
+(Without the density hypothesis the bound fails: far from all cells `φ` may be harmonic.) -/
+theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E c₁ D : ℝ), 0 < c₁ → ∃ C R : ℝ, 0 < C ∧
+      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (φ : ℂ → ℝ) (ν : Measure ℂ),
+      IsSubharmonicWeight univ φ ν → ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ),
+      IsBalancedCells μ δ A M E m c α β Λ →
+      (∀ z, ∃ k, dist z (c k) ≤ D * massRadius μ (c k)) → (∀ k, (Λ k).Nonempty) →
+      IsRhoSeparatedWith μ c₁ (atomSet Λ) →
+      (∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+        ∫ ζ, χ ζ ∂ν = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k))) →
+      ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ {w | g w = 0} = atomSet Λ ∧
+        (∀ z, ∃ w ∈ atomSet Λ, dist z w ≤ R * massRadius μ z) ∧
+        ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) ≤ ‖g z‖ ∧
+          ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) := sorry
+
 /-- **Balanced cells from a quasi-square partition** (Theorems 17 and 41): the cells
 `α_k = μ|R_k`, `β_k = 0`, with atoms `Λ_k` carried by `D̄(c_k, B ρ_ν(c_k))` that match the
 moments of `μ|R_k` of order `< m` (e.g. those of `lemma15`). -/
@@ -691,8 +787,9 @@ Blueprint: `blueprint/M06_CellPotentials.md`, §4.
 * **Lemma 15** (`lemma15`): the cells are processed one after the other; the points of each cell
   avoid the previously placed points and a given `ρ`-separated set `Γ`.  The signed form
   (prescribed atoms `Λ' k ⊆ Γ` subtracted from the cell measure) covers Theorem 41 (with
-  `Λ' k = Λ ∩ R_k`, any integer mass; NOTEBOOK, B17), Theorem 44 (avoid `Λ`) and the prescribed zero
-  `z₀` of Theorem 17 (`Γ = {z₀}`, `Λ' k₀ = {z₀}`).
+  `Λ' k = Λ ∩ R_k`, any integer mass; NOTEBOOK, B17), the prescribed zero `z₀` of Theorem 17
+  (`Γ = {z₀}`, `Λ' k₀ = {z₀}`), and the multipliers of M09 whose zeros avoid a separated set
+  `Λ₀` (`Γ = Λ₀`; Theorem 18 uses `Λ₀ = {η}`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -753,7 +850,7 @@ end MMO
 - **Files.** `CellPotentials.lean` (statements) with helpers `CellPotentials/Kernel.lean` (Taylor remainder, moment
   cancellation: copied from OC `Multiplier/Kernel.lean`, plane part, commit `0b811f4`, namespace `OC → MMO`, kernel
   `kerPlane z ζ = log‖z − ζ‖` unchanged), `CellPotentials/Tame.lean` (§3.1), `CellPotentials/Geometry.lean` (G1–G4),
-  `CellPotentials/Fields.lean` (§3.4–3.7), `CellPotentials/Multiplier.lean` (§3.8); `Discretization/OneCell.lean` (§4.1).
+  `CellPotentials/Fields.lean` (§3.4–3.7), `CellPotentials/Multiplier.lean` (§3.8, §3.10); `Discretization/OneCell.lean` (§4.1).
 - **What can be copied from OC and what must be redone.** OC's `Multiplier/*` works with *local* doubling and bounded
   `ρ` (`MeasClassPlane`), positive cells `ν|R_i` and node multisets, and a moment order fixed to `3` with an area-counting
   near-field lemma. Reusable verbatim: the kernel lemmas (`abs_log_sub_log_add_taylor_le`, `abs_kerPlane_sub_taylorPlane_le`,
@@ -769,7 +866,7 @@ end MMO
   no-atom lemma (§3.0) is proved through nearby points.
 - **Summability in `ℝ` from `lemma6` in `ℝ≥0∞`.** `ENNReal.ofReal` of a nonnegative real series with finite `tsum` is
   summable: `ENNReal.tsum_coe_ne_top_iff_summable` after `ENNReal.ofReal_eq_coe_nnreal`.
-- **`lemma15` recursion.** Define `Z : ℕ → Finset ℂ` with `Nat.strongRec'` and `Classical.choose` of
+- **`lemma15` recursion.** Define `Z : ℕ → Finset ℂ` with `Nat.strongRec` and `Classical.choose` of
   `exists_separated_psum`; prove the properties of `Z k` from `Classical.choose_spec` by strong induction. `F_k` as a
   `Finset`: `(hΓfin : (Γ ∩ closedBall _ _).Finite).toFinset ∪ (Finset.range k).biUnion (fun j ↦ (Z j).filter …)`.
 - **Trigonometry** (§4.1): `‖exp(ia) − exp(ib)‖ = 2|sin((a−b)/2)|` (`Complex.norm_exp_I_mul_ofReal_sub_one`) and `Real.mul_le_sin`. Alternatively avoid trigonometry by choosing the candidates on the circles as
@@ -783,10 +880,14 @@ end MMO
 `lemma5a_offCenter`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub`, `encard_setOf_mem_rhoBall_le`, …), M05
 (`IsQuasiSquarePartition`), the vendored OC files. No provisional statements are needed.
 
-**Provided** (§6): `IsLogTame`, `isLogTame_zero`, `isLogTame_of_le_smul`, `isLogTame_of_le_smul_sigma`, `IsBalancedCells`,
+**Provided** (§6): `IsLogTame`, `isLogTame_zero`, `isLogTame_of_le_smul`, `IsBalancedCells`,
 `cellPot`, `cellSum`, `atomSet`, `abs_cellPot_le_of_far`, `balancedCells_farField`, `balancedCells_nearField`,
 `balancedCells_atomSet_finite`, `balancedCells_continuousOn`, `balancedCells_locallyIntegrable`, `balancedCells_laplacian`,
-`exists_multiplier_of_balancedCells`, `isBalancedCells_of_partition`, `exists_separated_psum`, `lemma15`.
+`exists_multiplier_of_balancedCells`, `multiplier_of_balancedCells`, `isBalancedCells_of_partition`,
+`exists_separated_psum`, `lemma15`.
+
+**Removed in revision rv5:** `isLogTame_of_le_smul_sigma` (it served only the bumps of the paper's proof of Theorem 14,
+which M08 no longer uses).
 
 ## 9. NOTEBOOK items (summary)
 

@@ -11,37 +11,45 @@ PDF pages 12–14.
 |---|---|---|
 | `F_r(z,s)`, `G_r(z,s)` (p. 873) | `flowerF`, `flowerG` | names from the TeX label `flors` |
 | Lemma 9 (p. 873) | `lemma9` | corrected `ε(s)` (NOTEBOOK B3) |
-| Lemma 9 for rectangles (used on p. 906) | `lemma9_gauge` | new, for Theorem 43 |
+| Lemma 9 for rectangles ("similarly to the proof of Lemma 9", p. 906) | `lemma9_gauge` | the paper's claim; M17 proves its inclusions directly |
 | Lemma 12 (p. 874) | `lemma12` | new proof (NOTEBOOK B18) |
 | Lemma 12, rectangle version (Remark 4) | `lemma12_gauge` | |
 | "version of Lemma 1 for doubling measures in `ℝ⁺`" (p. 875) | `interval_decay` | stated and proved here |
 | quantitative Lemma 11 | `annular_decay`, `annular_decay_gauge` | the form the proofs really use |
 | Lemma 11 (p. 874) | `lemma11` | uniform in `z` and in `μ` |
-| Remark 4 (p. 875) | `remark4` | second limit corrected (NOTEBOOK B26) |
-| rectangles `Q^r_α(z)`, `R^r_α(z)` | `rectGauge`, `gaugeBall`, `rhoRect`, `mem_rhoRect` | |
+| Lemma 11, quantitative (what the proof gives) | `lemma11_quant`, `lemma11_ratio` | at every scale; for M12, M14, M16 |
+| Remark 4 (p. 875) | `remark4` | for the half-open quasi-squares; second limit corrected (NOTEBOOK B26) |
+| quasi-squares `R^r_α(z)` (pp. 875, 905–906) | `rhoRect`, `mem_rhoRect`, `measurableSet_rhoRect` | half-open, definitionally an `OC.rect` |
+| open rectangles `Q^r_α(z)` (proof device) | `rectGauge`, `gaugeBall`, `rhoRectOpen`, `mem_rhoRectOpen`, `measure_rhoRect_eq_open` | balls of a gauge; same mass as `rhoRect` |
 | gauges | `IsComparableGauge`, `isComparableGauge_norm`, `isComparableGauge_rectGauge`, `gaugeBall_norm` | |
 
 **Depends on.**
 - M00 `Basic.lean`: `rhoBall`, `qdist`, `IsDoublingMeasure` (fields `doublingWith`, `ne_zero`, `measure_ball_lt_top`).
 - M02 core API (`Doubling/Basic.lean`): `IsDoublingMeasure.one_le_const`, `.measure_ball_pos`, `.measure_closedBall_lt_top`,
-  `.measure_ball_lt_top` (field), `.measure_ball_two_pow_le`,
+  `.measure_ball_lt_top` (field), `.measure_ball_two_pow_le`, `.measure_re_eq`, `.measure_im_eq` (lines are null; for
+  `measure_rhoRect_eq_open`),
   `.massRadius_pos`, `.continuous_massRadius`, `massRadius_comparison` (the inequality
   `ρ(ζ) ≤ A ρ(z) (1 + |z−ζ|/ρ(z))^{1−δ}` is the only doubling input of Lemma 9).
-- Mathlib (all checked with `grep` in `.lake/packages/mathlib/Mathlib`): `MeasureTheory.Measure.map_apply`,
+- Vendored OC (`OrtegaCerdaMultipliers/Partition/Rectangles.lean`, in scope through `Bridge`): `OC.rect`, `OC.rect_mem_iff`,
+  `OC.measurableSet_rect`.
+- Mathlib (all checked with `grep` in `.lake/packages/mathlib/Mathlib` or `#check`): `MeasureTheory.Measure.map_apply`,
   `Real.ball_eq_Ioo`, `Metric.ball_subset_ball'`, `MeasureTheory.measure_mono`, `MeasureTheory.measure_union_le`,
+  `MeasureTheory.measure_mono_null`,
   `MeasureTheory.measure_biUnion_finset`, `MeasureTheory.measure_biUnion_finset_le`, `MeasureTheory.measure_sdiff_le_iff_le_add`
-  (the current name of `measure_diff_le_iff_le_add`), `Metric.finite_cover_balls_of_compact`,
+  (the current name of `measure_diff_le_iff_le_add`), `tsub_le_iff_right`, `finite_cover_balls_of_compact` (root namespace;
+  also `IsCompact.finite_cover_balls`),
   `Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall` (alternative in §3.3), `Real.rpow_le_rpow`,
-  `Real.rpow_natCast`, `Complex.abs_re_le_norm`, `Complex.abs_im_le_norm`, `Filter.Tendsto`, `intermediate_value_Icc` (not needed here).
+  `Real.rpow_natCast`, `Real.rpow_inv_rpow`, `ENNReal.ofReal_add`, `ENNReal.ofReal_le_ofReal`, `ENNReal.ofReal_one`,
+  `Complex.abs_re_le_norm`, `Complex.abs_im_le_norm`, `Filter.Tendsto`.
 
 **Used by.**
-- M05 `corollary10` (Lemma 9).
-- M08, Theorem 14 (doubling of `ν̃` for large discs): `lemma11` with `ε(s) = A(1+s)^{1−δ}` from `corollary10`, applied at
-  `t = s/2` with `ε'(t) = ε(2t)/2` (both are `o(t)`).
-- M14, Lemma 37 (density of nets): `corollary10` + `lemma11`.
-- M16, Theorem 39 and M18, Theorem 44: `lemma11` with the `ε(t)` of Lemma 40 (`ε(t) = c t^{1−δ}`).
-- M17, Theorem 43: `lemma9_gauge` with `N = rectGauge α` (the paper's "similarly to the proof of Lemma 9"), and `remark4`.
-- M12 (weak limits, p. 891) may use `lemma9`/`lemma11` for densities of weak limits.
+- M05 `corollary10` (Lemma 9); `Box.toSet_eq_rhoRect`, `Box.measure_toSet_eq_gaugeBall` (`rhoRect`, `rhoRectOpen`).
+- M08, Theorem 14 (smoothing of `μ`): `lemma11` only (M08 §5).
+- M12, Lemma 26 (densities of weak limits): `lemma11_quant`.
+- M14, Lemma 37 (density of nets) and M16, Theorem 39 / Lemma 40 (hence M18, Theorem 44, through M16): `lemma11_ratio`.
+- M17, Theorems 41 and 43: the quasi-squares `rhoRect μ z α r` (half-open) and `remark4`; the cells of M05 are quasi-squares
+  by `Box.toSet_eq_rhoRect`. (M17 proves the inclusions of its Step 3 directly; `lemma9_gauge` has no consumer and is kept
+  as the paper's claim on p. 906.)
 
 ---
 
@@ -81,17 +89,21 @@ that `μ(S_j) ≤ KC_μ μ(S̃_j)`, where `S̃_j` is half the sector … Since t
 `ν_z(I^{2r})(x) = … ≤ KC_μ ν_z(I^r(x))`."
 
 - **[NOTEBOOK] (= B18, T/G).** The number of sectors `k = [2π/4r]` does not depend on `x` and is dimensionally wrong (it
-  compares an angle with a length): for `x ≫ r` the sectors are arcs of length `≈ x/r` times their width, so `μ(S_j)` is
-  not comparable to `μ(S̃_j)` with a uniform constant, and `k = 0` for `r > π/2`. For `x < 2r` the "sectors" all contain
+  compares an angle with a length): the sectors have opening angle `2π/k ≈ 4r`, so at distance `≈ x` from `z` each one is
+  an arc of length `≈ 4rx` and radial width `4r`, i.e. of length `≈ x` times its width. This ratio is unbounded (and not
+  even scale-invariant), so `μ(S_j)` is not comparable to `μ(S̃_j)` with a uniform constant; moreover `k = 0` for
+  `r > π/2`. For `x < 2r` the "sectors" all contain
   points near `z` and are not quasi-discs either. One needs `k ≃ x/r` *and* a separate treatment of `x ≲ r`. We give a
   different, complete proof: for `x < 2r` the annulus `A^r` contains a disc `D(w, r)` with `|w − z| = x` and `A^{2r}`
   is inside `D(w, 6r)`; for `x ≥ 2r` cover `A^{2r}` by the discs `D(w, 3r)`, `w` running over a maximal `r`-separated
   subset of the circle `|w − z| = x`, whose discs `D(w, r/2)` are disjoint and lie in `A^r`. This gives `C_{ν_z} ≤ C_μ³`
   (a power of `C_μ`, not `K C_μ`; harmless).
 - **[NOTEBOOK] (= B24, T).** "`ν_z(I^{2r})(x)`" should be `ν_z(I^{2r}(x))`.
-- **[NOTEBOOK] (G).** `ν_z` is doubling only at centres `x ≥ 0`: for `x = −3r/2`, `I^r(x) ∩ ℝ⁺ = ∅` but
-  `ν_z(I^{2r}(x)) = μ(D(z, r/2)) > 0`. The paper's `I^r(x) = (x−r,x+r) ∩ ℝ⁺` with `x ∈ ℝ⁺` is consistent with this; the
-  "corresponding version of Lemma 1 for doubling measures in `ℝ⁺`" must be proved for this restricted doubling (§3.4).
+- **[NOTEBOOK] (S, formalization remark; not a gap of the paper).** The paper takes `x ∈ ℝ⁺` and
+  `I^r(x) = (x−r,x+r) ∩ ℝ⁺`, i.e. `ν_z` is doubling on the metric space `ℝ⁺`. We take `ν_z` as a measure on `ℝ` (carried by
+  `[0, ∞)`), and then doubling holds only at centres `x ≥ 0`: for `x = −3r/2`, `(x − r, x + r) ∩ [0, ∞) = ∅` but
+  `ν_z(I^{2r}(x)) = μ(D(z, r/2)) > 0`. So `lemma12` is stated for `x ≥ 0`, and the one-dimensional decay lemma
+  (§3.4) is proved under this restricted doubling.
 
 **Proof of Lemma 11 (p. 875).** "It is enough to see that `lim_{r→∞} μ(D^{r+ε(r)}(z)∖D^r(z))/μ(D^r(z)) = 0` uniformly
 in `z`. By definition of `ν_z` we have `μ(D^{r+ε(r)}(z)∖D^r(z))/μ(D^r(z)) = ν_z((rρ(z),(r+ε(r))ρ(z)))/ν_z((0,r))`, and by
@@ -101,9 +113,9 @@ the corresponding version of Lemma 1 for doubling measures in `ℝ⁺`, and by L
 - **[NOTEBOOK] (= B25, T).** The denominator `ν_z((0,r))` should be `ν_z((0, rρ(z)))` (twice).
 - **[NOTEBOOK] (G).** "It is enough to see that [the outer annulus is small]" only covers the first limit. The second
   limit needs the inner annulus `D^r(z) ∖ D^{r−ε(r)}(z)`, which is handled by the same estimate (we prove both, §3.5).
-- **[NOTEBOOK] (G).** "The corresponding version of Lemma 1 for doubling measures in `ℝ⁺`" is not in Christ's paper in
-  this form (Christ's Lemma 2.1 is for `ℂ`; on `ℝ⁺` one only has doubling at centres `x ≥ 0`). It is stated and proved
-  here as `interval_decay` (§3.4).
+- **[NOTEBOOK] (G, minor).** "The corresponding version of Lemma 1 for doubling measures in `ℝ⁺`" is not in [C] in
+  this form (Christ's Lemma 2.1 is for `ℂ`), although annular decay for doubling measures on the line is standard. It is
+  stated and proved here as `interval_decay` (§3.4).
 
 **Remark 4 (p. 875).** "An analogous result is true if in the definition of `ν_z` we use, instead of a radial projection
 with respect to `z`, a projection associated to quasi-squares of a fixed ratio `α ∈ [e^{−1}, e]` … Let `Q^r_α(z)` denote
@@ -132,20 +144,30 @@ uniformly in `z`."
    centres `x ≥ 0` (§1, NOTEBOOK).
 3. **Gauges.** `IsComparableGauge N c`: `N(t w) = t N(w)` for `t ≥ 0`, `N(−w) = N(w)`, `N(v + w) ≤ N(v) + N(w)`,
    `‖w‖ ≤ c N(w)`, `N(w) ≤ c‖w‖`, `1 ≤ c`. Instances: `‖·‖` (`c = 1`) and `rectGauge α = max(|Re|, |Im|/α)` (`c = 2L` for
-   `α ∈ [L⁻¹, L]`). `gaugeBall N z t = {w : N(w − z) < t}`; `gaugeBall ‖·‖ z t = ball z t`; `rhoRect μ z α r =
-   gaugeBall (rectGauge α) z (rρ(z))` is the open rectangle `R^r_α(z)` (`mem_rhoRect`). Open rectangles are used; the
-   boundary is null (`measure_re_eq`, `measure_im_eq`), see `Box.measure_toSet_eq_gaugeBall` in M05 for half-open boxes.
-4. **Lemma 11 in quantitative form.** The proofs that use Lemma 11 need it for several functions `ε` (Theorem 14 uses
-   `t ↦ ε(2t)/2` and `t ↦ ε(t)`, §6 uses Lemma 40's `ε`). The quantitative `annular_decay`
-   (`μ(D(z,R+h)∖D(z,R)) ≤ A(h/R)^γ μ(D(z,R))`) serves all of them; `lemma11` is its corollary for an arbitrary
-   `ε = o(r)`. `lemma11` is stated without a sign condition on `ε` (if `ε(r) < 0` the inequalities are trivial), so it has
-   no unused hypothesis.
-5. **Lemma 11 as two inequalities.** The paper's "`lim (ratio) = 1` uniformly" is equivalent to: for every `η > 0` there is
+   `α ∈ [L⁻¹, L]`). `gaugeBall N z t = {w : N(w − z) < t}`; `gaugeBall ‖·‖ z t = ball z t`.
+4. **Quasi-squares: half-open `rhoRect` (exported), open `rhoRectOpen` (proof device).** The paper's
+   `R^r_α(z) = Q^{rρ(z)}_α(z)` (vertices `z ± rρ(z)(1 ± iα)`) is
+   `rhoRect μ z α r := OC.rect (x − rρ) (x + rρ) (y − αrρ) (y + αrρ)` (`z = x + iy`, `ρ = ρ(z)`), the **half-open** rectangle
+   `[x − rρ, x + rρ) × [y − αrρ, y + αrρ)`. Reasons: the cells of an exact partition of `ℂ` must be half-open, and M05's
+   cells are `OC.rect`s (`Box.toSet_eq_rhoRect`: every box is a `rhoRect` around its centre); Theorem 43 counts points
+   (`encard`), which is boundary-sensitive. Being definitionally an `OC.rect`, `rhoRect μ z α s` is also `rfl`-equal to
+   M17's provisional `rhoRectProv μ z s α` (checked). The argument order `(α r)` follows the paper's `R^r_α`: ratio first,
+   size last. For the proofs the open rectangle `rhoRectOpen μ z α r := gaugeBall (rectGauge α) z (rρ(z))` is used:
+   it is a gauge ball, so Lemma 12, annular decay and Lemma 9 apply. For a doubling `μ` and `α > 0` both have the same mass
+   (`measure_rhoRect_eq_open`: the difference lies in two lines, which are null), so `remark4` is stated for `rhoRect`
+   and proved for `rhoRectOpen`.
+5. **Lemma 11 in quantitative form.** The users of Lemma 11 need it in different forms: M08 the limit form for an
+   `ε = o(r)` of either sign (`lemma11`); M12 the bound `μ(D^{r+t}) ≤ (1 + A(t/r)^γ)μ(D^r)` for `0 ≤ t ≤ r` at every
+   scale (`lemma11_quant`); M14 and M16 the scale-invariant ratio form `μ(D^s) ≤ (1+η)μ(D^r)` for `s ≤ (1+θ)r`
+   (`lemma11_ratio`). The quantitative `annular_decay` (`μ(D(z,R+h)∖D(z,R)) ≤ A(h/R)^γ μ(D(z,R))`) serves all of them.
+   `lemma11` is stated without a sign condition on `ε` (if `ε(r) < 0` the inequalities are trivial), so it has no unused
+   hypothesis.
+6. **Lemma 11 as two inequalities.** The paper's "`lim (ratio) = 1` uniformly" is equivalent to: for every `η > 0` there is
    `R₀` with `μ(D^{r+ε(r)}) ≤ (1+η)μ(D^r)` and `μ(D^r) ≤ (1+η)μ(D^{r−ε(r)})` for `r ≥ R₀` (the ratios are `≥ 1`, resp.
    `≤ 1`, automatically when `ε ≥ 0`). This avoids `ℝ≥0∞` division (README §2.4).
-6. **Lemma 9 with `ε(s) = A r (1+s)^{1−δ}`**, for all `r ≥ 0`, `s ≥ 0` (the paper: `s > r`). `D^{s−ε(s)}(z) = ∅` when
+7. **Lemma 9 with `ε(s) = A r (1+s)^{1−δ}`**, for all `r ≥ 0`, `s ≥ 0` (the paper: `s > r`). `D^{s−ε(s)}(z) = ∅` when
    `s ≤ ε(s)` (Mathlib: `ball z t = ∅` for `t ≤ 0`), so (b) is trivially true there.
-7. **Names.** `flowerF`, `flowerG` (the TeX label of Lemma 9 is `flors`, "flowers").
+8. **Names.** `flowerF`, `flowerG` (the TeX label of Lemma 9 is `flors`, "flowers").
 
 ---
 
@@ -156,10 +178,25 @@ Throughout, `μ` is a measure with `IsDoublingMeasure μ Cd`; `ρ = massRadius �
 `k` from `doublingWith`). Let `(A₁, δ₁, η₁)` be the constants of `massRadius_comparison Cd`:
 `ρ(ζ) ≤ A₁ ρ(z)(1 + qdist μ z ζ)^{1−δ₁}` and `ρ(z) ≤ A₁ ρ(ζ)(1 + qdist μ z ζ)^{η₁}` for all `z, ζ`, with `0 < δ₁ < 1`.
 
-### 3.1 Gauges
+### 3.1 Gauges and quasi-squares
 
-- `mem_rhoRect` (`α > 0`): `w ∈ rhoRect μ z α r ↔ max |(w−z).re| (|(w−z).im|/α) < rρ(z) ↔ |(w−z).re| < rρ(z) ∧
+Write `t := rρ(z)`, `x := z.re`, `y := z.im`.
+- `mem_rhoRect` (no hypothesis): by definition (`OC.rect_mem_iff`, which is `Iff.rfl`) `w ∈ rhoRect μ z α r ↔
+  (x − t ≤ w.re ∧ w.re < x + t) ∧ (y − αrρ(z) ≤ w.im ∧ w.im < y + αrρ(z))`; subtract `x`, resp. `y`
+  (`Complex.sub_re`, `Complex.sub_im`, `sub_le_iff_le_add`, `sub_lt_iff_lt_add'`; `linarith` in each direction).
+- `measurableSet_rhoRect`: `OC.measurableSet_rect _ _ _ _` (the definition is an `OC.rect`).
+- `mem_rhoRectOpen` (`α > 0`): `w ∈ rhoRectOpen μ z α r ↔ max |(w−z).re| (|(w−z).im|/α) < rρ(z) ↔ |(w−z).re| < rρ(z) ∧
   |(w−z).im| < α r ρ(z)` (`max_lt_iff`, `div_lt_iff₀`).
+- `measure_rhoRect_eq_open` (`μ` doubling, `α > 0`; every `r`). Put `t := rρ(z)`, so `αrρ(z) = αt`.
+  *(i) `rhoRectOpen μ z α r ⊆ rhoRect μ z α r`:* by `mem_rhoRectOpen`, `|(w−z).re| < t` and `|(w−z).im| < αt`, so
+  `−t < (w−z).re < t`, `−αt < (w−z).im < αt` (`abs_lt`), and `mem_rhoRect` applies.
+  *(ii) `rhoRect μ z α r ⊆ rhoRectOpen μ z α r ∪ {w | w.re = x − t} ∪ {w | w.im = y − αt}`:* if `w ∈ rhoRect` lies on
+  neither line, the two non-strict inequalities of `mem_rhoRect` are strict, so `|(w−z).re| < t`, `|(w−z).im| < αt`
+  and `w ∈ rhoRectOpen` (`mem_rhoRectOpen`).
+  Hence `μ(rhoRectOpen) ≤ μ(rhoRect) ≤ μ(rhoRectOpen) + μ{re = x − t} + μ{im = y − αt} = μ(rhoRectOpen)`
+  (`measure_mono`, `measure_union_le`, `IsDoublingMeasure.measure_re_eq`, `.measure_im_eq`). No case distinction on the
+  sign of `t` is needed: for `t ≤ 0` both sets are empty and (i), (ii) hold trivially. `α > 0` is needed: for `α ≤ 0`
+  the half-open rectangle is empty while the gauge ball `{|Re(w − z)| < t}` is a vertical strip (`|Im|/α ≤ 0`).
 - `isComparableGauge_norm`: `‖(t:ℂ) w‖ = |t| ‖w‖ = t‖w‖` for `t ≥ 0` (`norm_mul`, `Complex.norm_real`); the rest is the
   triangle inequality; `c = 1`.
 - `isComparableGauge_rectGauge` (`1 ≤ L`, `L⁻¹ ≤ α ≤ L`, so `α > 0`): homogeneity since `(t w).re = t w.re`,
@@ -219,7 +256,7 @@ So `μ(A^{2r}) ≤ Cd^k μ(A^r)`. [Discs: `A^{2r} ⊆ ball w (6r) ⊆ ball w (8r
 
 *Case 2: `x ≥ 2r`.* Let `S := {w : N(w − z) = x}`; it is closed (continuity) and bounded (`‖w − z‖ ≤ cx`), hence compact.
 Let `ε₀ := r/(2c)`.
-- *A finite maximal `2ε₀`-separated subset `W ⊆ S`.* By `Metric.finite_cover_balls_of_compact` there is a finite `T ⊆ S`
+- *A finite maximal `2ε₀`-separated subset `W ⊆ S`.* By `finite_cover_balls_of_compact` (root namespace) there is a finite `T ⊆ S`
   with `S ⊆ ⋃_{y∈T} ball y ε₀`. Every `W ⊆ S` with pairwise distances `≥ 2ε₀` has `#W ≤ #T` (a ball of radius `ε₀`
   contains at most one point of `W`; choose for each `w ∈ W` a `y ∈ T` with `w ∈ ball y ε₀`; this map is injective). Among
   the finite `2ε₀`-separated subsets of `S` (there is one: `∅`) choose one, `W`, of maximal cardinality
@@ -298,9 +335,38 @@ Fix `r ≥ R₀`, `z`, and put `R := rρ(z) > 0`, `h := |ε(r)| ρ(z)`, so `0 �
   `μ(ball z (R+h)) ≤ μ(ball z R) + μ(ball z (R+h) ∖ ball z R) ≤ (1 + Aθ^γ) μ(ball z R) ≤ (1+η) μ(D^r(z))`.
 - *Inner.* If `ε(r) ≤ 0`, `D^r(z) ⊆ D^{r−ε(r)}(z)`. Otherwise `rhoBall μ z (r − ε r) = ball z (R − h)` and
   `μ(ball z R) ≤ μ(ball z (R − h)) + Aθ^γ μ(ball z R)`; as `μ(ball z R) < ∞`, `(1 − Aθ^γ) μ(ball z R) ≤ μ(ball z (R−h))`
-  (`ENNReal.sub_le_iff_le_add`/`measure_sdiff_le_iff_le_add`), hence `μ(D^r(z)) ≤ (1+η) μ(D^{r−ε(r)}(z))`.
+  (`measure_sdiff_le_iff_le_add`, `tsub_le_iff_right`; or pass to `toReal`), hence
+  `μ(D^r(z)) ≤ (1+η) μ(D^{r−ε(r)}(z))`.
 
-`remark4` is identical with `rhoRect μ z α t = gaugeBall (rectGauge α) z (tρ(z))`.
+`remark4`: `α ∈ [L⁻¹, L]` with `L ≥ 1` gives `α > 0`, so `measure_rhoRect_eq_open` rewrites the three masses
+`μ(rhoRect μ z α t)` (`t = r + ε(r), r, r − ε(r)`) as `μ(rhoRectOpen μ z α t)`, and
+`rhoRectOpen μ z α t = gaugeBall (rectGauge α) z (tρ(z))` by definition. The argument above, with `annular_decay_gauge Cd
+(2L)` for `N = rectGauge α` (an `IsComparableGauge … (2L)` by `isComparableGauge_rectGauge`), `R = rρ(z)` and
+`h = |ε(r)|ρ(z)`, proves the two inequalities for the gauge balls; `R₀` depends only on `Cd, L, ε, η`.
+
+**Deriving M17's one-sided form.** For `α ∈ Icc a a⁻¹`: if `0 < a ≤ 1`, take `L := a⁻¹ ≥ 1`. If `a > 1`, `Icc a a⁻¹` is
+empty. If `a ≤ 0`, every `α ∈ Icc a a⁻¹` is `≤ 0` (`a < 0`: `a⁻¹ < 0`; `a = 0`: `a⁻¹ = 0`), and then
+`rhoRect μ z α t = ∅` for `t ≥ 0` (the `y`-interval `[y − αtρ, y + αtρ)` is empty), so both sides vanish.
+
+### 3.7 Quantitative forms of Lemma 11 (`lemma11_quant`, `lemma11_ratio`)
+
+*`lemma11_quant`.* `(A, γ) :=` the constants of `annular_decay Cd`. Fix `μ`, `z`, `0 < r`, `0 ≤ t ≤ r`; `ρ := ρ(z) > 0`,
+`R := rρ > 0`, `h := tρ ∈ [0, R]`. Then `rhoBall μ z (r + t) = ball z (R + h)` (`add_mul`), `rhoBall μ z r = ball z R`,
+and `h/R = t/r` (`mul_div_mul_right`, `ρ ≠ 0`). Since `ball z (R+h) ⊆ ball z R ∪ (ball z (R+h) ∖ ball z R)`
+(`Set.subset_union_diff`-type: `union_diff_self`),
+`μ(ball z (R+h)) ≤ μ(ball z R) + μ(ball z (R+h) ∖ ball z R) ≤ μ(ball z R) + ofReal(A(h/R)^γ) μ(ball z R)`
+(`measure_union_le`, first conjunct of `annular_decay`), and
+`μ(ball z R) + ofReal(A(t/r)^γ) μ(ball z R) = ofReal(1 + A(t/r)^γ) μ(ball z R)` (`add_mul`, `one_mul`,
+`ENNReal.ofReal_add` with `0 ≤ 1`, `0 ≤ A(t/r)^γ` (`Real.rpow_nonneg`), `ENNReal.ofReal_one`). Same constants `A, γ`.
+
+*`lemma11_ratio`.* `(A, γ) :=` the constants of `lemma11_quant Cd`. Given `η > 0` put `θ := min 1 ((η/A)^{γ⁻¹}) > 0`
+(`Real.rpow_pos_of_pos`); it depends only on `Cd, η`. Fix `μ`, `z`, `0 < r`, `s ≤ (1+θ)r`.
+- *`s ≤ r`.* `sρ(z) ≤ rρ(z)`, so `rhoBall μ z s ⊆ rhoBall μ z r` (`Metric.ball_subset_ball`; for `s ≤ 0` the left side is
+  empty anyway) and `μ(D^s) ≤ μ(D^r) ≤ ofReal(1+η) μ(D^r)` (`measure_mono`, `1 ≤ ofReal(1+η)`, `le_mul_of_one_le_left`).
+- *`r < s`.* `t := s − r ∈ (0, θr]`; as `θ ≤ 1`, `t ≤ r`, and `0 ≤ t/r ≤ θ`. `lemma11_quant` with `r, t` gives
+  `μ(D^s) = μ(D^{r+t}) ≤ ofReal(1 + A(t/r)^γ) μ(D^r)`. Now `(t/r)^γ ≤ θ^γ ≤ ((η/A)^{γ⁻¹})^γ = η/A`
+  (`Real.rpow_le_rpow` twice, `γ > 0`; `Real.rpow_inv_rpow` with `η/A ≥ 0`, `γ ≠ 0`), so `1 + A(t/r)^γ ≤ 1 + η` and
+  `ofReal(1 + A(t/r)^γ) ≤ ofReal(1 + η)` (`ENNReal.ofReal_le_ofReal`, then `mul_le_mul_right'`).
 
 ---
 
@@ -326,11 +392,16 @@ Blueprint: `blueprint/M04_Corona.md`.
 * **annular decay** (`annular_decay`, `annular_decay_gauge`): the quantitative form of Lemma 11,
   `μ(D(z, R + h) \ D(z, R)) ≲ (h/R)^γ μ(D(z, R))`;
 * **Lemma 11** (`lemma11`) and **Remark 4** (`remark4`, rectangles `R^r_α(z)`), in the limit form,
-  uniform in `z`, in `μ` (doubling constant `Cd`) and, for Remark 4, in `α ∈ [L⁻¹, L]`.
+  uniform in `z`, in `μ` (doubling constant `Cd`) and, for Remark 4, in `α ∈ [L⁻¹, L]`;
+  the quantitative forms `lemma11_quant` (`μ(D^{r+t}) ≤ (1 + A(t/r)^γ) μ(D^r)`) and
+  `lemma11_ratio` (`μ(D^s) ≤ (1 + η) μ(D^r)` for `s ≤ (1 + θ) r`).
 
-The rectangles of Remark 4 are the balls of the gauge `max(|Re w|, |Im w|/α)`, so Lemma 12,
-annular decay and Lemma 9 are proved once for a gauge comparable to the Euclidean norm
-(`IsComparableGauge`).
+The quasi-squares `R^r_α(z)` of Remark 4 are the **half-open** rectangles `rhoRect μ z α r`
+(definitionally an `OC.rect`, so that the cells of an exact partition, M05, are of this form).
+For the proofs we use the open rectangles `rhoRectOpen μ z α r`, which are the balls of the gauge
+`max(|Re w|, |Im w|/α)`: Lemma 12, annular decay and Lemma 9 are proved once for a gauge comparable
+to the Euclidean norm (`IsComparableGauge`), and the boundary is `μ`-null
+(`measure_rhoRect_eq_open`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -362,14 +433,38 @@ open rectangle `Q^t_α(z)` with vertices `z ± t(1 ± iα)` (Remark 4, p. 875). 
 def rectGauge (α : ℝ) (w : ℂ) : ℝ :=
   max |w.re| (|w.im| / α)
 
-/-- `R^r_α(z) = Q^{rρ(z)}_α(z)` (Remark 4, p. 875; also p. 906): the open rectangle centred at `z`
-with half-width `rρ(z)` and half-height `α r ρ(z)`. -/
+/-- **The quasi-square** `R^r_α(z)` (Remark 4, p. 875; also pp. 905–906): the half-open rectangle
+`[x - rρ, x + rρ) × [y - αrρ, y + αrρ)` centred at `z = x + iy`, `ρ = ρ(z)`, i.e. with vertices
+`z ± rρ(z)(1 ± iα)`.  It is definitionally an `OC.rect`, so the cells of the exact partitions of
+M05 are quasi-squares (`Box.toSet_eq_rhoRect`).  Half-open, so that partitions are exact and
+point counts (Theorem 43) are not ambiguous; for `μ` the boundary is null
+(`measure_rhoRect_eq_open`). -/
 def rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
+  OC.rect (z.re - r * massRadius μ z) (z.re + r * massRadius μ z)
+    (z.im - α * r * massRadius μ z) (z.im + α * r * massRadius μ z)
+
+theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} :
+    w ∈ rhoRect μ z α r ↔
+      (-(r * massRadius μ z) ≤ (w - z).re ∧ (w - z).re < r * massRadius μ z) ∧
+        (-(α * r * massRadius μ z) ≤ (w - z).im ∧ (w - z).im < α * r * massRadius μ z) := sorry
+
+theorem measurableSet_rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) :
+    MeasurableSet (rhoRect μ z α r) := sorry
+
+/-- The open rectangle `Q^{rρ(z)}_α(z)`, the ball of radius `rρ(z)` of the gauge `rectGauge α`:
+the proof device for Remark 4 (Lemma 12 and annular decay for gauges). -/
+def rhoRectOpen (μ : Measure ℂ) (z : ℂ) (α r : ℝ) : Set ℂ :=
   gaugeBall (rectGauge α) z (r * massRadius μ z)
 
-theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} (hα : 0 < α) :
-    w ∈ rhoRect μ z α r ↔
+theorem mem_rhoRectOpen {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} (hα : 0 < α) :
+    w ∈ rhoRectOpen μ z α r ↔
       |(w - z).re| < r * massRadius μ z ∧ |(w - z).im| < α * (r * massRadius μ z) := sorry
+
+/-- The half-open and the open quasi-squares have the same mass: they differ by parts of two
+lines, which are null for a doubling measure. -/
+theorem measure_rhoRect_eq_open {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    (z : ℂ) {α : ℝ} (hα : 0 < α) (r : ℝ) :
+    μ (rhoRect μ z α r) = μ (rhoRectOpen μ z α r) := sorry
 
 theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 := sorry
 
@@ -399,7 +494,8 @@ theorem lemma9 (Cd : ℝ≥0) :
         flowerG μ r z s ⊆ rhoBall μ z (s + A * r * (1 + s) ^ (1 - δ)) ∧
           rhoBall μ z (s - A * r * (1 + s) ^ (1 - δ)) ⊆ flowerF μ r z s := sorry
 
-/-- **Lemma 9 for a gauge** (used with the rectangles `R^s_α(z)` in Theorem 43, p. 906):
+/-- **Lemma 9 for a gauge** (the paper's "similarly to the proof of Lemma 9" for the rectangles
+`R^s_α(z)` in the proof of Theorem 43, p. 906):
 `⋃_{ζ ∈ B_N(z, sρ(z))} D(ζ, rρ(ζ)) ⊆ B_N(z, (s + ε(s))ρ(z))` and
 `B_N(z, (s - ε(s))ρ(z)) ⊆ {ζ : D(ζ, rρ(ζ)) ⊆ B_N(z, sρ(z))}`, `ε(s) = A r (1 + s)^{1-δ}`, with
 `A` depending only on `Cd` and the comparability constant `c` of the gauge. -/
@@ -481,9 +577,26 @@ theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r
       μ (rhoBall μ z (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) ∧
         μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r)) := sorry
 
+/-- **Lemma 11, quantitative form** (what the proof gives, at every scale):
+`μ(D^{r+t}(z)) ≤ (1 + A (t/r)^γ) μ(D^r(z))` for `0 ≤ t ≤ r`, with `A, γ` depending only on `Cd`.
+(Used for densities of weak limits, M12.) -/
+theorem lemma11_quant (Cd : ℝ≥0) :
+    ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r t : ℝ),
+      0 < r → 0 ≤ t → t ≤ r →
+        μ (rhoBall μ z (r + t)) ≤ ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (rhoBall μ z r) :=
+  sorry
+
+/-- **Lemma 11, scale-invariant ratio form**: for every `η > 0` there is `θ > 0`, depending only
+on `Cd` and `η`, with `μ(D^s(z)) ≤ (1 + η) μ(D^r(z))` whenever `0 < r` and `s ≤ (1 + θ) r`.
+(Used for densities in M14, Lemma 37, and M16, Theorem 39.) -/
+theorem lemma11_ratio (Cd : ℝ≥0) :
+    ∀ η : ℝ, 0 < η → ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z : ℂ) (r s : ℝ), 0 < r → s ≤ (1 + θ) * r →
+        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) := sorry
+
 /-- **Remark 4** (p. 875), with the second limit corrected to `r - ε(r)` (NOTEBOOK, B26): the
-analogue of Lemma 11 for the rectangles `R^r_α(z)`, uniformly in `z`, in `μ` and in the ratio
-`α ∈ [L⁻¹, L]`. -/
+analogue of Lemma 11 for the (half-open) quasi-squares `R^r_α(z)`, uniformly in `z`, in `μ` and
+in the ratio `α ∈ [L⁻¹, L]`. -/
 theorem remark4 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) (ε : ℝ → ℝ)
     (hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0)) (η : ℝ) (hη : 0 < η) :
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (α r : ℝ),
@@ -504,10 +617,12 @@ end MMO
   `LipschitzWith.continuous.measurable`; then `Measure.map_apply` for `gaugeProj`.
 - **Iterated doubling.** Use the core lemma `IsDoublingMeasure.measure_ball_two_pow_le :
   μ (ball z (2 ^ k * r)) ≤ Cd ^ k * μ (ball z r)` together with `measure_mono` for `t' ≤ 2^k t`.
+- **Quasi-squares.** `rhoRect` is an `OC.rect`, so `OC.rect_mem_iff` (`Iff.rfl`) and `OC.measurableSet_rect` apply
+  directly; prove `remark4` by `rw [measure_rhoRect_eq_open hμ z hα]` (three times) and the gauge-ball statement.
 - **The maximal separated subset** (§3.3) is the only combinatorial step. A clean route: `Finset`s `W ⊆ T'`… is not
   available since `W ⊆ S` is arbitrary; use `Nat.findGreatest (fun n ↦ ∃ W : Finset ℂ, ↑W ⊆ S ∧ W.card = n ∧
   (W : Set ℂ).Pairwise (fun a b ↦ 2 * ε₀ ≤ dist a b)) T.card`. The Vitali alternative avoids this.
-- **`interval_decay`.** Work with `ν.real` or with `ℝ≥0∞` and `ENNReal.sub_le_iff_le_add`; the iteration is an induction
+- **`interval_decay`.** Work with `ν.real` or with `ℝ≥0∞` and `tsub_le_iff_right`; the iteration is an induction
   on `n − j`. `θ^{log₂ y}` is cleanest written as `Real.exp (log θ * log y / log 2)`; or avoid logarithms by proving
   `θ^n ≤ θ^{-3} (h/R)^γ` from `2^{n+3} ≥ R/h` and `θ = 2^{−γ}` (`Real.rpow_natCast`, `Real.rpow_le_rpow_left_iff`).
 - **Lemma 11 from the filter hypothesis.** `hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0)` gives
@@ -518,17 +633,20 @@ end MMO
 
 **Needed from other modules.** Only the M02/M03 core API listed in the header (already in the scaffold). Nothing else.
 
-**Provided (exact names in §4).** `lemma9`, `lemma9_gauge`, `lemma11`, `remark4`, `annular_decay`, `annular_decay_gauge`,
-`lemma12`, `lemma12_gauge`, `interval_decay`, `IsComparableGauge`, `isComparableGauge_norm`,
-`isComparableGauge_rectGauge`, `gaugeBall`, `gaugeBall_norm`, `rectGauge`, `rhoRect`, `mem_rhoRect`, `flowerF`, `flowerG`,
+**Provided (exact names in §4).** `lemma9`, `lemma9_gauge`, `lemma11`, `lemma11_quant`, `lemma11_ratio`, `remark4`,
+`annular_decay`, `annular_decay_gauge`, `lemma12`, `lemma12_gauge`, `interval_decay`, `IsComparableGauge`,
+`isComparableGauge_norm`, `isComparableGauge_rectGauge`, `gaugeBall`, `gaugeBall_norm`, `rectGauge`, `rhoRect`,
+`mem_rhoRect`, `measurableSet_rhoRect`, `rhoRectOpen`, `mem_rhoRectOpen`, `measure_rhoRect_eq_open`, `flowerF`, `flowerG`,
 `radialProj`, `gaugeProj`.
 
 Intended uses:
-- *Theorem 14 (M08)*: `lemma11` with `ε₁(t) := A(1 + 2t)^{1−δ}/2` (from `corollary10` at `s = 2t`) and
-  `ε₂(t) := A(1+t)^{1−δ}`, to get `μ(D^{(s+ε(s))/2}(a)) ≤ (1+η)² μ(D^{s/2−ε(s/2)}(a))` for `s ≥ s₀`.
-- *Theorem 43 (M17)*: `lemma9_gauge (Cd) (2L)` with `N = rectGauge α` and `r` such that `Ω_r(ζ) ⊆ D(ζ, r ρ(ζ))`, then
-  `remark4` with the resulting `ε(s) = A r (1+s)^{1−δ}`.
-- *Lemma 37 (M14), Theorems 39, 44 (M16, M18)*: `lemma11`.
+- *Theorem 14 (M08)*: `lemma11` (M08 §5; `ε` is explicit here, implicit in M08's draft: only the call sites differ).
+- *Lemma 26 (M12)*: `lemma11_quant` with `t = 1 ≤ r`: `μ'(D^{r+1}) ≤ (1 + A r^{−γ}) μ'(D^r)`.
+- *Lemma 37 (M14), Lemma 40 / Theorem 39 (M16), hence Theorem 44 (M18)*: `lemma11_ratio`.
+- *Theorems 41, 43 (M17)*: the half-open quasi-squares `rhoRect μ z α r`; the cells of M05's partitions are
+  `rhoRect μ c (H/W) (W/(2ρ(c)))` (`Box.toSet_eq_rhoRect`); `remark4` (for M17's one-sided form with
+  `α ∈ Icc a a⁻¹`, see the end of §3.6). M17 proves the inclusions of its Theorem 43 directly (M17 §4.4 Step 3), so
+  `lemma9_gauge`, the paper's "similarly to Lemma 9" (p. 906), has no consumer.
 
 ## 7. NOTEBOOK items (summary)
 
@@ -536,11 +654,11 @@ Intended uses:
 |---|---|---|---|---|
 | 1 | 873 | Lemma 9: `ε(s) = cr/s^{γ²}` | `ε(s) = c r s^{1−γ²}` (we use `A r (1+s)^{1−δ}`); as printed (a) is false (Lebesgue measure) | E (= B3) |
 | 2 | 873 | Lemma 9: `s > r` | not needed | S |
-| 3 | 874 | Lemma 12 proof: `k := [2π/4r]` sectors | `k ≃ x/r` and a separate case `x ≲ r`; we use a covering by discs; constant `C_μ³` | G (= B18) |
+| 3 | 874 | Lemma 12 proof: `k := [2π/4r]` sectors | angle `≈ 4r` is dimensionally wrong: at distance `x` the sectors have length `≈ x` times their width, so no uniform constant; need `k ≃ x/r` and a separate case `x ≲ r`; we use a covering by discs; constant `C_μ³` | G (= B18) |
 | 4 | 874 | `ν_z(I^{2r})(x)` | `ν_z(I^{2r}(x))` | T (= B24) |
-| 5 | 874 | Lemma 12: "`ν_z` is doubling" | doubling only at centres `x ≥ 0` (fails for `x < 0`), which suffices | G |
+| 5 | 874 | Lemma 12: "`ν_z` is doubling" on `ℝ⁺` | as a measure on `ℝ`, `ν_z` is doubling only at centres `x ≥ 0` (fails for `x < 0`); this is the paper's setting (`x ∈ ℝ⁺`), not a gap | S |
 | 6 | 875 | proof of Lemma 11: `ν_z((0,r))` | `ν_z((0, rρ(z)))` | T (= B25) |
 | 7 | 875 | "It is enough to see [outer annulus]" | the inner annulus (second limit) is needed too; same proof | G |
-| 8 | 875 | "corresponding version of Lemma 1 … in `ℝ⁺`" | not available in the literature in this form; proved as `interval_decay` | G |
+| 8 | 875 | "corresponding version of Lemma 1 … in `ℝ⁺`" | not in [C] in this form (standard, but not citable); proved here as `interval_decay` | G (minor) |
 | 9 | 875 | Remark 4: two identical limits | second with `R^{r−ε(r)}_α(z)` | T (= B26) |
 | 10 | 875 | Remark 4 | rectangles are balls of a gauge comparable to `|·|`; Lemmas 9, 11, 12 hold verbatim for such gauges | S |

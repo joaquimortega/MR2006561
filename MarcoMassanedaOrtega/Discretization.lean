@@ -14,8 +14,9 @@ Blueprint: `blueprint/M06_CellPotentials.md`, §4.
 * **Lemma 15** (`lemma15`): the cells are processed one after the other; the points of each cell
   avoid the previously placed points and a given `ρ`-separated set `Γ`.  The signed form
   (prescribed atoms `Λ' k ⊆ Γ` subtracted from the cell measure) covers Theorem 41 (with
-  `Λ' k = Λ ∩ R_k`, any integer mass; NOTEBOOK, B17), Theorem 44 (avoid `Λ`) and the prescribed zero
-  `z₀` of Theorem 17 (`Γ = {z₀}`, `Λ' k₀ = {z₀}`).
+  `Λ' k = Λ ∩ R_k`, any integer mass; NOTEBOOK, B17), the prescribed zero `z₀` of Theorem 17
+  (`Γ = {z₀}`, `Λ' k₀ = {z₀}`), and the multipliers of M09 whose zeros avoid a separated set
+  `Λ₀` (`Γ = Λ₀`; Theorem 18 uses `Λ₀ = {η}`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
