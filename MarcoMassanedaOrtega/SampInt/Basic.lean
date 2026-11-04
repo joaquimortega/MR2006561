@@ -330,6 +330,122 @@ theorem differentiable_dslope {f : ℂ → ℂ} (hf : Differentiable ℂ f) (b :
     Differentiable ℂ (dslope f b) :=
   differentiableOn_univ.1 ((differentiableOn_dslope univ_mem).2 hf.differentiableOn)
 
+/-! ## Peak functions at a point (blueprint §4.4) -/
+
+/-- Normalised peak functions `f_z = e^{φ(z)} P_z` (M09 `theorem18_strong`, `ε = 1`):
+`F_z(z) = 1`, `F_z(ζ) ≤ C (1 + |z - ζ|/ρ(z))^{-m}` and `F_z ≥ c` on `D^r(z)`, where
+`F_z = |f_z| e^{-φ}`. -/
+theorem exists_peak (Cd : ℝ≥0) (m : ℕ) :
+    ∃ C c r : ℝ, 0 < C ∧ 0 < c ∧ 0 < r ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
+      IsDoublingWith μ Cd → ∀ z : ℂ, ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
+        ‖f z‖ * Real.exp (-φ z) = 1 ∧
+        (∀ ζ, ‖f ζ‖ * Real.exp (-φ ζ) ≤ C * (1 + qdist μ z ζ) ^ (-(m : ℝ))) ∧
+        ∀ ζ ∈ rhoBall μ z r, c ≤ ‖f ζ‖ * Real.exp (-φ ζ) := by
+  obtain ⟨C, c, r, hC, hc, hr, hP⟩ := theorem18_strong Cd 1 one_pos m
+  refine ⟨C, c, r, hC, hc, hr, fun φ μ hφ hd z ↦ ?_⟩
+  obtain ⟨P, hPd, hPz, hPup, hPlow⟩ := hP φ μ hφ hd z
+  have hμ := hφ.isDoublingMeasure hd
+  have hρ := hμ.massRadius_pos z
+  have hnorm : ∀ ζ, ‖(Real.exp (φ z) : ℂ) * P ζ‖ * Real.exp (-φ ζ) =
+      ‖P ζ‖ / Real.exp (1 * (φ ζ - φ z)) := fun ζ ↦ by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, one_mul,
+      Real.exp_sub, div_div_eq_mul_div, Real.exp_neg]
+    field_simp
+  refine ⟨fun ζ ↦ (Real.exp (φ z) : ℂ) * P ζ, (differentiable_const _).mul hPd, ?_, fun ζ ↦ ?_,
+    fun ζ hζ ↦ ?_⟩
+  · rw [hnorm, hPz, norm_one, sub_self, mul_zero, Real.exp_zero, div_one]
+  · rw [hnorm, div_le_iff₀ (Real.exp_pos _)]
+    have h1 := hPup ζ
+    have hq : 0 < 1 + qdist μ z ζ := by have := qdist_nonneg μ z ζ; linarith
+    rw [Real.rpow_neg hq.le, Real.rpow_natCast, qdist, dist_comm]
+    calc ‖P ζ‖ ≤ C * Real.exp (1 * (φ ζ - φ z)) / (1 + dist ζ z / massRadius μ z) ^ m := h1
+      _ = C * ((1 + dist ζ z / massRadius μ z) ^ m)⁻¹ * Real.exp (1 * (φ ζ - φ z)) := by
+          field_simp
+  · rw [hnorm, le_div_iff₀ (Real.exp_pos _)]
+    exact hPlow ζ hζ
+
+/-- `eLpNorm` bounded through a pointwise `enorm` bound (`0 < p < ∞`). -/
+theorem eLpNorm_le_of_enorm_le {F : ℂ → ℂ} {ν : Measure ℂ} {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hpt : p ≠ ∞) (hF : AEStronglyMeasurable F ν) {G : ℂ → ℝ≥0∞} (h : ∀ ζ, ‖F ζ‖ₑ ≤ G ζ) :
+    eLpNorm F p ν ≤ (∫⁻ ζ, G ζ ^ p.toReal ∂ν) ^ (1 / p.toReal) := by
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hF]
+  gcongr
+  exact h _
+
+/-- A uniform bound for the norm of functions with the decay of peak functions. -/
+theorem fockNorm_le_of_le_decay (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) :
+    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ C : ℝ, 0 ≤ C → ∃ B : ℝ, 0 < B ∧
+      ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+        ∀ (z : ℂ) (f : ℂ → ℂ), Continuous f →
+          (∀ ζ, ‖f ζ‖ * Real.exp (-φ ζ) ≤ C * (1 + qdist μ z ζ) ^ (-(m : ℝ))) →
+          fockNorm φ μ p f ≤ ENNReal.ofReal B := by
+  obtain ⟨m₁, hm₁, h5⟩ := lemma5b_sigma Cd
+  refine ⟨⌈m₁⌉₊, fun m hm C hC ↦ ?_⟩
+  have hmm : m₁ ≤ m := (Nat.le_ceil m₁).trans (by exact_mod_cast hm)
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · refine ⟨C + 1, by positivity, fun φ μ hφ hd z f hf hdec ↦ ?_⟩
+    rw [fockNorm_top]
+    refine iSup_le fun ζ ↦ ENNReal.ofReal_le_ofReal ((hdec ζ).trans ?_)
+    have hq : 1 ≤ 1 + qdist μ z ζ := by have := qdist_nonneg μ z ζ; linarith
+    have : (1 + qdist μ z ζ) ^ (-(m : ℝ)) ≤ 1 :=
+      Real.rpow_le_one_of_one_le_of_nonpos hq (by simp)
+    nlinarith
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
+  have hq1 : 1 ≤ p.toReal := by
+    have := ENNReal.toReal_mono hpt hp
+    simpa using this
+  obtain ⟨C₅, hC₅, h5'⟩ := h5 (m * p.toReal) (hmm.trans (le_mul_of_one_le_right (by positivity) hq1))
+  refine ⟨(C ^ p.toReal * C₅) ^ (1 / p.toReal) + 1, by positivity,
+    fun φ μ hφ hd z f hf hdec ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  have hφc := continuous_of_isDoublingWeight hφ
+  rw [fockNorm_of_ne_top hpt]
+  refine (eLpNorm_le_of_enorm_le hp0 hpt (F := fun w ↦ f w * (Real.exp (-φ w) : ℂ))
+    (hf.mul (continuous_ofReal.comp (Real.continuous_exp.comp hφc.neg))).aestronglyMeasurable
+    (G := fun ζ ↦ ENNReal.ofReal (C * (1 + qdist μ z ζ) ^ (-(m : ℝ))))
+    fun ζ ↦ by rw [enorm_mul_exp]; exact ENNReal.ofReal_le_ofReal (hdec ζ)).trans ?_
+  have hint : ∫⁻ ζ, ENNReal.ofReal (C * (1 + qdist μ z ζ) ^ (-(m : ℝ))) ^ p.toReal
+      ∂(sigmaMeasure μ) ≤ ENNReal.ofReal (C ^ p.toReal * C₅) := by
+    have heq : ∀ ζ, ENNReal.ofReal (C * (1 + qdist μ z ζ) ^ (-(m : ℝ))) ^ p.toReal =
+        ENNReal.ofReal (C ^ p.toReal) *
+          ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(m * p.toReal))) := fun ζ ↦ by
+      have hq0 : 0 ≤ 1 + qdist μ z ζ := by have := qdist_nonneg μ z ζ; linarith
+      rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le, ← ENNReal.ofReal_mul (by positivity),
+        Real.mul_rpow hC (by positivity), ← Real.rpow_mul hq0, neg_mul]
+    simp_rw [heq]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (h5' μ hμ z).1
+  calc (∫⁻ ζ, ENNReal.ofReal (C * (1 + qdist μ z ζ) ^ (-(m : ℝ))) ^ p.toReal
+        ∂(sigmaMeasure μ)) ^ (1 / p.toReal)
+      ≤ ENNReal.ofReal (C ^ p.toReal * C₅) ^ (1 / p.toReal) := by gcongr
+    _ = ENNReal.ofReal ((C ^ p.toReal * C₅) ^ (1 / p.toReal)) :=
+        ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (by linarith)
+
+/-- From an `ℝ≥0∞` bound on a cardinality to a natural bound. -/
+theorem encard_le_floor_of_le_ofReal {s : Set ℂ} {x : ℝ}
+    (h : (s.encard : ℝ≥0∞) ≤ ENNReal.ofReal x) : s.encard ≤ ⌊x⌋₊ := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℕ∞) = s.encard := ENat.ne_top_iff_exists.1 fun ht ↦ by
+    rw [ht] at h
+    simp at h
+  rw [← hn] at h ⊢
+  have h' : ((n : ℝ≥0∞)) ≤ ENNReal.ofReal x := by simpa using h
+  rw [← ENNReal.ofReal_natCast] at h'
+  rcases (ENNReal.ofReal_le_ofReal_iff').1 h' with h1 | h1
+  · exact_mod_cast Nat.le_floor h1
+  · have : n = 0 := by exact_mod_cast le_antisymm h1 (Nat.cast_nonneg n)
+    simp [this]
+
+/-- `‖v|Λ‖^p = ∑_{a ∈ Λ} (|v(a)| e^{-φ(a)})^p` for `0 < p < ∞`. -/
+theorem seqNorm_rpow {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hpt : p ≠ ∞) (Λ : Set ℂ)
+    (v : ℂ → ℂ) : seqNorm φ p Λ v ^ p.toReal =
+      ∑' a : Λ, ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal := by
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
+  simp only [seqNorm, hpt, ↓reduceIte]
+  rw [← ENNReal.rpow_mul, one_div_mul_cancel hq.ne', ENNReal.rpow_one]
+
 end SampIntAux
 
 end MMO

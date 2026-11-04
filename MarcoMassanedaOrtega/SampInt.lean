@@ -226,7 +226,46 @@ theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ 
 most `N` points in every disc `D^r(z)`, for some `r > 0`. -/
 theorem lemma27c_count {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hp' : p ≠ ∞) (h : IsSampling φ μ p Λ) :
-    ∃ (r : ℝ) (N : ℕ), 0 < r ∧ ∀ z : ℂ, (Λ ∩ rhoBall μ z r).encard ≤ N := sorry
+    ∃ (r : ℝ) (N : ℕ), 0 < r ∧ ∀ z : ℂ, (Λ ∩ rhoBall μ z r).encard ≤ N := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨m₀, hm₀⟩ := SampIntAux.fockNorm_le_of_le_decay Cd p hp
+  obtain ⟨C, c, r, hC, hc, hr, hpk⟩ := SampIntAux.exists_peak Cd m₀
+  obtain ⟨B, hB, hfock⟩ := hm₀ m₀ le_rfl C hC.le
+  obtain ⟨Cs, hCs, hS⟩ := h
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp'
+  refine ⟨r, ⌊(Cs * B / c) ^ p.toReal⌋₊, hr, fun z ↦ ?_⟩
+  obtain ⟨f, hf, -, hdec, hlow⟩ := hpk φ μ hφ hd z
+  have hfB := hfock φ μ hφ hd z f hf.continuous hdec
+  have hmem : MemFock φ μ p f := ⟨hf, hfB.trans_lt ENNReal.ofReal_lt_top⟩
+  have hleft := (hS f hmem).1 hp'
+  have hCs0 : (Cs : ℝ≥0∞) ≠ 0 := by exact_mod_cast hCs.ne'
+  have hseq : seqNorm φ p Λ f ≤ ENNReal.ofReal (Cs * B) := by
+    calc seqNorm φ p Λ f = Cs * ((Cs : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f) := by
+          rw [← mul_assoc, ENNReal.mul_inv_cancel hCs0 ENNReal.coe_ne_top, one_mul]
+      _ ≤ Cs * ENNReal.ofReal B := by gcongr; exact hleft.trans hfB
+      _ = ENNReal.ofReal (Cs * B) := by
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
+  have hsum : ((Λ ∩ rhoBall μ z r).encard : ℝ≥0∞) * ENNReal.ofReal c ^ p.toReal ≤
+      ENNReal.ofReal (Cs * B) ^ p.toReal := by
+    rw [← ENNReal.tsum_set_const]
+    calc ∑' _ : ↥(Λ ∩ rhoBall μ z r), ENNReal.ofReal c ^ p.toReal
+        ≤ ∑' a : ↥(Λ ∩ rhoBall μ z r), ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal :=
+          ENNReal.tsum_le_tsum fun a ↦ by gcongr; exact hlow a a.2.2
+      _ ≤ ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal :=
+          ENNReal.tsum_mono_subtype (fun a ↦ ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal)
+            inter_subset_left
+      _ = seqNorm φ p Λ f ^ p.toReal := (SampIntAux.seqNorm_rpow hp0 hp' Λ f).symm
+      _ ≤ ENNReal.ofReal (Cs * B) ^ p.toReal := by gcongr
+  apply SampIntAux.encard_le_floor_of_le_ofReal
+  have hc' : ENNReal.ofReal c ^ p.toReal ≠ 0 := by
+    simp [ENNReal.rpow_eq_zero_iff, hc, hq]
+  have hc'' : ENNReal.ofReal c ^ p.toReal ≠ ∞ := by simp [hq.le]
+  rw [← ENNReal.le_div_iff_mul_le (Or.inl hc') (Or.inl hc'')] at hsum
+  refine hsum.trans (le_of_eq ?_)
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,
+    ENNReal.ofReal_rpow_of_nonneg hc.le hq.le, ← ENNReal.ofReal_div_of_pos (by positivity),
+    Real.div_rpow (by positivity) hc.le]
 
 /-- **Lemma 27(c)** (p. 891): for `p < ∞`, a sampling sequence is a finite union of `ρ`-separated
 sequences. -/
@@ -244,7 +283,152 @@ theorem lemma27b {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
 cover `ℂ` for some `r > 0`. -/
 theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsSampling φ μ p Λ)
-    (hsep : IsRhoSeparated μ Λ) : ∃ r : ℝ, 0 < r ∧ ⋃ a ∈ Λ, rhoBall μ a r = univ := sorry
+    (hsep : IsRhoSeparated μ Λ) : ∃ r : ℝ, 0 < r ∧ ⋃ a ∈ Λ, rhoBall μ a r = univ := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  have hμ := hφ.isDoublingMeasure hd
+  obtain ⟨δ, hδ, hsepδ⟩ := hsep
+  obtain ⟨Cs, hCs, hS⟩ := h
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hφc := SampIntAux.continuous_of_isDoublingWeight hφ
+  -- every point is at `ρ`-distance `< s` from `Λ`
+  have step1 : ∃ s : ℝ, 1 ≤ s ∧ ∀ z, ∃ a ∈ Λ, dist z a < s * massRadius μ z := by
+    obtain ⟨m₀, hm₀⟩ := SampIntAux.fockNorm_le_of_le_decay Cd p hp
+    obtain ⟨m₇, hm₇, h7⟩ := corollary7 Cd δ hδ
+    set m : ℕ := max (max m₀ 1) ⌈m₇⌉₊ with hm
+    have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast le_trans (le_max_right _ _) (le_max_left _ _)
+    obtain ⟨C, c, r, hC, hc, hr, hpk⟩ := SampIntAux.exists_peak Cd m
+    obtain ⟨B, hB, hfock⟩ := hm₀ m (le_trans (le_max_left _ _) (le_max_left _ _)) C hC.le
+    have hdecay : ∀ z ζ, 1 ≤ 1 + qdist μ z ζ := fun z ζ ↦ by
+      have := qdist_nonneg μ z ζ; linarith
+    rcases eq_or_ne p ∞ with rfl | hpt
+    · -- `p = ∞`
+      refine ⟨max 1 (2 * Cs * C), le_max_left _ _, fun z ↦ ?_⟩
+      set s := max 1 (2 * Cs * C)
+      obtain ⟨f, hf, hfz, hdec, -⟩ := hpk φ μ hφ hd z
+      have hmem : MemFock φ μ ∞ f :=
+        ⟨hf, (hfock φ μ hφ hd z f hf.continuous hdec).trans_lt ENNReal.ofReal_lt_top⟩
+      by_contra hcon
+      push Not at hcon
+      have hfar : ∀ a ∈ Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ≤
+          ENNReal.ofReal (C / (1 + s)) := fun a ha ↦ by
+        refine ENNReal.ofReal_le_ofReal ((hdec a).trans ?_)
+        have hq : s ≤ qdist μ z a := by
+          rw [qdist, le_div_iff₀ (hμ.massRadius_pos z)]; exact hcon a ha
+        have h1 : (1 + qdist μ z a) ^ (-(m : ℝ)) ≤ (1 + qdist μ z a) ^ (-(1 : ℝ)) :=
+          Real.rpow_le_rpow_of_exponent_le (hdecay z a) (by linarith)
+        rw [Real.rpow_neg_one] at h1
+        have h2 : (1 + qdist μ z a)⁻¹ ≤ (1 + s)⁻¹ := by
+          gcongr
+        calc C * (1 + qdist μ z a) ^ (-(m : ℝ)) ≤ C * (1 + s)⁻¹ := by gcongr; exact h1.trans h2
+          _ = C / (1 + s) := by rw [div_eq_mul_inv]
+      have h1 : (1 : ℝ≥0∞) ≤ Cs * ENNReal.ofReal (C / (1 + s)) := by
+        calc (1 : ℝ≥0∞) = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by rw [hfz, ENNReal.ofReal_one]
+          _ ≤ fockNorm φ μ ∞ f := by
+              rw [fockNorm_top]
+              exact le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z
+          _ ≤ Cs * seqNorm φ ∞ Λ f := (hS f hmem).2
+          _ ≤ Cs * ENNReal.ofReal (C / (1 + s)) := by
+              gcongr
+              simp only [seqNorm, ↓reduceIte]
+              exact iSup₂_le hfar
+      rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
+        ENNReal.one_le_ofReal] at h1
+      have hs : 2 * Cs * C ≤ s := le_max_right _ _
+      have h2 : (Cs : ℝ) * (C / (1 + s)) < 1 := by
+        rw [mul_div_assoc', div_lt_one (by positivity)]
+        nlinarith
+      linarith
+    · -- `p < ∞`
+      have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
+      have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpt hp
+      obtain ⟨Cev, hCev, hev⟩ := norm_le_fockNorm Cd
+      set κ : ℝ := 1 / (Cev * Cs) with hκ
+      have hκ0 : 0 < κ := by
+        have : (0 : ℝ) < Cs := hCs
+        positivity
+      have hm7 : m₇ ≤ m * p.toReal :=
+        (Nat.le_ceil m₇).trans ((by exact_mod_cast le_max_right _ _ : (⌈m₇⌉₊ : ℝ) ≤ m).trans
+          (le_mul_of_one_le_right (by positivity) hq1))
+      obtain ⟨R, hR, hRb⟩ := h7 (m * p.toReal) hm7 (κ ^ p.toReal / (2 * C ^ p.toReal))
+        (by positivity)
+      refine ⟨max R 1, le_max_right _ _, fun z ↦ ?_⟩
+      obtain ⟨f, hf, hfz, hdec, -⟩ := hpk φ μ hφ hd z
+      have hmem : MemFock φ μ p f :=
+        ⟨hf, (hfock φ μ hφ hd z f hf.continuous hdec).trans_lt ENNReal.ofReal_lt_top⟩
+      -- lower bound for `‖f|Λ‖`
+      have hlow : ENNReal.ofReal κ ≤ seqNorm φ p Λ f := by
+        have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal Cev * (Cs * seqNorm φ p Λ f) := by
+          calc (1 : ℝ≥0∞) = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by
+                rw [hfz, ENNReal.ofReal_one]
+            _ ≤ ENNReal.ofReal Cev * fockNorm φ μ p f := hev φ μ hφ hd p hp f hf z
+            _ ≤ _ := by gcongr; exact (hS f hmem).2
+        rw [← mul_assoc, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul hCev.le] at h1
+        have hne : ENNReal.ofReal (Cev * Cs) ≠ 0 := by
+          have : (0 : ℝ) < Cs := hCs
+          simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity
+        calc ENNReal.ofReal κ = (ENNReal.ofReal (Cev * Cs))⁻¹ := by
+              rw [hκ, one_div, ENNReal.ofReal_inv_of_pos (by
+                have : (0 : ℝ) < Cs := hCs
+                positivity)]
+          _ ≤ seqNorm φ p Λ f := by
+              rw [ENNReal.inv_le_iff_le_mul (fun _ ↦ hne) (fun h ↦ absurd h ENNReal.ofReal_ne_top)]
+              exact h1
+      by_contra hcon
+      push Not at hcon
+      have hsub : Λ ⊆ Λ \ rhoBall μ z R := fun a ha ↦ ⟨ha, fun hab ↦ by
+        have h1 := hcon a ha
+        have h2 : dist a z < R * massRadius μ z := hab
+        rw [dist_comm] at h2
+        have : R * massRadius μ z ≤ max R 1 * massRadius μ z := by
+          gcongr; exacts [(hμ.massRadius_pos z).le, le_max_left _ _]
+        linarith⟩
+      have hsum : seqNorm φ p Λ f ^ p.toReal ≤ ENNReal.ofReal (κ ^ p.toReal / 2) := by
+        rw [SampIntAux.seqNorm_rpow hp0 hpt]
+        calc ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal
+            ≤ ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal :=
+              ENNReal.tsum_mono_subtype
+                (fun a ↦ ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal) hsub
+          _ ≤ ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal (C ^ p.toReal) *
+                ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * p.toReal))) := by
+              refine ENNReal.tsum_le_tsum fun a ↦ ?_
+              rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,
+                ← ENNReal.ofReal_mul (by positivity)]
+              refine ENNReal.ofReal_le_ofReal ?_
+              have hq0 := hdecay z a
+              calc (‖f a‖ * Real.exp (-φ a)) ^ p.toReal
+                  ≤ (C * (1 + qdist μ z a) ^ (-(m : ℝ))) ^ p.toReal :=
+                    Real.rpow_le_rpow (by positivity) (hdec a) hq.le
+                _ = C ^ p.toReal * (1 + qdist μ z a) ^ (-(m * p.toReal)) := by
+                    rw [Real.mul_rpow hC.le (by positivity), ← Real.rpow_mul (by linarith),
+                      neg_mul]
+          _ = ENNReal.ofReal (C ^ p.toReal) * ∑' a : ↥(Λ \ rhoBall μ z R),
+                ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * p.toReal))) := ENNReal.tsum_mul_left
+          _ ≤ ENNReal.ofReal (C ^ p.toReal) *
+                ENNReal.ofReal (κ ^ p.toReal / (2 * C ^ p.toReal)) := by
+              gcongr; exact hRb μ hμ Λ hsepδ z
+          _ = ENNReal.ofReal (κ ^ p.toReal / 2) := by
+              rw [← ENNReal.ofReal_mul (by positivity)]
+              congr 1
+              field_simp
+      have h3 : ENNReal.ofReal κ ^ p.toReal ≤ ENNReal.ofReal (κ ^ p.toReal / 2) :=
+        (ENNReal.rpow_le_rpow hlow hq.le).trans hsum
+      rw [ENNReal.ofReal_rpow_of_nonneg hκ0.le hq.le,
+        ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
+      have : 0 < κ ^ p.toReal := by positivity
+      linarith
+  obtain ⟨s, hs1, hcov⟩ := step1
+  obtain ⟨A, γ, hA, hγ, hc3⟩ := corollary3 Cd
+  refine ⟨A * s ^ (1 + γ), by positivity, eq_univ_of_forall fun z ↦ ?_⟩
+  obtain ⟨a, ha, hza⟩ := hcov z
+  have h1 := (hc3 μ hμ z a s hs1 hza.le).2
+  have hρa := hμ.massRadius_pos a
+  rw [div_le_iff₀ hρa] at h1
+  refine mem_iUnion₂.2 ⟨a, ha, ?_⟩
+  show dist z a < A * s ^ (1 + γ) * massRadius μ a
+  calc dist z a < s * massRadius μ z := hza
+    _ ≤ s * (A * s ^ γ * massRadius μ a) := by gcongr
+    _ = A * s ^ (1 + γ) * massRadius μ a := by
+        rw [Real.rpow_add (by linarith), Real.rpow_one]; ring
 
 /-! ## Transfer between a weak limit and its approximants -/
 
