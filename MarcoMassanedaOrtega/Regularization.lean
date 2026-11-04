@@ -538,11 +538,6 @@ theorem smoothed_ball_lt_top (hμ : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ)
   have h2 := (smoothingRadius_bounds hμ ζ).2
   linarith [hL.2]
 
-theorem volume_ball_eq_ofReal (a : ℂ) {r : ℝ} (hr : 0 ≤ r) :
-    volume (ball a r) = ENNReal.ofReal (Real.pi * r ^ 2) := by
-  rw [Complex.volume_ball, ← ENNReal.ofReal_pow hr, ← ENNReal.ofReal_coe_nnreal,
-    NNReal.coe_real_pi, ← ENNReal.ofReal_mul (by positivity), mul_comm]
-
 /-- Lower bound of `ν` on discs of radius `≤ ρ(a)` from the lower bound of the density. -/
 theorem smoothed_ball_ge {K : ℝ} (hμ : IsDoublingMeasure μ Cd)
     (hK : ∀ x, K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x) (hK0 : 0 < K) (a : ℂ) {r : ℝ}
