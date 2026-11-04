@@ -18,6 +18,10 @@ Blueprint: `blueprint/M09_Multiplier.md`.
   Lemma 38).
 * `exists_countRho_ge`: a lower counting bound gives `#(Z ∩ D̄^r(z)) ≥ M` for some `r = r(M)`
   (used by Theorem 18).
+* For §4 (M14): `IsMultiplierWith.isRhoSeparated`, `exists_isMultiplierWith_iff` (the bundled
+  form with some constants `C, δ > 0` is equivalent to the unbundled fields of `theorem17`), and
+  `theorem17_counting` (a multiplier whose zero set has the counting bound
+  `(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))` for `t ≥ t₀(θ)`; nets).
 
 The construction uses the cell-potential machinery of M06 (`CellPotentials.lean`); the exact
 interface is listed in the blueprint, §"Interface: needed from other modules".
@@ -86,6 +90,32 @@ theorem theorem17 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       (∀ z, ∃ w, g w = 0 ∧ dist z w ≤ R * massRadius μ z) ∧
       ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖ ∧
         ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) := sorry
+
+/-- The zero set of a multiplier with `δ > 0` is `ρ`-separated. -/
+theorem IsMultiplierWith.isRhoSeparated {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hδ : 0 < δ) : IsRhoSeparated μ {w | g w = 0} := sorry
+
+/-- **Bundled and unbundled multipliers**: `IsMultiplierWith` for some constants `C, δ > 0` is
+equivalent to the fields of `theorem17` without the prescribed zero (entire, `ρ`-separated and
+`ρ`-dense zero set, `|g| ≃ e^φ d(·, Z(g))/ρ`).  The right-hand side is the provisional
+`IsMultiplier` of M14. -/
+theorem exists_isMultiplierWith_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ} :
+    (∃ C R δ : ℝ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g) ↔
+      Differentiable ℂ g ∧ IsRhoSeparated μ {w | g w = 0} ∧
+        (∃ R : ℝ, ∀ z, ∃ w, g w = 0 ∧ dist z w ≤ R * massRadius μ z) ∧
+        ∃ C : ℝ, 0 < C ∧ ∀ z,
+          C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖ ∧
+            ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) := sorry
+
+/-- **Multipliers with the counting bound** (nets, Lemma 37): a multiplier whose zero set `Z`
+satisfies, for every `θ > 0` and `t ≥ t₀(θ)`,
+`(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))`. -/
+theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
+    ∃ (g : ℂ → ℂ) (C R δ : ℝ), 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g ∧
+      ∀ θ : ℝ, 0 < θ → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, t₀ ≤ t → ∀ z : ℂ,
+        criticalDensity * μ (rhoBall μ z ((1 - θ) * t)) ≤ (countRho μ {w | g w = 0} z t : ℝ≥0∞) ∧
+          (countRho μ {w | g w = 0} z t : ℝ≥0∞) ≤
+            criticalDensity * μ (rhoBall μ z ((1 + θ) * t)) := sorry
 
 /-- **Derivative of a multiplier at its zeros**: `|g'(a)| ≃ e^{φ(a)}/ρ(a)` (paper, p. 902,
 "the growth condition of the multiplier gives `|f'(λ)| ≃ e^{φ(λ)}/ρ(λ)`"). -/

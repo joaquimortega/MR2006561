@@ -10,17 +10,23 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
 
 | Lean | Paper | Kind |
 |---|---|---|
-| `fockNorm_const_mul`, `fockNorm_add_le` | — | basic API |
-| `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any` | — | `ρ` for an arbitrary measure (1-Lipschitz) |
+| `fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm` | — | basic API of `fockNorm` |
+| `seqNorm_le_of_subset`, `seqNorm_union_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul` | — | basic API of `seqNorm` |
 | `localPotential` (def), `abs_localPotential_sub_le`, `abs_localPotential_sub_le_rpow`, `continuous_localPotential`, `integral_localPotential_mul_laplacian` | proof of Lemma 13 | local log-potential |
 | `lemma13_decomposition`, `lemma13`, `lemma13_holomorphic` | Lemma 13 | uniform |
+| `norm_mul_exp_le_of_sphere` | Lemma 13 + maximum principle | uniform (used in §8) |
 | `lemma19a`, `lemma19a_pow`, `lemma19c` | Lemma 19 (a), (c) | uniform, root form uniform in `p` |
 | `oscillation`, `oscillation_small` | replaces Lemma 19 (b) | uniform, general doubling weights |
-| `lemma20` | Lemma 20 | uniform |
+| `lemma20`, `lemma20_radius` | Lemma 20 (radius `1`, resp. any radius `s > 0`) | uniform |
 | `norm_le_fockNorm`, `fockNorm_top_le`, `fockNorm_le_of_le`, `MemFock.of_le` | `F^p ⊆ F^q`, `p ≤ q` | uniform in `p, q` |
-| `bessel` | Bessel inequality | uniform in `Cd, δ, p` |
+| `MemFock.of_norm_le` | domination outside a disc | per weight |
+| `bessel`, `bessel_local` | Bessel inequality (global; local on a set `U`) | uniform in `Cd, δ, p` |
+| `bessel_inequality` | Bessel inequality | per weight (form used by M14, M16, M19) |
 | `memFock_complete` | completeness | per weight |
 | `fockNorm_le_liminf`, `exists_subseq_tendstoLocallyUniformly_of_bounded`, `exists_subseq_tendsto_fock` | Fatou, Montel, normal families | uniform |
+
+The facts on `ρ` for an arbitrary measure (`massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any`)
+were first stated here; they are now in M02 (`Doubling/Basic.lean`, moved by the coordinator).
 
 **Depends on.**
 - M00: `IsDoublingWeight`, `IsDoublingWith`, `massRadius`, `sigmaMeasure`, `fockNorm`, `MemFock`, `seqNorm`,
@@ -30,11 +36,14 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
   - `IsDoublingMeasure.massRadius_pos`, `.lipschitzWith_massRadius`, `.continuous_massRadius`,
     `.measure_ball_lt_top`, `.doublingWith`, `.measure_singleton`;
   - `measure_rhoBall_bounds` (constants `γ ∈ (0,1]`, `A_γ`);
-  - `corollary3`.
+  - `corollary3`;
+  - `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any` (`ρ` is `≥ 0` and 1-Lipschitz for
+    **every** measure; measurability of the density of `σ_n` in Fatou).
 - M03 (`Integrals.lean`):
   - `lemma5a` (constant `C₅`);
   - `lemma5a_offCenter` and `IsDoublingMeasure.locallyIntegrable_log_norm_sub` (on `main`);
-  - `IsRhoSeparatedWith`, `IsRhoSeparatedWith.pairwiseDisjoint` (on `main`).
+  - `IsRhoSeparatedWith`, `IsRhoSeparatedWith.pairwiseDisjoint`, `isRhoSeparated_iff` (on `main`);
+  - `IsDoublingMeasure.sigmaMeasure_ball_lt_top` (`MemFock.of_norm_le`).
 - M01 / vendored OC:
   - `OC.harmonicOnNhd_of_weakHarmonic` (Weyl's lemma for `Δ`, continuous form, `Potential/Weyl.lean`);
   - `OC.integral_logPotential_mul_laplacian` (`Potential/Fundamental.lean`);
@@ -55,23 +64,57 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
     `tendstoLocallyUniformlyOn_iUnion`, `UniformCauchySeqOn.tendstoUniformlyOn_of_tendsto`;
   - filters and sequences: `ContinuousMap.tendsto_iff_tendstoLocallyUniformly`, `Ultrafilter.exists_le`,
     `MapClusterPt.tendsto_subseq`, `Filter.extraction_forall_of_frequently`, `frequently_lt_of_liminf_lt`,
-    `measurable_of_tendsto_metrizable`.
+    `measurable_of_tendsto_metrizable`, `Filter.Tendsto.liminf_le_liminf_comp`, `StrictMono.tendsto_atTop`;
+  - maximum principle: `Complex.norm_le_of_forall_mem_frontier_norm_le`, `frontier_ball`, `closure_ball`;
+  - `seqNorm` and indicators: `ENNReal.tsum_mono_subtype`, `ENNReal.tsum_union_le`, `ENNReal.le_tsum`,
+    `ENNReal.tsum_eq_zero`, `ENNReal.tsum_mul_left`, `ENNReal.rpow_add_le_add_rpow`, `ENNReal.rpow_eq_zero_iff`,
+    `ENNReal.mul_rpow_of_nonneg`, `ENNReal.mul_iSup`, `eLpNorm_indicator_eq_eLpNorm_restrict`, `eLpNorm_mono_enorm`,
+    `lintegral_indicator`, `MeasureTheory.Measure.dense_of_ae` (`IsOpenPosMeasure`).
 
 **Used by.**
 - M09:
   - `remark6_uniform` uses `norm_le_fockNorm`;
   - `IsMultiplierWith.norm_deriv_bounds` uses nothing from here, but its users combine it with `lemma20`.
-- M11/M12: `lemma13` (the translated weights `φ_x`, Lemma 24), `exists_subseq_tendsto_fock`.
+- M10: nothing from here (it uses M02's `continuous_massRadius_any`, formerly stated here).
+- M11, M12: `lemma13` is **not** used there. M12 states its own normal-families lemma
+  `exists_subseq_tendsto_of_fockNorm_le` (regular weights), derivable from `exists_subseq_tendsto_fock` and
+  `fockNorm_le_liminf`.
 - M13:
   - Lemma 27(a) uses `oscillation_small` (in place of Lemma 19(b));
   - Lemma 27(b) uses `oscillation`;
   - Lemma 27(c), (d) use `bessel`, `norm_le_fockNorm`;
+  - Proposition 28 uses `bessel_local`, `lemma19a`, `lemma19c`, `MemFock.of_norm_le`, `fockNorm_add_le`,
+    `fockNorm_const_mul`, `fockNorm_top_eq_eLpNorm` and the `seqNorm` API;
   - Proposition 28, Lemma 29, Corollary 32 and Lemma 33 use `exists_subseq_tendsto_fock` and `fockNorm_le_liminf`;
-  - Theorem 31 uses `lemma20` and `bessel`;
+  - Theorem 31 uses `lemma20_radius` (radius `δ/2`) and `bessel`; Corollary 32 uses `MemFock.of_norm_le`;
   - the closed-graph argument for `M(Λ)` uses `memFock_complete`.
 - M14: Theorems 35, 36 use `fockNorm_le_of_le`, `MemFock.of_le`, `exists_subseq_tendsto_fock`; Lemma 38 uses
-  `exists_subseq_tendsto_fock`.
-- M16, M18: Lemma 45 uses `F^p ⊆ F^∞` (`fockNorm_top_le`), and `bessel`.
+  `exists_subseq_tendsto_fock`; the Bessel halves of the sampling inequalities (M14 §3, §4) use `bessel_inequality`.
+- M16: Theorem 39 (Lemma 40) uses `bessel_inequality`.
+- M18: Lemma 45 uses `F^p ⊆ F^∞` (`fockNorm_top_le`) and the weighted maximum principle `norm_mul_exp_le_of_sphere`
+  (this is where Lemma 13 is used outside M07, besides Lemma 19).
+- M19: `bessel_inequality` (with `seqNorm_iUnion_le` of `Main.lean`).
+
+**Consumer requests and the provided forms** (reviews rv6 §2, rv7 F4; consumer revisions on `main` of 2026-11-04).
+Where a consumer proposed a name that clashes with an existing M07 statement, the M07 statement is kept (it is at least
+as strong) and consumers adapt. The `_local` requests of the first M12/M13 versions have been withdrawn by M12/M13 in
+favour of the M07 statements; the last column says how to convert:
+
+| Requested (consumer) | Provided | How to derive the requested form |
+|---|---|---|
+| `lemma19a_local` (M12, M13): indicator form, `p` fixed, `C : ℝ≥0` | `lemma19a` | `eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_ball`; `ENNReal.ofReal C = ↑C.toNNReal` |
+| `lemma19c_local` (M13): `0 < r < s`, indicator form | `lemma19c` | `hs := hr.trans hrs`; the annulus is measurable |
+| `lemma20_local` (M13): radius `s`, entire `g`, indicator form | `lemma20_radius` | as above; `Differentiable → DifferentiableOn`; reorder the product |
+| `oscillation_local` (M13): radius `1`, `dist z ζ ≤ ρ(z)/2` | `oscillation Cd 1` | `w := ζ`, `abs_sub_comm`, `dist_comm` |
+| `bessel_local` (M13, revised form: restricted measure `σ|U`, `∀ U, IsOpen U → ∀ f, …`) | `bessel_local` | **`IsOpen U` dropped** (unused: no openness or measurability of `U` enters the proof); otherwise identical |
+| `exists_subseq_tendsto_fock` (first M13 form: one weight) | `exists_subseq_tendsto_fock` (M07, varying weights) | request withdrawn by M13; constant families |
+| `fockNorm_add_le` (first M13 form: `MemFock`, no `hφ`) | `fockNorm_add_le` (M07, continuity) | request withdrawn by M13; without measurability of `φ` the `p < ∞` case is not provable by `eLpNorm_add_le` (rv6 F3) |
+| `fockNorm_const_mul` (M13: implicit, `‖c‖₊`) | `fockNorm_const_mul` | `‖c‖ₑ = ↑‖c‖₊` (`enorm_eq_nnnorm`, `rfl`) |
+| `fockNorm_top_le` (M18: `p` before `∃ C`) | `fockNorm_top_le` | M07's is uniform in `p`, hence stronger |
+| `seqNorm_le_fockNorm_of_isRhoSeparated` (first M14, M16 form) | `bessel_inequality` | M14, M16 switched to `bessel_inequality` (rev2); `ofReal C ↔ ↑B` |
+| `bessel_inequality` (M14, M16, M19) | same name and form (M19's) | — |
+| `norm_mul_exp_le_of_sphere` (M18), `lemma20_radius`, `MemFock.of_norm_le`, `fockNorm_top_eq_eLpNorm` (M13) | same names and forms | — |
+| `seqNorm` facts (M13 §3) | `seqNorm_le_of_subset`, `seqNorm_union_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul` | `seqNorm_mono`, `seqNorm_iUnion_le` already exist in `Main.lean` (M19); they cannot be redeclared here (name clash in the library root); the coordinator may move them to `Local.lean` |
 
 ---
 
@@ -105,8 +148,8 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
   - The displayed bound controls only the term `∫ G(z,η) Δφ(η)`.
   - The term `∫ G(w,η)Δφ(η)` needs Lemma 5(a) centred at the variable point `w ∈ D^K(z)`, with a disc of comparable radius
     (`D(w, 2Kρ(z)) ⊇ D^K(z)`), not at `z`.
-  - The decomposition (7) itself, i.e. the Riesz decomposition, is not justified for a function given only with a
-    distributional Laplacian.
+  - (Formalisation remark, D, not a gap of the paper: the paper's `φ` is subharmonic and (7) is the standard Riesz
+    decomposition; for a weight given only by its distributional Laplacian we need another route.)
   - We replace the Green function by the logarithmic potential `p` of `μ|D^K(z)`. Then `φ − p` is weakly harmonic and
     continuous, hence harmonic by Weyl's lemma, and both terms of `p(w) − p(z)` are bounded by Lemma 5(a) at `z` and
     at `w` (§4.2).
@@ -115,8 +158,10 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
   - In the root form `|f(z)|e^{−φ(z)} ≤ C ‖f e^{−φ}‖_{L^p(σ|D^r(z))}` the constant can be chosen independent of
     `p ∈ [1, ∞]`, because `a^{1/p} ≤ max(1, a)`.
   - We state the root form (`lemma19a`, `lemma19c`); `lemma19a_pow` is the printed form.
-- **[NOTEBOOK] Lemma 19(a), proof, p. 883 (T, minor).** The printed "`≃ ∫_{D^r(z)} |f|^p e^{−pφ} dσ`" holds only as `≲`.
-  It uses the lower bound `h_z + φ(z) ≥ φ − A` and `ρ(ζ) ≤ (1 + r)ρ(z)` on `D^r(z)`.
+- **Lemma 19(a), proof, p. 883 (no NOTEBOOK entry).** The printed chain
+  `(C/ρ²(z))∫_{D^r(z)}|f|^p e^{−p(h_z+φ(z))} dm ≃ ∫_{D^r(z)} |f|^p e^{−pφ} dσ` is correct and two-sided: Lemma 13 gives
+  `|h_z + φ(z) − φ| ≤ A` in both directions, and `ρ(ζ) ≃_r ρ(z)` on `D^r(z)` in both directions (Lipschitz bound and
+  Corollary 3). Only `≲` is used below. (An earlier draft claimed that only `≲` holds; refuted by review rv6, F7.)
 - **[NOTEBOOK] Lemma 19(c), proof (T, minor).** The circle averages are taken on circles of radius `< sρ(z)`, so
   `H_z` must be holomorphic on `D^s(z)`, i.e. Lemma 13 is needed with `K = s`. The proof of (a) only provides
   `K = r`.
@@ -130,14 +175,19 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
   - (10) holds only up to an additive term `C|f(z)|/ρ(z)`.
   - The circle `|z − ζ| = ρ(z)` lies in `D^r(z)` only if `r > 1`.
 - **[NOTEBOOK] Lemma 19(b) needs regularity (D).** The proof uses `Δφ ≃ 1/ρ²` and differentiability of `φ`, i.e.
-  the standing assumption after Remark 5 (regularised weights). It is used for:
+  the standing assumption after Remark 5 (regularised weights). Within the paper this is legitimate: §3 comes after
+  Remark 5, whose standing assumption covers 19(b). The only issue is that Theorem C (pp. 867, 884) is *stated* for
+  general doubling `φ`; it is easily repaired by regularising first (Theorem 14 changes `φ` and `ρ` by bounded factors),
+  which the paper does not say. Lemma 19(b) is used for:
   - Lemma 27(a), (b), where we use `oscillation` / `oscillation_small` instead;
   - Theorem C, p. 884, for the lower bound `|P_η| ≳ e^{φ − φ(η)}` on `D^r(η)`; we get it from the multiplier
     (`theorem18_strong`, M09).
 
   Our oscillation estimate holds for every doubling weight, with a Hölder modulus `(|w − z|/ρ(z))^κ`, `κ = γ/2`,
   instead of the Lipschitz modulus `|w − z|/ρ(z)` that 19(b) would give. All uses only need a modulus tending to 0.
-- **[NOTEBOOK] Lemma 20 (S).** Holomorphy of `g` on `D(λ)` suffices; `g` need not be entire. Same for Lemma 19.
+- **[NOTEBOOK] Lemma 20 (S).** Holomorphy of `g` on `D(λ)` suffices; `g` need not be entire. Same for Lemma 19. The
+  radius `1` of `D(λ)` can be any `s > 0` (constant `C(s)`; `lemma20_radius`); Theorem 31 needs `s = δ/2` to have
+  disjoint discs.
 - **[NOTEBOOK] p. 876, Hölder continuity of `φ` (S).** The paper quotes [Chr91, Lemma 2.8] for Hölder continuity of
   `φ` on bounded sets. Our §4.2 (P2) gives it locally at scale `ρ`, with constants depending only on `C_μ`:
   - `φ = φ(z) + Re H + (p − p(z))` with `H` holomorphic;
@@ -183,9 +233,22 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
    - No hypothesis on `(φ', μ')` is needed: `fockNorm φ' μ' p g` makes sense for any pair. If `ρ_{μ'}(z) = 0`, the Lean
      density `ofReal((0²)⁻¹) = 0` only helps.
    - The Fatou step (`fockNorm_le_liminf`) needs no doubling at all. Measurability of `σ_n`'s density holds because
-     `massRadius ν` is 1-Lipschitz for every measure `ν` (§4.9).
+     `massRadius ν` is 1-Lipschitz for every measure `ν` (`continuous_massRadius_any`, M02).
 9. **Hypotheses kept minimal** (unused-variable linter): `0 < r` only where the statement is false for `r ≤ 0`;
-   `0 < s ∧ r < s` in 19(c) (for `r < 0`, `D^r = ∅` and 19(c) reduces to 19(a)).
+   `0 < s ∧ r < s` in 19(c) (for `r < 0`, `D^r = ∅` and 19(c) reduces to 19(a)). `bessel_local` has no hypothesis on
+   `U` (neither open nor measurable). `MemFock.of_norm_le` has none on `R, C` (for `C < 0` the hypothesis forces
+   `g = 0` outside the disc). In `norm_mul_exp_le_of_sphere` (M18's form) the hypothesis `0 < r` is mathematically
+   redundant (for `r < 0` the disc is empty; for `r = 0` the claim is the hypothesis, as `C ≥ 1`), but the natural proof
+   uses it (`frontier_ball`, `closure_ball` need `rρ ≠ 0`), so the linter accepts it; the same holds for `oscillation`
+   (rv6, note 11).
+10. **Local and per-weight forms for §4.** The uniform statements are the primary ones. Consumers' variants are either
+    provided under their names when they are new facts (`bessel_local`, `lemma20_radius`, `MemFock.of_norm_le`,
+    `norm_mul_exp_le_of_sphere`, `fockNorm_top_eq_eLpNorm`, the `seqNorm` API, the per-weight Bessel inequality
+    `bessel_inequality`), or derived by the consumer in one line from the uniform statement (indicator forms of `lemma19a`,
+    `lemma19c`, `oscillation`; see the table under "Used by").
+11. **`seqNorm` API.** `seqNorm` is `(∑' a : Λ, …^p)^{1/p}` (resp. `⨆ a ∈ Λ`) in `ℝ≥0∞`. Monotonicity in `Λ` holds for
+    every `p`; the union bound needs `1 ≤ p` (for `p < 1` only a quasi-triangle inequality holds); the single-term bound,
+    `seqNorm = 0 ↔ v = 0 on Λ` and homogeneity need `p ≠ 0` (for `p = 0` the Lean value is the junk `(∑' 1)^0 = 1`).
 
 ---
 
@@ -218,6 +281,44 @@ The case `p = 0` is included: both sides are `0`.
 - `p < ∞`: `eLpNorm_add_le` with `1 ≤ p`.
   - The integrands are continuous (`hf`, `hg`, `hφ`), hence `AEStronglyMeasurable` for every measure.
   - `(f + g)e^{−φ} = fe^{−φ} + ge^{−φ}` pointwise.
+
+**`fockNorm_top_eq_eLpNorm`.** Let `F(z) := f(z)e^{−φ(z)}`, continuous (`hf`, continuity of `φ`), and
+`S := ⨆_z ‖F(z)‖ₑ = fockNorm φ μ ∞ f` (`ofReal(‖f z‖e^{−φ z}) = ‖F z‖ₑ`, `ofReal_norm`, `norm_mul`, `Complex.norm_real`).
+`eLpNorm F ∞ σ = essSup ‖F‖ₑ σ` (`eLpNorm_exponent_top`, which needs `AEStronglyMeasurable F σ`: `F` is continuous;
+in this Mathlib `eLpNorm` is `∞` on non-AEStronglyMeasurable functions).
+- `essSup ≤ S`: `essSup_le_of_ae_le` with the everywhere bound `‖F z‖ₑ ≤ S` (`le_iSup`).
+- `S ≤ essSup`: let `E := essSup ‖F‖ₑ σ`. `∀ᵐ z ∂σ, ‖F z‖ₑ ≤ E` (`ae_le_essSup`). The set `{z | ‖F z‖ₑ ≤ E}` is closed
+  (`F` continuous, `isClosed_le`) and, by `MeasureTheory.Measure.dense_of_ae`, dense; hence it is `univ`, and
+  `S ≤ E` (`iSup_le`). This needs `IsOpenPosMeasure σ`: for `U` open nonempty, `σ(U) = ∫_U ofReal(ρ^{−2}) dm > 0`,
+  since `ρ` is finite and positive (`hφ.isDoublingMeasure`, `massRadius_pos`), so the density is positive on `U`, and
+  `volume(U) > 0` (`withDensity_apply`, `setLIntegral_pos_iff`).
+
+### 4.1′ `seqNorm` API
+
+Write `x_a := ofReal(‖v a‖e^{−φ(a)})` and `t := p.toReal`. `seqNorm φ p Λ v = ⨆_{a∈Λ} x_a` if `p = ∞`, and
+`(∑'_{a:Λ} x_a^t)^{1/t}` otherwise.
+
+**`seqNorm_le_of_subset`** (every `p`). `p = ∞`: `biSup_mono`. `p < ∞`: `∑'_{a:Λ} x_a^t ≤ ∑'_{a:Λ'} x_a^t`
+(`ENNReal.tsum_mono_subtype`) and `y ↦ y^{1/t}` is monotone (`ENNReal.rpow_le_rpow`, `1/t ≥ 0`; for `p = 0`, `t = 0`
+and both sides are `1`).
+
+**`seqNorm_union_le`** (`1 ≤ p`). `p = ∞`: `⨆_{Λ∪Λ'} = max(⨆_Λ, ⨆_Λ') ≤ ⨆_Λ + ⨆_Λ'` (`iSup_union`, `sup_le` of
+`le_add_right`, `le_add_left`). `1 ≤ p < ∞`, `t ≥ 1`: `∑'_{Λ∪Λ'} ≤ ∑'_Λ + ∑'_Λ'` (`ENNReal.tsum_union_le`), then
+`(a + b)^{1/t} ≤ a^{1/t} + b^{1/t}` (`ENNReal.rpow_add_le_add_rpow`, `0 ≤ 1/t ≤ 1`).
+
+**`ofReal_le_seqNorm`** (`p ≠ 0`, `a ∈ Λ`). `p = ∞`: `le_iSup₂ a ha`. `0 < p < ∞`, `t > 0`:
+`x_a^t ≤ ∑' x^t` (`ENNReal.le_tsum ⟨a, ha⟩`), so `x_a = (x_a^t)^{1/t} ≤ (∑' x^t)^{1/t}` (`ENNReal.rpow_rpow_inv` with
+`1/t = t⁻¹`: `(y^t)^{t⁻¹} = y`; `ENNReal.rpow_le_rpow`).
+
+**`seqNorm_eq_zero_iff`** (`p ≠ 0`). `x_a = 0 ↔ v a = 0` (`ENNReal.ofReal_eq_zero`, `‖v a‖e^{−φ(a)} ≤ 0 ↔ v a = 0` since
+`e^{−φ(a)} > 0`). `p = ∞`: `⨆_{a∈Λ} x_a = 0 ↔ ∀ a ∈ Λ, x_a = 0` (`iSup₂_eq_bot`). `0 < p < ∞`:
+`(∑' x^t)^{1/t} = 0 ↔ ∑' x^t = 0` (`ENNReal.rpow_eq_zero_iff`, `1/t > 0`), `↔ ∀ a, x_a^t = 0` (`ENNReal.tsum_eq_zero`)
+`↔ ∀ a, x_a = 0` (`t > 0`).
+
+**`seqNorm_const_mul`** (`p ≠ 0`). `ofReal(‖c v a‖e^{−φ(a)}) = ‖c‖ₑ x_a` (`norm_mul`, `ENNReal.ofReal_mul`,
+`ofReal_norm`). `p = ∞`: `⨆_{a∈Λ} ‖c‖ₑ x_a = ‖c‖ₑ ⨆_{a∈Λ} x_a` (`ENNReal.mul_iSup` twice; `Λ = ∅` gives `0 = 0`).
+`0 < p < ∞`: `(‖c‖ₑx)^t = ‖c‖ₑ^t x^t` (`ENNReal.mul_rpow_of_nonneg`), `∑' ‖c‖ₑ^t x^t = ‖c‖ₑ^t ∑' x^t`
+(`ENNReal.tsum_mul_left`), and `(‖c‖ₑ^t S)^{1/t} = ‖c‖ₑ S^{1/t}`.
 
 ### 4.2 The local potential (`localPotential`)
 
@@ -312,6 +413,21 @@ Note that `R` is arbitrary: if `Mt > R`, the near part is all of `D(z,R)` and th
 - `h` is harmonic on the open disc, by `AnalyticAt.harmonicAt_re` at each point. Analyticity follows from
   `DifferentiableOn.analyticAt` on an open set.
 
+**`norm_mul_exp_le_of_sphere`** (weighted local maximum principle, requested by M18; `K = 2`, rv3 F4).
+Let `A := A(Cd, 2)` from `lemma13_holomorphic Cd 2` and `C := e^{2A}` (`≥ 1`).
+- Fix `(φ, μ)`, entire `f`, `z₀`, `0 < r ≤ 1`, `B`, and write `ρ₀ := ρ(z₀) > 0` (`massRadius_pos`), `R := rρ₀ > 0`,
+  `U := ball z₀ R`. `lemma13_holomorphic` at `z₀` gives `H` holomorphic on `D^2(z₀) = ball z₀ (2ρ₀)` with
+  `|φ(w) − φ(z₀) − Re H(w)| ≤ A` there. Since `R ≤ ρ₀ < 2ρ₀`, `closure U = closedBall z₀ R ⊆ D^2(z₀)`
+  (`closure_ball`, `R ≠ 0`). (With `K = 1` this would fail for `r = 1`: the closed disc is not inside the open
+  `D^1(z₀)`.)
+- `G := f·exp(−H)` is holomorphic on a neighbourhood of `closure U`, so `DiffContOnCl ℂ G U`; `U` is bounded.
+  `|G(w)| = |f(w)|e^{−Re H(w)}`.
+- On `frontier U = sphere z₀ R` (`frontier_ball`, `R ≠ 0`): `−Re H(w) ≤ −φ(w) + φ(z₀) + A`, so
+  `|G(w)| ≤ |f(w)|e^{−φ(w)}·e^{φ(z₀)+A} ≤ B e^{φ(z₀)+A}`.
+- `Complex.norm_le_of_forall_mem_frontier_norm_le` gives `|G(z)| ≤ B e^{φ(z₀)+A}` for `z ∈ closure U`.
+- For `z ∈ closedBall z₀ R`: `|f(z)|e^{−φ(z)} = |G(z)|e^{Re H(z) − φ(z)} ≤ |G(z)|e^{−φ(z₀)+A} ≤ e^{2A}B = C·B`.
+- (`B ≥ 0` is automatic: the sphere is nonempty since `R > 0`, and the hypothesis bounds a nonnegative quantity by `B`.)
+
 ### 4.4 Lemma 19 (a), (c)
 
 **Step 0 (mean value inequality, root form).** Let `G` be holomorphic on `D(c,s)`, `s > 0`, `p ∈ [1,∞]`. Then
@@ -350,7 +466,7 @@ Note that `R` is arbitrary: if `Mt > R`, the near part is all of `D(z,R)` and th
 - `C` depends only on `(Cd, r)`, not on `p`.
 
 **`lemma19a_pow`.** Apply `lemma19a` with `ENNReal.ofReal p` and raise to the power `p`:
-- `eLpNorm F p (σ|D)^p = ∫⁻_D ‖F‖ₑ^p dσ`, by `eLpNorm_eq_lintegral_rpow_enorm` for `p ≠ 0, ∞`;
+- `eLpNorm F p (σ|D)^p = ∫⁻_D ‖F‖ₑ^p dσ`, by `eLpNorm_eq_lintegral_rpow_enorm_toReal` for `p ≠ 0, ∞`;
 - `‖F(w)‖ₑ = ofReal(‖f w‖e^{−φ w})`;
 - the constant is `C^p`.
 
@@ -404,14 +520,22 @@ If `N = ∞` there is nothing to prove.
 
 ### 4.6 Lemma 20
 
-Fix the constant `C_c := C_{19c}(Cd, 1/2, 1)` of `lemma19c` with `r = 1/2`, `s = 1`, and let `C := 2C_c`.
-- Given `g` holomorphic on `D^1(a)` with `g(a) = 0`, let `G := dslope g a`. It is holomorphic on `D^1(a)`
-  (`differentiableOn_dslope`, the ball being a neighbourhood of `a`), and `G(a) = g'(a)` (`dslope_same`).
-- For `w ∈ D^1(a) ∖ D^{1/2}(a)`: `G(w) = g(w)/(w − a)` (`dslope_of_ne`, `slope`, `g(a) = 0`), so
-  `|G(w)| ≤ 2|g(w)|/ρ(a)`.
-- 19(c): `|g'(a)|e^{−φ(a)} ≤ C_c ‖G e^{−φ}‖_{L^p(σ|Ann)} ≤ (2C_c/ρ(a)) ‖g e^{−φ}‖_{L^p(σ|Ann)}`, by `eLpNorm_mono` and
-  `eLpNorm_const_mul`. Moreover `‖g e^{−φ}‖_{L^p(σ|Ann)} ≤ ‖g e^{−φ}‖_{L^p(σ|D^1(a))}` (`Measure.restrict_mono`).
-- Multiply by `ρ(a) > 0`.
+**`lemma20_radius`** (radius `s > 0`). Fix the constant `C_c := C_{19c}(Cd, s/2, s)` of `lemma19c` with `r = s/2`
+(`0 < s`, `s/2 < s`), and let `C := 2C_c/s`.
+- Given `g` holomorphic on `D^s(a)` with `g(a) = 0`, let `G := dslope g a`. It is holomorphic on `D^s(a)`
+  (`differentiableOn_dslope`; `D^s(a) = ball a (sρ(a))` is a neighbourhood of `a`, as `sρ(a) > 0`), and
+  `G(a) = g'(a)` (`dslope_same`).
+- For `w ∈ Ann := D^s(a) ∖ D^{s/2}(a)`: `|w − a| ≥ (s/2)ρ(a) > 0` and `G(w) = g(w)/(w − a)` (`dslope_of_ne`, `slope`,
+  `g(a) = 0`), so `|G(w)| ≤ (2/(sρ(a)))|g(w)|`.
+- 19(c): `|g'(a)|e^{−φ(a)} ≤ C_c ‖G e^{−φ}‖_{L^p(σ|Ann)} ≤ (2C_c/(sρ(a))) ‖g e^{−φ}‖_{L^p(σ|Ann)}`.
+  For the second inequality: the pointwise bound `‖G e^{−φ}‖ ≤ ‖(2/(sρ(a))) • (g e^{−φ})‖` on `Ann`
+  (`eLpNorm_mono_ae` for `σ|Ann`, `ae_restrict_mem`), then `eLpNorm_const_smul` (write `c·h` as `c • h`).
+  Moreover `‖g e^{−φ}‖_{L^p(σ|Ann)} ≤ ‖g e^{−φ}‖_{L^p(σ|D^s(a))}` (`eLpNorm_mono_measure`, `Measure.restrict_mono`).
+- Multiply by `ρ(a) > 0`: `|g'(a)|e^{−φ(a)}ρ(a) ≤ (2C_c/s)‖g e^{−φ}‖_{L^p(σ|D^s(a))}`.
+- `C` depends only on `(Cd, s)` and not on `p`.
+
+**`lemma20`** is `lemma20_radius Cd 1 one_pos` (the statements coincide for `s = 1`). Its paper proof is the case
+`r = 1/2`, `s = 1` above.
 
 ### 4.7 Inclusions
 
@@ -431,6 +555,20 @@ Fix the constant `C_c := C_{19c}(Cd, 1/2, 1)` of `lemma19c` with `r = 1/2`, `s =
 
 **`MemFock.of_le`.** Take `Cd` from `hφ.doubling` and apply `fockNorm_le_of_le`. Then `ofReal C · (finite) < ∞`.
 
+**`MemFock.of_norm_le`** (every `p`; requested by M13). Let `F := f e^{−φ}`, `G := g e^{−φ}`, both continuous
+(`hf.1`, `hg`, continuity of `φ` from `hφ`). Let `D := closedBall 0 R`, compact (if `R ≤ 0` it is empty or a point;
+nothing changes), and `M_D := sup_D ‖G‖ < ∞` (`IsCompact.exists_bound_of_continuousOn`; `0` if `D = ∅`).
+Pointwise, for every `z`: `‖G z‖ ≤ M_D·1_D(z) + |C|·‖F z‖` (on `D` the first term; off `D`, `‖z‖ > R`, so
+`‖g z‖ ≤ C‖f z‖ ≤ |C|‖f z‖` by `hle`).
+- `p = ∞`: `fockNorm φ μ ∞ g = ⨆_z ofReal(‖G z‖) ≤ ofReal M_D + ofReal|C|·fockNorm φ μ ∞ f < ∞`.
+- `p = 0`: `eLpNorm _ 0 _ = 0 < ∞`.
+- `0 < p < ∞`: `σ(D) < ∞` (`D ⊆ ball 0 (|R| + 1)`, `IsDoublingMeasure.sigmaMeasure_ball_lt_top` with
+  `hφ.isDoublingMeasure`), so `eLpNorm (M_D·1_D) p σ = M_D σ(D)^{1/p} < ∞` (`eLpNorm_indicator_const`).
+  `eLpNorm F p σ = fockNorm φ μ p f < ∞`. By `eLpNorm_mono` and the quasi-triangle inequality
+  `eLpNorm (u + v) p ≤ LpAddConst p · (eLpNorm u p + eLpNorm v p)` (`eLpNorm_add_le'`, valid for every `p > 0`;
+  `u, v` AEStronglyMeasurable: continuous / indicator of a closed set), `eLpNorm G p σ < ∞`.
+- With `hg : Differentiable ℂ g` this is `MemFock φ μ p g`.
+
 ### 4.8 Bessel inequality
 
 Let `C := max(1, C_{19a}(Cd, δ/2))`.
@@ -444,19 +582,33 @@ Let `C := max(1, C_{19a}(Cd, δ/2))`.
   - Hence `∑'_{a:Λ} ≤ C^{p'} X^{p'}` (`ENNReal.tsum_eq_iSup_sum`, `iSup_le`). No countability of `Λ` is needed.
   - Then `seqNorm ≤ (C^{p'}X^{p'})^{1/p'} = CX` (`ENNReal.rpow_le_rpow`, `ENNReal.mul_rpow_of_nonneg`).
 
+**`bessel_local`** (requested by M13 for Proposition 28). Same constant `C := max(1, C_{19a}(Cd, δ/2))`. Fix `Λ`
+(`δ`-separated), `p ≥ 1`, a set `U` and `f` holomorphic on `U`; write `D_a := D^{δ/2}(a)`,
+`Λ_U := {a ∈ Λ | D_a ⊆ U}`, `F := f e^{−φ}` and `X := ‖F‖_{L^p(σ|U)}`. If `F` is not AEStronglyMeasurable for `σ|U`,
+then `X = ∞` (in this Mathlib `eLpNorm g p ν := if AEStronglyMeasurable g ν then … else ∞`) and there is nothing to
+prove; so assume it is. (For measurable `U` it always is: `F` is continuous on `U`, `ContinuousOn.aestronglyMeasurable`.)
+- For `a ∈ Λ_U`, `f` is holomorphic on `D_a ⊆ U` (`DifferentiableOn.mono`), so 19(a) with `r = δ/2` gives
+  `ofReal(|f(a)|e^{−φ(a)}) ≤ C ‖F‖_{L^p(σ|D_a)}`.
+- `p = ∞`: `σ|D_a ≤ σ|U` (`Measure.restrict_mono`, `D_a ⊆ U`; no measurability of `U` needed), so
+  `‖F‖_{L^∞(σ|D_a)} ≤ X` (`eLpNorm_mono_measure`). Take `⨆_{a∈Λ_U}`.
+- `p < ∞`, `p' := p.toReal ≥ 1`: for a finite `S ⊆ Λ_U`, the `D_a` (`a ∈ S`) are pairwise disjoint
+  (`IsRhoSeparatedWith.pairwiseDisjoint`) and measurable, so
+  `∑_{a∈S} ∫⁻_{D_a} ‖F‖ₑ^{p'} dσ = ∫⁻_{⋃_S D_a} ‖F‖ₑ^{p'} dσ` (`lintegral_biUnion_finset`)
+  `≤ ∫⁻_U ‖F‖ₑ^{p'} dσ = X^{p'}` (`lintegral_mono_set`, `⋃_S D_a ⊆ U`; `eLpNorm_eq_lintegral_rpow_enorm_toReal`).
+  Conclude as for `bessel`.
+- No hypothesis on `U` is used (neither openness nor measurability), hence none is stated (M13's request had
+  `IsOpen U`).
+
+**`bessel_inequality`** (M14, M16, M19). `hsep` unfolds to `δ > 0` with `IsRhoSeparatedWith μ δ Λ`
+(`isRhoSeparated_iff`). `obtain ⟨Cd, hd⟩ := hφ.doubling`; `bessel Cd δ hδ` gives `C > 0`; apply it with
+`hf.1 : Differentiable ℂ f`, and take `B := C.toNNReal` (`ENNReal.ofReal C = ↑C.toNNReal` by definition of
+`ENNReal.ofReal`).
+
 ### 4.9 Completeness, Fatou, normal families
 
-**Lipschitz `massRadius` for every measure** (`massRadius_nonneg`, `massRadius_le_add_dist`,
-`continuous_massRadius_any`; used for measurability). For every measure `ν`,
-`massRadius ν z ≤ massRadius ν w + |z − w|`.
-- Let `S_x := {r > 0 : 1 ≤ ν(D(x,r))}`.
-- If `r ∈ S_w`, then `r + |z−w| ∈ S_z`, because `D(w,r) ⊆ D(z, r + |z−w|)`. Hence
-  `ρ_ν(z) ≤ ρ_ν(w) + |z−w|` (`csInf_le`, `le_csInf`).
-- If `S_w = ∅`, then `S_z = ∅` by the same inclusion with the roles exchanged, and both radii are `0`.
-
-So `massRadius ν` is continuous, hence measurable, and `sigmaMeasure ν` has a measurable density.
-`massRadius_nonneg`: `sInf` of a set of positive reals, or `sInf ∅ = 0`, so `≥ 0` (`Real.sInf_nonneg`).
-`continuous_massRadius_any`: `LipschitzWith 1` from the two inequalities (`LipschitzWith.of_le_add`).
+`ρ_ν := massRadius ν` is `≥ 0` and 1-Lipschitz for **every** measure `ν` (`massRadius_nonneg`,
+`massRadius_le_add_dist`, `continuous_massRadius_any`; M02, proofs in `M02_Doubling.md`). So `sigmaMeasure ν` has a
+measurable density; this is used for measurability in Fatou's lemma below.
 
 **`fockNorm_le_liminf`.**
 - `p = 0`: both sides are `0`.
@@ -531,19 +683,31 @@ So `massRadius ν` is continuous, hence measurable, and `sigmaMeasure ν` has a 
 ## 5. Lean statements (verbatim from `MarcoMassanedaOrtega/Local.lean`)
 
 ```lean
-theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
-
-theorem massRadius_le_add_dist (μ : Measure ℂ) (z w : ℂ) :
-    massRadius μ z ≤ massRadius μ w + dist z w := sorry
-
-theorem continuous_massRadius_any (μ : Measure ℂ) : Continuous (massRadius μ) := sorry
-
 theorem fockNorm_const_mul (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (c : ℂ) (f : ℂ → ℂ) :
     fockNorm φ μ p (fun z ↦ c * f z) = ‖c‖ₑ * fockNorm φ μ p f := sorry
 
 theorem fockNorm_add_le {φ : ℂ → ℝ} (μ : Measure ℂ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hφ : Continuous φ)
     {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g) :
     fockNorm φ μ p (fun z ↦ f z + g z) ≤ fockNorm φ μ p f + fockNorm φ μ p g := sorry
+
+theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {f : ℂ → ℂ} (hf : Continuous f) :
+    fockNorm φ μ ∞ f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) ∞ (sigmaMeasure μ) := sorry
+
+theorem seqNorm_le_of_subset {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
+    seqNorm φ p Λ v ≤ seqNorm φ p Λ' v := sorry
+
+theorem seqNorm_union_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ Λ' : Set ℂ) (v : ℂ → ℂ) :
+    seqNorm φ p (Λ ∪ Λ') v ≤ seqNorm φ p Λ v + seqNorm φ p Λ' v := sorry
+
+theorem ofReal_le_seqNorm {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ : Set ℂ} {a : ℂ} (ha : a ∈ Λ)
+    (v : ℂ → ℂ) : ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ≤ seqNorm φ p Λ v := sorry
+
+theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ : Set ℂ} {v : ℂ → ℂ} :
+    seqNorm φ p Λ v = 0 ↔ ∀ a ∈ Λ, v a = 0 := sorry
+
+theorem seqNorm_const_mul {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (Λ : Set ℂ) (c : ℂ) (v : ℂ → ℂ) :
+    seqNorm φ p Λ (fun z ↦ c * v z) = ‖c‖ₑ * seqNorm φ p Λ v := sorry
 
 def localPotential (μ : Measure ℂ) (z : ℂ) (R : ℝ) (w : ℂ) : ℝ :=
   (2 * Real.pi)⁻¹ * ∫ η in ball z R, Real.log ‖w - η‖ ∂μ
@@ -583,6 +747,12 @@ theorem lemma13_holomorphic (Cd : ℝ≥0) (K : ℝ) :
     ∃ A : ℝ, 0 < A ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ z : ℂ, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (rhoBall μ z K) ∧ H z = 0 ∧
         ∀ w ∈ rhoBall μ z K, |φ w - φ z - (H w).re| ≤ A := sorry
+
+theorem norm_mul_exp_le_of_sphere (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
+      IsDoublingWith μ Cd → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ (z₀ : ℂ) (r B : ℝ), 0 < r →
+        r ≤ 1 → (∀ w ∈ sphere z₀ (r * massRadius μ z₀), ‖f w‖ * Real.exp (-φ w) ≤ B) →
+        ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B := sorry
 
 theorem lemma19a (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -630,6 +800,14 @@ theorem lemma20 (Cd : ℝ≥0) :
           ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
             ((sigmaMeasure μ).restrict (rhoBall μ a 1)) := sorry
 
+theorem lemma20_radius (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (g : ℂ → ℂ) (a : ℂ), DifferentiableOn ℂ g (rhoBall μ a s) →
+        g a = 0 →
+        ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) ≤
+          ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ a s)) := sorry
+
 theorem norm_le_fockNorm (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ z : ℂ,
@@ -648,11 +826,27 @@ theorem fockNorm_le_of_le (Cd : ℝ≥0) :
 theorem MemFock.of_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p q : ℝ≥0∞}
     (hp : 1 ≤ p) (hpq : p ≤ q) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ q f := sorry
 
+theorem MemFock.of_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
+    {f g : ℂ → ℂ} (hf : MemFock φ μ p f) (hg : Differentiable ℂ g) {R C : ℝ}
+    (hle : ∀ z, R ≤ ‖z‖ → ‖g z‖ ≤ C * ‖f z‖) : MemFock φ μ p g := sorry
+
 theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
         ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f :=
   sorry
+
+theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p → ∀ U : Set ℂ,
+        ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
+          seqNorm φ p {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ U} f ≤
+            ENNReal.ofReal C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p
+              ((sigmaMeasure μ).restrict U) := sorry
+
+theorem bessel_inequality {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) :
+    ∃ B : ℝ≥0, ∀ f : ℂ → ℂ, MemFock φ μ p f → seqNorm φ p Λ f ≤ B * fockNorm φ μ p f := sorry
 
 theorem memFock_complete {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) {f : ℕ → ℂ → ℂ} (hf : ∀ n, MemFock φ μ p (f n))
@@ -698,11 +892,16 @@ source, or proposed. No provisional file is needed: no statement of M07 mentions
 |---|---|---|---|
 | `IsDoublingMeasure.locallyIntegrable_log_norm_sub` | M03 | on `main` | §4.2 |
 | `lemma5a_offCenter` | M03 | on `main` (§4.2 can avoid it, see P1) | §4.2 (P1) |
-| `IsRhoSeparatedWith.pairwiseDisjoint` | M03 | on `main` | §4.8 |
+| `IsRhoSeparatedWith.pairwiseDisjoint`, `isRhoSeparated_iff` | M03 | on `main` | §4.8 |
+| `IsDoublingMeasure.sigmaMeasure_ball_lt_top` | M03 | on `main` | §4.7 (`MemFock.of_norm_le`) |
+| `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any` | M02 | on `main` (moved there from this module) | §4.9 |
 | `MMO.exists_tendstoLocallyUniformlyOn_of_ultrafilter` | M01 | on `main` (`Foundations/NormalFamily.lean`) | §4.9 |
 
-`massRadius_le_add_dist` (ρ 1-Lipschitz for every measure) is not in M02, so it is stated and proved here (§4.9). It is
-also used by M09 and M10. The coordinator may move it to M02.
+**Ownership of the `seqNorm` API.** `seqNorm_mono` (monotone in the set) and `seqNorm_iUnion_le` (finite unions) are
+stated in `Main.lean` (M19). Since `MarcoMassanedaOrtega.lean` imports every module, a second declaration with the same
+name here would break the build, so M07 provides the non-clashing `seqNorm_le_of_subset` (same statement as
+`seqNorm_mono`) and the binary `seqNorm_union_le`. Suggested reconciliation: move M19's two lemmas into `Local.lean`
+(upstream of M13, which needs them) and delete `seqNorm_le_of_subset`.
 
 ---
 
@@ -727,3 +926,8 @@ also used by M09 and M10. The coordinator may move it to M02.
   directly by continuity: `|F(z)| ≤ essSup` on an open set of positive measure.
 - **Oscillation, Lean shape.** Prove a real-valued inequality with `N := (eLpNorm …).toReal` under `eLpNorm … ≠ ∞`,
   then convert (the case `= ∞` is trivial).
+- **`eLpNorm` of non-measurable functions.** In this Mathlib, `eLpNorm g p ν = ∞` when `g` is not
+  AEStronglyMeasurable for `ν` (`LpSeminorm/Defs.lean`), and `eLpNorm_mono_enorm`, `eLpNorm_mono_ae` require the
+  measurability of the smaller function. All functions in this module are continuous on the relevant set (holomorphic
+  `f`, continuous `φ`), so this only costs a `ContinuousOn.aestronglyMeasurable` per use; in `bessel_local` the
+  non-measurable case (`F` not AEStronglyMeasurable for `σ|U`) is trivial (right side `∞`).

@@ -13,11 +13,16 @@ Blueprint: `blueprint/M07_Local.md`.
   `p ∈ [1, ∞]` and in `Cd`.
 * **Oscillation** (`oscillation`, `oscillation_small`): replaces the gradient estimate of
   Lemma 19(b); valid for every doubling weight.
-* **Lemma 20** (`lemma20`).
+* **Lemma 20** (`lemma20`, and `lemma20_radius` at any radius `s`).
+* The weighted local maximum principle (`norm_mul_exp_le_of_sphere`).
 * `F^p_φ ⊆ F^q_φ` for `p ≤ q` (`norm_le_fockNorm`, `fockNorm_top_le`, `fockNorm_le_of_le`,
-  `MemFock.of_le`), the Bessel inequality for `ρ`-separated sets (`bessel`), completeness
+  `MemFock.of_le`), domination (`MemFock.of_norm_le`), the Bessel inequality for `ρ`-separated
+  sets (`bessel`, local form `bessel_local`, per-weight form `bessel_inequality`), completeness
   (`memFock_complete`), Fatou and normal families (`fockNorm_le_liminf`,
   `exists_subseq_tendsto_fock`).
+* Basic API of `fockNorm` (`fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm`) and
+  of `seqNorm` (`seqNorm_le_of_subset`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
+  `seqNorm_eq_zero_iff`, `seqNorm_const_mul`).
 
 Every quantitative statement is uniform: the constants depend only on the doubling constant
 `Cd` and the explicit parameters (README §2.6), so that §4 can apply them to the translated
@@ -41,6 +46,35 @@ theorem fockNorm_const_mul (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞
 theorem fockNorm_add_le {φ : ℂ → ℝ} (μ : Measure ℂ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hφ : Continuous φ)
     {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g) :
     fockNorm φ μ p (fun z ↦ f z + g z) ≤ fockNorm φ μ p f + fockNorm φ μ p g := sorry
+
+/-- For `p = ∞` the pointwise supremum in `fockNorm` is the essential supremum with respect to
+`σ` (continuous `f`; `σ` has a positive continuous density). -/
+theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {f : ℂ → ℂ} (hf : Continuous f) :
+    fockNorm φ μ ∞ f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) ∞ (sigmaMeasure μ) := sorry
+
+/-! ## Basic API of the norm `‖·‖_{ℓ^p_φ(Λ)}`
+
+(`seqNorm_mono` and `seqNorm_iUnion_le` are in `Main.lean`, M19.) -/
+
+/-- `‖v|Λ‖_{ℓ^p_φ}` is monotone in the set (every `p`). -/
+theorem seqNorm_le_of_subset {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
+    seqNorm φ p Λ v ≤ seqNorm φ p Λ' v := sorry
+
+/-- `‖v|Λ ∪ Λ'‖_{ℓ^p_φ} ≤ ‖v|Λ‖_{ℓ^p_φ} + ‖v|Λ'‖_{ℓ^p_φ}` (`1 ≤ p`). -/
+theorem seqNorm_union_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ Λ' : Set ℂ) (v : ℂ → ℂ) :
+    seqNorm φ p (Λ ∪ Λ') v ≤ seqNorm φ p Λ v + seqNorm φ p Λ' v := sorry
+
+/-- One term is bounded by the `ℓ^p_φ` norm (`p ≠ 0`). -/
+theorem ofReal_le_seqNorm {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ : Set ℂ} {a : ℂ} (ha : a ∈ Λ)
+    (v : ℂ → ℂ) : ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ≤ seqNorm φ p Λ v := sorry
+
+theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ : Set ℂ} {v : ℂ → ℂ} :
+    seqNorm φ p Λ v = 0 ↔ ∀ a ∈ Λ, v a = 0 := sorry
+
+/-- Homogeneity of `seqNorm` (`p ≠ 0`). -/
+theorem seqNorm_const_mul {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (Λ : Set ℂ) (c : ℂ) (v : ℂ → ℂ) :
+    seqNorm φ p Λ (fun z ↦ c * v z) = ‖c‖ₑ * seqNorm φ p Λ v := sorry
 
 /-! ## The local logarithmic potential and Lemma 13 -/
 
@@ -97,6 +131,15 @@ theorem lemma13_holomorphic (Cd : ℝ≥0) (K : ℝ) :
     ∃ A : ℝ, 0 < A ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ z : ℂ, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (rhoBall μ z K) ∧ H z = 0 ∧
         ∀ w ∈ rhoBall μ z K, |φ w - φ z - (H w).re| ≤ A := sorry
+
+/-- **Weighted local maximum principle** (Lemma 13 with `K = 2` and the maximum modulus principle
+for `f e^{-H}`): if `|f| e^{-φ} ≤ B` on the circle `|w - z₀| = r ρ(z₀)`, `0 < r ≤ 1`, then
+`|f| e^{-φ} ≤ C B` on the closed disc, with `C = C(Cd)`. -/
+theorem norm_mul_exp_le_of_sphere (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
+      IsDoublingWith μ Cd → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ (z₀ : ℂ) (r B : ℝ), 0 < r →
+        r ≤ 1 → (∀ w ∈ sphere z₀ (r * massRadius μ z₀), ‖f w‖ * Real.exp (-φ w) ≤ B) →
+        ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B := sorry
 
 /-! ## Lemma 19 (a), (c): pointwise estimates -/
 
@@ -162,6 +205,16 @@ theorem lemma20 (Cd : ℝ≥0) :
           ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
             ((sigmaMeasure μ).restrict (rhoBall μ a 1)) := sorry
 
+/-- **Lemma 20 at radius `s`** (`lemma20` is the case `s = 1`; Theorem 31 uses `s = δ/2`):
+if `g(a) = 0` then `|g'(a)| e^{-φ(a)} ρ(a) ≤ C ‖g e^{-φ}‖_{L^p(σ|D^s(a))}`, `C = C(Cd, s)`. -/
+theorem lemma20_radius (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (g : ℂ → ℂ) (a : ℂ), DifferentiableOn ℂ g (rhoBall μ a s) →
+        g a = 0 →
+        ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) ≤
+          ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ a s)) := sorry
+
 /-! ## Inclusions `F^p_φ ⊆ F^q_φ` -/
 
 /-- Pointwise bound in `F^p_φ`: `|f(z)| e^{-φ(z)} ≤ C ‖f‖_{F^p_φ}` (from Lemma 19(a), `r = 1`). -/
@@ -185,6 +238,12 @@ theorem fockNorm_le_of_le (Cd : ℝ≥0) :
 theorem MemFock.of_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p q : ℝ≥0∞}
     (hp : 1 ≤ p) (hpq : p ≤ q) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ q f := sorry
 
+/-- An entire function dominated by a function of `F^p_φ` outside a disc is in `F^p_φ`
+(every `p`). -/
+theorem MemFock.of_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
+    {f g : ℂ → ℂ} (hf : MemFock φ μ p f) (hg : Differentiable ℂ g) {R C : ℝ}
+    (hle : ∀ z, R ≤ ‖z‖ → ‖g z‖ ≤ C * ‖f z‖) : MemFock φ μ p g := sorry
+
 /-! ## Bessel inequality for separated sequences -/
 
 /-- **Bessel inequality**: for `Λ` `ρ`-separated with constant `δ`,
@@ -194,6 +253,23 @@ theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
         ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f :=
   sorry
+
+/-- **Local Bessel inequality** (Proposition 28): for `Λ` `ρ`-separated with constant `δ` and `f`
+holomorphic on a set `U`, the points `a ∈ Λ` with `D^{δ/2}(a) ⊆ U` satisfy
+`‖f|_{Λ_U}‖_{ℓ^p_φ} ≤ C ‖f e^{-φ}‖_{L^p(σ|U)}`, `C = C(Cd, δ)` (`bessel` is `U = ℂ`).
+`U` need not be open or measurable. -/
+theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p → ∀ U : Set ℂ,
+        ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
+          seqNorm φ p {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ U} f ≤
+            ENNReal.ofReal C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p
+              ((sigmaMeasure μ).restrict U) := sorry
+
+/-- **Bessel (Carleson) inequality, per weight** (form used by M14, M16, M19). -/
+theorem bessel_inequality {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) :
+    ∃ B : ℝ≥0, ∀ f : ℂ → ℂ, MemFock φ μ p f → seqNorm φ p Λ f ≤ B * fockNorm φ μ p f := sorry
 
 /-! ## Completeness, Fatou, normal families -/
 
