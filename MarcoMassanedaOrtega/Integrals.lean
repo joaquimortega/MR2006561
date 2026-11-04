@@ -26,7 +26,7 @@ theorem rpow_neg_le_mul_rpow_neg {u v L m : ℝ} (hu : 0 < u) (hv : 0 < v) (hL :
     (h : u ≤ L * v) (hm : 0 ≤ m) : v ^ (-m) ≤ L ^ m * u ^ (-m) := by
   have h1 : (L * v) ^ (-m) ≤ u ^ (-m) := Real.rpow_le_rpow_of_nonpos hu h (by linarith)
   rw [Real.mul_rpow hL.le hv.le, Real.rpow_neg hL.le] at h1
-  have hLm : 0 < L ^ m := Real.rpow_pos_of_pos hL m
+  have : 0 < L ^ m := Real.rpow_pos_of_pos hL m
   calc v ^ (-m) = L ^ m * ((L ^ m)⁻¹ * v ^ (-m)) := by field_simp
     _ ≤ L ^ m * u ^ (-m) := by gcongr
 
@@ -37,7 +37,7 @@ theorem lintegral_compl_ball_rpow_le (ν : Measure ℂ) (z : ℂ) {ρ₀ B s m :
     (hν : ∀ k : ℕ, ν (ball z (2 ^ k * ρ₀)) ≤ ENNReal.ofReal (B * ((2 : ℝ) ^ k) ^ s)) (K : ℕ) :
     ∫⁻ ζ in (ball z (2 ^ K * ρ₀))ᶜ, ENNReal.ofReal ((1 + dist z ζ / ρ₀) ^ (-m)) ∂ν ≤
       ENNReal.ofReal (2 * B * 2 ^ s * (1 / 2) ^ K) := by
-  set f : ℂ → ℝ≥0∞ := fun ζ ↦ ENNReal.ofReal ((1 + dist z ζ / ρ₀) ^ (-m)) with hf
+  set f : ℂ → ℝ≥0∞ := fun ζ ↦ ENNReal.ofReal ((1 + dist z ζ / ρ₀) ^ (-m))
   set c : ℕ → ℝ≥0∞ := fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ (j + K)) ^ (-m)) with hc
   have hpt : ∀ ζ, (ball z (2 ^ K * ρ₀))ᶜ.indicator f ζ ≤
       ∑' j : ℕ, (ball z (2 ^ (j + K + 1) * ρ₀)).indicator (fun _ ↦ c j) ζ := by
@@ -61,7 +61,7 @@ theorem lintegral_compl_ball_rpow_le (ν : Measure ℂ) (z : ℂ) {ρ₀ B s m :
       exact (div_lt_iff₀ hρ₀).1 hn2
     rw [indicator_of_mem hmem]
     refine ENNReal.ofReal_le_ofReal ?_
-    have ht0 : 0 ≤ dist z ζ / ρ₀ := div_nonneg dist_nonneg hρ₀.le
+    have : 0 ≤ dist z ζ / ρ₀ := div_nonneg dist_nonneg hρ₀.le
     exact Real.rpow_le_rpow_of_nonpos (by positivity) (hn1.trans (by linarith)) (by linarith)
   have hterm : ∀ j : ℕ, c j * ν (ball z (2 ^ (j + K + 1) * ρ₀)) ≤
       ENNReal.ofReal (B * 2 ^ s * (1 / 2) ^ K * (1 / 2) ^ j) := by
@@ -143,7 +143,7 @@ theorem exists_measure_rhoBall_le (Cd : ℝ≥0) :
 theorem exists_measure_rhoBall_ge (Cd : ℝ≥0) {r : ℝ} (hr : 0 < r) :
     ∃ c : ℝ, 0 < c ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
       ENNReal.ofReal c ≤ μ (rhoBall μ z r) := by
-  obtain ⟨γ, A, hγ, hγ1, hA, hb⟩ := measure_rhoBall_bounds Cd
+  obtain ⟨γ, A, -, -, hA, hb⟩ := measure_rhoBall_bounds Cd
   exact ⟨A⁻¹ * min (r ^ γ) (r ^ (1 / γ)), by positivity, fun μ hμ z ↦ (hb μ hμ z r hr).1⟩
 
 theorem qdist_nonneg (μ : Measure ℂ) (z ζ : ℂ) : 0 ≤ qdist μ z ζ :=
@@ -264,7 +264,7 @@ theorem lemma5a_offCenter (Cd : ℝ≥0) :
     exact zero_le
   have hCd : (1 : ℝ) ≤ Cd := by exact_mod_cast hμ.one_le_const
   rw [max_eq_left hCd]
-  set g : ℂ → ℝ≥0∞ := fun ζ ↦ ENNReal.ofReal (Real.log (2 * (2 * r) / dist w ζ)) with hg
+  set g : ℂ → ℝ≥0∞ := fun ζ ↦ ENNReal.ofReal (Real.log (2 * (2 * r) / dist w ζ))
   have hpt : ∀ ζ, ENNReal.ofReal (Real.log (2 * r / dist w ζ)) ≤
       (ball w (2 * r)).indicator g ζ := by
     intro ζ
@@ -331,13 +331,13 @@ into one for `(1 + qdist μ ζ z)^{-m/δ}` and back.) -/
 theorem one_add_qdist_rpow_le (Cd : ℝ≥0) :
     ∃ A δ : ℝ, 1 ≤ A ∧ 0 < δ ∧ δ ≤ 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ z ζ : ℂ, (1 + qdist μ z ζ) ^ δ ≤ A * (1 + qdist μ ζ z) := by
-  obtain ⟨A, δ, η, hA, hδ, hδ1, hη, hcmp⟩ := massRadius_comparison Cd
+  obtain ⟨A, δ, η, hA, hδ, hδ1, -, hcmp⟩ := massRadius_comparison Cd
   refine ⟨A, δ, hA, hδ, hδ1.le, fun μ hμ z ζ ↦ ?_⟩
   have hρz := hμ.massRadius_pos z
   have hρζ := hμ.massRadius_pos ζ
   have h1 := (hcmp μ hμ z ζ).1
   have ht := qdist_nonneg μ z ζ
-  have hq := qdist_nonneg μ ζ z
+  have := qdist_nonneg μ ζ z
   set t := qdist μ z ζ with htdef
   set S := (1 + t) ^ (1 - δ) with hSdef
   have hS1 : 1 ≤ S := Real.one_le_rpow (by linarith) (by linarith)
@@ -479,11 +479,11 @@ theorem sigma_rhoBall_bounds (Cd : ℝ≥0) (R₀ : ℝ) :
       r ≤ R₀ → ENNReal.ofReal (A⁻¹ * r ^ 2) ≤ sigmaMeasure μ (rhoBall μ z r) ∧
         sigmaMeasure μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * r ^ 2) := by
   obtain ⟨A₃, γ, hA₃, hγ, hc3⟩ := corollary3 Cd
-  set R' := max R₀ 1 with hR'
+  set R' := max R₀ 1
   have hR'1 : 1 ≤ R' := le_max_right _ _
   set K := A₃ * R' ^ γ with hK
   have hK1 : 1 ≤ K := one_le_mul_of_one_le_of_one_le hA₃ (Real.one_le_rpow hR'1 hγ.le)
-  have hK0 : 0 < K := by linarith
+  have : 0 < K := by linarith
   refine ⟨max (Real.pi * K ^ 2) (K ^ 2 / Real.pi), by positivity, fun μ hμ z r hr hrR ↦ ?_⟩
   have hρz := hμ.massRadius_pos z
   have hratio : ∀ ζ ∈ ball z (r * massRadius μ z),
@@ -511,7 +511,7 @@ theorem sigma_rhoBall_bounds (Cd : ℝ≥0) (R₀ : ℝ) :
         rw [inv_div, div_eq_inv_mul]
       rw [h2] at h1
       exact mul_le_mul_of_nonneg_right h1 (by positivity)
-    · have hρζ := hμ.massRadius_pos ζ
+    · have := hμ.massRadius_pos ζ
       rw [hdens ζ]
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
       rw [← inv_pow]
@@ -753,8 +753,8 @@ theorem lemma6 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤ ENNReal.ofReal C ∧
           ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal C := by
   obtain ⟨m₁, hm₁, h5b⟩ := lemma5b Cd
-  obtain ⟨m₂, hm₂, h5b'⟩ := lemma5b' Cd
-  set δ' := min δ 1 with hδ'def
+  obtain ⟨m₂, -, h5b'⟩ := lemma5b' Cd
+  set δ' := min δ 1
   have hδ' : 0 < δ' := lt_min hδ one_pos
   have hδ'1 : δ' ≤ 1 := min_le_right _ _
   obtain ⟨c, hc, hμc⟩ := exists_measure_rhoBall_ge Cd (half_pos hδ')
@@ -808,13 +808,12 @@ theorem corollary7 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         ∀ z : ℂ, ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤
           ENNReal.ofReal ε := by
   obtain ⟨m₀, hm₀, hr2⟩ := remark2 Cd
-  set δ' := min δ 1 with hδ'def
+  set δ' := min δ 1
   have hδ' : 0 < δ' := lt_min hδ one_pos
   have hδ'1 : δ' ≤ 1 := min_le_right _ _
   obtain ⟨c, hc, hμc⟩ := exists_measure_rhoBall_ge Cd (half_pos hδ')
   refine ⟨m₀, hm₀, fun m hm ε hε ↦ ?_⟩
   have hm0 : 0 ≤ m := hm₀.le.trans hm
-  have hK : 0 < (3 / 2 : ℝ) ^ m := by positivity
   obtain ⟨R', hR', hR'b⟩ := hr2 m hm (ε * c / (3 / 2) ^ m) (by positivity)
   refine ⟨2 * R' + 1, by positivity, fun μ hμ Λ hΛ z ↦ ?_⟩
   have hρz := hμ.massRadius_pos z
@@ -913,7 +912,7 @@ theorem countRho_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r →
         (countRho μ Λ z r : ℝ≥0∞) ≤ ENNReal.ofReal (C * r ^ s) := by
   obtain ⟨B, s, hB, hs, hμb⟩ := exists_measure_rhoBall_le Cd
-  set δ' := min δ 1 with hδ'def
+  set δ' := min δ 1
   have hδ' : 0 < δ' := lt_min hδ one_pos
   have hδ'1 : δ' ≤ 1 := min_le_right _ _
   obtain ⟨c, hc, hμc⟩ := exists_measure_rhoBall_ge Cd (half_pos hδ')
@@ -947,9 +946,9 @@ theorem countRho_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
 theorem encard_setOf_mem_rhoBall_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) (r : ℝ) :
     ∃ N : ℕ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ,
       IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ, {a ∈ Λ | z ∈ rhoBall μ a r}.encard ≤ N := by
-  obtain ⟨C, s, hC, hs, hcnt⟩ := countRho_le Cd δ hδ
+  obtain ⟨C, s, -, -, hcnt⟩ := countRho_le Cd δ hδ
   obtain ⟨A, η, hA, hη, -, hcmp⟩ := one_add_qdist_rpow_le Cd
-  set R' := max 1 ((A * (1 + max r 0)) ^ η⁻¹) with hR'def
+  set R' := max 1 ((A * (1 + max r 0)) ^ η⁻¹)
   have hR'1 : 1 ≤ R' := le_max_left _ _
   refine ⟨⌈C * R' ^ s⌉₊, fun μ hμ Λ hΛ z ↦ ?_⟩
   have hsub : {a ∈ Λ | z ∈ rhoBall μ a r} ⊆ Λ ∩ rhoClosedBall μ z R' := by
