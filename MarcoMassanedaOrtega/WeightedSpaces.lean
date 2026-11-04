@@ -486,6 +486,60 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
         _ = Real.exp M * Real.exp X := Real.exp_add _ _
         _ ≤ max L' (Real.exp M) * Real.exp X := by gcongr
 
+/-- Comparison of weighted `L^p` norms (for arbitrary `g₁, g₂`, measurable or not): if the
+densities are positive and measurable, `‖g₁‖^p d₁ ≤ C ‖g₂‖^p d₂` pointwise and `g₁` is
+`AEStronglyMeasurable` whenever `g₂` is, then `‖g₁‖_{L^p(d₁ dm)} ≤ C^{1/p} ‖g₂‖_{L^p(d₂ dm)}`. -/
+private theorem eLpNorm_withDensity_le {p : ℝ} (hp : 0 < p) {g₁ g₂ : ℂ → ℂ} {d₁ d₂ : ℂ → ℝ}
+    (hd₁ : Measurable d₁) (hd₂ : Measurable d₂) (hd₂0 : ∀ z, 0 < d₂ z)
+    (hmeas : AEStronglyMeasurable g₂ volume → AEStronglyMeasurable g₁ volume) {C : ℝ}
+    (hC : 0 < C) (h : ∀ z, ‖g₁ z‖ ^ p * d₁ z ≤ C * (‖g₂ z‖ ^ p * d₂ z)) :
+    eLpNorm g₁ (ENNReal.ofReal p) (volume.withDensity fun z ↦ ENNReal.ofReal (d₁ z)) ≤
+      ENNReal.ofReal C ^ (1 / p) *
+        eLpNorm g₂ (ENNReal.ofReal p) (volume.withDensity fun z ↦ ENNReal.ofReal (d₂ z)) := by
+  by_cases hg₂ : AEStronglyMeasurable g₂ volume
+  · have hg₁ := hmeas hg₂
+    have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 ENNReal.ofReal_ne_top
+        (hg₁.mono_ac (withDensity_absolutelyContinuous _ _)),
+      eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 ENNReal.ofReal_ne_top
+        (hg₂.mono_ac (withDensity_absolutelyContinuous _ _)), ENNReal.toReal_ofReal hp.le,
+      lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd₁.ennreal_ofReal
+        (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
+      lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd₂.ennreal_ofReal
+        (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+    have hint : ∫⁻ z, ((fun z ↦ ENNReal.ofReal (d₁ z)) * fun z ↦ ‖g₁ z‖ₑ ^ p) z ≤
+        ENNReal.ofReal C * ∫⁻ z, ((fun z ↦ ENNReal.ofReal (d₂ z)) * fun z ↦ ‖g₂ z‖ₑ ^ p) z := by
+      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      refine lintegral_mono fun z ↦ ?_
+      simp only [Pi.mul_apply]
+      rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
+        ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
+        ← ENNReal.ofReal_mul (hd₂0 z).le, ← ENNReal.ofReal_mul hC.le]
+      by_cases hd₁0 : 0 ≤ d₁ z
+      · rw [← ENNReal.ofReal_mul hd₁0]
+        refine ENNReal.ofReal_le_ofReal ?_
+        linarith [h z]
+      · rw [ENNReal.ofReal_of_nonpos (not_le.1 hd₁0).le, zero_mul]
+        exact zero_le
+    calc (∫⁻ z, ((fun z ↦ ENNReal.ofReal (d₁ z)) * fun z ↦ ‖g₁ z‖ₑ ^ p) z) ^ (1 / p)
+        ≤ (ENNReal.ofReal C *
+            ∫⁻ z, ((fun z ↦ ENNReal.ofReal (d₂ z)) * fun z ↦ ‖g₂ z‖ₑ ^ p) z) ^ (1 / p) :=
+          ENNReal.rpow_le_rpow hint (by positivity)
+      _ = _ := ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+  · have hg₂' : ¬AEStronglyMeasurable g₂ (volume.withDensity fun z ↦ ENNReal.ofReal (d₂ z)) :=
+      fun h' ↦ hg₂ (h'.mono_ac (withDensity_absolutelyContinuous' hd₂.ennreal_ofReal.aemeasurable
+        (ae_of_all _ fun z ↦ (ENNReal.ofReal_pos.2 (hd₂0 z)).ne')))
+    rw [eLpNorm_of_not_aestronglyMeasurable hg₂', ENNReal.mul_top]
+    · exact le_top
+    · exact (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hC) ENNReal.ofReal_ne_top).ne'
+
+/-- `‖f e^{-ψ}‖^p = ‖f‖^p e^{-pψ}`. -/
+private theorem norm_mul_exp_rpow (f : ℂ) (x p : ℝ) :
+    ‖f * (Real.exp (-x) : ℂ)‖ ^ p = ‖f‖ ^ p * Real.exp (-p * x) := by
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Real.mul_rpow (norm_nonneg _) (Real.exp_pos _).le, ← Real.exp_mul]
+  ring_nf
+
 /-- **The weighted space is a Fock space** (p. 863): with `ψ, ν` as in `weightedSpace`,
 `(∫ |f|^p e^{-pφ} ρ^α dm)^{1/p} ≃ ‖f‖_{F^p_ψ}` for every `f`. -/
 theorem weightedSpace_fockNorm (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ)
@@ -498,6 +552,81 @@ theorem weightedSpace_fockNorm (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDo
             (volume.withDensity fun z ↦ ENNReal.ofReal (massRadius μ z ^ α)) ∧
         eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) (ENNReal.ofReal p)
             (volume.withDensity fun z ↦ ENNReal.ofReal (massRadius μ z ^ α)) ≤
-          ENNReal.ofReal C * fockNorm ψ ν (ENNReal.ofReal p) f := sorry
+          ENNReal.ofReal C * fockNorm ψ ν (ENNReal.ofReal p) f := by
+  obtain ⟨ψ, ν, C, hC, hψ, hrad, hpt⟩ := weightedSpace φ μ hφ α p hp
+  have hp0 : 0 < p := one_pos.trans_le hp
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  have hμ : IsDoublingMeasure μ Cd := hφ.isDoublingMeasure hd
+  obtain ⟨Cd', hd'⟩ := hψ.doubling
+  have hν : IsDoublingMeasure ν Cd' := hψ.isDoublingMeasure hd'
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have hψc : Continuous ψ := continuousOn_univ.1 hψ.weight.continuousOn
+  set C' := max C 1 with hC'def
+  have hC' : 0 < C' := one_pos.trans_le (le_max_right _ _)
+  -- the constant `C^{1/p} ≤ C'`
+  have hCC' : ENNReal.ofReal C ^ (1 / p) ≤ ENNReal.ofReal C' := by
+    have h1 : 1 ≤ ENNReal.ofReal C' := ENNReal.one_le_ofReal.2 (le_max_right _ _)
+    calc ENNReal.ofReal C ^ (1 / p) ≤ ENNReal.ofReal C' ^ (1 / p) :=
+          ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (le_max_left _ _)) (by positivity)
+      _ ≤ ENNReal.ofReal C' ^ (1 : ℝ) :=
+          ENNReal.rpow_le_rpow_of_exponent_le h1 ((div_le_one hp0).2 hp)
+      _ = ENNReal.ofReal C' := ENNReal.rpow_one _
+  -- the densities
+  have hd₁ : Measurable fun z ↦ (massRadius ν z ^ 2)⁻¹ :=
+    ((continuous_massRadius_any ν).measurable.pow_const 2).inv
+  have hd₂ : Measurable fun z ↦ massRadius μ z ^ α :=
+    (continuous_massRadius_any μ).measurable.pow_const α
+  have hd₁0 : ∀ z, 0 < (massRadius ν z ^ 2)⁻¹ := fun z ↦
+    inv_pos.2 (pow_pos (hν.massRadius_pos z) 2)
+  have hd₂0 : ∀ z, 0 < massRadius μ z ^ α := fun z ↦
+    Real.rpow_pos_of_pos (hμ.massRadius_pos z) α
+  -- `f e^{-ψ}` and `f e^{-φ}` are measurable together
+  have hm : ∀ {a b : ℂ → ℝ}, Continuous a → Continuous b → ∀ f : ℂ → ℂ,
+      AEStronglyMeasurable (fun z ↦ f z * (Real.exp (-a z) : ℂ)) volume →
+        AEStronglyMeasurable (fun z ↦ f z * (Real.exp (-b z) : ℂ)) volume := by
+    intro a b ha hb f hf
+    have heq : (fun z ↦ f z * (Real.exp (-b z) : ℂ)) =
+        fun z ↦ f z * (Real.exp (-a z) : ℂ) * (Real.exp (a z - b z) : ℂ) := by
+      funext z
+      rw [mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add]
+      congr 3
+      ring
+    rw [heq]
+    exact hf.mul (Complex.continuous_ofReal.comp
+      (Real.continuous_exp.comp (ha.sub hb))).aestronglyMeasurable
+  refine ⟨ψ, ν, C', hC', hψ, fun z ↦ ?_, fun f ↦ ?_⟩
+  · obtain ⟨r1, r2⟩ := hrad z
+    have hρμ := massRadius_nonneg μ z
+    constructor
+    · calc C'⁻¹ * massRadius μ z ≤ C⁻¹ * massRadius μ z := by
+            gcongr; exact le_max_left _ _
+        _ ≤ _ := r1
+    · calc massRadius ν z ≤ C * massRadius μ z := r2
+        _ ≤ C' * massRadius μ z := by gcongr; exact le_max_left _ _
+  have hfock : fockNorm ψ ν (ENNReal.ofReal p) f =
+      eLpNorm (fun z ↦ f z * (Real.exp (-ψ z) : ℂ)) (ENNReal.ofReal p)
+        (volume.withDensity fun z ↦ ENNReal.ofReal ((massRadius ν z ^ 2)⁻¹)) := by
+    simp only [fockNorm, ENNReal.ofReal_ne_top, ↓reduceIte, sigmaMeasure]
+  rw [hfock]
+  constructor
+  · refine (eLpNorm_withDensity_le hp0 hd₁ hd₂ hd₂0 (hm hφc hψc f) hC fun z ↦ ?_).trans
+      (by gcongr)
+    rw [norm_mul_exp_rpow, norm_mul_exp_rpow]
+    have := (hpt z).2
+    have hf0 : 0 ≤ ‖f z‖ ^ p := Real.rpow_nonneg (norm_nonneg _) p
+    calc ‖f z‖ ^ p * Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹
+        = ‖f z‖ ^ p * (Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹) := by ring
+      _ ≤ ‖f z‖ ^ p * (C * (Real.exp (-p * φ z) * massRadius μ z ^ α)) := by gcongr
+      _ = _ := by ring
+  · refine (eLpNorm_withDensity_le hp0 hd₂ hd₁ hd₁0 (hm hψc hφc f) hC fun z ↦ ?_).trans
+      (by gcongr)
+    rw [norm_mul_exp_rpow, norm_mul_exp_rpow]
+    have := (hpt z).1
+    rw [inv_mul_le_iff₀ hC] at this
+    have hf0 : 0 ≤ ‖f z‖ ^ p := Real.rpow_nonneg (norm_nonneg _) p
+    calc ‖f z‖ ^ p * Real.exp (-p * φ z) * massRadius μ z ^ α
+        = ‖f z‖ ^ p * (Real.exp (-p * φ z) * massRadius μ z ^ α) := by ring
+      _ ≤ ‖f z‖ ^ p * (C * (Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹)) := by gcongr
+      _ = _ := by ring
 
 end MMO
