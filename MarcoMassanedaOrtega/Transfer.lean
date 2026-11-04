@@ -551,37 +551,114 @@ theorem density_eq_of_sandwich {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDou
     (hsand : ∀ (z : ℂ) (s : ℝ), 0 < s →
       μ (rhoBall μ z (s - ε s)) ≤ ν (rhoBall μ z s) ∧ ν (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)))
     (Λ : Set ℂ) :
-    upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ := sorry
+    upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ := by
+  have hC : 0 < C := by
+    by_contra hc
+    have h0 := (hμ.massRadius_pos 0).trans_le (h₂ 0)
+    have : C * massRadius ν 0 ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (not_lt.mp hc) (massRadius_nonneg ν 0)
+    linarith
+  have hcomp := densityWith_eq_of_comparable (μ := ν) hC hμ.massRadius_pos h₁ h₂ Λ
+  have hsw := densityWith_eq_of_sandwich hμ hε hsand Λ
+  exact ⟨hcomp.1.trans hsw.1, hcomp.2.trans hsw.2⟩
 
 /-- **Densities for a multiple of the measure** (used in M19 for the weights `(1 ± ε) φ`):
 `D^±_{cμ}(Λ) = c⁻¹ D^±_μ(Λ)`, although `ρ_{cμ} ≠ ρ_μ`. -/
 theorem density_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ ∧
-      lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := sorry
+      lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := by
+  set c' := ENNReal.ofReal c with hc'_def
+  have hc0 : c' ≠ 0 := (ENNReal.ofReal_pos.mpr hc).ne'
+  have hct : c' ≠ ∞ := ENNReal.ofReal_ne_top
+  have hi0 : c'⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr hct
+  have hit : c'⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr hc0
+  obtain ⟨A, hA1, hA⟩ := massRadius_smul_comparison Cd c hc
+  have hA0 : 0 < A := one_pos.trans_le hA1
+  have hcomp := densityWith_eq_of_comparable (μ := μ) (ρ := massRadius μ)
+    (ρ' := massRadius (c' • μ)) hA0 hμ.massRadius_pos (fun z ↦ (hA μ hμ z).2)
+    (fun z ↦ (inv_mul_le_iff₀ hA0).mp (hA μ hμ z).1) Λ
+  have hq : ∀ r z, densityQuot (c' • μ) Λ r z =
+      c'⁻¹ * densityQuotWith μ (massRadius (c' • μ)) Λ r z := by
+    intro r z
+    simp only [densityQuot, densityQuotWith, Measure.smul_apply, smul_eq_mul]
+    rw [div_eq_mul_inv, div_eq_mul_inv, ENNReal.mul_inv (Or.inl hc0) (Or.inl hct)]
+    ring
+  constructor
+  · calc upperDensity (c' • μ) Λ
+        = limsup (fun r : ℝ ↦ c'⁻¹ * ⨆ z, densityQuotWith μ (massRadius (c' • μ)) Λ r z)
+            atTop := by
+          simp only [upperDensity, hq, ENNReal.mul_iSup]
+      _ = c'⁻¹ * upperDensityWith μ (massRadius (c' • μ)) Λ :=
+          ENNReal.limsup_const_mul_of_ne_top hit
+      _ = c'⁻¹ * upperDensity μ Λ := by rw [hcomp.1]; rfl
+  · calc lowerDensity (c' • μ) Λ
+        = liminf (fun r : ℝ ↦ c'⁻¹ * ⨅ z, densityQuotWith μ (massRadius (c' • μ)) Λ r z)
+            atTop := by
+          simp only [lowerDensity, hq, ENNReal.mul_iInf_of_ne hi0 hit]
+      _ = c'⁻¹ * lowerDensityWith μ (massRadius (c' • μ)) Λ :=
+          ENNReal.liminf_const_mul_of_ne_zero_of_ne_top hi0 hit
+      _ = c'⁻¹ * lowerDensity μ Λ := by rw [hcomp.2]; rfl
 
 /-! ## Corollaries in the forms used downstream (M14–M19) -/
 
 /-- `D⁺_{cμ}(Λ) = c⁻¹ D⁺_μ(Λ)` (first half of `density_smul`). -/
 theorem upperDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
     (hc : 0 < c) (Λ : Set ℂ) :
-    upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ := sorry
+    upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ :=
+  (density_smul hμ hc Λ).1
 
 /-- `D⁻_{cμ}(Λ) = c⁻¹ D⁻_μ(Λ)` (second half of `density_smul`). -/
 theorem lowerDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
     (hc : 0 < c) (Λ : Set ℂ) :
-    lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := sorry
+    lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ :=
+  (density_smul hμ hc Λ).2
 
 /-- Separation does not depend on a scaling of the measure (`ρ_{cμ} ≃ ρ_μ`). -/
 theorem isRhoSeparated_smul_iff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {c : ℝ} (hc : 0 < c) (Λ : Set ℂ) :
-    IsRhoSeparated (ENNReal.ofReal c • μ) Λ ↔ IsRhoSeparated μ Λ := sorry
+    IsRhoSeparated (ENNReal.ofReal c • μ) Λ ↔ IsRhoSeparated μ Λ := by
+  obtain ⟨A, hA1, hA⟩ := massRadius_smul_comparison Cd c hc
+  exact isRhoSeparated_iff_of_massRadius_le (fun z ↦ (hA μ hμ z).2)
+    (fun z ↦ (inv_mul_le_iff₀ (one_pos.trans_le hA1)).mp (hA μ hμ z).1) Λ
 
 /-- Separation for comparable radius functions `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (`C > 0` is necessary: for
 `C = 0` the hypothesis only says `ρ₂ ≡ 0`). -/
 theorem isRhoSeparated_iff_of_comparable {μ₁ μ₂ : Measure ℂ} {C : ℝ}
     (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
-    (hC : 0 < C) (Λ : Set ℂ) : IsRhoSeparated μ₁ Λ ↔ IsRhoSeparated μ₂ Λ := sorry
+    (hC : 0 < C) (Λ : Set ℂ) : IsRhoSeparated μ₁ Λ ↔ IsRhoSeparated μ₂ Λ :=
+  (isRhoSeparated_iff_of_massRadius_le (fun z ↦ (hρ z).2)
+    (fun z ↦ (inv_mul_le_iff₀ hC).mp (hρ z).1) Λ).symm
+
+/-- The hypotheses of `isSampling_iff_of_comparable` give `IsComparableWeight` with the
+constant `max C 1`. -/
+theorem isComparableWeight_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+    (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z) :
+    IsComparableWeight φ₁ μ₁ φ₂ μ₂ (max C 1) where
+  one_le := le_max_right _ _
+  abs_sub_le z := (hφ z).trans (le_max_left _ _)
+  massRadius_le z :=
+    (hρ z).2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg μ₁ z))
+  le_massRadius z := ((inv_mul_le_iff₀ hC).mp (hρ z).1).trans
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg μ₂ z))
+
+/-- `isSampling_iff_of_comparable` under the (necessary) measurability of `φ₁` and `φ₂`. -/
+theorem isSampling_iff_of_comparable_of_measurable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+    (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (hm₁ : Measurable φ₁) (hm₂ : Measurable φ₂) (p : ℝ≥0∞) (Λ : Set ℂ) :
+    IsSampling φ₁ μ₁ p Λ ↔ IsSampling φ₂ μ₂ p Λ :=
+  ((isComparableWeight_of_comparable hC hφ hρ).isSampling_iff_of_measurable hm₁ hm₂ p Λ).symm
+
+/-- `isInterpolating_iff_of_comparable` under the (necessary) measurability of `φ₁` and `φ₂`. -/
+theorem isInterpolating_iff_of_comparable_of_measurable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ}
+    {C : ℝ} (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (hm₁ : Measurable φ₁) (hm₂ : Measurable φ₂) (p : ℝ≥0∞) (Λ : Set ℂ) :
+    IsInterpolating φ₁ μ₁ p Λ ↔ IsInterpolating φ₂ μ₂ p Λ :=
+  ((isComparableWeight_of_comparable hC hφ hρ).isInterpolating_iff_of_measurable hm₁ hm₂ p
+    Λ).symm
 
 /-- Sampling for comparable weights `|φ₁ - φ₂| ≤ C`, `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (no doubling needed;
 `C > 0` excludes the degenerate `ρ₂ ≡ 0`). -/
