@@ -1000,6 +1000,7 @@ end MMO
 ```lean
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Bridge
+import MarcoMassanedaOrtega.Regularization.Kernel
 
 /-!
 # M08 (part 1) — Regularisation of the weight: Theorem 14 and Remark 5 (paper, pp. 876–879)
@@ -1040,38 +1041,203 @@ def smoothingPot (μ : Measure ℂ) (z : ℂ) : ℝ :=
 
 variable {μ : Measure ℂ} {Cd : ℝ≥0}
 
+/-- The dyadic index `⌊log₂ ρ(ζ)⌋`, so that `s(ζ) = 2^{index - 1}`. -/
+def smoothingIndex (μ : Measure ℂ) (ζ : ℂ) : ℤ :=
+  ⌊Real.logb 2 (massRadius μ ζ)⌋
+
+/-- The piece `A_k = {ζ : ⌊log₂ ρ(ζ)⌋ = k}`, on which `s ≡ 2^{k-1}`. -/
+def dyadicPiece (μ : Measure ℂ) (k : ℤ) : Set ℂ :=
+  smoothingIndex μ ⁻¹' {k}
+
+theorem smoothingRadius_eq_of_mem {k : ℤ} {ζ : ℂ} (hζ : ζ ∈ dyadicPiece μ k) :
+    smoothingRadius μ ζ = (2 : ℝ) ^ (k - 1) := by
+  …
+
+theorem smoothingRadius_pos (ζ : ℂ) : 0 < smoothingRadius μ ζ :=
+  zpow_pos two_pos _
+
 theorem smoothingRadius_bounds (hμ : IsDoublingMeasure μ Cd) (ζ : ℂ) :
-    massRadius μ ζ / 4 < smoothingRadius μ ζ ∧ smoothingRadius μ ζ ≤ massRadius μ ζ / 2 := sorry
+    massRadius μ ζ / 4 < smoothingRadius μ ζ ∧ smoothingRadius μ ζ ≤ massRadius μ ζ / 2 := by
+  …
+
+theorem measurable_smoothingIndex (hμ : IsDoublingMeasure μ Cd) :
+    Measurable (smoothingIndex μ) :=
+  Int.measurable_floor.comp
+    ((Real.measurable_log.div_const _).comp hμ.continuous_massRadius.measurable)
 
 theorem measurable_smoothingRadius (hμ : IsDoublingMeasure μ Cd) :
-    Measurable (smoothingRadius μ) := sorry
+    Measurable (smoothingRadius μ) :=
+  (measurable_from_top (f := fun k : ℤ ↦ (2 : ℝ) ^ (k - 1))).comp
+    (measurable_smoothingIndex hμ)
+
+theorem measurableSet_dyadicPiece (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    MeasurableSet (dyadicPiece μ k) :=
+  measurable_smoothingIndex hμ (measurableSet_singleton k)
+
+theorem pairwiseDisjoint_dyadicPiece (μ : Measure ℂ) (T : Set ℤ) :
+    T.Pairwise (Function.onFun Disjoint (dyadicPiece μ)) := fun _ _ _ _ hij ↦
+  Disjoint.preimage _ (disjoint_singleton.2 hij)
+
+/-- **Lemma A** (closed form): if `|x - ζ| ≤ s(ζ)` then `ρ(ζ) ≤ 2ρ(x)`, `2ρ(x) ≤ 3ρ(ζ)`,
+`ρ(x) < 6 s(ζ)` and `s(ζ) ≤ ρ(x)`. -/
+theorem smoothingRadius_local (hμ : IsDoublingMeasure μ Cd) {x ζ : ℂ}
+    (h : dist x ζ ≤ smoothingRadius μ ζ) :
+    massRadius μ ζ ≤ 2 * massRadius μ x ∧ 2 * massRadius μ x ≤ 3 * massRadius μ ζ ∧
+      massRadius μ x < 6 * smoothingRadius μ ζ ∧ smoothingRadius μ ζ ≤ massRadius μ x := by
+  …
+
+/-- **Finiteness of the relevant pieces**: on a bounded set only finitely many dyadic indices
+occur among the `ζ` whose smoothing disc reaches it. -/
+theorem exists_finset_smoothingIndex (hμ : IsDoublingMeasure μ Cd) (R : ℝ) :
+    ∃ F : Finset ℤ, ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F := by
+  …
+
+/-- Decomposition of a lintegral along the pieces. -/
+theorem lintegral_eq_sum_dyadicPiece (hμ : IsDoublingMeasure μ Cd) {F : Finset ℤ}
+    {f : ℂ → ℝ≥0∞} (hf : ∀ ζ, f ζ ≠ 0 → smoothingIndex μ ζ ∈ F) :
+    ∫⁻ ζ, f ζ ∂μ = ∑ k ∈ F, ∫⁻ ζ in dyadicPiece μ k, f ζ ∂μ := by
+  …
+
+/-- Decomposition of a Bochner integral along the pieces. -/
+theorem integral_eq_sum_dyadicPiece {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hμ : IsDoublingMeasure μ Cd) {F : Finset ℤ} {f : ℂ → E}
+    (hf : ∀ ζ, f ζ ≠ 0 → smoothingIndex μ ζ ∈ F)
+    (hint : ∀ k ∈ F, IntegrableOn f (dyadicPiece μ k) μ) :
+    ∫ ζ, f ζ ∂μ = ∑ k ∈ F, ∫ ζ in dyadicPiece μ k, f ζ ∂μ := by
+  …
 
 /-! ## The smoothed density -/
 
-theorem smoothedDens_nonneg (x : ℂ) : 0 ≤ smoothedDens μ x := sorry
+theorem smoothedDens_nonneg (x : ℂ) : 0 ≤ smoothedDens μ x := ENNReal.toReal_nonneg
+
+theorem measurable_smoothedKernel (hμ : IsDoublingMeasure μ Cd) :
+    Measurable (fun p : ℂ × ℂ ↦ OC.bumpKernel (smoothingRadius μ p.2) (p.1 - p.2)) := by
+  …
+
+/-- `W(x) ≤ 144/(π ρ(x)²)`; in particular `W(x) < ∞`. -/
+theorem smoothedDensity_le (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    OC.smoothedDensity μ (smoothingRadius μ) x ≤
+      ENNReal.ofReal (144 / (Real.pi * massRadius μ x ^ 2)) := by
+  …
+
+theorem smoothedDensity_ne_top (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    OC.smoothedDensity μ (smoothingRadius μ) x ≠ ∞ :=
+  ne_top_of_le_ne_top ENNReal.ofReal_ne_top (smoothedDensity_le hμ x)
+
+theorem ofReal_smoothedDens (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    ENNReal.ofReal (smoothedDens μ x) = OC.smoothedDensity μ (smoothingRadius μ) x :=
+  ENNReal.ofReal_toReal (smoothedDensity_ne_top hμ x)
+
+theorem densityMeasure_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
+    densityMeasure (smoothedDens μ) =
+      volume.withDensity (OC.smoothedDensity μ (smoothingRadius μ)) := by
+  …
+
+/-- `∫ f d(w dm) = ∫ f w dm` for a measurable `w ≥ 0`. -/
+theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Measurable w) (hw0 : ∀ z, 0 ≤ w z)
+    (f : ℂ → ℝ) : ∫ z, f z ∂(densityMeasure w) = ∫ z, f z * w z := by
+  …
+
+/-- The smooth piece `w_k(x) = ∫_{A_k} k_{2^{k-1}}(x - ζ) dμ(ζ)`. -/
+def pieceDens (μ : Measure ℂ) (k : ℤ) (x : ℂ) : ℝ :=
+  ∫ ζ, OC.bumpKernel ((2 : ℝ) ^ (k - 1)) (x - ζ) ∂(μ.restrict (dyadicPiece μ k))
+
+theorem pieceDens_nonneg (k : ℤ) (x : ℂ) : 0 ≤ pieceDens μ k x :=
+  integral_nonneg fun _ ↦ OC.bumpKernel_nonneg (zpow_pos two_pos _) _
+
+theorem contDiff_pieceDens (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    ContDiff ℝ (⊤ : ℕ∞) (pieceDens μ k) := by
+  …
+
+theorem integrable_bumpKernel_comp_sub (hμ : IsDoublingMeasure μ Cd) {t : ℝ} (ht : 0 < t)
+    (A : Set ℂ) (x : ℂ) :
+    Integrable (fun ζ ↦ OC.bumpKernel t (x - ζ)) (μ.restrict A) := by
+  …
+
+theorem eventually_mem_closedBall_norm_add_one (x₀ : ℂ) :
+    ∀ᶠ x in 𝓝 x₀, x ∈ closedBall (0 : ℂ) (‖x₀‖ + 1) := by
+  …
+
+/-- Locally, `W = ∑_{k ∈ F} w_k`. -/
+theorem smoothedDensity_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
+    (hF : ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F) {x : ℂ} (hx : x ∈ closedBall (0 : ℂ) R) :
+    OC.smoothedDensity μ (smoothingRadius μ) x = ∑ k ∈ F, ENNReal.ofReal (pieceDens μ k x) := by
+  …
+
+theorem smoothedDens_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
+    (hF : ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F) {x : ℂ} (hx : x ∈ closedBall (0 : ℂ) R) :
+    smoothedDens μ x = ∑ k ∈ F, pieceDens μ k x := by
+  …
+
+theorem smoothedDens_eventuallyEq_sum (hμ : IsDoublingMeasure μ Cd) (x₀ : ℂ) :
+    ∃ F : Finset ℤ, smoothedDens μ =ᶠ[𝓝 x₀] fun x ↦ ∑ k ∈ F, pieceDens μ k x := by
+  …
 
 theorem contDiff_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
-    ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := sorry
+    ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := by
+  …
+
+/-- `‖D^j w(x)‖ ≤ M_j 6^{j+2} ρ(x)^{-j-2}` from `‖D^j k_t‖ ≤ M_j t^{-j-2}`. -/
+theorem norm_iteratedFDeriv_smoothedDens_le (hμ : IsDoublingMeasure μ Cd) {j : ℕ} {M : ℝ}
+    (hM : 0 ≤ M) (hk : ∀ t : ℝ, 0 < t → ∀ y : ℂ,
+      ‖iteratedFDeriv ℝ j (OC.bumpKernel t) y‖ ≤ M / t ^ (j + 2)) (x : ℂ) :
+    ‖iteratedFDeriv ℝ j (smoothedDens μ) x‖ ≤ M * 6 ^ (j + 2) / massRadius μ x ^ (j + 2) := by
+  …
+
+/-- `W(x) ≥ (π ρ(x)²)⁻¹ μ(D(x, ρ(x)/10))`. -/
+theorem smoothedDensity_ge (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    ENNReal.ofReal (1 / (Real.pi * massRadius μ x ^ 2)) * μ (ball x (1 / 10 * massRadius μ x)) ≤
+      OC.smoothedDensity μ (smoothingRadius μ) x := by
+  …
 
 /-- `w ≃ ρ_μ⁻²`, with constants depending only on `Cd`. -/
 theorem smoothedDens_bounds (Cd : ℝ≥0) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ x : ℂ,
-      K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x ∧ smoothedDens μ x ≤ K / massRadius μ x ^ 2 :=
-  sorry
+      K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x ∧ smoothedDens μ x ≤ K / massRadius μ x ^ 2 := by
+  …
 
 /-- `|∇w| ≲ ρ_μ⁻³` and `|∇²w| ≲ ρ_μ⁻⁴`, with constants depending only on `Cd` (the second bound
 is used for Lemma 16, M20). -/
 theorem smoothedDens_deriv_bounds (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ x : ℂ,
       ‖fderiv ℝ (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 3 ∧
-        ‖iteratedFDeriv ℝ 2 (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 4 := sorry
+        ‖iteratedFDeriv ℝ 2 (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 4 := by
+  …
 
 /-- **Sandwich for discs**: `μ{ζ : D(ζ, s(ζ)) ⊆ D(a, t)} ≤ ν(D(a, t)) ≤ μ{ζ : D(ζ, s(ζ)) ∩ D(a, t) ≠ ∅}`,
 with the two sets written as (measurable) inequalities. -/
 theorem smoothed_ball_sandwich (hμ : IsDoublingMeasure μ Cd) (a : ℂ) (t : ℝ) :
     μ {ζ | dist ζ a + smoothingRadius μ ζ ≤ t} ≤ densityMeasure (smoothedDens μ) (ball a t) ∧
-      densityMeasure (smoothedDens μ) (ball a t) ≤ μ {ζ | dist ζ a < t + smoothingRadius μ ζ} :=
-  sorry
+      densityMeasure (smoothedDens μ) (ball a t) ≤ μ {ζ | dist ζ a < t + smoothingRadius μ ζ} := by
+  …
+
+/-- `1 ≤ ν(D(z, 2ρ(z)))`. -/
+theorem one_le_smoothed_ball (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    1 ≤ densityMeasure (smoothedDens μ) (ball z (2 * massRadius μ z)) := by
+  …
+
+theorem smoothed_ball_lt_top (hμ : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) :
+    densityMeasure (smoothedDens μ) (ball z r) < ∞ := by
+  …
+
+/-- Lower bound of `ν` on discs of radius `≤ ρ(a)` from the lower bound of the density. -/
+theorem smoothed_ball_ge {K : ℝ} (hμ : IsDoublingMeasure μ Cd)
+    (hK : ∀ x, K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x) (hK0 : 0 < K) (a : ℂ) {r : ℝ}
+    (hr0 : 0 ≤ r) (hr : r ≤ massRadius μ a) :
+    ENNReal.ofReal (K⁻¹ / (4 * massRadius μ a ^ 2) * (Real.pi * r ^ 2)) ≤
+      densityMeasure (smoothedDens μ) (ball a r) := by
+  …
+
+/-- Upper bound of `ν` on discs of radius `≤ ρ(a)/2` from the upper bound of the density. -/
+theorem smoothed_ball_le {K : ℝ} (hμ : IsDoublingMeasure μ Cd)
+    (hK : ∀ x, smoothedDens μ x ≤ K / massRadius μ x ^ 2) (hK0 : 0 < K) (a : ℂ) {r : ℝ}
+    (hr0 : 0 ≤ r) (hr : r ≤ massRadius μ a / 2) :
+    densityMeasure (smoothedDens μ) (ball a r) ≤
+      ENNReal.ofReal (4 * K / massRadius μ a ^ 2 * (Real.pi * r ^ 2)) := by
+  …
 
 /-- **Asymptotic equality on large discs**: `μ(D^{s-ε(s)}(z)) ≤ ν(D^s(z)) ≤ μ(D^{s+ε(s)}(z))`
 with `ε(s) = o(s)` depending only on `Cd` (here `ε(s) = (A/2)(2 + 2s)^{1-δ}`, Lemma 2). -/
@@ -1079,42 +1245,115 @@ theorem smoothed_rhoBall_sandwich (Cd : ℝ≥0) :
     ∃ ε : ℝ → ℝ, Tendsto (fun s ↦ ε s / s) atTop (𝓝 0) ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ (z : ℂ) (s : ℝ), 0 < s →
         μ (rhoBall μ z (s - ε s)) ≤ densityMeasure (smoothedDens μ) (rhoBall μ z s) ∧
-          densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := sorry
+          densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := by
+  …
 
 /-- `ν = w dm` is doubling, with a constant depending only on `Cd`. -/
 theorem isDoublingMeasure_smoothed (Cd : ℝ≥0) :
     ∃ Cd' : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      IsDoublingMeasure (densityMeasure (smoothedDens μ)) Cd' := sorry
+      IsDoublingMeasure (densityMeasure (smoothedDens μ)) Cd' := by
+  …
 
 /-- `ρ_ν ≃ ρ_μ`, with a constant depending only on `Cd`. -/
 theorem massRadius_smoothed (Cd : ℝ≥0) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
       massRadius (densityMeasure (smoothedDens μ)) z ≤ C * massRadius μ z ∧
-        massRadius μ z ≤ C * massRadius (densityMeasure (smoothedDens μ)) z := sorry
+        massRadius μ z ≤ C * massRadius (densityMeasure (smoothedDens μ)) z := by
+  …
 
 /-! ## The correction potential -/
 
-theorem continuous_smoothingPot (hμ : IsDoublingMeasure μ Cd) : Continuous (smoothingPot μ) :=
-  sorry
 
-theorem smoothingPot_nonneg (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : 0 ≤ smoothingPot μ z := sorry
+theorem ae_ne_of_isDoublingMeasure (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : ∀ᵐ ζ ∂μ, ζ ≠ z := by
+  …
+
+theorem measurable_smoothingPot_integrand (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Measurable (fun ζ ↦ OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) := by
+  …
+
+theorem smoothingPot_integrand_nonneg (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    0 ≤ᵐ[μ] fun ζ ↦ OC.bumpPot (smoothingRadius μ ζ) (z - ζ) := by
+  …
+
+theorem smoothingPot_nonneg (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : 0 ≤ smoothingPot μ z :=
+  integral_nonneg_of_ae (smoothingPot_integrand_nonneg hμ z)
+
+/-- `∫ G_{s(ζ)}(z - ζ) dμ(ζ) ≤ C(Cd)`, by Lemma 5(a). -/
+theorem exists_lintegral_bumpPot_le (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
+      ∫⁻ ζ, ENNReal.ofReal (OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) ∂μ ≤ ENNReal.ofReal C := by
+  …
+
+theorem integrable_smoothingPot_integrand (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Integrable (fun ζ ↦ OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) μ := by
+  …
 
 /-- `V ≤ C(Cd)` (the estimate `|ψ - φ| ≤ C` of Theorem 14), by Lemma 5(a). -/
 theorem smoothingPot_le (Cd : ℝ≥0) :
-    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ, smoothingPot μ z ≤ C :=
-  sorry
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ, smoothingPot μ z ≤ C := by
+  …
+
+/-- The piece `V_k(z) = ∫_{A_k} G_{2^{k-1}}(z - ζ) dμ(ζ)` of the correction potential. -/
+def piecePot (μ : Measure ℂ) (k : ℤ) (z : ℂ) : ℝ :=
+  OC.localPot (μ.restrict (dyadicPiece μ k)) (fun _ ↦ (2 : ℝ) ^ (k - 1)) z
+
+/-- Each piece `(μ|_{A_k}, 2^{k-1})` satisfies the hypotheses of the vendored local potentials
+(constant, hence bounded, radius). -/
+theorem isLocalPotData_piece (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    OC.IsLocalPotData univ (μ.restrict (dyadicPiece μ k)) (fun _ ↦ (2 : ℝ) ^ (k - 1)) where
+  isOpen := isOpen_univ
+  measurable := measurable_const
+  pos := fun _ _ ↦ zpow_pos two_pos _
+  bdd := ⟨_, fun _ ↦ le_rfl⟩
+  ball_subset := fun _ _ ↦ subset_univ _
+  carried := by simp
+  sFinite := by
+  …
+
+theorem continuous_piecePot (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    Continuous (piecePot μ k) :=
+  continuousOn_univ.mp (isLocalPotData_piece hμ k).continuousOn_localPot
+
+/-- Locally, `V = ∑_{k ∈ F} V_k`. -/
+theorem smoothingPot_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
+    (hF : ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) R) :
+    smoothingPot μ z = ∑ k ∈ F, piecePot μ k z := by
+  …
+
+theorem continuous_smoothingPot (hμ : IsDoublingMeasure μ Cd) : Continuous (smoothingPot μ) := by
+  …
 
 /-- **`ΔV = w dm - μ`** in the sense of distributions. -/
 theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
     ∫ z, smoothingPot μ z * Laplacian.laplacian χ z =
-      (∫ z, χ z * smoothedDens μ z) - ∫ z, χ z ∂μ := sorry
+      (∫ z, χ z * smoothedDens μ z) - ∫ z, χ z ∂μ := by
+  …
 
 /-- `Δ(φ + V) = w dm`. -/
 theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
     (hμ : IsDoublingMeasure μ Cd) :
-    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) :=
-  sorry
+    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) where
+  continuousOn := hφ.continuousOn.add (continuous_smoothingPot hμ).continuousOn
+  finite_of_compact := fun K _ hK ↦ by
+    obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
+    exact (measure_mono hR).trans_lt (smoothed_ball_lt_top hμ 0 R)
+  carried := by simp
+  laplacian_eq := fun χ hχ hc _ ↦ by
+    have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (by simp)
+    have hΔc := OC.continuous_laplacian hχ2
+    have hΔs := OC.hasCompactSupport_laplacian hc
+    have hi1 : Integrable (fun z ↦ φ z * Laplacian.laplacian χ z) :=
+      (isSubharmonicWeight_iff_oc.1 hφ).integrable_mul isOpen_univ hΔc hΔs (subset_univ _)
+    have hi2 : Integrable (fun z ↦ smoothingPot μ z * Laplacian.laplacian χ z) :=
+      ((continuous_smoothingPot hμ).mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+    show ∫ z, (φ z + smoothingPot μ z) * Laplacian.laplacian χ z = _
+    simp_rw [add_mul]
+    rw [integral_add hi1 hi2, hφ.laplacian_eq χ hχ hc (subset_univ _),
+      integral_smoothingPot_mul_laplacian hμ hχ2 hc,
+      integral_densityMeasure (contDiff_smoothedDens hμ).continuous.measurable smoothedDens_nonneg]
+    ring
 
 /-! ## Smoothness of `ψ = φ + V`
 
@@ -1129,25 +1368,29 @@ def densityLogPot (g : ℂ → ℝ) (z : ℂ) : ℝ :=
 /-- The logarithmic potential of a smooth compactly supported function is smooth: it is
 `(2π)⁻¹ (g ⋆ log |·|)`, the convolution of `g` with a locally integrable function. -/
 theorem contDiff_densityLogPot {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
-    (hc : HasCompactSupport g) : ContDiff ℝ (⊤ : ℕ∞) (densityLogPot g) := sorry
+    (hc : HasCompactSupport g) : ContDiff ℝ (⊤ : ℕ∞) (densityLogPot g) := by
+  …
 
 /-- `Δ (densityLogPot g) = g` in the sense of distributions, for `g ≥ 0` continuous with compact
 support. -/
 theorem integral_densityLogPot_mul_laplacian {g : ℂ → ℝ} (hg : Continuous g)
     (hc : HasCompactSupport g) (hg0 : ∀ z, 0 ≤ g z) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hχc : HasCompactSupport χ) :
-    ∫ z, densityLogPot g z * Laplacian.laplacian χ z = ∫ z, χ z * g z := sorry
+    ∫ z, densityLogPot g z * Laplacian.laplacian χ z = ∫ z, χ z * g z := by
+  …
 
 /-- **Elliptic regularity for weights**: a weight whose Laplacian has a nonnegative `C^∞` density
 is `C^∞`.  (`0 ≤ w` is needed: `densityMeasure w` only sees `max w 0`.) -/
 theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
     (hψ : IsSubharmonicWeight univ ψ (densityMeasure w)) (hw : ContDiff ℝ (⊤ : ℕ∞) w)
-    (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := sorry
+    (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := by
+  …
 
 /-- The regularised weight `ψ = φ + V` is `C^∞`. -/
 theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
     (hμ : IsDoublingMeasure μ Cd) : ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ φ z + smoothingPot μ z) :=
-  sorry
+  contDiff_of_isSubharmonicWeight (isSubharmonicWeight_add_smoothingPot hφ hμ)
+    (contDiff_smoothedDens hμ) smoothedDens_nonneg
 
 /-! ## Theorem 14 and Remark 5 -/
 
@@ -1165,12 +1408,14 @@ theorem theorem14_regular (Cd : ℝ≥0) :
         (∀ z, ‖fderiv ℝ (smoothedDens μ) z‖ ≤ C / massRadius μ z ^ 3) ∧
         ∀ (z : ℂ) (s : ℝ), 0 < s →
           μ (rhoBall μ z (s - ε s)) ≤ densityMeasure (smoothedDens μ) (rhoBall μ z s) ∧
-            densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := sorry
+            densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := by
+  …
 
 /-- **Remark 5** (p. 876): the regularisation does not change the densities of any `Λ`. -/
 theorem remark5 (hμ : IsDoublingMeasure μ Cd) (Λ : Set ℂ) :
     upperDensity (densityMeasure (smoothedDens μ)) Λ = upperDensity μ Λ ∧
-      lowerDensity (densityMeasure (smoothedDens μ)) Λ = lowerDensity μ Λ := sorry
+      lowerDensity (densityMeasure (smoothedDens μ)) Λ = lowerDensity μ Λ := by
+  …
 
 /-- **Theorem 14 and Remark 5** (paper, p. 876): regularisation of the weight.  There is a
 subharmonic `ψ` with `|ψ - φ| ≤ C` whose Laplacian `ν = w dm` is doubling, with a smooth density
@@ -1183,8 +1428,8 @@ theorem theorem14 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       (∀ z, C⁻¹ * massRadius μ z ≤ massRadius ν z ∧ massRadius ν z ≤ C * massRadius μ z) ∧
       (∀ z, C⁻¹ / massRadius ν z ^ 2 ≤ w z ∧ w z ≤ C / massRadius ν z ^ 2) ∧
       (∀ z, ‖fderiv ℝ w z‖ ≤ C / massRadius μ z ^ 3) ∧
-      ∀ Λ : Set ℂ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ :=
-  sorry
+      ∀ Λ : Set ℂ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ := by
+  …
 
 /-! ## Corollaries in the forms used downstream (M14, M15, M19) -/
 
@@ -1195,7 +1440,8 @@ theorem exists_isRegularWeight_comparable {φ : ℂ → ℝ} {μ : Measure ℂ} 
       (∀ z, C⁻¹ * massRadius μ z ≤ massRadius (densityMeasure w) z ∧
         massRadius (densityMeasure w) z ≤ C * massRadius μ z) ∧
       ∀ Λ : Set ℂ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
-        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := by
+  …
 
 /-- **Regularisation and transfer** (Theorem 14 and Remark 5, M19): a regular weight with the same
 interpolating and sampling sequences (every `p`), the same `ρ`-separated sequences and the same
@@ -1206,7 +1452,8 @@ theorem exists_regularWeight_transfer (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ
       (∀ p Λ, IsSampling φ μ p Λ ↔ IsSampling ψ (densityMeasure w) p Λ) ∧
       (∀ Λ, IsRhoSeparated μ Λ ↔ IsRhoSeparated (densityMeasure w) Λ) ∧
       ∀ Λ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
-        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := by
+  …
 
 end MMO
 ```
@@ -1328,3 +1575,95 @@ listed above, `isComparableWeight_of_comparable` (the hypotheses of `*_of_compar
 
 No new problem of the paper was found in this part (the transfer of the spaces in Remark 5 concerns
 continuous weights, where the measurability issue does not arise).
+
+### 7.2 Implementation notes for `Regularization.lean` (formal proof, branch `impl/im-regular`)
+
+**Status.** All 24 frozen statements are proved; no statement changed
+(`scripts/check_statements.py scaffold-reviewed .`). `theorem14` is character-identical to
+`comparator/statements.lean`. Axioms: `propext`, `Classical.choice`, `Quot.sound`, plus `sorryAx`
+coming only from the upstream `lemma5a` (M03, still `sorry`), which enters through
+`exists_lintegral_bumpPot_le` (the uniform bound `V ≤ C`, and the integrability of
+`ζ ↦ G_{s(ζ)}(z − ζ)` used to split `V` into pieces). Hence `smoothingPot_le`,
+`continuous_smoothingPot`, `integral_smoothingPot_mul_laplacian`,
+`isSubharmonicWeight_add_smoothingPot`, `contDiff_add_smoothingPot`, `theorem14_regular`,
+`theorem14` and the two corollaries depend on `lemma5a`; everything else (density bounds and
+smoothness, derivative bounds, sandwiches, doubling of `ν`, `ρ_ν ≃ ρ_μ`, `remark5`, the elliptic
+regularity lemmas) is `sorry`-free (`lemma11` and all of M02 are proved).
+
+**New file** `MarcoMassanedaOrtega/Regularization/Kernel.lean` (general analysis, no reference to
+`μ`'s doubling): `integral_comp_sub_eq_convolution`, `contDiff_integral_comp_sub`,
+`hasFDerivAt_integral_comp_sub`, `fderiv_integral_comp_sub`,
+`norm_iteratedFDeriv_integral_comp_sub_le` (for `ν` locally finite and `g` smooth with compact
+support, `‖D^n(∫ g(· − ζ) dν)(x)‖ ≤ ∫ ‖D^n g(x − ζ)‖ dν(ζ)`, by induction on `n`, generalising the
+target space), `bumpKernel_eq_comp` (`k_t = t⁻² k_1(t⁻¹ ·)`, from `OC.kernel_scale`),
+`tsupport_bumpKernel_subset`, `iteratedFDeriv_bumpKernel_eq_zero` (outside `D̄(0, t)`),
+`exists_norm_iteratedFDeriv_bumpKernel_le` (`‖D^j k_t‖ ≤ M_j t^{−j−2}`, via
+`iteratedFDeriv_const_smul_apply`, `ContinuousLinearMap.iteratedFDeriv_comp_right`,
+`norm_compContinuousLinearMap_le`).
+
+**Deviations from §4.3–§4.9.**
+- *Pieces.* `A_k := dyadicPiece μ k = smoothingIndex μ ⁻¹' {k}` with
+  `smoothingIndex μ ζ = ⌊log₂ ρ(ζ)⌋` (fibres, so `s ≡ 2^{k−1}` on `A_k` by `rfl`-rewriting,
+  disjointness and measurability are immediate). The finiteness helper is
+  `exists_finset_smoothingIndex`: `∀ R, ∃ F, ∀ x ∈ D̄(0,R), ∀ ζ, |x − ζ| ≤ s(ζ) → ⌊log₂ ρ(ζ)⌋ ∈ F`,
+  with `F = Icc ⌊log₂(2m/3)⌋ ⌊log₂(2M)⌋` (`m = min ρ` on the compact disc, `M = ρ(0) + R` by the
+  Lipschitz bound) and the closed form of Lemma A (`smoothingRadius_local`:
+  `|x − ζ| ≤ s(ζ) ⟹ ρ(ζ) ≤ 2ρ(x)`, `2ρ(x) ≤ 3ρ(ζ)`, `ρ(x) < 6s(ζ)`, `s(ζ) ≤ ρ(x)`). Integrals are
+  split with `lintegral_eq_sum_dyadicPiece` / `integral_eq_sum_dyadicPiece`
+  (`lintegral_biUnion_finset`, `integral_biUnion_finset`), not with `Measure.sum`.
+- *`w`.* `pieceDens μ k x = ∫_{A_k} k_{2^{k−1}}(x − ζ) dμ`; `smoothedDens_eq_sum`: `w = ∑_{k∈F} w_k`
+  on `D̄(0,R)`. This also gives `W(x) < ∞`, but the identification
+  `densityMeasure w = volume.withDensity W` (`densityMeasure_smoothedDens`) uses the explicit upper
+  bound `W(x) ≤ 144/(πρ(x)²)` (`smoothedDensity_le`). Lower bound: `smoothedDensity_ge`,
+  `W(x) ≥ (πρ(x)²)⁻¹ μ(D(x, ρ(x)/10))` (on `D(x, ρ(x)/10)`: `s(ζ) ≤ ρ(x)` and `|x − ζ| < s(ζ)/2`);
+  `K = max(1, 144/π, π/c₀)`, `c₀ = A⁻¹ min(10^{−γ}, 10^{−1/γ})`.
+- *Derivatives.* `HasCompactSupport.hasFDerivAt_convolution_right` needs an invariant measure, so
+  the derivative of `w_k` is computed by `hasFDerivAt_integral_of_dominated_of_fderiv_le` (bound
+  `M · 1_{D̄(x₀, T+1)}`, `tsupport g ⊆ D̄(0,T)`); `contDiff_integral_comp_sub` still uses Mathlib's
+  `HasCompactSupport.contDiff_convolution_right` (no invariance needed). Both bounds of
+  `smoothedDens_deriv_bounds` come from one lemma, `norm_iteratedFDeriv_smoothedDens_le`
+  (`‖D^j w(x)‖ ≤ M_j 6^{j+2} ρ(x)^{−j−2}`), with `j = 1` (`norm_iteratedFDeriv_one`) and `j = 2`;
+  the pointwise bound is `‖D^j k_{s(ζ)}(x − ζ)‖ ≤ M_j 6^{j+2}ρ(x)^{−j−2} 1_{D̄(x, ρ(x))}(ζ)` and
+  `μ(D̄(x, ρ(x))) = 1`. `C = 216 M₁ + 1296 M₂ + 1`.
+- *Sandwich.* As in §4.5 (`lintegral_lintegral_swap`, joint measurability as in
+  `OC.IsLocalPotData.measurable_kernel_prod` with `measurable_smoothingRadius`); the identity
+  `∫ k_s(x − ζ) dx = 1` is `OC.integral_kernel_bump_sub`.
+- *Doubling of `ν`* (`isDoublingMeasure_smoothed`) uses three regimes and **no** `ε(s)/s → 0`, no
+  `corollary3`: (i) `t ≥ ρ(a)`: `ν(D(a,2t)) ≤ μ(D(a, 4t + ρ(a))) ≤ μ(D(a, 2⁴·t/3)) ≤ C_d⁴ μ(D(a,t/3))
+  ≤ C_d⁴ ν(D(a,t))` (the sandwich; `D(a, t/3) ⊆ F(a,t)` since `s(ζ) ≤ (ρ(a) + |ζ − a|)/2`);
+  (ii) `t < ρ(a)/4`: `w ≤ 4K/ρ(a)²` on `D(a,2t)` and `w ≥ K⁻¹/(4ρ(a)²)` on `D(a,t)` (Lipschitz
+  `ρ`; `smoothed_ball_le`, `smoothed_ball_ge`), ratio `64K²`; (iii) `ρ(a)/4 ≤ t < ρ(a)`:
+  `ν(D(a,2t)) ≤ μ(D(a, 5ρ(a))) ≤ C_d³` and `ν(D(a,t)) ≥ ν(D(a, ρ(a)/4)) ≥ π/(64K)`.
+  `C_d' = C_d⁴ + 64K² + 64 C_d³ K/π`. `ν ≠ 0` and `ν(D) < ∞` from `one_le_smoothed_ball`
+  (`ν(D(z, 2ρ(z))) ≥ μ(D(z, ρ(z))) = 1`) and `smoothed_ball_lt_top`.
+- *`massRadius_smoothed`* with `C = 4K`, directly from the definition of `massRadius` as an
+  infimum (`csInf_le`, `le_csInf`), without the doubling of `ν`: `ρ_ν ≤ 2ρ_μ` by
+  `one_le_smoothed_ball`, and `ν(D(z, ρ(z)/(4K))) ≤ π/(4K) < 1` by `smoothed_ball_le`.
+- *`smoothed_rhoBall_sandwich`*: `ε(S) = (A/2)(2 + 2S)^{1−δ}` as in §4.5; `ε(S)/S → 0` by
+  comparison with `(A/2)4^{1−δ} S^{−δ}` for `S ≥ 1`.
+- *`V`.* `smoothingPot_nonneg` needs only `μ{z} = 0` (`ae_ne_of_isDoublingMeasure`).
+  `exists_lintegral_bumpPot_le` is the pattern of `OC.exists_localPot_le` with
+  `log(s²/|z−ζ|²) ≤ 2 log(2ρ(z)/|z − ζ|)` on `{|z − ζ| < s(ζ)} ⊆ D(z, ρ(z))` and `lemma5a`
+  (`C = (2π)⁻¹C₅ + (4π)⁻¹C₀ + 1`); it gives both `smoothingPot_le` and
+  `integrable_smoothingPot_integrand`. `piecePot μ k = OC.localPot (μ|_{A_k}) (const 2^{k−1})`,
+  `isLocalPotData_piece` (the field `logSmall` from **`OC.logSmall_plane`** for `μ` and
+  monotonicity in the measure; `locFin` from `measure_closedBall_lt_top`), `smoothingPot_eq_sum`.
+- *`integral_smoothingPot_mul_laplacian`*: `∫ V_k Δχ = ∫ χ w_k − ∫_{A_k} χ dμ`, using
+  `OC.smoothedDensity (μ|_{A_k}) (const) = ofReal ∘ w_k` and the helper `integral_densityMeasure`
+  (`∫ f d(w dm) = ∫ f w` for measurable `w ≥ 0`, via `integral_withDensity_eq_integral_smul`).
+- *Elliptic regularity* exactly as §4.8 (`ContDiffBump` with `rIn = ‖z₀‖ + 1`, `rOut = 2rIn`).
+- *Lipschitz field of `theorem14_regular`*: the lower bound `ρ_μ(y) ≥ ρ_μ(z)/L` on
+  `D̄(z, C_ρ ρ_μ(z))` uses the second inequality of `massRadius_comparison`
+  (`L = A(1 + C_ρ)^η`) instead of `corollary3`. `K' = max(1, K C_ρ², C_D L³ C_ρ³)`,
+  `C = max(1, C_V, C_ρ, C_D)`; `theorem14` uses `max K' C`.
+- *`exists_regularWeight_transfer`* passes the measurability of `φ`
+  (`hφ.weight.continuousOn` + `continuousOn_univ`) and of `ψ = φ + V` (`ψ ∈ C^∞`) to the corrected
+  `IsComparableWeight.{isSampling_iff, isInterpolating_iff}` (NOTEBOOK I-01).
+
+**Hypotheses of frozen statements.** None is unused in Lean. One is logically redundant:
+`hμ` of `measurable_smoothingRadius` (only the continuity of `massRadius μ` is used, which holds
+for every measure, `continuous_massRadius_any`). (`hg0` of `integral_densityLogPot_mul_laplacian`
+is used, but could be removed by splitting `g = g⁺ − g⁻`.)
+
+No new problem of the paper was found in this part (the route of §1.1 [NOTEBOOK S] works as
+planned; the doubling of `ν` is simpler than the paper's, see above).

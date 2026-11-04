@@ -314,11 +314,12 @@ Notation: `b` a box, `W := b.width = x₂ − x₁`, `H := b.height = y₂ − y
 
 ---
 
-## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Partition.lean`)
+## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Partition.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Corona
 import OrtegaCerdaMultipliers.Partition.Rectangles
+import MarcoMassanedaOrtega.Partition.Fine
 
 /-!
 # M05 — Partition of `ℂ` into quasi-squares of constant mass (paper, pp. 871–874)
@@ -379,28 +380,39 @@ def height (b : Box) : ℝ := b.y₂ - b.y₁
 /-- Non-degenerate box with side ratio at most `L` (`OC.IsRectLE`). -/
 def IsRatioLE (L : ℝ) (b : Box) : Prop := OC.IsRectLE L b.x₁ b.x₂ b.y₁ b.y₂
 
-theorem measurableSet_toSet (b : Box) : MeasurableSet b.toSet := sorry
+theorem measurableSet_toSet (b : Box) : MeasurableSet b.toSet := OC.measurableSet_rect _ _ _ _
 
 theorem centre_mem_toSet {b : Box} (hx : b.x₁ < b.x₂) (hy : b.y₁ < b.y₂) :
-    b.centre ∈ b.toSet := sorry
+    b.centre ∈ b.toSet := by
+  …
 
 /-- The side ratio of a box with `IsRatioLE L` lies in `[L⁻¹, L]`. -/
 theorem IsRatioLE.height_div_width_mem {L : ℝ} {b : Box} (h : b.IsRatioLE L) :
-    b.height / b.width ∈ Icc L⁻¹ L := sorry
+    b.height / b.width ∈ Icc L⁻¹ L := by
+  …
 
 /-- **Every box is a quasi-square** `R^r_α(c)` (M04, `rhoRect`) around its centre `c`, with
 `α = height/width` and `r = width/(2ρ(c))`, at the scale `ρ = ρ_μ` of any doubling measure `μ`
 (degenerate boxes included: both sides are then empty). -/
 theorem toSet_eq_rhoRect {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) (b : Box) :
-    b.toSet = rhoRect μ b.centre (b.height / b.width) (b.width / (2 * massRadius μ b.centre)) :=
-  sorry
+    b.toSet = rhoRect μ b.centre (b.height / b.width) (b.width / (2 * massRadius μ b.centre)) := by
+  …
 
 /-- A box with `y₁ < y₂` has the same measure as the open rectangle with the same centre,
 `α = height/width` and half-width `width/2` (the boundary is null).  (For `x₂ ≤ x₁` both sides are
 empty.) -/
 theorem measure_toSet_eq_gaugeBall {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
     {b : Box} (hy : b.y₁ < b.y₂) :
-    μ b.toSet = μ (gaugeBall (rectGauge (b.height / b.width)) b.centre (b.width / 2)) := sorry
+    μ b.toSet = μ (gaugeBall (rectGauge (b.height / b.width)) b.centre (b.width / 2)) := by
+  …
+
+/-- Inner and outer discs of a box of mass one (Theorem 8 (c), corrected; blueprint §3.3):
+`D(c, ρ(c)/(2L)) ⊆ b ⊆ D̄(c, 2Lρ(c))`. -/
+theorem inner_outer {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) {L : ℝ} {b : Box}
+    (hb : b.IsRatioLE L) (h1 : μ b.toSet = 1) :
+    ball b.centre (1 / (2 * L) * massRadius μ b.centre) ⊆ b.toSet ∧
+      b.toSet ⊆ closedBall b.centre (2 * L * massRadius μ b.centre) := by
+  …
 
 end Box
 
@@ -421,49 +433,57 @@ structure IsQuasiSquarePartition (μ ν : Measure ℂ) (s L a A : ℝ) (R : ℕ 
 `L, a, A` depending only on the doubling constant. -/
 theorem theorem8 (Cd : ℝ≥0) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ 1 L a A R := sorry
+      ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ 1 L a A R := by
+  …
 
 /-- **Remark 3** (p. 871), uniform form: quasi-squares of mass `s`, obtained from Theorem 8 for
 `s⁻¹ μ`.  The constants depend only on `Cd`; the scale is `ρ_{s⁻¹μ}`. -/
 theorem remark3 (Cd : ℝ≥0) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R :=
-  sorry
+      ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R := by
+  …
 
 /-- **Remark 3** at the scale `ρ_μ`: the constants depend on `Cd` and `s`. -/
 theorem remark3' (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ s L a A R := sorry
+      ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ s L a A R := by
+  …
 
 /-- Growth of the scale with the mass: `ρ_{t⁻¹μ}(z) ≥ c t^γ ρ_μ(z)` for `t ≥ 1` (so quasi-squares
 of large mass are large in units of `ρ_μ`; used in Theorem 41). -/
 theorem massRadius_inv_smul_ge (Cd : ℝ≥0) :
     ∃ c γ : ℝ, 0 < c ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ t : ℝ, 1 ≤ t →
-      ∀ z : ℂ, c * t ^ γ * massRadius μ z ≤ massRadius (ENNReal.ofReal t⁻¹ • μ) z := sorry
+      ∀ z : ℂ, c * t ^ γ * massRadius μ z ≤ massRadius (ENNReal.ofReal t⁻¹ • μ) z := by
+  …
 
 namespace IsQuasiSquarePartition
 
 variable {μ ν : Measure ℂ} {s L a A : ℝ} {R : ℕ → Box}
 
 theorem centre_mem (hP : IsQuasiSquarePartition μ ν s L a A R) (k : ℕ) :
-    (R k).centre ∈ (R k).toSet := sorry
+    (R k).centre ∈ (R k).toSet :=
+  Box.centre_mem_toSet (hP.ratio k).1 (hP.ratio k).2.1
 
 /-- (a) of Theorem 8: `μ = Σ_k μ|R_k`. -/
 theorem sum_restrict (hP : IsQuasiSquarePartition μ ν s L a A R) :
-    Measure.sum (fun k ↦ μ.restrict (R k).toSet) = μ := sorry
+    Measure.sum (fun k ↦ μ.restrict (R k).toSet) = μ := by
+  …
 
 /-- The centres are `a`-separated at the scale `ρ_ν`. -/
 theorem separated (hP : IsQuasiSquarePartition μ ν s L a A R) :
     ∀ k l, k ≠ l → a * max (massRadius ν (R k).centre) (massRadius ν (R l).centre) ≤
-      dist (R k).centre (R l).centre := sorry
+      dist (R k).centre (R l).centre := by
+  …
 
 /-- (c) of Theorem 8 (with `C > 0`, not the printed `C < 0`; NOTEBOOK, B2): upper bound. -/
 theorem diam_le (hP : IsQuasiSquarePartition μ ν s L a A R) (k : ℕ) :
-    Metric.diam (R k).toSet ≤ 2 * A * massRadius ν (R k).centre := sorry
+    Metric.diam (R k).toSet ≤ 2 * A * massRadius ν (R k).centre := by
+  …
 
 /-- (c) of Theorem 8: lower bound. -/
 theorem le_diam (hP : IsQuasiSquarePartition μ ν s L a A R) (k : ℕ) :
-    2 * a * massRadius ν (R k).centre ≤ Metric.diam (R k).toSet := sorry
+    2 * a * massRadius ν (R k).centre ≤ Metric.diam (R k).toSet := by
+  …
 
 end IsQuasiSquarePartition
 
@@ -477,7 +497,8 @@ theorem corollary10 (Cd : ℝ≥0) (T : ℝ) :
       (∀ k, S k ⊆ closedBall (c k) (T * massRadius μ (c k))) → ∀ (z : ℂ) (s : ℝ), 0 ≤ s →
         (⋃ k ∈ {k | (S k ∩ rhoBall μ z s).Nonempty}, S k) ⊆
             rhoBall μ z (s + A * (1 + s) ^ (1 - δ)) ∧
-          rhoBall μ z (s - A * (1 + s) ^ (1 - δ)) ⊆ ⋃ k ∈ {k | S k ⊆ rhoBall μ z s}, R k := sorry
+          rhoBall μ z (s - A * (1 + s) ^ (1 - δ)) ⊆ ⋃ k ∈ {k | S k ⊆ rhoBall μ z s}, R k := by
+  …
 
 end MMO
 ```
@@ -497,6 +518,70 @@ end MMO
   `(μ (rect …)).toReal = n`; convert with `OC.rect_eq_natCast_of_toReal`.
 - **Re-indexing.** `Denumerable.eqv (Σ j, Fin (n j))` after `Encodable` (`Sigma.encodable`, `Fin.encodable`) and
   `Infinite` (`Infinite.of_injective (fun j ↦ ⟨j, ⟨0, hn j⟩⟩)`).
+
+### 5.1 Formalization record (implementation, branch `impl/im-partition`)
+
+All 15 `sorry`s of the scaffold are proved; `Partition.lean`, `Partition/Coarse.lean` and `Partition/Fine.lean` contain
+no `sorry`, and every theorem depends only on `propext`, `Classical.choice`, `Quot.sound` (M02, M04 and the vendored
+`OC` files are fully proved). No frozen statement was changed; none has an unused hypothesis.
+
+**Files** (≈1070 lines in all).
+- `Partition.lean` (statements, §3.3–3.7): the Box API, `IsQuasiSquarePartition` lemmas, `theorem8`, `remark3`,
+  `remark3'`, `massRadius_inv_smul_ge`, `corollary10`. Imports `Partition/Fine.lean`.
+- `Partition/Coarse.lean` (§3.1, namespace `MMO.Partition`): the spiral and `exists_coarse_partition`.
+- `Partition/Fine.lean` (§3.2, namespace `MMO.Partition`): `exists_unit_partition` (the call to
+  `OC.exists_rect_partition` and the re-indexing, by `nonempty_equiv_of_countable` as in OC rather than
+  `Denumerable.eqv`). The planned `Partition/Theorem8.lean` is not needed: `theorem8` itself (in `Partition.lean`)
+  only converts the pieces to `Box`es and applies `Box.inner_outer`.
+- Both new files are imported by the root `MarcoMassanedaOrtega.lean`.
+
+**Deviations from the blueprint.**
+- *Coarse partition (§3.1), mass of the strips.* Only **one** mass condition per step is used: the lower half-strip
+  (`t ∈ [0, ℓ/2]`) has positive mass because it contains a disc (`measure_ball_pos`), so `n := ⌈f(ℓ/2)⌉₊ ≥ 1`
+  (`Nat.one_le_ceil_iff`); only the upper half-strip needs mass `≥ 1`, i.e. `f(ℓ) ≥ f(ℓ/2) + 1`. The same for the
+  initial rectangle.
+- *Choice of `S*`.* Instead of the explicit `S* = max(ρ₀/4, (32A₁)^{1/δ₁}ρ₀)` (via `massRadius_comparison`) the scale is
+  obtained per measure (`exists_good_scale`): choose `S ≥ 1` with `μ(D(0, S)) > Cd⁵` (`tendsto_measure_ball_atTop`);
+  then for `ℓ ≥ S`, `|p| ≤ 4ℓ`: `Cd⁵ < μ(D(0, ℓ)) ≤ μ(D(p, 8ℓ)) ≤ Cd⁵ μ(D(p, ℓ/4))`, so `μ(D(p, ℓ/4)) ≥ 1`. The coarse
+  partition only needs ratio `≤ 3` and integer masses, so its constants may depend on `μ`.
+- *Initial rectangle.* `[−S, −S + t₀) × [−S, S)` with `t₀ ∈ [2S, 4S]` (a "right" step from the segment `{−S} × [−S, S)`
+  with `ℓ = 4S`), so `0` lies in it and `H/W ∈ [1/2, 1]`; the invariant `S ≤ W, H` replaces "both sides `≥ S*`".
+- *Exhaustion.* By induction on `m`: `x₂(Q_m) ≥ ⌊(m+2)/4⌋S/2`, `−x₁(Q_m) ≥ ⌊m/4⌋S/2`, `y₂(Q_m) ≥ ⌊(m+3)/4⌋S/2`,
+  `−y₁(Q_m) ≥ ⌊(m+1)/4⌋S/2` (one strip of thickness `≥ S/2` on each side every four steps); at `m = 4N` all four
+  bounds are `NS/2`.
+- *Inner/outer discs (§3.3).* `ρ(c) ≤ M` is obtained directly from `b ⊆ D̄(c, M)`, `measure_closedBall_eq` and
+  `one_le_measure_ball_iff` (no intermediate radius). `le_diam`/`diam_le` use `Metric.diam_ball_eq`/`diam_closedBall`
+  instead of the limit `t ↑ aρ`.
+- *Corollary 10.* The case `T < 0` needs no separate treatment: with `T⁺ = max T 0`, `S k ⊆ D̄(c_k, T⁺ρ(c_k))`.
+
+**Auxiliary declarations added.**
+- `Partition.lean` (namespace `MMO`): `Box.inner_outer` (§3.3: a box of ratio `≤ L` and mass `1` satisfies
+  `D(c, ρ(c)/(2L)) ⊆ b ⊆ D̄(c, 2Lρ(c))`).
+- `Partition/Coarse.lean` (namespace `MMO.Partition`): `rect_subset_ball` (copied from
+  `../MR1949832/OrtegaCerdaMultipliers/Partition/Lemma4.lean`, commit `0b811f4`, `OC.l4_rect_subset_ball`),
+  `measure_rect_lt_top`, `ball_subset_rect`, `measure_rect_pos`, `exists_good_scale`, `one_le_measure_rect`; the
+  abstract intermediate value step `exists_nat_mass` (`F t` with continuous mass on `[ℓ/2, ℓ]`, positive at `ℓ/2`,
+  increasing by `≥ 1` ⟹ some `F t` has positive integer mass) and its four instances `exists_strip_right`,
+  `exists_strip_left` (by subtraction, `OC.rect_toReal_add_x`), `exists_strip_top`, `exists_strip_bottom` (through
+  `μ.map OC.swapReIm`); the state structure `CRect` with `toSet`, `side`, `strip`, `grow`, `Inv` (the parity-dependent
+  ratio invariant of §3.1, as linear inequalities), the unfolding lemmas `side_of_even/odd`, `strip_of_mod0..3`,
+  `grow_of_mod0..3`, `mod_four`, and `disjoint_strip`, `toSet_grow`, `strip_isRectLE`, `inv_grow`, `exists_step`;
+  `exists_coarse_partition`. The recursion is `Q (n+1) = grow n (Q n) (T n (Q n))` with `T` obtained by `choose` from
+  `∀ n Q, ∃ t, Inv S n Q → …`.
+- `Partition/Fine.lean` (namespace `MMO.Partition`): `sigma_partition` (copied from `OC.l4_sigma_partition`, same
+  provenance, index `ℤ × ℤ` → `ℕ`), `unitRatioBound Cd := OC.rectRatioBound ⌈Cd⁵⌉₊ Cd³ 1`, `one_le_unitRatioBound`,
+  `exists_unit_partition` (the hypotheses of `OC.exists_rect_partition` checked as in §3.2, following
+  `OC.l4_plane_strong`, with `P = True`).
+
+**Constants.** `theorem8`: `L = unitRatioBound Cd`, `a = 1/(2L)`, `A = 2L`; `remark3`: the same; `remark3'`:
+`(L, a/A', A A')` with `A'` from `massRadius_smul_comparison Cd s⁻¹`; `massRadius_inv_smul_ge`: `c = A₀^{−γ₀}`,
+`γ = γ₀` from `measure_rhoBall_bounds`; `corollary10`: `A = A₉ r₀`, `δ = δ₉` with
+`r₀ = 2T⁺(A₁(1+T⁺)^{η₁}) + 1`.
+
+**[NOTEBOOK] candidates.** No new mistakes beyond §1 and §7. The formal proof confirms the corrected (c) of §1 (item 2
+of §7) and the replacement of the recursive construction (item 4) by the cyclic strips: the invariants
+`H/W ∈ [1/2, 6/5]` (before vertical steps), `H/W ∈ [1, 11/5]` (before horizontal steps) and `|p| ≤ 4ℓ` hold as stated
+in §3.1.
 
 ## 6. Interface
 

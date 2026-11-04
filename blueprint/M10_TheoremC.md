@@ -406,7 +406,7 @@ Exactly §4.6 with `dbar_kernel_operator_sigma`:
 
 ---
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/TheoremC.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/TheoremC.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Peak
@@ -440,9 +440,12 @@ noncomputable section
 
 namespace MMO
 
+/-! ## The cover and the kernel `H` (§4.1–4.2) -/
+
 /-- A countable cover of `ℂ` by discs `D^r(c_n)` (Lindelöf), for a doubling measure and `r > 0`. -/
 theorem exists_rhoBall_cover {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {r : ℝ}
-    (hr : 0 < r) : ∃ c : ℕ → ℂ, (⋃ n, rhoBall μ (c n) r) = univ := sorry
+    (hr : 0 < r) : ∃ c : ℕ → ℂ, (⋃ n, rhoBall μ (c n) r) = univ := by
+  …
 
 /-- **The kernel of the solution operator** (proof of Theorem C, p. 884): for every `M ∈ ℕ` there is
 `A = A(Cd, M)` and, for every doubling weight with constant `Cd`, a measurable
@@ -453,7 +456,10 @@ theorem exists_dbar_kernel (Cd : ℝ≥0) (M : ℕ) :
       ∃ H : ℂ → ℂ → ℂ, Measurable (Function.uncurry H) ∧
         (∀ ζ, Differentiable ℂ (fun z ↦ H z ζ)) ∧ (∀ ζ, H ζ ζ = 1) ∧
         ∀ z ζ, ‖H z ζ‖ ≤
-          A * Real.exp (φ z - φ ζ) / (1 + dist z ζ / massRadius μ ζ) ^ M := sorry
+          A * Real.exp (φ z - φ ζ) / (1 + dist z ζ / massRadius μ ζ) ^ M := by
+  …
+
+/-! ## The Schur kernel `k(z, ζ)` and its row and column bounds on `(ℂ, dm)` (§4.3–4.4) -/
 
 /-- The positive kernel `k(z, ζ) = (1 + |z - ζ|/ρ(ζ))^{-M} / (|z - ζ| ρ(ζ))` of the Schur test in
 the proof of Theorem C (`0` on the diagonal). -/
@@ -461,14 +467,82 @@ def rhoKernel (μ : Measure ℂ) (M : ℕ) (z ζ : ℂ) : ℝ≥0∞ :=
   ENNReal.ofReal (((1 + dist z ζ / massRadius μ ζ) ^ M * (dist z ζ * massRadius μ ζ))⁻¹)
 
 theorem measurable_rhoKernel (μ : Measure ℂ) (M : ℕ) :
-    Measurable (Function.uncurry (rhoKernel μ M)) := sorry
+    Measurable (Function.uncurry (rhoKernel μ M)) := by
+  …
+
+/-- The one-dimensional integral `∫_0^∞ (1 + t/s)^{-a} / s dt = 1/(a - 1)` (`a > 1`). -/
+private theorem lintegral_Ioi_one_add_div_rpow {s a : ℝ} (hs : 0 < s) (ha : 1 < a) :
+    ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal ((1 + t / s) ^ (-a) / s) =
+      ENNReal.ofReal (1 / (a - 1)) := by
+  …
+
+/-- **The radial integral** `∫ (1 + |z - ζ|/s)^{-a} / (|z - ζ| s) dm(z) = 2π/(a - 1)` for
+`s > 0`, `a > 1`. -/
+private theorem lintegral_radial_eq (ζ : ℂ) {s a : ℝ} (hs : 0 < s) (ha : 1 < a) :
+    ∫⁻ z, ENNReal.ofReal ((1 + ‖z - ζ‖ / s) ^ (-a) / (‖z - ζ‖ * s)) =
+      ENNReal.ofReal (2 * Real.pi / (a - 1)) := by
+  …
+
+/-- Integration against `σ = ρ⁻² dm`, for any (not necessarily measurable) integrand. -/
+private theorem lintegral_sigmaMeasure (μ : Measure ℂ) (g : ℂ → ℝ≥0∞) :
+    ∫⁻ z, g z ∂(sigmaMeasure μ) = ∫⁻ z, ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) * g z := by
+  …
+
+/-- `k(z, z) = 0` (in Lean `0⁻¹ = 0`). -/
+private theorem rhoKernel_self (μ : Measure ℂ) (M : ℕ) (z : ℂ) : rhoKernel μ M z z = 0 := by
+  …
+
+/-- `k(z, ζ)` as an `rpow`: `(1 + |z - ζ|/ρ(ζ))^{-M} / (|z - ζ| ρ(ζ))`. -/
+private theorem rhoKernel_eq (μ : Measure ℂ) (M : ℕ) (z : ℂ) {ζ : ℂ} (hs : 0 < massRadius μ ζ) :
+    rhoKernel μ M z ζ = ENNReal.ofReal ((1 + ‖z - ζ‖ / massRadius μ ζ) ^ (-(M : ℝ)) /
+      (‖z - ζ‖ * massRadius μ ζ)) := by
+  …
+
+/-- Pointwise bound behind the row integral of `rhoKernel`: near `z` the kernel is
+`≤ 2/(ρ(z)|z - ζ|)`, far from `z` it is `≤ 3 (1 + |z - ζ|/ρ(ζ))^{-M} ρ(ζ)^{-2}`. -/
+private theorem rhoKernel_le_row {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius μ z) (M : ℕ)
+    (z ζ : ℂ) :
+    rhoKernel μ M z ζ ≤
+      (closedBall z (massRadius μ z / 2)).indicator
+          (fun ζ ↦ ENNReal.ofReal (2 / massRadius μ z) * ENNReal.ofReal ‖ζ - z‖⁻¹) ζ +
+        ENNReal.ofReal 3 * (ENNReal.ofReal ((massRadius μ ζ ^ 2)⁻¹) *
+          ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-(M : ℝ)))) := by
+  …
+
+/-- **Row integral of `rhoKernel`**: `∫ k(z, ζ) dm(ζ) ≤ 4π + 3 ∫ (1 + |ζ - z|/ρ(ζ))^{-M} dσ(ζ)`. -/
+private theorem lintegral_rhoKernel_row {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius μ z) (M : ℕ)
+    (z : ℂ) :
+    ∫⁻ ζ, rhoKernel μ M z ζ ≤ ENNReal.ofReal (4 * Real.pi) +
+      ENNReal.ofReal 3 *
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) := by
+  …
+
+/-- **Column integral of `rhoKernel`**: `∫ k(z, ζ) dm(z) = 2π/(M - 1)`. -/
+private theorem lintegral_rhoKernel_col {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius μ z) {M : ℕ}
+    (hM : 2 ≤ M) (ζ : ℂ) :
+    ∫⁻ z, rhoKernel μ M z ζ = ENNReal.ofReal (2 * Real.pi / (M - 1)) := by
+  …
 
 /-- **Schur bounds for `rhoKernel`**: for `M` large (depending only on `Cd`) the row and column
 integrals of `k` are bounded by a constant `B = B(Cd, M)`. -/
 theorem lintegral_rhoKernel_le (Cd : ℝ≥0) :
     ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∃ B : ℝ, 0 < B ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ z, ∫⁻ ζ, rhoKernel μ M z ζ ≤ ENNReal.ofReal B) ∧
-        ∀ ζ, ∫⁻ z, rhoKernel μ M z ζ ≤ ENNReal.ofReal B := sorry
+        ∀ ζ, ∫⁻ z, rhoKernel μ M z ζ ≤ ENNReal.ofReal B := by
+  …
+
+/-! ## Row and column bounds on `(ℂ, σ)` (§4.7) -/
+
+/-- Pointwise bound behind the column integral of `k(z, ζ) ρ(ζ)²` on `(ℂ, σ)`. -/
+private theorem rhoKernel_sigma_le_col {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius μ z) {M : ℕ}
+    {Ac η : ℝ}
+    (hcomp : ∀ z ζ, massRadius μ z ≤ Ac * massRadius μ ζ * (1 + qdist μ z ζ) ^ η)
+    (z ζ : ℂ) :
+    ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) *
+        (rhoKernel μ M z ζ * ENNReal.ofReal (massRadius μ ζ ^ 2)) ≤
+      ENNReal.ofReal (Ac ^ 2 * ((1 + ‖z - ζ‖ / massRadius μ ζ) ^ (-((M : ℝ) - 2 * η)) /
+        (‖z - ζ‖ * massRadius μ ζ))) := by
+  …
 
 /-- **Schur bounds on `(ℂ, σ)`** for the kernel `K(z, ζ) = k(z, ζ) ρ(ζ)²` (`k = rhoKernel`), which
 satisfies `∫ k(z, ζ) F(ζ) dm(ζ) = ∫ K(z, ζ) F(ζ) dσ(ζ)`: for `M` large (depending only on `Cd`;
@@ -479,7 +553,61 @@ theorem lintegral_rhoKernel_sigma_le (Cd : ℝ≥0) :
       (∀ z, ∫⁻ ζ, rhoKernel μ M z ζ * ENNReal.ofReal (massRadius μ ζ ^ 2) ∂(sigmaMeasure μ) ≤
           ENNReal.ofReal B) ∧
         ∀ ζ, ∫⁻ z, rhoKernel μ M z ζ * ENNReal.ofReal (massRadius μ ζ ^ 2) ∂(sigmaMeasure μ) ≤
-          ENNReal.ofReal B := sorry
+          ENNReal.ofReal B := by
+  …
+
+/-! ## Local integrability (§4.5 Step 4, §4.8 (σ4)) -/
+
+/-- Hölder on a set of finite measure: `L^p(ν) ⊂ L¹(ν|K)` when `ν K < ∞`.  (Copied from the
+proof of `OC.lintegral_lt_top_of_eLpNorm_volume`, `OrtegaCerdaMultipliers/ModelKernels.lean`, with
+`volume` replaced by a general measure `ν`.) -/
+private theorem lintegral_lt_top_of_eLpNorm {ν : Measure ℂ} {g : ℂ → ℝ≥0∞}
+    (hg : AEStronglyMeasurable g ν) {K : Set ℂ} (hK : ν K < ∞)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hfin : eLpNorm g p ν < ∞) :
+    ∫⁻ z in K, g z ∂ν < ∞ := by
+  …
+
+/-- `L^p(σ) ⊂ L¹_loc(dm)`: for `g` with `‖g‖_{L^p(σ)} < ∞` (`p ≥ 1`), `∫_K g dm < ∞` on compacts. -/
+private theorem setLIntegral_lt_top_of_eLpNorm_sigma {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {g : ℂ → ℝ≥0∞} (hg : AEStronglyMeasurable g volume)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hfin : eLpNorm g p (sigmaMeasure μ) < ∞) {K : Set ℂ}
+    (hK : IsCompact K) : ∫⁻ z in K, g z < ∞ := by
+  …
+
+/-! ## The kernel operator (§4.5, §4.8) -/
+
+/-- Pointwise domination of the integrand of the solution operator:
+`|H(z,ζ)/(π(z - ζ))| |f(ζ)| ≤ (A/π) e^{φ(z)} k(z, ζ) |f(ζ)| e^{-φ(ζ)} ρ(ζ)`. -/
+private theorem kernel_enorm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius μ z)
+    {M : ℕ} {A : ℝ} {H : ℂ → ℂ → ℂ}
+    (hHb : ∀ z ζ, ‖H z ζ‖ ≤ A * Real.exp (φ z - φ ζ) / (1 + dist z ζ / massRadius μ ζ) ^ M)
+    (hA : 0 ≤ A) (f : ℂ → ℂ) (z ζ : ℂ) :
+    ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ ≤
+      ENNReal.ofReal (A / Real.pi * Real.exp (φ z)) *
+        (rhoKernel μ M z ζ * ‖f ζ * ((Real.exp (-φ ζ) * massRadius μ ζ : ℝ) : ℂ)‖ₑ) := by
+  …
+
+/-- **The core of the kernel operator**, for a measure `ν ≪ dm` on which the positive operator
+`G ↦ ∫ k(·, ζ) G(ζ) dm(ζ)` is bounded on every `L^p(ν)` (`hT`) and `L^p(ν) ⊂ L¹_loc(dm)` (`hL`). -/
+private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc : Continuous φ)
+    (hρ : ∀ z, 0 < massRadius μ z) {M : ℕ} {A B : ℝ} {ν : Measure ℂ} (hν : ν ≪ volume)
+    (hT : ∀ G : ℂ → ℝ≥0∞, AEMeasurable G volume → ∀ p : ℝ≥0∞, 1 ≤ p →
+      eLpNorm (fun z ↦ ∫⁻ ζ, rhoKernel μ M z ζ * G ζ) p ν ≤ ENNReal.ofReal B * eLpNorm G p ν)
+    (hL : ∀ g : ℂ → ℝ≥0∞, AEStronglyMeasurable g volume → ∀ p : ℝ≥0∞, 1 ≤ p →
+      eLpNorm g p ν < ∞ → ∀ K : Set ℂ, IsCompact K → ∫⁻ z in K, g z < ∞)
+    {H : ℂ → ℂ → ℂ} (hHm : Measurable (Function.uncurry H))
+    (hHd : ∀ ζ, Differentiable ℂ (fun z ↦ H z ζ)) (hH1 : ∀ ζ, H ζ ζ = 1)
+    (hHb : ∀ z ζ, ‖H z ζ‖ ≤ A * Real.exp (φ z - φ ζ) / (1 + dist z ζ / massRadius μ ζ) ^ M)
+    {f : ℂ → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hadm : ∃ p : ℝ≥0∞, 1 ≤ p ∧
+      eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p ν < ∞) :
+    IsWeakDbarSol univ (fun z ↦ ∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ) f ∧
+      ∀ p : ℝ≥0∞, 1 ≤ p →
+        eLpNorm (fun z ↦ (∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ) *
+            (Real.exp (-φ z) : ℝ)) p ν ≤
+          ENNReal.ofReal (A / Real.pi * B) *
+            eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p ν := by
+  …
 
 /-- **The kernel operator** (the analogue of `OC.plane_kernel_operator` with the weight
 `e^{-φ} ρ`): a kernel `H` as in `exists_dbar_kernel`, with `M ≥ M₀(Cd)`, gives a solution of
@@ -497,8 +625,8 @@ theorem dbar_kernel_operator (Cd : ℝ≥0) :
           ∀ p : ℝ≥0∞, 1 ≤ p →
             eLpNorm (fun z ↦ (∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ) *
                 (Real.exp (-φ z) : ℝ)) p volume ≤
-              C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume :=
-  sorry
+              C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := by
+  …
 
 /-- **The kernel operator in `L^p(σ)`**: the same operator as in `dbar_kernel_operator`, with the
 admissibility hypothesis and both norms taken with respect to `σ = sigmaMeasure μ` (Schur test on
@@ -518,19 +646,10 @@ theorem dbar_kernel_operator_sigma (Cd : ℝ≥0) :
             eLpNorm (fun z ↦ (∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ) *
                 (Real.exp (-φ z) : ℝ)) p (sigmaMeasure μ) ≤
               C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p
-                (sigmaMeasure μ) :=
-  sorry
+                (sigmaMeasure μ) := by
+  …
 
-/-- **Theorem C** (paper, pp. 867 and 885).  There is a solution `u` of `∂̄u = f` with
-`‖u e^{-φ}‖_{L^p(ℂ)} ≲ ‖f e^{-φ} ρ‖_{L^p(ℂ)}` for every `1 ≤ p ≤ ∞`.  The solution is given by a
-linear operator, so one `u` works for all `p` at once. -/
-theorem theoremC (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
-    ∃ C : ℝ≥0, ∀ f : ℂ → ℂ, AEStronglyMeasurable f volume →
-      (∃ p : ℝ≥0∞, 1 ≤ p ∧
-        eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume < ∞) →
-      ∃ u : ℂ → ℂ, IsWeakDbarSol univ u f ∧ ∀ p : ℝ≥0∞, 1 ≤ p →
-        eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p volume ≤
-          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := sorry
+/-! ## Theorem C (§4.6, §4.9) -/
 
 /-- **Theorem C, uniform form**: the constant depends only on the doubling constant of `Δφ`.
 (This is what the proof gives and what §4 uses, for the translated weights `φ_x`.) -/
@@ -541,7 +660,20 @@ theorem theoremC_uniform (Cd : ℝ≥0) :
         eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume < ∞) →
       ∃ u : ℂ → ℂ, IsWeakDbarSol univ u f ∧ ∀ p : ℝ≥0∞, 1 ≤ p →
         eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p volume ≤
-          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := sorry
+          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := by
+  …
+
+/-- **Theorem C** (paper, pp. 867 and 885).  There is a solution `u` of `∂̄u = f` with
+`‖u e^{-φ}‖_{L^p(ℂ)} ≲ ‖f e^{-φ} ρ‖_{L^p(ℂ)}` for every `1 ≤ p ≤ ∞`.  The solution is given by a
+linear operator, so one `u` works for all `p` at once. -/
+theorem theoremC (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
+    ∃ C : ℝ≥0, ∀ f : ℂ → ℂ, AEStronglyMeasurable f volume →
+      (∃ p : ℝ≥0∞, 1 ≤ p ∧
+        eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume < ∞) →
+      ∃ u : ℂ → ℂ, IsWeakDbarSol univ u f ∧ ∀ p : ℝ≥0∞, 1 ≤ p →
+        eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p volume ≤
+          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := by
+  …
 
 /-- **Theorem C in `L^p(σ)`, uniform form** (used by Proposition 28 for the translated weights):
 `‖u e^{-φ}‖_{L^p(σ)} ≤ C ‖f e^{-φ} ρ‖_{L^p(σ)}` for every `p ∈ [1, ∞]`, one `u` for all `p`, with
@@ -554,8 +686,9 @@ theorem theoremC_sigma_uniform (Cd : ℝ≥0) :
         (sigmaMeasure μ) < ∞) →
       ∃ u : ℂ → ℂ, IsWeakDbarSol univ u f ∧ ∀ p : ℝ≥0∞, 1 ≤ p →
         eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p (sigmaMeasure μ) ≤
-          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p (sigmaMeasure μ) :=
-  sorry
+          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p
+            (sigmaMeasure μ) := by
+  …
 
 end MMO
 ```
@@ -628,3 +761,55 @@ theorem OC.lintegral_comp_norm_sub (a : ℂ) {F : ℝ → ℝ≥0∞} (hF : Meas
   instead of `OC.lintegral_lt_top_of_eLpNorm_volume`.
 - **`M₀` of the `σ`-version.** `lintegral_rhoKernel_sigma_le` returns `M₀' = max(M₀, ⌊2η⌋₊ + 2)`; the `M₀` of
   `lintegral_rhoKernel_le` must be obtained first (it is used for the rows).
+
+### 7.1 Implementation record (worktree `im-thmc`, 2026-11-04)
+
+`TheoremC.lean` is fully proved (no `sorry`, no warnings). `#print axioms`: `exists_rhoBall_cover`,
+`measurable_rhoKernel`, `lintegral_rhoKernel_le`, `lintegral_rhoKernel_sigma_le`, `dbar_kernel_operator`
+and `dbar_kernel_operator_sigma` depend only on `propext`, `Classical.choice`, `Quot.sound`;
+`exists_dbar_kernel`, `theoremC`, `theoremC_uniform`, `theoremC_sigma_uniform` in addition on `sorryAx`,
+coming only from the upstream `theorem18_strong` (M09, being proved in parallel). No frozen statement
+was changed and none has unused hypotheses.
+
+**Deviations from §4 and auxiliary lemmas** (all `private` in `TheoremC.lean`).
+- **Order.** `theoremC_uniform` is placed before `theoremC` (which is now a two-line corollary);
+  `exists_dbar_kernel` keeps its place after `exists_rhoBall_cover`.
+- **§4.2.** As in the blueprint (`Measurable.find` under `classical` unifies directly with `uncurry H`;
+  no `convert` needed). `ρ(ζ) ≥ ρ(λ)/2` uses `massRadius_le_add_dist` (valid for every measure)
+  instead of `lipschitzWith_massRadius`. The normalisation `P(η) = 1` of `theorem18_strong` is not used.
+- **Change of measure.** `lintegral_sigmaMeasure : ∫ g dσ = ∫ ρ⁻² g dm` for *every* `g`
+  (`lintegral_withDensity_eq_lintegral_mul_non_measurable`, the density being finite and measurable,
+  `measurable_sigmaDensity`). Hence no measurability of integrands is needed in §4.4 (rows), §4.7 and
+  §4.8 Step 1' (no measurable modification of `Fₑ`).
+- **§4.4 rows.** One pointwise bound `rhoKernel_le_row`:
+  `k(z,ζ) ≤ 1_{D̄(z,ρ(z)/2)}(ζ)·(2/ρ(z))|ζ − z|⁻¹ + 3ρ(ζ)⁻²(1 + qdist μ ζ z)^{−M}` (both Lipschitz
+  directions from `massRadius_le_add_dist`), then `lintegral_rhoKernel_row` integrates it
+  (`lintegral_add_left`, `lintegral_indicator`, `OC.lintegral_inv_norm_sub_le` with `c = w = z`).
+- **§4.4 columns and §4.7 columns: the radial integral without substitutions.**
+  `lintegral_Ioi_one_add_div_rpow : ∫_{t>0} (1 + t/s)^{−a}/s dt = 1/(a − 1)` (`a > 1`) by the FTC on
+  `(0, ∞)` with the antiderivative `−(1 + t/s)^{1−a}/(a − 1)` (`integral_Ioi_of_hasDerivAt_of_nonneg'`,
+  integrability from `integrableOn_Ioi_deriv_of_nonneg'`, limit from `tendsto_rpow_neg_atTop`);
+  `lintegral_radial_eq` (equality, real `a > 1`) then follows from `OC.lintegral_comp_norm_sub`. It is
+  used with `a = M` (`lintegral_rhoKernel_col`, via `rhoKernel_eq`, the `rpow` form of `k`) and with
+  `a = M − 2η` (`rhoKernel_sigma_le_col` is the pointwise bound of step 3 of §4.7). Constants exactly as
+  in §3: `M₀ = max(2, ⌈m₀^σ⌉₊)`, `B = 4π + 3C_σ + 2π`; `M₀' = max(M₀, ⌊2η⌋₊ + 2)`,
+  `B' = max(B, 2πA_c²/(M − 2η − 1))`.
+- **(σ4) simplified.** `setLIntegral_lt_top_of_eLpNorm_sigma`: on a compact `K`, `ρ ≤ R` gives
+  `∫_K g dm ≤ R² ∫_K g dσ` (pointwise `1 ≤ R²ρ⁻²`, `setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable`),
+  and `∫_K g dσ < ∞` by Hölder on `(K, σ)` with `σ(K) < ∞` (`IsDoublingMeasure.sigmaMeasure_ball_lt_top`).
+  The Hölder step is `lintegral_lt_top_of_eLpNorm`, a copy of the proof of
+  `OC.lintegral_lt_top_of_eLpNorm_volume` for a general measure `ν` with `ν K < ∞`. No
+  `eLpNorm_smul_measure_of_ne_zero` and no case `p₀ = ∞` are needed.
+- **One core lemma for both operators.** `kernel_operator_core` is §4.5 for an arbitrary measure
+  `ν ≪ dm`, with two abstract hypotheses: (i) `G ↦ ∫ k(·,ζ)G(ζ) dm(ζ)` maps `L^p(ν)` to `L^p(ν)` with
+  norm `≤ B` for all `p ≥ 1` (for AEMeasurable `G`), and (ii) `L^p(ν) ⊂ L¹_loc(dm)`. Its proof is
+  `OC.plane_kernel_operator` with `planeModel` replaced by `rhoKernel`; the pointwise domination of
+  Step 1 is `kernel_enorm_le`. `dbar_kernel_operator` instantiates it with `ν = dm` (Schur on
+  `(ℂ, dm)`, `OC.lintegral_lt_top_of_eLpNorm_volume`), `dbar_kernel_operator_sigma` with `ν = σ`
+  (Schur on `(ℂ, σ)` with `k(z,ζ)ρ(ζ)²` after the change of measure, and (σ4)). The constant is
+  `C = (A/π · B).toNNReal`; `max A 1` is unnecessary because `1 ≤ A` follows from the hypotheses
+  (`‖H(ζ,ζ)‖ = 1`), and for `A < 1` the statement is vacuous.
+- `SFinite (sigmaMeasure μ)` is not found by instance search (`sigmaMeasure` is a plain `def`):
+  `have : SFinite (sigmaMeasure μ) := by unfold sigmaMeasure; infer_instance`.
+
+No new [NOTEBOOK] entries about the paper were found beyond those of §1.

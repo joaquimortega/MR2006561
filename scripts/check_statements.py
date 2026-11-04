@@ -56,6 +56,7 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED = {
+    "fockNorm_add_le": "hypotheses hφ, hf, hg unused (eLpNorm_add_le needs no measurability); removed to fix the linter (NOTEBOOK I-03)",
     "fockNorm_le": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
     "exists_fockNorm_le": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
     "memFock_iff": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
@@ -63,6 +64,8 @@ APPROVED = {
     "isInterpolating_iff": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
     "isSampling_iff_of_comparable": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
     "isInterpolating_iff_of_comparable": "false without measurability of the weights (eLpNorm of a non-measurable function is ∞); measurability hypotheses added (NOTEBOOK I-01)",
+    "lemma22b": "false without measurability of H (eLpNorm of a non-measurable function is ∞); hypothesis `Measurable H` added (NOTEBOOK I-02)",
+    "fockNorm_transl": "false without measurability of H; hypothesis `Measurable H` added (NOTEBOOK I-02)",
 }
 
 bad = 0
