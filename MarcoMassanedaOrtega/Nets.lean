@@ -377,7 +377,300 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
     simp only [hΦ, hLZ a ha, hu, sub_self]
   obtain ⟨Q, hQd, hΦQ⟩ := exists_differentiable_eq_mul_of_simple_zeros hΦd
     hg.differentiable hne hΦZ
-  sorry
+  -- the set `F` of points at distance `≥ c₀ ρ` from `Z`
+  set F := {ζ : ℂ | c₀ * massRadius μ ζ ≤ infDist ζ Z} with hFdef
+  have hFZ : ∀ ζ ∈ F, ∀ a ∈ Z, c₀ * massRadius μ ζ ≤ dist ζ a := fun ζ hζ a ha ↦
+    le_trans hζ (infDist_le_dist_of_mem ha)
+  have hFpos : ∀ ζ ∈ F, ∀ a ∈ Z, 0 < dist ζ a := fun ζ hζ a ha ↦
+    lt_of_lt_of_le (by have := hρ ζ; positivity) (hFZ ζ hζ a ha)
+  have hFne : ∀ ζ ∈ F, ∀ a ∈ Z, ζ ≠ a := fun ζ hζ a ha h ↦ by
+    have := hFpos ζ hζ a ha; rw [h, dist_self] at this; exact lt_irrefl _ this
+  have hFg : ∀ ζ ∈ F, C⁻¹ * c₀ * Real.exp (φ ζ) ≤ ‖g ζ‖ := by
+    intro ζ hζ
+    have hρζ := hρ ζ
+    have h1 : c₀ ≤ infDist ζ Z / massRadius μ ζ := by rw [le_div_iff₀ hρζ]; exact hζ
+    calc C⁻¹ * c₀ * Real.exp (φ ζ) = C⁻¹ * (Real.exp (φ ζ) * c₀) := by ring
+      _ ≤ C⁻¹ * (Real.exp (φ ζ) * (infDist ζ Z / massRadius μ ζ)) := by gcongr
+      _ ≤ ‖g ζ‖ := hg.le_norm ζ
+  have hFg0 : ∀ ζ ∈ F, 0 < ‖g ζ‖ := fun ζ hζ ↦ lt_of_lt_of_le (by positivity) (hFg ζ hζ)
+  set K₁ := 1 / c₀ + 1 with hK₁
+  have hK₁0 : 0 ≤ K₁ := by positivity
+  have hG1 : ∀ ζ ∈ F, ∀ a ∈ Z, massRadius μ a / dist ζ a ≤ K₁ := by
+    intro ζ hζ a ha
+    have hd := hFpos ζ hζ a ha
+    have h1 := massRadius_le_add_dist μ a ζ
+    have h2 := hFZ ζ hζ a ha
+    have h3 : massRadius μ ζ ≤ dist ζ a / c₀ := by rw [le_div_iff₀ hc₀0]; linarith
+    rw [dist_comm a ζ] at h1
+    rw [div_le_iff₀ hd]
+    calc massRadius μ a ≤ massRadius μ ζ + dist ζ a := h1
+      _ ≤ dist ζ a / c₀ + dist ζ a := by linarith
+      _ = K₁ * dist ζ a := by rw [hK₁]; ring
+  have hG2 : ∀ ζ ∈ F, 0 < dist ζ z → ∀ a ∈ Z,
+      massRadius μ a / dist ζ a ≤ 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by
+    intro ζ hζ hD a ha
+    have hd := hFpos ζ hζ a ha
+    have hxa : x a * ρz = dist a z := by
+      show dist a z / ρz * ρz = dist a z
+      exact div_mul_cancel₀ _ hρz0.ne'
+    have h1 : massRadius μ a ≤ ρz * (1 + x a) := by
+      calc massRadius μ a ≤ ρz + dist a z := massRadius_le_add_dist μ a z
+        _ = ρz * (1 + x a) := by rw [← hxa]; ring
+    have hxa0 := hx0 a
+    by_cases hc : dist a z ≤ dist ζ z / 2
+    · have h2 : dist ζ z / 2 ≤ dist ζ a := by have := dist_triangle ζ a z; linarith
+      calc massRadius μ a / dist ζ a ≤ ρz * (1 + x a) / (dist ζ z / 2) :=
+            div_le_div₀ (by positivity) h1 (by positivity) h2
+        _ = 2 * 1 * (1 + x a) * (ρz / dist ζ z) := by field_simp
+        _ ≤ 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by
+            gcongr; rw [hK₁]; exact le_add_of_nonneg_left (by positivity)
+    · push Not at hc
+      have h2 : 1 ≤ 2 * (1 + x a) * (ρz / dist ζ z) := by
+        have : 2 * (1 + x a) * (ρz / dist ζ z) = 2 * (ρz + dist a z) / dist ζ z := by
+          rw [← hxa]; ring
+        rw [this, le_div_iff₀ hD]; linarith
+      calc massRadius μ a / dist ζ a ≤ K₁ := hG1 ζ hζ a ha
+        _ = K₁ * 1 := (mul_one _).symm
+        _ ≤ K₁ * (2 * (1 + x a) * (ρz / dist ζ z)) := by gcongr
+        _ = 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by ring
+  -- the terms of the series at points of `F`
+  have hT3 : ∀ ζ ∈ F, ∀ a ∈ Z, ‖u a * f a ζ‖ ≤
+      ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
+    intro ζ hζ a ha
+    have hd := hFpos ζ hζ a ha
+    have hg' : 0 < ‖deriv g a‖ := norm_pos_iff.2 (hne a ha)
+    have hfz : ‖f a ζ‖ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
+      simp only [hf]
+      rw [hform a ha ζ (hFne ζ hζ a ha), norm_div, norm_mul, ← dist_eq_norm]
+      calc ‖g ζ‖ / (dist ζ a * ‖deriv g a‖) = ‖g ζ‖ * ‖deriv g a‖⁻¹ / dist ζ a := by
+            field_simp
+        _ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
+            gcongr; exact hinv a ha
+    rw [norm_mul]
+    calc ‖u a‖ * ‖f a ζ‖ ≤ (K₀ * Real.exp (φ a) * bz a) *
+          (‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a) :=
+          mul_le_mul (by rw [hu, norm_mul]; exact hhP a) hfz (norm_nonneg _)
+            (mul_nonneg (mul_nonneg hK₀0 (Real.exp_pos _).le) (hbz0 _))
+      _ = ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) *
+            (Real.exp (φ a) * Real.exp (-φ a)) := by ring
+      _ = ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
+          rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  set S : ℂ → ℝ := fun ζ ↦ ∑' a : Z, bz a * (massRadius μ a / dist ζ a) with hS
+  have hSsum : ∀ ζ ∈ F, Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a) :=
+    fun ζ hζ ↦ Summable.of_nonneg_of_le
+      (fun a ↦ mul_nonneg (hbz0 _) (div_nonneg (hρ a).le dist_nonneg))
+      (fun a ↦ (mul_le_mul_of_nonneg_left (hG1 ζ hζ a a.2) (hbz0 _)).trans_eq (mul_comm _ _))
+      (hbsum.mul_left K₁)
+  have hSF : ∀ ζ ∈ F, S ζ ≤ K₁ * C₆' := fun ζ hζ ↦
+    ((hSsum ζ hζ).tsum_le_tsum
+      (fun a : Z ↦ (mul_le_mul_of_nonneg_left (hG1 ζ hζ a a.2) (hbz0 _)).trans_eq (mul_comm _ _))
+      (hbsum.mul_left K₁)).trans
+      (by rw [tsum_mul_left]; exact mul_le_mul_of_nonneg_left hbtsum hK₁0)
+  have hSdec : ∀ ζ ∈ F, 0 < dist ζ z → S ζ ≤ 2 * K₁ * C₆' * (ρz / dist ζ z) := by
+    intro ζ hζ hD
+    have hle : ∀ a : Z, bz a * (massRadius μ a / dist ζ a) ≤
+        2 * K₁ * (ρz / dist ζ z) * ((1 + x a) * bz a) := fun a ↦
+      (mul_le_mul_of_nonneg_left (hG2 ζ hζ hD a a.2) (hbz0 _)).trans_eq (by ring)
+    calc S ζ ≤ ∑' a : Z, 2 * K₁ * (ρz / dist ζ z) * ((1 + x a) * bz a) :=
+          (hSsum ζ hζ).tsum_le_tsum hle (hxbsum.mul_left _)
+      _ = 2 * K₁ * (ρz / dist ζ z) * ∑' a : Z, (1 + x a) * bz a := tsum_mul_left
+      _ ≤ 2 * K₁ * (ρz / dist ζ z) * C₆' := by gcongr
+      _ = _ := by ring
+  have hLF : ∀ ζ ∈ F, ‖L ζ‖ ≤ ‖g ζ‖ * (K₀ * C * S ζ) := by
+    intro ζ hζ
+    calc ‖L ζ‖ ≤ ∑' a : Z, ‖u a * f a ζ‖ := norm_tsum_le_tsum_norm (hsumT ζ)
+      _ ≤ ∑' a : Z, ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) :=
+          (hsumT ζ).tsum_le_tsum (fun a ↦ hT3 ζ hζ a a.2)
+            (((hSsum ζ hζ).mul_left (K₀ * C)).mul_left _)
+      _ = ‖g ζ‖ * (K₀ * C * S ζ) := by rw [tsum_mul_left, tsum_mul_left]
+  have hQF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) := by
+    intro ζ hζ
+    have hg0 := hFg0 ζ hζ
+    have hexp : Real.exp (φ ζ) ≤ C * ‖g ζ‖ / c₀ := by
+      have h1 := hFg ζ hζ
+      rw [le_div_iff₀ hc₀0]
+      calc Real.exp (φ ζ) * c₀ = C * (C⁻¹ * c₀ * Real.exp (φ ζ)) := by field_simp
+        _ ≤ C * ‖g ζ‖ := by gcongr
+    have h1 : ‖Q ζ‖ * ‖g ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) * ‖g ζ‖ := by
+      calc ‖Q ζ‖ * ‖g ζ‖ = ‖Φ ζ‖ := by rw [hΦQ ζ, norm_mul]
+        _ ≤ ‖h ζ‖ * ‖P ζ‖ + ‖L ζ‖ := by
+            simp only [hΦ]; rw [← norm_mul]; exact norm_sub_le _ _
+        _ ≤ K₀ * Real.exp (φ ζ) * bz ζ + ‖g ζ‖ * (K₀ * C * S ζ) :=
+            add_le_add (hhP ζ) (hLF ζ hζ)
+        _ ≤ K₀ * (C * ‖g ζ‖ / c₀) * bz ζ + ‖g ζ‖ * (K₀ * C * S ζ) := by
+            have := hbz0 ζ
+            gcongr
+        _ = K₀ * C * (bz ζ / c₀ + S ζ) * ‖g ζ‖ := by ring
+    exact le_of_mul_le_mul_right h1 hg0
+  have hK₀C : 0 ≤ K₀ * C := mul_nonneg hK₀0 hC.le
+  set MQ := K₀ * C * (1 / c₀ + K₁ * C₆') with hMQ
+  have hQbF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ MQ := fun ζ hζ ↦ (hQF ζ hζ).trans (by
+    have h1 : bz ζ / c₀ ≤ 1 / c₀ := div_le_div_of_nonneg_right (hbz1 ζ) hc₀0.le
+    have h2 := hSF ζ hζ
+    rw [hMQ]
+    gcongr)
+  set K₂ := K₀ * C * (1 / c₀ + 2 * K₁ * C₆') with hK₂
+  have hm'1 : 1 ≤ m' := le_trans (by omega) hkm'
+  have hQdec : ∀ ζ ∈ F, 0 < dist ζ z → ‖Q ζ‖ ≤ K₂ * (ρz / dist ζ z) := by
+    intro ζ hζ hD
+    have hxζ : 0 < x ζ := div_pos hD hρz0
+    have hb : bz ζ ≤ ρz / dist ζ z := by
+      calc bz ζ ≤ 1 / x ζ := Incl.inv_one_add_pow_le_inv hxζ hm'1
+        _ = ρz / dist ζ z := by show 1 / (dist ζ z / ρz) = ρz / dist ζ z; rw [one_div_div]
+    calc ‖Q ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) := hQF ζ hζ
+      _ ≤ K₀ * C * ((ρz / dist ζ z) / c₀ + 2 * K₁ * C₆' * (ρz / dist ζ z)) := by
+          have h1 := hSdec ζ hζ hD
+          have h2 : bz ζ / c₀ ≤ (ρz / dist ζ z) / c₀ := div_le_div_of_nonneg_right hb hc₀0.le
+          gcongr
+      _ = K₂ * (ρz / dist ζ z) := by rw [hK₂]; ring
+  -- points off `F` are close to `Z`; the circles around the points of `Z` lie in `F`
+  have hnotF : ∀ ζ ∉ F, ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2 := by
+    intro ζ hζ
+    have h1 : infDist ζ Z < c₀ * massRadius μ ζ := lt_of_not_ge hζ
+    obtain ⟨a, ha, hd⟩ := (infDist_lt_iff hZne).1 h1
+    refine ⟨a, ha, ?_⟩
+    have h2 := massRadius_le_add_dist μ ζ a
+    have h3 : dist ζ a < c₀ * (massRadius μ a + dist ζ a) :=
+      hd.trans_le (mul_le_mul_of_nonneg_left (by linarith) hc₀0.le)
+    have h4 : dist ζ a * (2 + δ) < δ * (massRadius μ a + dist ζ a) := by
+      calc dist ζ a * (2 + δ) < c₀ * (massRadius μ a + dist ζ a) * (2 + δ) :=
+            mul_lt_mul_of_pos_right h3 (by linarith)
+        _ = δ * (massRadius μ a + dist ζ a) := by rw [mul_right_comm, hc₀δ]
+    linarith
+  have hsph : ∀ a ∈ Z, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F := by
+    intro a ha w hw
+    rw [mem_sphere] at hw
+    have hρa := hρ a
+    have h1 : δ * massRadius μ a / 2 ≤ infDist w Z := by
+      rw [le_infDist hZne]
+      intro b hb
+      by_cases hba : b = a
+      · rw [hba, hw]
+      · have h2 := hg.separated a ha b hb (fun h ↦ hba h.symm)
+        have h3 : δ * massRadius μ a ≤ dist a b :=
+          (mul_le_mul_of_nonneg_left (le_max_left _ _) hδ.le).trans h2
+        have h4 := dist_triangle a w b
+        rw [dist_comm a w, hw] at h4
+        linarith
+    have h5 : massRadius μ w ≤ massRadius μ a + δ * massRadius μ a / 2 := by
+      have := massRadius_le_add_dist μ w a; rwa [hw] at this
+    show c₀ * massRadius μ w ≤ infDist w Z
+    calc c₀ * massRadius μ w ≤ c₀ * (massRadius μ a + δ * massRadius μ a / 2) := by gcongr
+      _ = δ * massRadius μ a / 2 := by rw [hc₀]; field_simp
+      _ ≤ infDist w Z := h1
+  -- maximum principle and Liouville
+  have hQbdd : ∀ ζ, ‖Q ζ‖ ≤ MQ := by
+    intro ζ
+    by_cases hζ : ζ ∈ F
+    · exact hQbF ζ hζ
+    · obtain ⟨a, ha, hd⟩ := hnotF ζ hζ
+      have hr : 0 < δ * massRadius μ a / 2 := by have := hρ a; positivity
+      exact Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hQd.diffContOnCl
+        (fun w hw ↦ by rw [frontier_ball a hr.ne'] at hw; exact hQbF w (hsph a ha w hw))
+        (subset_closure (mem_ball.2 hd))
+  have hconst : ∀ ζ, Q ζ = Q z := fun ζ ↦
+    hQd.apply_eq_apply_of_bounded
+      (isBounded_iff_forall_norm_le.2 ⟨MQ, by rintro _ ⟨ζ, rfl⟩; exact hQbdd ζ⟩) ζ z
+  -- `F` contains points arbitrarily far from `z`
+  have hfar : ∀ D : ℝ, 0 < D → ∃ ζ ∈ F, D < dist ζ z := by
+    intro D hD
+    set ζ₁ := z + ((D + 1 : ℝ) : ℂ) with hζ₁def
+    have hζ₁ : dist ζ₁ z = D + 1 := by
+      rw [dist_eq_norm, hζ₁def, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos (by linarith)]
+    by_cases h₁ : ζ₁ ∈ F
+    · exact ⟨ζ₁, h₁, by rw [hζ₁]; linarith⟩
+    · obtain ⟨a, ha, hd⟩ := hnotF ζ₁ h₁
+      have hr : 0 < δ * massRadius μ a / 2 := by have := hρ a; positivity
+      refine ⟨a + ((δ * massRadius μ a / 2 : ℝ) : ℂ), hsph a ha _ ?_, ?_⟩
+      · rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_pos hr]
+      · have h1 : -dist ζ₁ a ≤ (a - ζ₁).re := by
+          have := Complex.abs_re_le_norm (a - ζ₁)
+          rw [← dist_eq_norm, dist_comm] at this
+          linarith [(abs_le.1 this).1]
+        have h3 : (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z).re =
+            (a - ζ₁).re + δ * massRadius μ a / 2 + (D + 1) := by
+          simp only [hζ₁def, Complex.sub_re, Complex.add_re, Complex.ofReal_re]; ring
+        calc D < (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z).re := by rw [h3]; linarith
+          _ ≤ ‖a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z‖ := Complex.re_le_norm _
+          _ = dist (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ)) z := (dist_eq_norm _ _).symm
+  have hQz : Q z = 0 := by
+    by_contra hq
+    have hq0 : 0 < ‖Q z‖ := norm_pos_iff.2 hq
+    have hK₂0 : 0 ≤ K₂ := by rw [hK₂]; positivity
+    obtain ⟨ζ, hζ, hD⟩ := hfar ((K₂ * ρz + 1) / ‖Q z‖) (by positivity)
+    have hD0 : 0 < dist ζ z := lt_trans (by positivity) hD
+    have h1 := hQdec ζ hζ hD0
+    rw [hconst ζ] at h1
+    have h2 : ‖Q z‖ * dist ζ z ≤ K₂ * ρz := by
+      calc ‖Q z‖ * dist ζ z ≤ K₂ * (ρz / dist ζ z) * dist ζ z := by gcongr
+        _ = K₂ * ρz := by field_simp
+    rw [div_lt_iff₀ hq0] at hD
+    have := mul_comm (dist ζ z) ‖Q z‖
+    linarith
+  -- the representation `h(z) = ∑ h(λ) P_z(λ) g_λ(z)` and the estimate
+  have hrep : h z = L z := by
+    have hΦz : Φ z = 0 := by rw [hΦQ z, hQz, zero_mul]
+    simp only [hΦ, hP1, mul_one] at hΦz
+    exact sub_eq_zero.1 hΦz
+  have hαH : ∀ a, ‖h a‖ * Real.exp (-((1 - ε) * φ a)) ≤ H := fun a ↦ by
+    calc ‖h a‖ * Real.exp (-((1 - ε) * φ a))
+        ≤ H * Real.exp ((1 - ε) * φ a) * Real.exp (-((1 - ε) * φ a)) := by gcongr; exact hhH a
+      _ = H := by rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  have hc : ∀ a ∈ Z, ‖u a * f a z‖ * Real.exp (-((1 - ε) * φ z)) ≤
+      Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
+    intro a ha
+    rw [norm_mul, hu, norm_mul]
+    calc ‖h a‖ * ‖P a‖ * ‖f a z‖ * Real.exp (-((1 - ε) * φ z))
+        ≤ ‖h a‖ * (Cp * Real.exp (ε * (φ a - φ z)) * bz a) * (M * Real.exp (φ z - φ a)) *
+            Real.exp (-((1 - ε) * φ z)) := by
+          have := hbz0 a
+          gcongr
+          · exact hPb' a
+          · exact hfM a ha z
+      _ = Cp * M * (‖h a‖ * bz a) * (Real.exp (ε * (φ a - φ z)) * Real.exp (φ z - φ a) *
+            Real.exp (-((1 - ε) * φ z))) := by ring
+      _ = Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
+          have he : Real.exp (ε * (φ a - φ z)) * Real.exp (φ z - φ a) *
+              Real.exp (-((1 - ε) * φ z)) = Real.exp (-((1 - ε) * φ a)) := by
+            rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+          rw [he]; ring
+  have hcsum : Summable fun a : Z ↦ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) :=
+    Summable.of_nonneg_of_le (fun a ↦ by have := hbz0 a; positivity)
+      (fun a ↦ mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hαH a) (hbz0 _))
+        (by positivity))
+      ((hbsum.mul_left H).mul_left (Cp * M))
+  have hreal : ‖h z‖ * Real.exp (-((1 - ε) * φ z)) ≤
+      ∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
+    rw [hrep]
+    calc ‖L z‖ * Real.exp (-((1 - ε) * φ z))
+        ≤ (∑' a : Z, ‖u a * f a z‖) * Real.exp (-((1 - ε) * φ z)) := by
+          gcongr; exact norm_tsum_le_tsum_norm (hsumT z)
+      _ = ∑' a : Z, ‖u a * f a z‖ * Real.exp (-((1 - ε) * φ z)) := tsum_mul_right.symm
+      _ ≤ _ := ((hsumT z).mul_right _).tsum_le_tsum (fun a ↦ hc a a.2) hcsum
+  calc ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z)))
+      ≤ ENNReal.ofReal (∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
+        ENNReal.ofReal_le_ofReal hreal
+    _ = ∑' a : Z, ENNReal.ofReal (Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
+        ENNReal.ofReal_tsum_of_nonneg (fun a ↦ by have := hbz0 a; positivity) hcsum
+    _ ≤ ∑' a : Z, ENNReal.ofReal (2 * Cp * M + 1) * ENNReal.ofReal
+          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / ρz) ^ m)) := by
+        refine ENNReal.tsum_le_tsum fun a ↦ ?_
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        apply ENNReal.ofReal_le_ofReal
+        have hE := Incl.inv_one_add_pow_le_of_le (hx0 a) hmm'
+        have hα0 : 0 ≤ ‖h a‖ * Real.exp (-((1 - ε) * φ a)) := by positivity
+        have hxm : 0 ≤ 1 / (1 + x a ^ m) := by have := hx0 a; positivity
+        calc Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)
+            ≤ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (2 / (1 + x a ^ m))) := by
+              gcongr
+          _ = 2 * Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (1 / (1 + x a ^ m))) := by
+              ring
+          _ ≤ (2 * Cp * M + 1) * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (1 / (1 + x a ^ m))) := by
+              gcongr; linarith
+          _ = _ := by rw [mul_one_div]
+    _ = _ := ENNReal.tsum_mul_left
 
 /-- **Lemma 38, interpolation, for zero sets of multipliers**:
 `Z(g) ∈ Int F^p_{(1+ε)φ}` for every `ε > 0` and `p ∈ [1, ∞]`. -/
