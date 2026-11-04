@@ -1,4 +1,4 @@
-import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Corona
 
 /-!
 # M08 (part 2) — Transfer between comparable weights
@@ -8,7 +8,8 @@ See `blueprint/M08_Regularization.md`, §4.1.  If `|φ - ψ| ≤ C` and `ρ_μ �
 `ρ`-separation and finite unions of separated sequences are the same for both weights.
 The densities need more: they are unchanged by a bounded rescaling of the radius function
 (`densityWith_eq_of_comparable`), and by replacing `μ` by a measure `ν` that is asymptotically
-equal to `μ` on large discs (`density_eq_of_sandwich`; this uses Lemma 11 of M04).
+equal to `μ` on large discs (`density_eq_of_sandwich`; this uses Lemma 11 of M04, `lemma11`).
+The last section restates these facts in the forms requested by M14–M19.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -128,7 +129,7 @@ theorem densityWith_eq_of_sandwich {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : I
 /-- **Densities of comparable doubling measures** (Remark 5 in general form): if `ρ_ν ≃ ρ_μ` and
 `ν` is asymptotically equal to `μ` on large discs, then `D^±_ν(Λ) = D^±_μ(Λ)` for every `Λ`. -/
 theorem density_eq_of_sandwich {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
-    {C : ℝ} (hC : 0 < C) (h₁ : ∀ z, massRadius ν z ≤ C * massRadius μ z)
+    {C : ℝ} (h₁ : ∀ z, massRadius ν z ≤ C * massRadius μ z)
     (h₂ : ∀ z, massRadius μ z ≤ C * massRadius ν z)
     {ε : ℝ → ℝ} (hε : Tendsto (fun s ↦ ε s / s) atTop (𝓝 0))
     (hsand : ∀ (z : ℂ) (s : ℝ), 0 < s →
@@ -142,5 +143,41 @@ theorem density_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure 
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ ∧
       lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := sorry
+
+/-! ## Corollaries in the forms used downstream (M14–M19) -/
+
+/-- `D⁺_{cμ}(Λ) = c⁻¹ D⁺_μ(Λ)` (first half of `density_smul`). -/
+theorem upperDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
+    (hc : 0 < c) (Λ : Set ℂ) :
+    upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ := sorry
+
+/-- `D⁻_{cμ}(Λ) = c⁻¹ D⁻_μ(Λ)` (second half of `density_smul`). -/
+theorem lowerDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
+    (hc : 0 < c) (Λ : Set ℂ) :
+    lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := sorry
+
+/-- Separation does not depend on a scaling of the measure (`ρ_{cμ} ≃ ρ_μ`). -/
+theorem isRhoSeparated_smul_iff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {c : ℝ} (hc : 0 < c) (Λ : Set ℂ) :
+    IsRhoSeparated (ENNReal.ofReal c • μ) Λ ↔ IsRhoSeparated μ Λ := sorry
+
+/-- Separation for comparable radius functions `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (`C > 0` is necessary: for
+`C = 0` the hypothesis only says `ρ₂ ≡ 0`). -/
+theorem isRhoSeparated_iff_of_comparable {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (hC : 0 < C) (Λ : Set ℂ) : IsRhoSeparated μ₁ Λ ↔ IsRhoSeparated μ₂ Λ := sorry
+
+/-- Sampling for comparable weights `|φ₁ - φ₂| ≤ C`, `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (no doubling needed;
+`C > 0` excludes the degenerate `ρ₂ ≡ 0`). -/
+theorem isSampling_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ} (hC : 0 < C)
+    (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling φ₁ μ₁ p Λ ↔ IsSampling φ₂ μ₂ p Λ := sorry
+
+/-- Interpolation for comparable weights (as `isSampling_iff_of_comparable`). -/
+theorem isInterpolating_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+    (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) : IsInterpolating φ₁ μ₁ p Λ ↔ IsInterpolating φ₂ μ₂ p Λ := sorry
 
 end MMO

@@ -7,23 +7,32 @@ general radius function).
 **Paper:** §2.2, pp. 876–879: Theorem 14, Remark 5, the proof of Theorem 14 (pp. 877–879). Lemma 15
 (p. 876) belongs to M06 and is **not** used here.
 
-**Statements covered.** `theorem14` (main statement, exact copy of `comparator/statements.lean`),
-`theorem14_regular` (uniform regular-class form), `remark5`; the transfer lemmas
+**Statements covered.** `theorem14` (main statement, exact copy of `comparator/statements.lean`,
+including `ψ ∈ C^∞`), `theorem14_regular` (uniform regular-class form), `remark5`; the smoothness of
+`ψ` (`densityLogPot`, `contDiff_densityLogPot`, `integral_densityLogPot_mul_laplacian`,
+`contDiff_of_isSubharmonicWeight`, `contDiff_add_smoothingPot`, `smoothedDens_nonneg`); the transfer lemmas
 `IsComparableWeight.{fockNorm_le, exists_fockNorm_le, memFock_iff, seqNorm_le, isSampling_iff,
 isInterpolating_iff}`, `isRhoSeparated_iff_of_massRadius_le`,
 `isFiniteUnionRhoSeparated_iff_of_massRadius_le`; the density lemmas `densityWith_eq_of_comparable`
 (bounded rescaling of `ρ`), `densityWith_eq_of_sandwich`, `density_eq_of_sandwich`, `density_smul`
-(`D^±_{cμ} = c⁻¹ D^±_μ`).
+(`D^±_{cμ} = c⁻¹ D^±_μ`); the corollaries in the forms requested by M14–M19 (§4.10):
+`exists_isRegularWeight_comparable`, `exists_regularWeight_transfer`, `isSampling_iff_of_comparable`,
+`isInterpolating_iff_of_comparable`, `isRhoSeparated_iff_of_comparable`, `upperDensity_smul`,
+`lowerDensity_smul`, `isRhoSeparated_smul_iff`. (`IsRegularWeight.const_mul` and
+`densityMeasure_const_mul`, requested from "M11 or M08", are in M11, `Translations.lean`.)
 
 **Depends on.**
-- **M02** (`Doubling/Basic.lean`, core API): `IsDoublingWeight.isDoublingMeasure`,
+- **M02** (`Doubling/Basic.lean`, core API): the generic facts `massRadius_nonneg`,
+  `massRadius_antitone_measure` (formerly duplicated in `Transfer.lean`, now only in M02);
+  `IsDoublingWeight.isDoublingMeasure`,
   `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingMeasure.{measure_ball_pos,
   measure_closedBall_lt_top, isLocallyFiniteMeasure, measure_singleton, massRadius_pos,
   measure_ball_massRadius, measure_ball_lt_one_iff, one_le_measure_ball_iff, lipschitzWith_massRadius,
   continuous_massRadius, sigmaFinite, smul}`, `measure_rhoBall_bounds`, `corollary3`, `massRadius_comparison`, `massRadius_smul_comparison`.
 - **M03** (`Integrals.lean`, core API): `lemma5a`, `IsRhoSeparatedWith`, `isRhoSeparated_iff`.
-- **M04**: Lemma 11 in the uniform form of §7 (proposed name `lemma11`); used only in
-  `densityWith_eq_of_sandwich` (hence `remark5` and the density part of `theorem14`).
+- **M04** (`Corona.lean`, imported by `Transfer.lean`): `lemma11` (uniform form, `ε` explicit, any sign
+  of `ε`, see §5); used only in `densityWith_eq_of_sandwich` (hence `remark5` and the density part of
+  `theorem14`).
 - **Nothing from M05 (partition) or M06 (cell potentials, Lemma 15)** — see §3.1.
 - **Vendored OC** (`OrtegaCerdaMultipliers/Potential/{Weyl,Local,Radial,Fundamental}.lean`, all proved):
   `OC.bumpKernel`, `OC.contDiff_bumpKernel`, `OC.bumpKernel_nonneg`, `OC.bumpKernel_eq_zero`,
@@ -31,11 +40,20 @@ isInterpolating_iff}`, `isRhoSeparated_iff_of_massRadius_le`,
   `OC.measurable_bumpKernel`, `OC.kernel_scale`, `OC.bumpPot`, `OC.bumpPot_nonneg`,
   `OC.bumpPot_eq_zero`, `OC.exists_bumpPot_le`, `OC.smoothedDensity`, `OC.localPot`,
   `OC.IsLocalPotData`, `OC.IsLocalPotData.continuousOn_localPot`,
-  `OC.IsLocalPotData.integral_localPot_mul_laplacian`, `OC.lintegral_ofReal_bumpKernel_le_one`,
-  `OC.IsSubharmonicWeight.integrable_mul`; bridge `MMO.isSubharmonicWeight_iff_oc`.
-- **Mathlib** (names checked by `grep` in `.lake/packages/mathlib/Mathlib`):
+  `OC.IsLocalPotData.integral_localPot_mul_laplacian`,
+  `OC.IsLocalPotData.lintegral_ofReal_bumpKernel_le_one` (a plain lemma in the `IsLocalPotData`
+  namespace: it takes no `IsLocalPotData` argument), `OC.IsSubharmonicWeight.integrable_mul`; for the
+  smoothness of `ψ`: `OC.locallyIntegrable_log_norm_sub`, `OC.integral_logPotential_mul_laplacian`,
+  `OC.harmonicOnNhd_of_weakHarmonic` (Weyl's lemma), `OC.continuous_laplacian`,
+  `OC.hasCompactSupport_laplacian`; bridge `MMO.isSubharmonicWeight_iff_oc`.
+- **Mathlib** (names checked by `grep` in `.lake/packages/mathlib/Mathlib`, the new ones with `#check`):
   `HasCompactSupport.contDiff_convolution_right` (no invariance of the measure needed: it is in the
   `WithParam` section of `Analysis/Calculus/ContDiff/Convolution.lean`),
+  `HasCompactSupport.contDiff_convolution_left` (needs `[volume.IsAddLeftInvariant]`,
+  `[volume.IsNegInvariant]`, both found by `inferInstance` on `ℂ`), `convolution_def`,
+  `ContDiffBump.{one_of_mem_closedBall, contDiff, hasCompactSupport, nonneg}`, `HarmonicAt.analyticAt`
+  (root namespace: use `HarmonicAt.analyticAt h`, not `h.analyticAt`), `AnalyticAt.contDiffAt`,
+  `isFiniteMeasure_withDensity_ofReal`, `Continuous.integrable_of_hasCompactSupport`,
   `hasFDerivAt_convolution_right_with_param`, `hasFDerivAt_integral_of_dominated_of_fderiv_le`,
   `ContDiff.sum`, `ContDiffAt.congr_of_eventuallyEq`, `contDiff_iff_contDiffAt`,
   `Convex.norm_image_sub_le_of_norm_fderiv_le`, `lintegral_lintegral_swap`, `lintegral_sum_measure`,
@@ -46,13 +64,15 @@ isInterpolating_iff}`, `isRhoSeparated_iff_of_massRadius_le`,
   `ENNReal.liminf_const_mul_of_ne_zero_of_ne_top`, `limsup_le_limsup`, `Real.logb`, `Int.floor`.
 
 **Used by.**
-- **M19** (Theorems A and B for general weights): `theorem14_regular` (regularise `φ`, then apply the
-  regular-weight theorems), `IsComparableWeight.{isSampling_iff, isInterpolating_iff}`,
-  `isRhoSeparated_iff_of_massRadius_le`, `isFiniteUnionRhoSeparated_iff_of_massRadius_le`, `remark5`
-  (the densities of every `Λ'`), `density_smul` (densities for `(1 ± ε) μ`).
-- **M14** (Theorems 35, 36 are stated for general weights): regularise `φ` and `(1+ε)φ`; the
-  regularisations `φ + V_μ` and `(1+ε)φ + V_{(1+ε)μ}` of the two weights are comparable to `φ`,
-  resp. `(1+ε)φ`, so `IsComparableWeight.*` transfers `Int`/`Samp`.
+- **M19** (Theorems A and B for general weights): `exists_regularWeight_transfer` (regularise `φ`,
+  then apply the regular-weight theorems), `lowerDensity_smul`, `isRhoSeparated_smul_iff`; also
+  `theorem14_regular`, `IsComparableWeight.{isSampling_iff, isInterpolating_iff}`,
+  `isRhoSeparated_iff_of_massRadius_le`, `isFiniteUnionRhoSeparated_iff_of_massRadius_le`, `remark5`.
+- **M14, M15** (Theorems 35, 36, sampling sufficiency for general weights):
+  `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`,
+  `isInterpolating_iff_of_comparable`, `isRhoSeparated_iff_of_comparable`.
+- **M16, M17, M18** (the weights `(1 ± ε)φ`): `upperDensity_smul`, `lowerDensity_smul`,
+  `isRhoSeparated_smul_iff`.
 - **M20**: `theorem14_regular` (`Δφ̃ ≳ ρ⁻²`), `smoothedDens_bounds`, `smoothedDens_deriv_bounds` (for
   Lemma 16), `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`.
 - Any module that needs a regular weight from a general one.
@@ -160,9 +180,13 @@ needed for the formalisation; they are recorded for the corrected version of the
   with the discs `D^s_ψ(a) = D(a, sρ_ψ(a))`, not `D^s_φ(a)`, and `ρ_ψ ≠ ρ_φ`; one needs that a bounded
   rescaling `ρ ↦ c(a)ρ`, `c ∈ [C⁻¹, C]`, does not change `limsup_s sup_a` and `liminf_s inf_a` of the
   density quotient (`densityWith_eq_of_comparable`, §4.2).
-- **[NOTEBOOK D] `ψ ∈ C^∞`.** We prove that `Δψ = w dm` with `w ∈ C^∞` and the bounds, which is all
-  that is used (README §4). (`ψ ∈ C^∞` also holds: `ψ − u` is harmonic for any smooth local solution
-  `u` of `Δu = w`, by Weyl's lemma.)
+- **[NOTEBOOK D, resolved] `ψ ∈ C^∞`** (p. 876, Theorem 14; "By definition `Δψ = ν̃`", p. 877). The
+  former design deviation (omitting `ψ ∈ C^∞`) is withdrawn. The paper shows that `Δψ` has a `C^∞`
+  density and leaves `ψ ∈ C^∞` implicit; this is standard elliptic regularity (not a gap):
+  locally `ψ = u + h` with `u = (2π)⁻¹ log|·| ⋆ (χ_R w)` smooth (convolution of a smooth compactly
+  supported function with a locally integrable one) and `h = ψ − u` continuous and weakly harmonic,
+  hence harmonic (Weyl's lemma) and smooth. Formalised (`contDiff_of_isSubharmonicWeight`, §4.8), so
+  `theorem14` includes `ψ ∈ C^∞` as printed.
 - **[NOTEBOOK T]** Lemma 9 as printed has `ε(s) = cr/s^{γ²}`; the proof gives `ε(s) = c r s^{1−γ²}`
   (SOURCE_DIFFERENCES B3; this is M04's, recorded here because Remark 5 relies on it). Only
   `ε(s)/s → 0` matters.
@@ -181,6 +205,10 @@ needed for the formalisation; they are recorded for the corrected version of the
   finite sum), see §4.6.
 - `ψ = φ + smoothingPot μ` and `w = smoothedDens μ` are **explicit** in `theorem14_regular`
   (not existential), so that downstream modules can refer to them.
+- **Smoothness of `ψ`** is a general fact, proved once: a continuous weight whose Laplacian is
+  `w dm` with `w ≥ 0` smooth is smooth (`contDiff_of_isSubharmonicWeight`; local logarithmic
+  potential `densityLogPot` plus Weyl's lemma, §4.8). It is applied to `ψ = φ + V`
+  (`contDiff_add_smoothingPot`).
 
 ### 2.2 Transfer
 - `IsComparableWeight φ μ ψ ν C` packages `1 ≤ C`, `|φ − ψ| ≤ C`, `ρ_ν ≤ Cρ_μ`, `ρ_μ ≤ Cρ_ν`. It is
@@ -197,10 +225,14 @@ needed for the formalisation; they are recorded for the corrected version of the
   `ε(s)/s → 0` (no positivity of `ε` is required).
 - `density_smul`: `D^±_{cμ}(Λ) = c⁻¹D^±_μ(Λ)` follows from (a) alone, since `ρ_{cμ} ≃ ρ_μ`
   (`massRadius_smul_comparison`); Lemma 11 is not needed.
-- Generic measure lemmas (`massRadius_nonneg`, `massRadius_antitone_measure`,
-  `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`) are in
-  `Transfer.lean` with distinctive names, to avoid clashes with M02 at merge time; they may be moved to
-  M02 later.
+- The generic facts `massRadius_nonneg` and `massRadius_antitone_measure` are M02's
+  (`Doubling/Basic.lean`); `massRadius_comparison_of_comparable_measure` and
+  `isDoublingWith_of_comparable_measure` (which need doubling, resp. are only used here and in M20)
+  stay in `Transfer.lean`.
+- **Downstream forms.** M14–M19 asked for the transfer facts in specific forms (`*_of_comparable`
+  with `C⁻¹ρ₁ ≤ ρ₂ ≤ Cρ₁`, separate `upperDensity_smul`/`lowerDensity_smul`, existential
+  regularisations); they are provided as one-line corollaries (§4.10), so that no consumer writes its
+  own version.
 
 ## 3. Constants and conventions
 
@@ -220,8 +252,8 @@ All constants below depend only on `Cd` unless stated otherwise.
 
 ### 4.1 Transfer of spaces, sampling and interpolation (`Transfer.lean`)
 
-**`massRadius_nonneg`.** `massRadius μ z = sInf S` with `S ⊆ (0, ∞)`; `Real.sInf_nonneg` (which also
-covers `S = ∅`, `sInf ∅ = 0`).
+`massRadius_nonneg` (`ρ ≥ 0` for every measure) and `massRadius_antitone_measure` are M02's
+(`Doubling/Basic.lean`, proofs in `M02_Doubling.md`).
 
 **`IsComparableWeight.symm`.** Swap the two radius fields; `|ψ − φ| = |φ − ψ|`.
 
@@ -264,12 +296,9 @@ side is `≤ 0 ≤ |a − b|` (`massRadius_nonneg`).
 and `ρ_μ ≤ Cρ_ν ≤ 0`, so both radius functions vanish and both sides hold with `δ = 1`.
 **`isFiniteUnionRhoSeparated_iff_of_massRadius_le`**: apply this to each `Λ_i`.
 
-**`massRadius_antitone_measure`.** `S_μ = {r > 0 : 1 ≤ μ(D(z,r))} ⊆ S_ν` since `μ ≤ ν`; `S_μ ≠ ∅` by
-`hz`; `S_ν` is bounded below by `0`. `csInf_le_csInf`.
-
 **`massRadius_comparison_of_comparable_measure`.** Put `μ_a = ofReal a • μ`, `μ_b = ofReal b • μ`.
 `μ_a` is doubling (`IsDoublingMeasure.smul`) so `S_{μ_a}(z) ≠ ∅` and `μ_a ≤ ν` gives
-`ρ_ν ≤ ρ_{μ_a} ≤ A(a) ρ_μ` (`massRadius_antitone_measure`, `massRadius_smul_comparison Cd a`). Then
+`ρ_ν ≤ ρ_{μ_a} ≤ A(a) ρ_μ` (`massRadius_antitone_measure` of M02, `massRadius_smul_comparison Cd a`). Then
 `S_ν(z) ⊇ S_{μ_a}(z) ≠ ∅` and `ν ≤ μ_b` give `ρ_{μ_b} ≤ ρ_ν`; and `ρ_μ ≤ A(b) ρ_{μ_b}`
 (`massRadius_smul_comparison Cd b`; if `b ≤ 0` then `ν ≤ 0`, contradicting `ν ≥ μ_a ≠ 0`, so the
 hypotheses are inconsistent and anything holds; `b > 0` otherwise). `C = max(A(a), A(b))`.
@@ -297,25 +326,30 @@ Write `Q_ρ(r, z) = densityQuotWith μ ρ Λ r z`, `F_ρ(r) = ⨆_z Q_ρ(r,z)`, 
   `liminf F⁻_{ρ'} ≥ sup_R inf_{t≥R} F⁻_ρ = liminf F⁻_ρ`; and symmetrically.
 No measurability or finiteness is involved: all quantities are in the complete lattice `ℝ≥0∞`.
 
-**`densityWith_eq_of_sandwich`.** Fix `η > 0`. Apply Lemma 11 (§7) to `|ε|` (`|ε(s)|/s → 0`) and `η`:
-there is `s₀ > 0` with, for all `s ≥ s₀` and all `z`,
-`μ(D^{s+|ε(s)|}(z)) ≤ (1+η)μ(D^s(z))` and `μ(D^s(z)) ≤ (1+η)μ(D^{s−|ε(s)|}(z))`. With the hypothesis and
-monotonicity of `t ↦ μ(D^t(z))`:
-`ν(D^s(z)) ≤ μ(D^{s+ε(s)}(z)) ≤ μ(D^{s+|ε(s)|}(z)) ≤ (1+η)μ(D^s(z))` and
-`μ(D^s(z)) ≤ (1+η)μ(D^{s−|ε(s)|}(z)) ≤ (1+η)μ(D^{s−ε(s)}(z)) ≤ (1+η)ν(D^s(z))`.
+**`densityWith_eq_of_sandwich`.** Fix `η > 0`. M04's `lemma11 Cd ε hε η hη` (`ε` explicit; valid for
+every sign of `ε`) gives `R₀ > 0` with, for all `s ≥ R₀` and all `z`,
+`μ(D^{s+ε(s)}(z)) ≤ (1+η)μ(D^s(z))` and `μ(D^s(z)) ≤ (1+η)μ(D^{s−ε(s)}(z))`. With the hypothesis
+`hsand` (at `s ≥ R₀ > 0`):
+`ν(D^s(z)) ≤ μ(D^{s+ε(s)}(z)) ≤ (1+η)μ(D^s(z))` and
+`μ(D^s(z)) ≤ (1+η)μ(D^{s−ε(s)}(z)) ≤ (1+η)ν(D^s(z))`.
 Write `N = #(Λ ∩ D̄^s(z))`. In `ℝ≥0∞`, for `a = 1 + η` (`a ≠ 0, ∞`):
 `N/ν(D^s) ≤ N/(a⁻¹μ(D^s)) = a·N/μ(D^s)` and `N/ν(D^s) ≥ N/(aμ(D^s)) = a⁻¹ N/μ(D^s)`
 (`ENNReal.div_le_div_left`, `ENNReal.mul_inv`; these hold also when `μ(D^s) ∈ {0, ∞}`). So for
 `s ≥ s₀` and all `z`: `a⁻¹ Q_μ(s,z) ≤ Q_ν(s,z) ≤ a Q_μ(s,z)` where `Q_ν = densityQuotWith ν (massRadius μ) Λ`.
 Take `⨆_z` / `⨅_z` (`ENNReal.mul_iSup`, `ENNReal.mul_iInf_of_ne`) and `limsup`/`liminf`
 (`ENNReal.limsup_const_mul_of_ne_top`, `ENNReal.liminf_const_mul_of_ne_zero_of_ne_top`, and
-eventual inequalities `limsup_le_limsup`): `a⁻¹ D⁺_μ ≤ D⁺_{ν,ρ_μ} ≤ a D⁺_μ` and the same for `D⁻`.
+eventual inequalities `limsup_le_limsup`, valid since they hold for `s ≥ R₀`):
+`a⁻¹ D⁺_μ ≤ D⁺_{ν,ρ_μ} ≤ a D⁺_μ` and the same for `D⁻`.
 Let `η → 0`: if `D⁺_μ = ∞` both are `∞`; otherwise `(1+η)D⁺_μ → D⁺_μ` (`ENNReal.Tendsto.mul_const`).
 
-**`density_eq_of_sandwich`.** `upperDensity ν Λ = upperDensityWith ν ρ_ν Λ`
-`= upperDensityWith ν ρ_μ Λ` (`densityWith_eq_of_comparable` with `ρ = ρ_μ > 0`
+**`density_eq_of_sandwich`.** First `C > 0` (this is why the scaffold has no hypothesis `hC`,
+rv4 m5): at any `z`, `0 < ρ_μ(z) ≤ Cρ_ν(z)` (`massRadius_pos`, `h₂`) and `ρ_ν(z) ≥ 0`
+(`massRadius_nonneg`), so `Cρ_ν(z) > 0` forces `C > 0` (`pos_of_mul_pos_left`-type argument: if `C ≤ 0`
+then `Cρ_ν(z) ≤ 0`). Then `upperDensity ν Λ = upperDensityWith ν ρ_ν Λ`
+`= upperDensityWith ν ρ_μ Λ` (`densityWith_eq_of_comparable` with `C > 0`, `ρ = ρ_μ > 0`
 (`massRadius_pos`), `ρ' = ρ_ν`, `h₁`, `h₂`) `= upperDensity μ Λ` (`densityWith_eq_of_sandwich`).
-Same for `lowerDensity`.
+Same for `lowerDensity`. (In `densityWith_eq_of_comparable` itself `hC` is necessary: `C = −1`,
+`ρ ≡ 1`, `ρ' ≡ −2` satisfy `h₁, h₂`, and all `ρ'`-quotients are `0/0 = 0`.)
 
 **`density_smul`** (`c > 0`). Put `c' = ofReal c ∈ (0, ∞)` and `ρ_c = massRadius (c' • μ)`. Then
 `densityQuot (c'μ) Λ r z = c'⁻¹ · densityQuotWith μ ρ_c Λ r z` (`(c' m)⁻¹ = c'⁻¹ m⁻¹` as `c' ≠ 0, ∞`).
@@ -357,6 +391,8 @@ Every `k` with `A_k ∩ U ≠ ∅` is in `K_U`.
 
 Let `W(x) = OC.smoothedDensity μ s x = ∫⁻ ofReal(k_{s(ζ)}(x − ζ)) dμ(ζ)` and `w = W.toReal`.
 
+**`smoothedDens_nonneg`.** `w(x) = W(x).toReal ≥ 0` (`ENNReal.toReal_nonneg`; no hypothesis on `μ`).
+
 **Upper bound and finiteness.** The integrand vanishes unless `|x − ζ| < s(ζ)`; on that set (Lemma A)
 `k_{s(ζ)}(x−ζ) ≤ 4/(πs(ζ)²) < 144/(πρ(x)²)` and the set is contained in `D(x, ρ(x))`, of measure `1`
 (`measure_ball_massRadius`). So `W(x) ≤ 144/(πρ(x)²) < ∞` and `w = W.toReal`, `ofReal ∘ w = W`.
@@ -391,7 +427,8 @@ higher (apply the derivative formula to `Dk` in place of `k`; `D²w_k(x) = ∫ D
 `ν(B) = ∫⁻_B W dm = ∫⁻_B ∫⁻ ofReal(k_{s(ζ)}(x−ζ)) dμ(ζ) dx = ∫⁻ g_B(ζ) dμ(ζ)`, with
 `g_B(ζ) = ∫⁻_B ofReal(k_{s(ζ)}(x − ζ)) dx`, by `lintegral_lintegral_swap` (the integrand is jointly
 measurable: `OC.measurable_bumpKernel` composed with `(x, ζ) ↦ (s(ζ), x − ζ)`; `μ` and Lebesgue measure
-are σ-finite). Now `0 ≤ g_B ≤ 1` (`OC.lintegral_ofReal_bumpKernel_le_one`); `g_B(ζ) = 1` if
+are σ-finite). Now `0 ≤ g_B ≤ 1` (`OC.IsLocalPotData.lintegral_ofReal_bumpKernel_le_one hs ζ B`,
+`hs : 0 < s(ζ)`); `g_B(ζ) = 1` if
 `D(ζ, s(ζ)) ⊆ B` (the integrand vanishes off `D(ζ, s(ζ))`, and `∫ k_{s(ζ)}(x − ζ) dx = 1`); `g_B(ζ) = 0` if
 `D(ζ, s(ζ)) ∩ B = ∅`. For `B = D(a,t)`: `F = {ζ : |ζ−a| + s(ζ) ≤ t}` is measurable and
 `F ⊆ {g_B = 1}` (`D(ζ, s(ζ)) ⊆ D(a, t)` when `|ζ−a| + s(ζ) ≤ t`), so `ν(B) ≥ μ(F)`; and
@@ -475,7 +512,70 @@ each term integrable (continuous, compact support), so
 continuous with compact support) `= ∫ χ dμ + (∫ χ w − ∫ χ dμ) = ∫ χ w dm = ∫ χ dν`
 (`∫ χ dμ` is finite; `integral_withDensity_eq_integral_toReal_smul` with `w ≥ 0`).
 
-### 4.8 Theorem 14 and Remark 5
+### 4.8 Smoothness of `ψ` (elliptic regularity)
+
+Write `L(x) = log‖x‖` and, for `g : ℂ → ℝ`,
+`densityLogPot g z = (2π)⁻¹ ∫ g(ζ) log‖z − ζ‖ dm(ζ)`.
+
+**`contDiff_densityLogPot`** (`g ∈ C^∞`, compact support). By `convolution_def` with
+`lsmul ℝ ℝ` (`lsmul a b = a • b = a b`), `(g ⋆[lsmul ℝ ℝ, volume] L)(z) = ∫ g(t) log‖z − t‖ dt`, so
+`densityLogPot g = fun z ↦ (2π)⁻¹ * (g ⋆[lsmul ℝ ℝ, volume] L) z` (`funext`; checked in Lean by
+`simp [densityLogPot, convolution_def]`). `L` is locally integrable: `OC.locallyIntegrable_log_norm_sub 0`
+after `sub_zero`. `HasCompactSupport.contDiff_convolution_left (lsmul ℝ ℝ) hc hg hL` (with `n = ⊤ : ℕ∞`;
+the instances `[volume.IsAddLeftInvariant]` and `[volume.IsNegInvariant]` on `ℂ` are found by
+`inferInstance`) gives `ContDiff ℝ ⊤ (g ⋆ L)`; multiply by the constant `(2π)⁻¹`
+(`contDiff_const.mul`). (Checked in Lean, scratch file.)
+
+**`integral_densityLogPot_mul_laplacian`** (`g` continuous, `≥ 0`, compact support; `χ ∈ C^∞_c`).
+Let `ν = volume.withDensity (ofReal ∘ g)` and `S = tsupport g` (compact).
+1. `ν` is finite: `g` is integrable (`Continuous.integrable_of_hasCompactSupport`), hence
+   `IsFiniteMeasure ν` (`isFiniteMeasure_withDensity_ofReal` with `hg.integrable….hasFiniteIntegral`).
+2. `ν Sᶜ = 0`: `withDensity_apply` on the measurable `Sᶜ` (`isClosed_tsupport`), and the density
+   vanishes on `Sᶜ` (`image_eq_zero_of_notMem_tsupport`), so `∫⁻_{Sᶜ} 0 = 0`.
+3. `OC.integral_logPotential_mul_laplacian ν hc (hνS) χ hχ hχc`:
+   `∫ z, (∫ ζ, log‖z − ζ‖ ∂ν) · Δχ(z) = 2π ∫ χ dν`.
+4. For every `z`, `∫ ζ, log‖z − ζ‖ ∂ν = ∫ ζ, g(ζ) log‖z − ζ‖` and `∫ χ dν = ∫ χ g`:
+   `integral_withDensity_eq_integral_toReal_smul` (density `ofReal ∘ g` measurable, as `g` is continuous;
+   finite everywhere, `ENNReal.ofReal_lt_top`) and `ENNReal.toReal_ofReal (hg0 ζ)`; `smul_eq_mul`, `mul_comm`.
+5. Hence `∫ densityLogPot g · Δχ = ∫ (2π)⁻¹ ((∫ g log‖· − ζ‖) Δχ) = (2π)⁻¹ · 2π ∫ χ g = ∫ χ g`
+   (`integral_const_mul`, `mul_assoc`, `inv_mul_cancel₀` with `2π ≠ 0`).
+(The signed case would follow by splitting `g = g⁺ − g⁻`; it is not needed.)
+
+**`contDiff_of_isSubharmonicWeight`** (`IsSubharmonicWeight univ ψ (densityMeasure w)`,
+`w ∈ C^∞`, `w ≥ 0`). By `contDiff_iff_contDiffAt` it suffices to prove `ContDiffAt ℝ ⊤ ψ z₀` for every
+`z₀`. Fix `z₀` and put `R = ‖z₀‖ + 1`, `B = ball 0 R` (open, `z₀ ∈ B`).
+1. *Cut-off.* Let `b : ContDiffBump (0 : ℂ)` with `rIn = R`, `rOut = 2R` and `χ_R = ⇑b`: `C^∞`
+   (`ContDiffBump.contDiff`), `≥ 0` (`ContDiffBump.nonneg`), compactly supported
+   (`ContDiffBump.hasCompactSupport`), `= 1` on `closedBall 0 R ⊇ B` (`ContDiffBump.one_of_mem_closedBall`).
+   Put `g = χ_R · w`: `C^∞` (`ContDiff.mul`), `≥ 0`, compactly supported (`HasCompactSupport.mul_right`),
+   continuous, and `g = w` on `B`.
+2. *Local potential.* `u = densityLogPot g` is `C^∞` (`contDiff_densityLogPot`), in particular
+   continuous, and `∫ u Δχ = ∫ χ g` for every `χ ∈ C^∞_c` (`integral_densityLogPot_mul_laplacian`).
+3. *`h = ψ − u` is weakly harmonic on `B`.* Let `χ ∈ C^∞` with compact support and `tsupport χ ⊆ B`.
+   - `∫ ψ Δχ = ∫ χ d(densityMeasure w)` (`hψ.laplacian_eq χ hχ hc (subset_univ _)`)
+     `= ∫ χ w` (`integral_withDensity_eq_integral_toReal_smul`, the density `ofReal ∘ w` is measurable
+     since `w` is continuous, `ENNReal.toReal_ofReal (hw0 z)`).
+   - `∫ χ g = ∫ χ w`: pointwise, if `z ∈ B` then `g z = w z`; if `z ∉ B` then `z ∉ tsupport χ` and
+     `χ z = 0` (`image_eq_zero_of_notMem_tsupport`).
+   - `ψΔχ` and `uΔχ` are integrable: `ψ` and `u` are continuous (`hψ.continuousOn` on `univ`,
+     `continuousOn_univ`), `Δχ` is continuous with compact support (`OC.continuous_laplacian`,
+     `OC.hasCompactSupport_laplacian`), so the products are continuous with compact support
+     (`Continuous.integrable_of_hasCompactSupport`, `HasCompactSupport.mul_left`).
+   - Hence `∫ (ψ − u) Δχ = ∫ ψΔχ − ∫ uΔχ = ∫ χ w − ∫ χ g = 0` (`sub_mul`, `integral_sub`).
+4. *Weyl.* `h` is continuous, so `OC.harmonicOnNhd_of_weakHarmonic isOpen_ball h.continuousOn (3)`
+   gives `InnerProductSpace.HarmonicOnNhd h B`. At `z₀ ∈ B`: `HarmonicAt h z₀`, hence
+   `AnalyticAt ℝ h z₀` (`HarmonicAt.analyticAt`; note that `HarmonicOnNhd.contDiffOn` would only give
+   `C²`, because `HarmonicAt` is *defined* as `ContDiffAt ℝ 2 ∧ Δ = 0`), hence `ContDiffAt ℝ ⊤ h z₀`
+   (`AnalyticAt.contDiffAt`). (Checked in Lean: `(HarmonicAt.analyticAt h).contDiffAt`.)
+5. `ψ = h + u` (`sub_add_cancel`), so `ContDiffAt ℝ ⊤ ψ z₀` (`ContDiffAt.add` with
+   `u`'s `contDiffAt`).
+(`0 ≤ w` is necessary: `densityMeasure w` has density `max(w, 0)`; e.g. `w(z) = Re z` and
+`ψ(z) = U(Re z)` with `U'' = max(t, 0)` satisfy the other hypotheses, and `ψ ∉ C³`.)
+
+**`contDiff_add_smoothingPot`.** `contDiff_of_isSubharmonicWeight (isSubharmonicWeight_add_smoothingPot hφ hμ)
+(contDiff_smoothedDens hμ) smoothedDens_nonneg`.
+
+### 4.9 Theorem 14 and Remark 5
 
 **`theorem14_regular`.** Let `K, C_D, C_V, C_ρ, Cd', ε` be the constants of `smoothedDens_bounds`,
 `smoothedDens_deriv_bounds`, `smoothingPot_le`, `massRadius_smoothed`, `isDoublingMeasure_smoothed`,
@@ -490,7 +590,8 @@ continuous with compact support) `= ∫ χ dμ + (∫ χ w − ∫ χ dμ) = ∫
   `|w(z) − w(ζ)| ≤ C_D L₁³ |z − ζ| ρ_μ(z)⁻³ ≤ C_D L₁³ C_ρ³ |z−ζ| ρ_ν(z)⁻³`
   (`Convex.norm_image_sub_le_of_norm_fderiv_le` on the convex closed ball).
 - `IsComparableWeight φ μ ψ ν C` with `C = max(1, C_V, C_ρ, C_D)`: `|φ − ψ| = V ≤ C_V`.
-- `ContDiff`, `‖Dw‖ ≤ C_D/ρ_μ³ ≤ C/ρ_μ³`, and the sandwich are the lemmas above.
+- `ContDiff ℝ ⊤ w` (`contDiff_smoothedDens`), `ContDiff ℝ ⊤ ψ` (`contDiff_add_smoothingPot hφ.weight`),
+  `‖Dw‖ ≤ C_D/ρ_μ³ ≤ C/ρ_μ³`, and the sandwich are the lemmas above.
 
 **`remark5`.** `density_eq_of_sandwich` with `massRadius_smoothed` (`h₁, h₂`) and
 `smoothed_rhoBall_sandwich`.
@@ -498,41 +599,80 @@ continuous with compact support) `= ∫ χ dμ + (∫ χ w − ∫ χ dμ) = ∫
 **`theorem14`.** Obtain `Cd` from `hφ.doubling`. Apply `theorem14_regular Cd`; take `ψ = φ + V`,
 `w = smoothedDens μ`, `ν = densityMeasure w` (definitionally `volume.withDensity (ofReal ∘ w)`), and
 `C = max(K', C)` (≥ 1). Then: `IsDoublingWeight ψ ν` (first field of the regular class);
+`ψ ∈ C^∞` and `w ∈ C^∞` (conjuncts of `theorem14_regular`);
 `|ψ − φ| ≤ C`; `C⁻¹ρ_μ ≤ ρ_ν` from `ρ_μ ≤ Cρ_ν`, and `ρ_ν ≤ Cρ_μ`; `C⁻¹/ρ_ν² ≤ w ≤ C/ρ_ν²`;
 `‖Dw‖ ≤ C/ρ_μ³`; the densities by `remark5`.
 
+### 4.10 Corollaries in the forms used downstream (rv4 m4)
+
+All are one-line consequences of the statements above (the Lean derivations of
+`isSampling_iff_of_comparable`, `isRhoSeparated_smul_iff` and `exists_regularWeight_transfer` were
+checked in a scratch file against the scaffold).
+
+**`upperDensity_smul`, `lowerDensity_smul`** (`Transfer.lean`). `(density_smul hμ hc Λ).1`, `.2`.
+
+**`isRhoSeparated_iff_of_comparable`** (`hC : 0 < C`). From `C⁻¹ρ₁ ≤ ρ₂` and `C > 0`:
+`ρ₁ ≤ Cρ₂` (`inv_mul_le_iff₀ hC`); with `ρ₂ ≤ Cρ₁` this is
+`(isRhoSeparated_iff_of_massRadius_le h₁ h₂ Λ).symm`.
+
+**`isRhoSeparated_smul_iff`.** `A ≥ 1` from `massRadius_smul_comparison Cd c hc`:
+`A⁻¹ρ_μ ≤ ρ_{cμ} ≤ Aρ_μ`, so `(isRhoSeparated_iff_of_comparable (fun z ↦ h μ hμ z) (A > 0) Λ).symm`.
+
+**`isSampling_iff_of_comparable`, `isInterpolating_iff_of_comparable`** (`hC : 0 < C`). Put
+`C' = max C 1`. Then `IsComparableWeight φ₁ μ₁ φ₂ μ₂ C'`: `1 ≤ C'`; `|φ₁ − φ₂| ≤ C ≤ C'`;
+`ρ₂ ≤ Cρ₁ ≤ C'ρ₁` and `ρ₁ ≤ Cρ₂ ≤ C'ρ₂` (as above; `massRadius_nonneg` for the monotonicity in the
+constant). Conclude with `(h.isSampling_iff p Λ).symm` and `(h.isInterpolating_iff p Λ).symm`. No
+doubling is needed. The consumers (M14 §7) asked for two hypotheses `IsDoublingWeight φ₁ μ₁`,
+`IsDoublingWeight φ₂ μ₂` instead of `hC`; only the second matters (it gives `ρ₂ > 0`, hence `C > 0`
+from `ρ₂ ≤ Cρ₁`, `ρ₁ ≥ 0`), and the statement with only the first is false (`C = 0`, `φ₂ = φ₁`,
+`μ₂ = 0`: `ρ₂ ≡ 0`, `IsSampling φ₁ 0 p ∅` holds while `IsSampling φ₁ μ₁ p ∅` fails). The scaffold
+therefore takes `hC : 0 < C`, as `isRhoSeparated_iff_of_comparable` does; a consumer with doubling
+weights gets it from `C⁻¹ρ₁ ≤ ρ₂ ≤ Cρ₁` at one point.
+
+**`exists_isRegularWeight_comparable`** (`Regularization.lean`). Obtain `Cd` with
+`IsDoublingWith μ Cd` (`hφ.doubling`) and `Cd', K, C, ε` from `theorem14_regular Cd`, applied to
+`(φ, μ)`: `hreg`, `hcomp : IsComparableWeight φ μ ψ ν C` with `ψ = φ + V`, `ν = densityMeasure w`,
+`w = smoothedDens μ`. Take `(ψ, w, Cd', K, C)`: `0 < C` (`hcomp.one_le`); `|ψ − φ| ≤ C`
+(`abs_sub_comm`, `hcomp.abs_sub_le`); `ρ_ν ≤ Cρ_μ` (`hcomp.massRadius_le`) and `C⁻¹ρ_μ ≤ ρ_ν`
+(`hcomp.le_massRadius`, `inv_mul_le_iff₀`); the densities by `remark5 (hφ.isDoublingMeasure hd)`.
+
+**`exists_regularWeight_transfer`.** The same data; `(hcomp.isInterpolating_iff p Λ).symm`,
+`(hcomp.isSampling_iff p Λ).symm`,
+`(isRhoSeparated_iff_of_massRadius_le hcomp.massRadius_le hcomp.le_massRadius Λ).symm`, and `remark5`.
+(rv3 also lists `isFiniteUnionRhoSeparated_iff_of_massRadius_le`; it is not part of the requested
+statement and stays available separately.)
+
 ## 5. Interface: needed from other modules
 
-Only one statement is needed beyond the core API, from **M04** (Lemma 11, uniform form). Proposed
-name and exact statement:
+All upstream statements used are now in `main` under the names below (checked against the
+scaffolds; signatures as in the files):
+
+- **M02** (`Doubling/Basic.lean`): the core API listed in the header, plus the generic facts
+  `massRadius_nonneg (μ) (z) : 0 ≤ massRadius μ z` and
+  `massRadius_antitone_measure (h : μ ≤ ν) (hz : ∃ r, 0 < r ∧ 1 ≤ μ (ball z r)) : massRadius ν z ≤ massRadius μ z`.
+- **M03** (`Integrals.lean`): `lemma5a`, `IsRhoSeparatedWith`, `isRhoSeparated_iff`.
+- **M04** (`Corona.lean`), Lemma 11 exactly as provided (`ε` explicit, `R₀`, any sign of `ε`, so the
+  former `|ε| + 1` detour is unnecessary):
 
 ```lean
-/-- **Lemma 11** (p. 874), uniform form: for `ε(s) = o(s)` and `η > 0` there is `s₀` depending only
-on `Cd, ε, η` such that `μ(D^{s+ε(s)}(z)) ≤ (1+η) μ(D^s(z))` and `μ(D^s(z)) ≤ (1+η) μ(D^{s-ε(s)}(z))`
-for all `s ≥ s₀`, all `z` and all doubling `μ` with constant `Cd`. -/
-theorem lemma11 (Cd : ℝ≥0) {ε : ℝ → ℝ} (hε : Tendsto (fun s ↦ ε s / s) atTop (𝓝 0)) (η : ℝ)
+theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0)) (η : ℝ)
     (hη : 0 < η) :
-    ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (s : ℝ), s₀ ≤ s →
-      μ (rhoBall μ z (s + ε s)) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z s) ∧
-        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (s - ε s))
+    ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), R₀ ≤ r →
+      μ (rhoBall μ z (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) ∧
+        μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r))
 ```
 
-Uniformity in `μ` comes from Lemma 12: the projected measure `ν_z` on `ℝ⁺` is doubling with constant
-`≤ K·C_μ` (`K` absolute), and the one-dimensional reverse-doubling exponent `γ` of Lemma 1 for `ν_z`
-depends only on that constant, so `μ(D^{s+ε} \ D^s)/μ(D^s) ≤ K'(ε(s)/s)^γ` with `K', γ` depending only
-on `Cd`. If M04 states Lemma 11 only for positive `ε`, apply it to `|ε| + 1` (still `o(s)`); for
-negative `ε` the inequalities are implied by monotonicity.
+- **Vendored OC**: as in the header (all proved).
 
-**Nothing from M05 (partition) or M06 (Lemma 15, cell potentials) is used.** README §3 (M06 "shared
-by Theorems 14, 17, 41") and the dependency graph (`M05 ── M06 ─┬─ M08`) should be updated: M08
-depends on M02, M03, M04 (Lemma 11 only) and the vendored OC potentials.
+**Nothing from M05 (partition) or M06 (Lemma 15, cell potentials) is used** (README §3 and the
+dependency graph already record `M08 ◄ M04`).
 
 ## 6. Lean statements (verbatim copy of the scaffold)
 
 ### 6.1 `Transfer.lean`
 
 ```lean
-import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Corona
 
 /-!
 # M08 (part 2) — Transfer between comparable weights
@@ -542,7 +682,8 @@ See `blueprint/M08_Regularization.md`, §4.1.  If `|φ - ψ| ≤ C` and `ρ_μ �
 `ρ`-separation and finite unions of separated sequences are the same for both weights.
 The densities need more: they are unchanged by a bounded rescaling of the radius function
 (`densityWith_eq_of_comparable`), and by replacing `μ` by a measure `ν` that is asymptotically
-equal to `μ` on large discs (`density_eq_of_sandwich`; this uses Lemma 11 of M04).
+equal to `μ` on large discs (`density_eq_of_sandwich`; this uses Lemma 11 of M04, `lemma11`).
+The last section restates these facts in the forms requested by M14–M19.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -562,8 +703,6 @@ structure IsComparableWeight (φ : ℂ → ℝ) (μ : Measure ℂ) (ψ : ℂ →
   abs_sub_le : ∀ z, |φ z - ψ z| ≤ C
   massRadius_le : ∀ z, massRadius ν z ≤ C * massRadius μ z
   le_massRadius : ∀ z, massRadius μ z ≤ C * massRadius ν z
-
-theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
 
 namespace IsComparableWeight
 
@@ -608,10 +747,6 @@ theorem isFiniteUnionRhoSeparated_iff_of_massRadius_le {μ ν : Measure ℂ} {C 
     (Λ : Set ℂ) : IsFiniteUnionRhoSeparated ν Λ ↔ IsFiniteUnionRhoSeparated μ Λ := sorry
 
 /-! ## Comparable measures -/
-
-/-- A larger measure has a smaller mass radius. -/
-theorem massRadius_antitone_measure {μ ν : Measure ℂ} (h : μ ≤ ν) {z : ℂ}
-    (hz : ∃ r : ℝ, 0 < r ∧ 1 ≤ μ (ball z r)) : massRadius ν z ≤ massRadius μ z := sorry
 
 /-- Comparable measures `a μ ≤ ν ≤ b μ` (with `μ` doubling) have comparable mass radii, with a
 constant depending only on `Cd, a, b`. -/
@@ -668,7 +803,7 @@ theorem densityWith_eq_of_sandwich {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : I
 /-- **Densities of comparable doubling measures** (Remark 5 in general form): if `ρ_ν ≃ ρ_μ` and
 `ν` is asymptotically equal to `μ` on large discs, then `D^±_ν(Λ) = D^±_μ(Λ)` for every `Λ`. -/
 theorem density_eq_of_sandwich {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
-    {C : ℝ} (hC : 0 < C) (h₁ : ∀ z, massRadius ν z ≤ C * massRadius μ z)
+    {C : ℝ} (h₁ : ∀ z, massRadius ν z ≤ C * massRadius μ z)
     (h₂ : ∀ z, massRadius μ z ≤ C * massRadius ν z)
     {ε : ℝ → ℝ} (hε : Tendsto (fun s ↦ ε s / s) atTop (𝓝 0))
     (hsand : ∀ (z : ℂ) (s : ℝ), 0 < s →
@@ -682,6 +817,42 @@ theorem density_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure 
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ ∧
       lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := sorry
+
+/-! ## Corollaries in the forms used downstream (M14–M19) -/
+
+/-- `D⁺_{cμ}(Λ) = c⁻¹ D⁺_μ(Λ)` (first half of `density_smul`). -/
+theorem upperDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
+    (hc : 0 < c) (Λ : Set ℂ) :
+    upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ := sorry
+
+/-- `D⁻_{cμ}(Λ) = c⁻¹ D⁻_μ(Λ)` (second half of `density_smul`). -/
+theorem lowerDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
+    (hc : 0 < c) (Λ : Set ℂ) :
+    lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := sorry
+
+/-- Separation does not depend on a scaling of the measure (`ρ_{cμ} ≃ ρ_μ`). -/
+theorem isRhoSeparated_smul_iff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {c : ℝ} (hc : 0 < c) (Λ : Set ℂ) :
+    IsRhoSeparated (ENNReal.ofReal c • μ) Λ ↔ IsRhoSeparated μ Λ := sorry
+
+/-- Separation for comparable radius functions `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (`C > 0` is necessary: for
+`C = 0` the hypothesis only says `ρ₂ ≡ 0`). -/
+theorem isRhoSeparated_iff_of_comparable {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (hC : 0 < C) (Λ : Set ℂ) : IsRhoSeparated μ₁ Λ ↔ IsRhoSeparated μ₂ Λ := sorry
+
+/-- Sampling for comparable weights `|φ₁ - φ₂| ≤ C`, `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (no doubling needed;
+`C > 0` excludes the degenerate `ρ₂ ≡ 0`). -/
+theorem isSampling_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ} (hC : 0 < C)
+    (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling φ₁ μ₁ p Λ ↔ IsSampling φ₂ μ₂ p Λ := sorry
+
+/-- Interpolation for comparable weights (as `isSampling_iff_of_comparable`). -/
+theorem isInterpolating_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+    (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
+    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
+    (p : ℝ≥0∞) (Λ : Set ℂ) : IsInterpolating φ₁ μ₁ p Λ ↔ IsInterpolating φ₂ μ₂ p Λ := sorry
 
 end MMO
 ```
@@ -705,7 +876,8 @@ density supported in `D(0, s)` and `s(ζ) ∈ (ρ(ζ)/4, ρ(ζ)/2]` is a *dyadic
 `ψ = φ + V` with `V(z) = ∫ G_{s(ζ)}(z - ζ) dμ(ζ)` (`OC.localPot`) satisfies `Δψ = ν`, and
 `0 ≤ V ≤ C` by Lemma 5(a).  No moment cancellation, no partition and no far field are needed.
 Since `s` takes locally finitely many values, the density of `ν` is locally a finite sum of
-convolutions of finite measures with smooth compactly supported kernels, hence `C^∞`.
+convolutions of finite measures with smooth compactly supported kernels, hence `C^∞`; and `ψ` is
+then `C^∞` by Weyl's lemma (`contDiff_of_isSubharmonicWeight`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -737,6 +909,8 @@ theorem measurable_smoothingRadius (hμ : IsDoublingMeasure μ Cd) :
     Measurable (smoothingRadius μ) := sorry
 
 /-! ## The smoothed density -/
+
+theorem smoothedDens_nonneg (x : ℂ) : 0 ≤ smoothedDens μ x := sorry
 
 theorem contDiff_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
     ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := sorry
@@ -804,11 +978,44 @@ theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharm
     IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) :=
   sorry
 
+/-! ## Smoothness of `ψ = φ + V`
+
+Locally `ψ` is the logarithmic potential of a smooth compactly supported cut-off of `w` plus a
+harmonic function (Weyl's lemma). -/
+
+/-- The logarithmic potential `(2π)⁻¹ ∫ g(ζ) log |z - ζ| dm(ζ)` of a function `g`.  For `g`
+continuous with compact support, `Δ (densityLogPot g) = g` (`integral_densityLogPot_mul_laplacian`). -/
+def densityLogPot (g : ℂ → ℝ) (z : ℂ) : ℝ :=
+  (2 * Real.pi)⁻¹ * ∫ ζ, g ζ * Real.log ‖z - ζ‖
+
+/-- The logarithmic potential of a smooth compactly supported function is smooth: it is
+`(2π)⁻¹ (g ⋆ log |·|)`, the convolution of `g` with a locally integrable function. -/
+theorem contDiff_densityLogPot {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hc : HasCompactSupport g) : ContDiff ℝ (⊤ : ℕ∞) (densityLogPot g) := sorry
+
+/-- `Δ (densityLogPot g) = g` in the sense of distributions, for `g ≥ 0` continuous with compact
+support. -/
+theorem integral_densityLogPot_mul_laplacian {g : ℂ → ℝ} (hg : Continuous g)
+    (hc : HasCompactSupport g) (hg0 : ∀ z, 0 ≤ g z) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχc : HasCompactSupport χ) :
+    ∫ z, densityLogPot g z * Laplacian.laplacian χ z = ∫ z, χ z * g z := sorry
+
+/-- **Elliptic regularity for weights**: a weight whose Laplacian has a nonnegative `C^∞` density
+is `C^∞`.  (`0 ≤ w` is needed: `densityMeasure w` only sees `max w 0`.) -/
+theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
+    (hψ : IsSubharmonicWeight univ ψ (densityMeasure w)) (hw : ContDiff ℝ (⊤ : ℕ∞) w)
+    (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := sorry
+
+/-- The regularised weight `ψ = φ + V` is `C^∞`. -/
+theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
+    (hμ : IsDoublingMeasure μ Cd) : ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ φ z + smoothingPot μ z) :=
+  sorry
+
 /-! ## Theorem 14 and Remark 5 -/
 
 /-- **Theorem 14, uniform regular-class form**: `ψ = φ + V` is a regular weight whose constants
 `Cd', K` depend only on `Cd`; `(φ, μ)` and `(ψ, w dm)` are comparable with a constant `C(Cd)`;
-`w ∈ C^∞`, `|∇w| ≲ ρ_μ⁻³`; and `w dm` is asymptotically equal to `μ` on large discs. -/
+`w, ψ ∈ C^∞`, `|∇w| ≲ ρ_μ⁻³`; and `w dm` is asymptotically equal to `μ` on large discs. -/
 theorem theorem14_regular (Cd : ℝ≥0) :
     ∃ (Cd' : ℝ≥0) (K C : ℝ) (ε : ℝ → ℝ), Tendsto (fun s ↦ ε s / s) atTop (𝓝 0) ∧
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -816,6 +1023,7 @@ theorem theorem14_regular (Cd : ℝ≥0) :
         IsComparableWeight φ μ (fun z ↦ φ z + smoothingPot μ z)
           (densityMeasure (smoothedDens μ)) C ∧
         ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) ∧
+        ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ φ z + smoothingPot μ z) ∧
         (∀ z, ‖fderiv ℝ (smoothedDens μ) z‖ ≤ C / massRadius μ z ^ 3) ∧
         ∀ (z : ℂ) (s : ℝ), 0 < s →
           μ (rhoBall μ z (s - ε s)) ≤ densityMeasure (smoothedDens μ) (rhoBall μ z s) ∧
@@ -828,26 +1036,47 @@ theorem remark5 (hμ : IsDoublingMeasure μ Cd) (Λ : Set ℂ) :
 
 /-- **Theorem 14 and Remark 5** (paper, p. 876): regularisation of the weight.  There is a
 subharmonic `ψ` with `|ψ - φ| ≤ C` whose Laplacian `ν = w dm` is doubling, with a smooth density
-`w ≃ ρ_ψ⁻² ≃ ρ_φ⁻²` and `|∇w| ≲ ρ_φ⁻³`; moreover `D^±_{Δψ}(Λ) = D^±_{Δφ}(Λ)` for every `Λ`.
-(The paper also states `ψ ∈ C^∞`; we prove the smoothness of `Δψ`, which is what is used —
-see NOTEBOOK.) -/
+`w ≃ ρ_ψ⁻² ≃ ρ_φ⁻²` and `|∇w| ≲ ρ_φ⁻³`, and `ψ ∈ C^∞`; moreover `D^±_{Δψ}(Λ) = D^±_{Δφ}(Λ)` for
+every `Λ`. -/
 theorem theorem14 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
     ∃ (ψ w : ℂ → ℝ) (ν : Measure ℂ) (C : ℝ), 0 < C ∧
       ν = volume.withDensity (fun z ↦ ENNReal.ofReal (w z)) ∧ IsDoublingWeight ψ ν ∧
-      ContDiff ℝ (⊤ : ℕ∞) w ∧ (∀ z, |ψ z - φ z| ≤ C) ∧
+      ContDiff ℝ (⊤ : ℕ∞) ψ ∧ ContDiff ℝ (⊤ : ℕ∞) w ∧ (∀ z, |ψ z - φ z| ≤ C) ∧
       (∀ z, C⁻¹ * massRadius μ z ≤ massRadius ν z ∧ massRadius ν z ≤ C * massRadius μ z) ∧
       (∀ z, C⁻¹ / massRadius ν z ^ 2 ≤ w z ∧ w z ≤ C / massRadius ν z ^ 2) ∧
       (∀ z, ‖fderiv ℝ w z‖ ≤ C / massRadius μ z ^ 3) ∧
       ∀ Λ : Set ℂ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ :=
   sorry
 
+/-! ## Corollaries in the forms used downstream (M14, M15, M19) -/
+
+/-- A regular weight comparable to a doubling weight, with the same densities (M14, M15). -/
+theorem exists_isRegularWeight_comparable {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
+    ∃ (ψ w : ℂ → ℝ) (Cd : ℝ≥0) (K C : ℝ), IsRegularWeight ψ w Cd K ∧ 0 < C ∧
+      (∀ z, |ψ z - φ z| ≤ C) ∧
+      (∀ z, C⁻¹ * massRadius μ z ≤ massRadius (densityMeasure w) z ∧
+        massRadius (densityMeasure w) z ≤ C * massRadius μ z) ∧
+      ∀ Λ : Set ℂ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+
+/-- **Regularisation and transfer** (Theorem 14 and Remark 5, M19): a regular weight with the same
+interpolating and sampling sequences (every `p`), the same `ρ`-separated sequences and the same
+densities. -/
+theorem exists_regularWeight_transfer (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
+    ∃ (ψ w : ℂ → ℝ) (Cd : ℝ≥0) (K : ℝ), IsRegularWeight ψ w Cd K ∧
+      (∀ p Λ, IsInterpolating φ μ p Λ ↔ IsInterpolating ψ (densityMeasure w) p Λ) ∧
+      (∀ p Λ, IsSampling φ μ p Λ ↔ IsSampling ψ (densityMeasure w) p Λ) ∧
+      (∀ Λ, IsRhoSeparated μ Λ ↔ IsRhoSeparated (densityMeasure w) Λ) ∧
+      ∀ Λ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+
 end MMO
 ```
 
 ## 7. Implementation notes
 
-- **File order.** `Transfer.lean` (imports `Integrals`; add `import MarcoMassanedaOrtega.Corona` for
-  Lemma 11 when M04 lands) → `Regularization.lean` (imports `Transfer`, `Bridge`).
+- **File order.** `Transfer.lean` (imports `Corona`, for `lemma11`; `Corona` imports only
+  `Integrals`, so there is no cycle) → `Regularization.lean` (imports `Transfer`, `Bridge`).
 - **Using the vendored local potentials with an unbounded radius.** Never apply `OC.IsLocalPotData`
   to `(μ, smoothingRadius μ)` directly (`bdd` fails). Work with the pieces `μ_k = μ.restrict A_k`
   and constant radii `2^{k−1}` (§4.3, §4.7), and prove once a helper
@@ -874,6 +1103,15 @@ end MMO
   and `iSup₂_le`; everything is in the complete lattice `ℝ≥0∞`. ENNReal arithmetic:
   `ENNReal.div_le_div_left`, `ENNReal.mul_inv`, `ENNReal.mul_iSup`, `ENNReal.mul_iInf_of_ne`,
   `ENNReal.tsum_mul_left`, `ENNReal.mul_rpow_of_nonneg`.
-- **Generic lemmas** (`massRadius_nonneg`, `massRadius_antitone_measure`,
-  `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`) may be moved to
-  `Doubling/` at merge time; M02 mentions a private `massRadius_nonneg` with the same content.
+- **Generic lemmas.** `massRadius_nonneg` and `massRadius_antitone_measure` are M02's (the former
+  duplicates `zero_le_massRadius`, `massRadius_antitone_measure` were removed from `Transfer.lean`).
+- **Smoothness of `ψ`.** Write `densityLogPot` as `(2π)⁻¹ * (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] L)`
+  (`open scoped Convolution` for the notation; the identity is `simp [densityLogPot, convolution_def]`).
+  Use `HarmonicAt.analyticAt h` (root namespace; dot notation on `h : InnerProductSpace.HarmonicAt f x`
+  does not find it) and then `.contDiffAt`. `OC.harmonicOnNhd_of_weakHarmonic` and
+  `OC.integral_logPotential_mul_laplacian` take test functions in `C^∞` (`ContDiff ℝ (⊤ : ℕ∞)`), which
+  is what `IsSubharmonicWeight.laplacian_eq` provides, so `integral_densityLogPot_mul_laplacian` is
+  stated for `C^∞` test functions.
+- **Corollaries (§4.10).** `IsDoublingWeight.doubling` is `∃ Cd, IsDoublingWith μ Cd`; destructure
+  `theorem14_regular` as `⟨Cd', K, C, ε, -, h⟩` and `h φ μ hφ hd` as
+  `⟨hreg, hcomp, hw, hψ, hD, hsand⟩`.
