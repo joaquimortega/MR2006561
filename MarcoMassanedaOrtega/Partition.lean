@@ -6,7 +6,9 @@ import OrtegaCerdaMultipliers.Partition.Rectangles
 
 Blueprint: `blueprint/M05_Partition.md`.
 
-* `Box`: half-open axis-parallel rectangles `[x₁, x₂) × [y₁, y₂)` (`Box.toSet = OC.rect …`).
+* `Box`: half-open axis-parallel rectangles `[x₁, x₂) × [y₁, y₂)` (`Box.toSet = OC.rect …`); every
+  box is a quasi-square `R^r_α(c)` of M04 around its centre (`Box.toSet_eq_rhoRect`, at the scale of
+  any doubling measure).
 * `IsQuasiSquarePartition μ ν s L a A R`: the boxes `R k`, `k : ℕ`, are pairwise disjoint, cover
   `ℂ`, have `μ`-mass `s`, side ratio `≤ L`, and `D(c_k, a ρ_ν(c_k)) ⊆ R k ⊆ D̄(c_k, A ρ_ν(c_k))`
   for the centre `c_k`.  The measure `ν` that fixes the scale `ρ_ν` is a separate argument, so
@@ -14,8 +16,7 @@ Blueprint: `blueprint/M05_Partition.md`.
 * **Theorem 8** (`theorem8`, mass `1`), **Remark 3** (`remark3`, mass `s` with constants depending
   only on `Cd`, at the scale `ρ_{μ/s}`; `remark3'`, at the scale `ρ_μ`), Theorem 8(c)
   (`IsQuasiSquarePartition.diam_le`, `le_diam`), the decomposition `μ = Σ_k μ|R_k`
-  (`IsQuasiSquarePartition.sum_restrict`), separation of the centres and bounded overlap of the
-  dilated cells.
+  (`IsQuasiSquarePartition.sum_restrict`) and separation of the centres.
 * **Corollary 10** (`corollary10`), for a cover `R k` and enlarged cells `S k ⊇ R k` (the dilated
   quasi-squares together with their nodes, as in Lemma 37).
 
@@ -64,10 +65,22 @@ theorem measurableSet_toSet (b : Box) : MeasurableSet b.toSet := sorry
 theorem centre_mem_toSet {b : Box} (hx : b.x₁ < b.x₂) (hy : b.y₁ < b.y₂) :
     b.centre ∈ b.toSet := sorry
 
-/-- A non-degenerate box has the same measure as the open rectangle `R^s_α(c)` of Remark 4 with
-the same centre, `α = height/width` and half-width `width/2` (the boundary is null). -/
+/-- The side ratio of a box with `IsRatioLE L` lies in `[L⁻¹, L]`. -/
+theorem IsRatioLE.height_div_width_mem {L : ℝ} {b : Box} (h : b.IsRatioLE L) :
+    b.height / b.width ∈ Icc L⁻¹ L := sorry
+
+/-- **Every box is a quasi-square** `R^r_α(c)` (M04, `rhoRect`) around its centre `c`, with
+`α = height/width` and `r = width/(2ρ(c))`, at the scale `ρ = ρ_μ` of any doubling measure `μ`
+(degenerate boxes included: both sides are then empty). -/
+theorem toSet_eq_rhoRect {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) (b : Box) :
+    b.toSet = rhoRect μ b.centre (b.height / b.width) (b.width / (2 * massRadius μ b.centre)) :=
+  sorry
+
+/-- A box with `y₁ < y₂` has the same measure as the open rectangle with the same centre,
+`α = height/width` and half-width `width/2` (the boundary is null).  (For `x₂ ≤ x₁` both sides are
+empty.) -/
 theorem measure_toSet_eq_gaugeBall {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
-    {b : Box} (hx : b.x₁ < b.x₂) (hy : b.y₁ < b.y₂) :
+    {b : Box} (hy : b.y₁ < b.y₂) :
     μ b.toSet = μ (gaugeBall (rectGauge (b.height / b.width)) b.centre (b.width / 2)) := sorry
 
 end Box
@@ -134,13 +147,6 @@ theorem le_diam (hP : IsQuasiSquarePartition μ ν s L a A R) (k : ℕ) :
     2 * a * massRadius ν (R k).centre ≤ Metric.diam (R k).toSet := sorry
 
 end IsQuasiSquarePartition
-
-/-- Bounded overlap of the dilated quasi-squares: every `z` lies in at most `Q` of the discs
-`D̄(c_k, T ρ_ν(c_k))`. -/
-theorem quasiSquarePartition_encard_le (Cd : ℝ≥0) (a T : ℝ) (ha : 0 < a) :
-    ∃ Q : ℕ, ∀ (μ ν : Measure ℂ) (s L A : ℝ) (R : ℕ → Box), IsDoublingMeasure ν Cd →
-      IsQuasiSquarePartition μ ν s L a A R → ∀ z : ℂ,
-        {k | dist z (R k).centre ≤ T * massRadius ν (R k).centre}.encard ≤ Q := sorry
 
 /-- **Corollary 10** (p. 873), for a cover `R` and enlarged cells `S k ⊇ R k` contained in
 `D̄(c_k, T ρ(c_k))` (for the paper's statement take `S = R`): with `ε(s) = A (1 + s)^{1-δ}`,

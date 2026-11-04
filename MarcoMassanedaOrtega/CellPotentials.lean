@@ -6,24 +6,25 @@ import OrtegaCerdaMultipliers.LogModulusWeak
 
 Blueprint: `blueprint/M06_CellPotentials.md`.
 
-The analytic machinery shared by Theorem 14 (regularisation), Theorem 17 (the multiplier) and
-Theorem 41 (sufficiency for interpolation).  A family of *balanced cells* consists of centres
+The analytic machinery shared by Theorem 17 (the multiplier, M09) and Theorem 41 (sufficiency for
+interpolation, M17).  A family of *balanced cells* consists of centres
 `c k` (`δ`-separated at the scale `ρ = ρ_μ`) and, for each cell, two finite positive measures
 `α k`, `β k` without atoms and a finite set of atoms `Λ k`, all within `A ρ(c k)` of `c k`, such
 that the signed measure `σ_k = α_k - β_k - Σ_{w ∈ Λ_k} δ_w` has vanishing moments of order `< m`.
 The potential is
 `U(z) = Σ_k ∫ log|z - ζ| dσ_k(ζ)` (`cellSum`).
 
-Instances (see the blueprint, §3):
-* Theorem 14: `α_k = ν̃_k` (smooth bumps), `β_k = μ|R_k`, no atoms;
+Instances (see the blueprint, §5; both have `β_k = 0`, the component `β` is kept for generality):
 * Theorem 17: `α_k = (2π)⁻¹ μ|R_k`, `β_k = 0`, `Λ_k` the points of Lemma 15;
-* Theorem 41: `α_k = (1-ε)(2π)⁻¹ μ|R_k`, `β_k = 0`, `Λ_k = (Λ ∩ R_k) ∪ Σ_k`.
+* Theorem 41: `α_k = (2π)⁻¹ (1-ε) μ|R_k`, `β_k = 0`, `Λ_k = (Λ ∩ R_k) ∪ Σ_k`.
 
 Results: per-cell Taylor bound (`abs_cellPot_le_of_far`), absolute summability and far field
 (`balancedCells_farField`), the near-field estimate (`balancedCells_nearField`: `U(z)` equals
 `-Σ_{w ∈ atoms ∩ D(z, Lρ(z))} log(|z - w|/ρ(z))` up to a bounded error), continuity off the atoms,
-local integrability, the distributional Laplacian `ΔU = 2π Σ_k σ_k`, and the multiplier
-(`exists_multiplier_of_balancedCells`, via the vendored `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`).
+local integrability, the distributional Laplacian `ΔU = 2π Σ_k σ_k`, the multiplier
+(`exists_multiplier_of_balancedCells`, via the vendored `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`)
+and its two-sided bound `|g| ≃ e^φ d(z, atoms)/ρ(z)` (`multiplier_of_balancedCells`, the step shared
+by Theorems 17 and 41).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -49,13 +50,6 @@ theorem isLogTame_zero (μ : Measure ℂ) (E : ℝ) : IsLogTame μ E 0 := sorry
 theorem isLogTame_of_le_smul (Cd : ℝ≥0) (K : ℝ) :
     ∃ E : ℝ, 0 ≤ E ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ α : Measure ℂ,
       α ≤ ENNReal.ofReal K • μ → (∃ (c : ℂ) (r : ℝ), α (closedBall c r)ᶜ = 0) →
-        IsLogTame μ E α := sorry
-
-/-- Measures dominated by `dσ = ρ⁻² dm` with bounded support are log-tame (the smooth bumps of
-Theorem 14). -/
-theorem isLogTame_of_le_smul_sigma (Cd : ℝ≥0) (K : ℝ) :
-    ∃ E : ℝ, 0 ≤ E ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ α : Measure ℂ,
-      α ≤ ENNReal.ofReal K • sigmaMeasure μ → (∃ (c : ℂ) (r : ℝ), α (closedBall c r)ᶜ = 0) →
         IsLogTame μ E α := sorry
 
 /-! ## Balanced cells -/
@@ -166,6 +160,27 @@ theorem exists_multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < 
         ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ (∀ w, g w = 0 ↔ w ∈ atomSet Λ) ∧
           (∀ w ∈ atomSet Λ, deriv g w ≠ 0) ∧
           ∀ z, z ∉ atomSet Λ → Real.log ‖g z‖ = φ z - cellSum α β Λ z := sorry
+
+/-- **The multiplier with its two-sided bound** (the last step of Theorems 17 and 41, pp. 881,
+908): if moreover the centres are `D`-dense (every `z` is within `D ρ(c_k)` of some `c_k`), every
+cell has at least one atom and the atoms are `c₁`-separated, then the multiplier `g` vanishes
+exactly on the atoms, the atoms are `R`-dense, and
+`C⁻¹ e^{φ(z)} d(z, atoms)/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, atoms)/ρ(z)` for all `z`.  The threshold
+`m₀` depends only on `Cd` and the separation `δ` of the centres; `C, R` on `Cd, δ, m, A, M, E, c₁, D`.
+(Without the density hypothesis the bound fails: far from all cells `φ` may be harmonic.) -/
+theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E c₁ D : ℝ), 0 < c₁ → ∃ C R : ℝ, 0 < C ∧
+      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (φ : ℂ → ℝ) (ν : Measure ℂ),
+      IsSubharmonicWeight univ φ ν → ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ),
+      IsBalancedCells μ δ A M E m c α β Λ →
+      (∀ z, ∃ k, dist z (c k) ≤ D * massRadius μ (c k)) → (∀ k, (Λ k).Nonempty) →
+      IsRhoSeparatedWith μ c₁ (atomSet Λ) →
+      (∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+        ∫ ζ, χ ζ ∂ν = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k))) →
+      ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ {w | g w = 0} = atomSet Λ ∧
+        (∀ z, ∃ w ∈ atomSet Λ, dist z w ≤ R * massRadius μ z) ∧
+        ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) ≤ ‖g z‖ ∧
+          ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) := sorry
 
 /-- **Balanced cells from a quasi-square partition** (Theorems 17 and 41): the cells
 `α_k = μ|R_k`, `β_k = 0`, with atoms `Λ_k` carried by `D̄(c_k, B ρ_ν(c_k))` that match the

@@ -15,8 +15,9 @@ PDF pages 10–13.
 | Theorem 8 (c) | `IsQuasiSquarePartition.diam_le`, `le_diam` | `C > 0` (NOTEBOOK B2) |
 | Remark 3 | `remark3` (uniform constants, scale `ρ_{s⁻¹μ}`), `remark3'` (scale `ρ_μ`) | real masses `s > 0` |
 | — | `massRadius_inv_smul_ge` | growth of the scale with the mass (Theorem 41) |
-| — | `IsQuasiSquarePartition.centre_mem`, `.separated`, `quasiSquarePartition_encard_le` | centres separated, bounded overlap of dilates |
-| — | `Box.measurableSet_toSet`, `Box.centre_mem_toSet`, `Box.measure_toSet_eq_gaugeBall` | boxes vs. the rectangles `R^s_α` of Remark 4 |
+| — | `IsQuasiSquarePartition.centre_mem`, `.separated` | centres separated |
+| quasi-squares `R^r_α(c)` (Remark 4, p. 906) | `Box.toSet_eq_rhoRect`, `Box.IsRatioLE.height_div_width_mem` | every box is a quasi-square around its centre |
+| — | `Box.measurableSet_toSet`, `Box.centre_mem_toSet`, `Box.measure_toSet_eq_gaugeBall` | boxes vs. the open rectangles of Remark 4 |
 | Corollary 10 | `corollary10` | general cover `R`, enlarged cells `S ⊇ R` |
 
 **Depends on.**
@@ -25,29 +26,30 @@ PDF pages 10–13.
   strictMonoOn_measure_ball, massRadius_pos, measure_ball_massRadius, measure_ball_lt_one_iff, tendsto_measure_ball_atTop,
   smul, measure_ball_two_pow_le, one_le_measure_ball_iff}`, `massRadius_comparison`, `measure_rhoBall_bounds`,
   `massRadius_smul_comparison`.
-- M03 core API: `IsRhoSeparatedWith`, `encard_setOf_mem_rhoBall_le`.
-- M04: `lemma9` (for `corollary10`), `gaugeBall`, `rectGauge` (for `Box.measure_toSet_eq_gaugeBall`).
+- M04: `lemma9` (for `corollary10`); `rhoRect`, `mem_rhoRect` (for `Box.toSet_eq_rhoRect`); `gaugeBall`, `rectGauge`,
+  `rhoRectOpen`, `measure_rhoRect_eq_open` (for `Box.measure_toSet_eq_gaugeBall`).
 - Vendored OC (`OrtegaCerdaMultipliers/Partition/Rectangles.lean`, proved): `OC.rect`, `OC.IsRectLE`, `OC.midThird`,
-  `OC.measurableSet_rect`, `OC.rect_disjoint_x/y`, `OC.rect_union_x/y`, `OC.rect_continuous_toReal`,
-  `OC.continuous_measure_rect_right`, `OC.swapReIm` and `OC.rectCore_map_swap_*` (to transfer the `x`-direction
+  `OC.measurableSet_rect`, `OC.rect_mem_iff`, `OC.rect_disjoint_x/y`, `OC.rect_union_x/y`, `OC.rect_continuous_toReal`,
+  `OC.continuous_measure_rect_right`, `OC.rect_eq_natCast_of_toReal`, `OC.swapReIm` and `OC.rectCore_map_swap_*` (to transfer the `x`-direction
   continuity to the `y`-direction), `OC.rect_inner_outer`, `OC.rectRatioBound`, `OC.one_le_rectRatioBound`,
   **`OC.exists_rect_partition`** (bisection and slicing into mass-one pieces).
 - Mathlib: `intermediate_value_Icc`, `MeasureTheory.Measure.restrict_iUnion`, `MeasureTheory.Measure.sum`,
   `Denumerable.ofEncodableOfInfinite`, `Denumerable.eqv`, `Metric.diam_mono`, `Metric.dist_le_diam_of_mem`,
   `Metric.isBounded_closedBall`, `Complex.abs_re_le_norm`, `Complex.abs_im_le_norm`, `Complex.norm_le_abs_re_add_abs_im`,
-  `Nat.ceil`, `Real.rpow_le_rpow`.
+  `Nat.ceil`, `Real.rpow_le_rpow`, `ENNReal.eq_inv_of_mul_eq_one_left`, `ENNReal.ofReal_inv_of_pos`, `div_le_iff₀`,
+  `le_div_iff₀`.
 
 **Used by.**
 - M06 (`isBalancedCells_of_partition`, `lemma15` applications): `IsQuasiSquarePartition`, `.separated`, `.subset_closedBall`,
   `.sum_restrict`.
-- M08, Theorem 14: cells of mass `Mk` (`remark3`, `s = Mk`; see §6 for why not `remark3'`), `corollary10` with `S = R`, bounded overlap
-  (`quasiSquarePartition_encard_le`).
-- M09, Theorem 17: cells of mass `2πmN` for `Δφ` (`remark3` for `(2π)⁻¹Δφ` with `s = mN`).
-- M14, Lemma 37: `corollary10` with `S_k = C·R_k ∪ (nodes of R_k)`, `S_k ⊆ D̄(c_k, Tρ(c_k))`.
-- M17, Theorem 41: cells of mass `Mn` for `(1−ε)Δφ/2π` (`remark3`, scale `ρ_{μ/s}`, so that the half-width of the cells
-  grows with `n` by `massRadius_inv_smul_ge`); Theorem 43 is applied to the cells through
-  `Box.measure_toSet_eq_gaugeBall` (a box with centre `c`, ratio `α = height/width ∈ [L⁻¹, L]` and half-width `w/2` has the
-  measure of `R^{s}_α(c)` with `s = w/(2ρ(c))`).
+- M09, Theorem 17: cells of `Δφ`-mass `2πN` (`remark3` for `μ' = (2π)⁻¹Δφ` with `s = N`, scale `ρ_ν`, `ν = N⁻¹μ'`),
+  `corollary10` for the counting bound.
+- M14, Lemma 37: `corollary10` with `S_k = C·R_k ∪ (nodes of R_k)`, `S_k ⊆ D̄(c_k, Tρ(c_k))` (through M09).
+- M17, Theorem 41 (M06 §5.3): cells of `(1−ε)Δφ`-mass `2πN` (`remark3` for `μ'' = (2π)⁻¹(1−ε)Δφ` with `s = N`, scale
+  `ρ_ν`, `ν = N⁻¹μ''`). Every cell is a quasi-square of M04, `R_k = rhoRect μ' c_k (H_k/W_k) (W_k/(2ρ_{μ'}(c_k)))`
+  (`Box.toSet_eq_rhoRect`, for the measure `μ'` at whose scale Theorem 43 is applied), with ratio
+  `H_k/W_k ∈ [L⁻¹, L]` (`Box.IsRatioLE.height_div_width_mem`) and half-width `W_k/2 ≥ aρ_ν(c_k)` (`ball_subset`),
+  which is large in units of `ρ_{μ'}` by `massRadius_inv_smul_ge`.
 
 ---
 
@@ -83,7 +85,7 @@ a quasi-square of mass 1, centre `a` and sidelengths `l, L`. Here `R ⊂ D(a, L�
   constant; what is needed (and constructed) is a partition into quasi-squares of *integer* mass.
 - **[NOTEBOOK] (G).** The claims "`Q₃` has ratio of sides in `[1/2, 2]`" and that the recursion can be continued with the
   same inequalities (`l^{1−β} ≥ 12√2C₀` for the new sizes, `λ ∈ R'` with `|λ| ≲ l`) are not checked in the paper; the
-  "partition" (d) is only up to boundaries. We replace the construction by a simpler one (§2.3, §3.1) whose invariants
+  "partition" (d) is only up to boundaries. We replace the construction by a simpler one (§2.2, §3.1) whose invariants
   are explicit, and obtain an exact partition into half-open boxes.
 - **[NOTEBOOK] (S).** With a *global* doubling measure the hypotheses of the stopping-time argument ([O, Lemma 4],
   formalized as `OC.exists_rect_partition`) hold with scale-free constants: the middle third of a ratio-`≤ 3` rectangle of
@@ -106,31 +108,30 @@ with `lim_{s→∞} ε(s)/s = 0` and such that for all `z ∈ ℂ` and `s > 0` (
 
 ### 2.1 Boxes and the partition structure
 - `Box` is a structure of four reals; `Box.toSet b = OC.rect b.x₁ b.x₂ b.y₁ b.y₂ = [x₁,x₂) × [y₁,y₂)`. Half-open boxes give
-  an exact partition (disjoint, covering) and make `OC.exists_rect_partition` directly applicable. Users who need open
-  rectangles (Theorem 43) use `Box.measure_toSet_eq_gaugeBall` (boundary lines are null).
+  an exact partition (disjoint, covering) and make `OC.exists_rect_partition` directly applicable. Every box is a
+  quasi-square `R^r_α(c)` of M04 around its centre (`Box.toSet_eq_rhoRect`: `rhoRect` is also an `OC.rect`), at the
+  scale `ρ_μ` of **any** doubling measure `μ` — not only the measure that is partitioned. This is how Theorem 43
+  (stated for `rhoRect`) is applied to the cells. `Box.measure_toSet_eq_gaugeBall` compares a box with the open
+  rectangle (boundary lines are null).
 - `IsQuasiSquarePartition μ ν s L a A R` (cells `R : ℕ → Box`):
   `ratio` (non-degenerate, side ratio `≤ L`), `pairwise_disjoint`, `iUnion_eq` (cover), `measure_eq` (`μ(R k) = s`),
   `ball_subset` (`D(c_k, aρ_ν(c_k)) ⊆ R k`), `subset_closedBall` (`R k ⊆ D̄(c_k, Aρ_ν(c_k))`), `c_k = (R k).centre`.
   The inner/outer discs imply (c) of Theorem 8 (`diam_le`, `le_diam`) and are what the users need (separation of centres,
-  bounded overlap, Corollary 10, cells for M06).
+  Corollary 10, cells for M06, size of the cells in M17).
 - **The scale measure `ν` is a separate argument.** For mass `s` one applies Theorem 8 to `s⁻¹μ`, and the inner/outer
   discs are naturally at the scale `ρ_{s⁻¹μ}` with constants depending only on `Cd` (`remark3`). Converting to `ρ_μ`
   (`remark3'`) costs a constant depending on `s` (`massRadius_smul_comparison`). Theorem 41 needs to know that cells of
   large mass are large in units of `ρ_μ`; this follows from `remark3` and `massRadius_inv_smul_ge`.
-- **Real masses.** `s : ℝ`, `s > 0`, `μ(R k) = ENNReal.ofReal s`. Users: `s = 2πmN` (Theorem 17 with `μ = Δφ`), `s = Mk`
-  (Theorem 14), `s = Mn` for `μ = (1−ε)Δφ/2π` (Theorem 41).
+- **Real masses.** `s : ℝ`, `s > 0`, `μ(R k) = ENNReal.ofReal s`. Users: `s = N` for `μ = (2π)⁻¹Δφ` (Theorem 17) and for
+  `μ = (2π)⁻¹(1−ε)Δφ` (Theorem 41).
 - **Index type `ℕ`.** The construction produces a countably infinite family; it is re-indexed by `ℕ` with
   `Denumerable`.
 
-### 2.2 Bounded overlap
-Instead of a fixed dilation factor, `quasiSquarePartition_encard_le Cd a T` bounds, for any `T`, the number of cells `k`
-with `z ∈ D̄(c_k, Tρ_ν(c_k))`. Any dilate `C·R_k` (homothety from the centre) satisfies `C·R_k ⊆ D̄(c_k, CAρ_ν(c_k))`.
-
-### 2.3 The coarse partition (replacing the paper's recursive construction)
+### 2.2 The coarse partition (replacing the paper's recursive construction)
 The fine pieces come from `OC.exists_rect_partition`, which splits a rectangle of side ratio `≤ 3` and positive integer
 mass `n` into `n` pieces of mass `1` with ratio `≤ L(Cd)`. So we only need *some* partition of `ℂ` into rectangles of
-ratio `≤ 3` and positive integer mass. We build it with the **cyclic-strip construction** (§3.1): an initial square of
-integer mass, then strips added on the top, right, bottom, left sides in turn, each of the full length `ℓ` of the side and
+ratio `≤ 3` and positive integer mass. We build it with the **cyclic-strip construction** (§3.1): an initial rectangle of
+integer mass (a square with one side moved by the intermediate value theorem), then strips added on the top, right, bottom, left sides in turn, each of the full length `ℓ` of the side and
 of height `t ∈ [ℓ/2, ℓ]` chosen by the intermediate value theorem so that the strip has integer mass. This is the paper's
 spiral idea, with two simplifications: each strip is a single rectangle of ratio `≤ 2` (no need for "entire mass
 extensions" inside a larger square), and the invariants (ratio of the growing rectangle in `[1/3, 3]`, all sides
@@ -156,10 +157,19 @@ constants of `massRadius_comparison Cd`. All rectangles are `OC.rect x₁ x₂ y
 `S* := max (ρ₀/4) ((32 A₁)^{1/δ₁} ρ₀)`. Then for every `ℓ ≥ S*` and every `p` with `|p| ≤ 4ℓ`:
 `ρ(p) ≤ A₁ρ₀(1 + |p|/ρ₀)^{1−δ₁} ≤ ℓ/4` (`massRadius_comparison` with `z = 0`, `ζ = p`; `qdist μ 0 p = |p|/ρ₀`).
 
-*Initial square.* `g(S) := μ(rect (−S/2) (S/2) (−S/2) (S/2))` is continuous nondecreasing, `g(S*) > 0` (the square contains
-a disc, `measure_ball_pos`), and `g(S) → ∞` (it contains `D(0, S/2)`; `tendsto_measure_ball_atTop`). Let
-`n₀ := ⌈g(S*)⌉ ≥ 1` and choose `S' > S*` with `g(S') ≥ n₀`; by `intermediate_value_Icc` there is `S₀ ∈ [S*, S']` with
-`g(S₀) = n₀`. `B₀ := Q₀ := rect (−S₀/2) (S₀/2) (−S₀/2) (S₀/2)` (ratio `1`).
+*Initial rectangle.* Only one side is moved, so that the one-variable continuity lemma for rectangles applies (moving
+all four sides of a square at once would need a separate continuity argument). For `t ∈ [0, S*]` let
+`Q₀(t) := rect (−S*/2) (S*/2 + t) (−S*/2) (S*/2)` and `g(t) := (μ(Q₀(t))).toReal`. Then:
+- `g` is continuous and nondecreasing (`OC.rect_continuous_toReal` with `hre := measure_re_eq`, finiteness of bounded
+  rectangles; `measure_mono`).
+- `g(0) > 0`: `Q₀(0)` contains `D(0, S*/2)` (`measure_ball_pos`).
+- `g(S*) ≥ g(0) + 1`: `Q₀(S*)` is the disjoint union of `Q₀(0)` and the strip `rect (S*/2) (3S*/2) (−S*/2) (S*/2)`
+  (`OC.rect_union_x`, `OC.rect_disjoint_x`), and the strip contains `D(p, S*/2)` for `p := S*` (real). Since `|p| = S* ≤ 4S*`,
+  the choice of `S*` (with `ℓ = S*`) gives `ρ(p) ≤ S*/4`, so `μ(D(p, S*/2)) ≥ μ(D(p, ρ(p))) = 1`
+  (`measure_ball_massRadius`).
+Let `n₀ := ⌈g(0)⌉₊ ≥ 1`; then `g(0) ≤ n₀ < g(0) + 1 ≤ g(S*)`, and `intermediate_value_Icc` gives `t₀ ∈ [0, S*]` with
+`g(t₀) = n₀`, i.e. `μ(Q₀(t₀)) = n₀` (`OC.rect_eq_natCast_of_toReal`). Put `B₀ := Q₀ := Q₀(t₀)`: width
+`W = S* + t₀ ∈ [S*, 2S*]`, height `H = S*`, so `H/W ∈ [1/2, 1]`, both sides are `≥ S₀ := S*`, and `0 ∈ Q₀`.
 
 *Steps.* Given `Q_n = rect x₁ x₂ y₁ y₂ ∋ 0` with width `W = x₂ − x₁`, height `H = y₂ − y₁`, both `≥ S₀`, define `Q_{n+1}`
 and the strip `T_n` according to `n mod 4`:
@@ -171,7 +181,7 @@ where `t ∈ [ℓ/2, ℓ]` is chosen as follows. Let `f(t) := μ(T_n(t))` (strip
 `ℓ/2` (`t ∈ [0, ℓ/2)` and `[ℓ/2, ℓ)`) are `ℓ × ℓ/2` rectangles; each contains the disc `D(p, ℓ/4)` about its centre `p`.
 
 *Ratio invariant.* Before a vertical step (`n mod 4 ∈ {0, 2}`) `H/W ∈ [1/2, 6/5]`; before a horizontal step `H/W ∈ [1, 11/5]`.
-Proof by induction: initially `H/W = 1`. Vertical step from `r = H/W ∈ [1/2, 6/5]`: `H' = H + t`, `t ∈ [W/2, W]`, so
+Proof by induction: initially `H/W ∈ [1/2, 1] ⊆ [1/2, 6/5]` (the first step is vertical). Vertical step from `r = H/W ∈ [1/2, 6/5]`: `H' = H + t`, `t ∈ [W/2, W]`, so
 `H'/W ∈ [r + 1/2, r + 1] ⊆ [1, 11/5]`. Horizontal step from `u = H/W ∈ [1, 11/5]`: `W' = W + t`, `t ∈ [H/2, H]`, so
 `H/W' = u/(1 + t/W) ∈ [u/(1+u), 2u/(2+u)] ⊆ [1/2, 22/21] ⊆ [1/2, 6/5]`. In particular `Q_n` always has ratio `≤ 3`.
 
@@ -229,8 +239,8 @@ Hence `ball c (ρ(c)/(2L)) ⊆ ball c (m/2) ⊆ b` and `b ⊆ closedBall c (Lm) 
 
 - `remark3`: same `L, a, A` as `theorem8`. For `s > 0`, `μ_s := ENNReal.ofReal s⁻¹ • μ` is `IsDoublingMeasure μ_s Cd`
   (`IsDoublingMeasure.smul`, `ofReal s⁻¹ ≠ 0, ≠ ∞`). `theorem8` for `μ_s` gives `R` with `μ_s(R k) = 1`, i.e.
-  `μ(R k) = ofReal s` (`ENNReal.mul_eq_one_iff`-style: `ofReal s⁻¹ * μ(R k) = 1 ⇒ μ(R k) = (ofReal s⁻¹)⁻¹ = ofReal s`,
-  `ENNReal.ofReal_inv_of_pos`). All other fields are unchanged (scale `ρ_{μ_s}`).
+  `μ(R k) = ofReal s` (`ENNReal.eq_inv_of_mul_eq_one_left` applied to `μ(R k) * ofReal s⁻¹ = 1` (`mul_comm`):
+  `μ(R k) = (ofReal s⁻¹)⁻¹ = ofReal s`, by `ENNReal.ofReal_inv_of_pos` and `inv_inv`). All other fields are unchanged (scale `ρ_{μ_s}`).
 - `remark3'`: from `remark3` and `massRadius_smul_comparison Cd s⁻¹` (constant `A' ≥ 1` with
   `A'⁻¹ρ_μ ≤ ρ_{μ_s} ≤ A'ρ_μ`): `ball c (a A'⁻¹ ρ_μ(c)) ⊆ ball c (aρ_{μ_s}(c))` and
   `closedBall c (Aρ_{μ_s}(c)) ⊆ closedBall c (A A' ρ_μ(c))`. Constants `(L, a/A', A A')`.
@@ -251,12 +261,6 @@ Let `hP : IsQuasiSquarePartition μ ν s L a A R`.
   `diam (R k) ≤ diam (closedBall …) ≤ 2Aρ_ν(c_k)` (`Metric.diam_mono`, `Metric.diam_closedBall`).
 - `le_diam`: if `aρ_ν(c_k) ≤ 0` trivial (`Metric.diam_nonneg`). Otherwise for `0 < t < aρ_ν(c_k)` the points `c_k ± t` lie in
   `ball c_k (aρ_ν(c_k)) ⊆ R k`, and `R k` is bounded, so `2t ≤ diam (R k)` (`Metric.dist_le_diam_of_mem`); let `t ↑ aρ`.
-- `quasiSquarePartition_encard_le` (`a > 0`): if `dist z c_k ≤ Tρ_ν(c_k)` then `z ∈ rhoBall ν c_k (T + 1)` (open disc of
-  radius `(T+1)ρ_ν(c_k) > Tρ_ν(c_k)`, `ρ_ν > 0`). The map `k ↦ c_k` is injective (by `separated`, `a > 0`, `ρ_ν > 0`) and
-  `range c` is `IsRhoSeparatedWith ν a` (from `separated`), so
-  `#{k | …} ≤ #{w ∈ range c | z ∈ rhoBall ν w (T+1)} ≤ N`, with `N` from `encard_setOf_mem_rhoBall_le Cd a (T+1)` (bounded
-  overlap of `ρ`-discs around a separated set; `Set.encard_le_encard_of_injOn`). Take `Q := N`.
-
 ### 3.6 Corollary 10
 
 Let `(A₉, δ₉)` from `lemma9 Cd`. Put `r₀ := 2T⁺A₁(1 + T⁺)^{η₁} + 1` (`T⁺ = max T 0`), `A := A₉ r₀`, `δ := δ₉`.
@@ -276,14 +280,32 @@ If `T < 0` every `S k` is empty, (a) is trivial and the hypotheses of (b) are co
 `ε(s) = A(1 + s)^{1−δ}` and `ε(s)/s → 0`. The paper's statement is the case `S = R`, `c_k = (R k).centre`,
 `T = A` (from `subset_closedBall`), with `ρ = ρ_ν`, `ν = μ` (`theorem8`, `remark3'`).
 
-### 3.7 `Box.measure_toSet_eq_gaugeBall`
+### 3.7 Boxes as quasi-squares (`Box.IsRatioLE.height_div_width_mem`, `Box.toSet_eq_rhoRect`, `Box.measure_toSet_eq_gaugeBall`)
 
-For `x₁ < x₂`, `y₁ < y₂`, `w := x₂ − x₁`, `h := y₂ − y₁`, `α := h/w > 0`, `c` the centre:
-`gaugeBall (rectGauge α) c (w/2) = {ζ : |Re ζ − Re c| < w/2 ∧ |Im ζ − Im c| < h/2} = (x₁, x₂) × (y₁, y₂)` (`mem_rhoRect`-type
-computation, `α·(w/2) = h/2`). It is contained in `[x₁,x₂) × [y₁,y₂)`, and the difference is contained in
-`{Re = x₁} ∪ {Im = y₁}`, which is `μ`-null (`measure_re_eq`, `measure_im_eq`). So the measures agree
-(`measure_mono` and `measure_union_le`). For Theorem 43: with `ν` doubling, `gaugeBall (rectGauge α) c (w/2) =
-rhoRect ν c α (w/(2ρ_ν(c)))` (`ρ_ν(c) > 0`).
+Notation: `b` a box, `W := b.width = x₂ − x₁`, `H := b.height = y₂ − y₁`, `c := b.centre = ((x₁+x₂)/2, (y₁+y₂)/2)`.
+
+- `IsRatioLE.height_div_width_mem`: `IsRatioLE L b` is `x₁ < x₂ ∧ y₁ < y₂ ∧ W ≤ LH ∧ H ≤ LW`, so `W, H > 0`.
+  `H/W ≤ L` is `H ≤ LW` (`div_le_iff₀`). From `0 < W ≤ LH` and `H > 0` we get `L > 0`, and `L⁻¹ ≤ H/W` is `W ≤ LH`
+  (`inv_le_iff_one_le_mul₀`/`le_div_iff₀`, after multiplying by `L W > 0`). No hypothesis on `L` is needed.
+- `toSet_eq_rhoRect` (`μ` any doubling measure; `ρ := ρ_μ(c) > 0` by `IsDoublingMeasure.massRadius_pos`). Put
+  `α := H/W`, `r := W/(2ρ)`. Both sides are `OC.rect`s (`Box.toSet` and `rhoRect` unfold to `OC.rect`), so it suffices
+  to compare the four bounds.
+  - *`x`-bounds, always equal:* `rρ = W/2` (`div_mul_eq_mul_div`, `mul_div_mul_right`, `ρ ≠ 0`; also if `W = 0`), and
+    `c.re − W/2 = x₁`, `c.re + W/2 = x₂` (`ring`).
+  - *`W ≠ 0`:* `αrρ = (H/W)(W/2) = H/2` (`field_simp`), and `c.im − H/2 = y₁`, `c.im + H/2 = y₂`; the four bounds agree and
+    the sets are equal (`congr`/`rfl` after rewriting).
+  - *`W = 0`:* the `x`-interval of both sides is `Ico x₁ x₁ = ∅` (first point), so both sets are empty.
+  This covers all boxes, degenerate ones included. The hypothesis on `μ` is needed only for `ρ(c) ≠ 0`: if `ρ(c) = 0`
+  then `rρ = 0` and the right side is empty while the box need not be. Note that `μ` is arbitrary (doubling): in M17 the
+  partition lives at the scale `ρ_ν` of `ν = N⁻¹μ''`, while the cells are viewed as quasi-squares at the scale `ρ_{μ'}` at
+  which Theorem 43 is applied.
+- `measure_toSet_eq_gaugeBall` (`hy : y₁ < y₂`; no hypothesis on `x`). If `W ≤ 0`, `b.toSet = ∅` (`Ico x₁ x₂ = ∅`) and the
+  gauge ball of radius `W/2 ≤ 0` is empty (`rectGauge α w ≥ |w.re| ≥ 0`, `le_max_left`, `abs_nonneg`): both masses are `0`.
+  If `W > 0`, then `α := H/W > 0` (`hy`), `b.toSet = rhoRect μ c α r` with `r := W/(2ρ(c))` (`toSet_eq_rhoRect`),
+  `μ(rhoRect μ c α r) = μ(rhoRectOpen μ c α r)` (M04 `measure_rhoRect_eq_open`, `α > 0`), and
+  `rhoRectOpen μ c α r = gaugeBall (rectGauge α) c (rρ(c)) = gaugeBall (rectGauge α) c (W/2)` (definition, `rρ(c) = W/2`).
+  `hy` is needed: for `y₂ ≤ y₁` and `x₁ < x₂` the box is empty, but `α ≤ 0` and the gauge ball is the vertical strip
+  `{|Re(w − c)| < W/2} ⊇ D(c, W/2)`, of positive measure (`measure_ball_pos`). (The former hypothesis `hx : x₁ < x₂` was superfluous.)
 
 ---
 
@@ -298,7 +320,9 @@ import OrtegaCerdaMultipliers.Partition.Rectangles
 
 Blueprint: `blueprint/M05_Partition.md`.
 
-* `Box`: half-open axis-parallel rectangles `[x₁, x₂) × [y₁, y₂)` (`Box.toSet = OC.rect …`).
+* `Box`: half-open axis-parallel rectangles `[x₁, x₂) × [y₁, y₂)` (`Box.toSet = OC.rect …`); every
+  box is a quasi-square `R^r_α(c)` of M04 around its centre (`Box.toSet_eq_rhoRect`, at the scale of
+  any doubling measure).
 * `IsQuasiSquarePartition μ ν s L a A R`: the boxes `R k`, `k : ℕ`, are pairwise disjoint, cover
   `ℂ`, have `μ`-mass `s`, side ratio `≤ L`, and `D(c_k, a ρ_ν(c_k)) ⊆ R k ⊆ D̄(c_k, A ρ_ν(c_k))`
   for the centre `c_k`.  The measure `ν` that fixes the scale `ρ_ν` is a separate argument, so
@@ -306,8 +330,7 @@ Blueprint: `blueprint/M05_Partition.md`.
 * **Theorem 8** (`theorem8`, mass `1`), **Remark 3** (`remark3`, mass `s` with constants depending
   only on `Cd`, at the scale `ρ_{μ/s}`; `remark3'`, at the scale `ρ_μ`), Theorem 8(c)
   (`IsQuasiSquarePartition.diam_le`, `le_diam`), the decomposition `μ = Σ_k μ|R_k`
-  (`IsQuasiSquarePartition.sum_restrict`), separation of the centres and bounded overlap of the
-  dilated cells.
+  (`IsQuasiSquarePartition.sum_restrict`) and separation of the centres.
 * **Corollary 10** (`corollary10`), for a cover `R k` and enlarged cells `S k ⊇ R k` (the dilated
   quasi-squares together with their nodes, as in Lemma 37).
 
@@ -356,10 +379,22 @@ theorem measurableSet_toSet (b : Box) : MeasurableSet b.toSet := sorry
 theorem centre_mem_toSet {b : Box} (hx : b.x₁ < b.x₂) (hy : b.y₁ < b.y₂) :
     b.centre ∈ b.toSet := sorry
 
-/-- A non-degenerate box has the same measure as the open rectangle `R^s_α(c)` of Remark 4 with
-the same centre, `α = height/width` and half-width `width/2` (the boundary is null). -/
+/-- The side ratio of a box with `IsRatioLE L` lies in `[L⁻¹, L]`. -/
+theorem IsRatioLE.height_div_width_mem {L : ℝ} {b : Box} (h : b.IsRatioLE L) :
+    b.height / b.width ∈ Icc L⁻¹ L := sorry
+
+/-- **Every box is a quasi-square** `R^r_α(c)` (M04, `rhoRect`) around its centre `c`, with
+`α = height/width` and `r = width/(2ρ(c))`, at the scale `ρ = ρ_μ` of any doubling measure `μ`
+(degenerate boxes included: both sides are then empty). -/
+theorem toSet_eq_rhoRect {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) (b : Box) :
+    b.toSet = rhoRect μ b.centre (b.height / b.width) (b.width / (2 * massRadius μ b.centre)) :=
+  sorry
+
+/-- A box with `y₁ < y₂` has the same measure as the open rectangle with the same centre,
+`α = height/width` and half-width `width/2` (the boundary is null).  (For `x₂ ≤ x₁` both sides are
+empty.) -/
 theorem measure_toSet_eq_gaugeBall {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
-    {b : Box} (hx : b.x₁ < b.x₂) (hy : b.y₁ < b.y₂) :
+    {b : Box} (hy : b.y₁ < b.y₂) :
     μ b.toSet = μ (gaugeBall (rectGauge (b.height / b.width)) b.centre (b.width / 2)) := sorry
 
 end Box
@@ -427,13 +462,6 @@ theorem le_diam (hP : IsQuasiSquarePartition μ ν s L a A R) (k : ℕ) :
 
 end IsQuasiSquarePartition
 
-/-- Bounded overlap of the dilated quasi-squares: every `z` lies in at most `Q` of the discs
-`D̄(c_k, T ρ_ν(c_k))`. -/
-theorem quasiSquarePartition_encard_le (Cd : ℝ≥0) (a T : ℝ) (ha : 0 < a) :
-    ∃ Q : ℕ, ∀ (μ ν : Measure ℂ) (s L A : ℝ) (R : ℕ → Box), IsDoublingMeasure ν Cd →
-      IsQuasiSquarePartition μ ν s L a A R → ∀ z : ℂ,
-        {k | dist z (R k).centre ≤ T * massRadius ν (R k).centre}.encard ≤ Q := sorry
-
 /-- **Corollary 10** (p. 873), for a cover `R` and enlarged cells `S k ⊇ R k` contained in
 `D̄(c_k, T ρ(c_k))` (for the paper's statement take `S = R`): with `ε(s) = A (1 + s)^{1-δ}`,
 `⋃_{S_k ∩ D^s(z) ≠ ∅} S_k ⊆ D^{s+ε(s)}(z)` (so `G(z, s) ⊆ D^{s+ε(s)}(z)`) and
@@ -466,23 +494,26 @@ end MMO
 
 ## 6. Interface
 
-**Needed from other modules.** Only the M02/M03 core API and M04 (`lemma9`, `gaugeBall`, `rectGauge`, `mem_rhoRect`).
+**Needed from other modules.** Only the M02/M03 core API and M04 (`lemma9`, `rhoRect`, `mem_rhoRect`, `gaugeBall`,
+`rectGauge`, `rhoRectOpen`, `measure_rhoRect_eq_open`).
 
-**Provided** (§4): `Box` and its API, `IsQuasiSquarePartition` and its lemmas, `theorem8`, `remark3`, `remark3'`,
-`massRadius_inv_smul_ge`, `quasiSquarePartition_encard_le`, `corollary10`.
+**Provided** (§4): `Box` and its API (including `Box.toSet_eq_rhoRect`, `Box.IsRatioLE.height_div_width_mem`,
+`Box.measure_toSet_eq_gaugeBall`), `IsQuasiSquarePartition` and its lemmas, `theorem8`, `remark3`, `remark3'`,
+`massRadius_inv_smul_ge`, `corollary10`.
 
 How the users get their cells:
 - **Use `remark3` (uniform constants) whenever the mass depends on a parameter that is chosen after the separation of the
-  cell centres** — this is the case in Theorems 14, 17, 41: the moment order `m ≥ m₀(Cd, a)` is chosen after `a`, and the
-  mass (`2πmN`, `Mk`, `Mn`) after `m` (M06 §5). With `remark3'` the separation constant would depend on the mass and the
-  choice would be circular.
-- *Theorem 17 (M09)*: `remark3 Cd` for `μ' = (2π)⁻¹ • Δφ` with `s = mN` (cells of `Δφ`-mass `2πmN`), scale `ρ_{s⁻¹μ'}`;
-  M06 works with `α_k = μ'|R_k`.
-- *Theorem 14 (M08)*: `remark3 Cd` with `s = Mk`.
-- *Theorem 41 (M17)*: `remark3 Cd` applied to `μ' = ofReal ((1−ε)/(2π)) • Δφ` with `s = M n` (cells at scale
-  `ρ_{μ'/s}`; their half-width is `≥ a ρ_{μ'/s}(c) ≥ a c₁ s^{γ} ρ_{μ'}(c)` by `massRadius_inv_smul_ge`, so `R_k = R^{s_k}_{α_k}`
-  with `s_k → ∞` as `n → ∞`, uniformly; `α_k = height/width ∈ [L⁻¹, L]`).
-- *Lemma 37 (M14)*: `corollary10` with `R` the cells of Theorem 17 and `S k := C·R_k ∪ Λ_k`.
+  cell centres** — this is the case in Theorems 17 and 41: the moment order `m ≥ m₀(Cd, a)` is chosen after `a`, and the
+  number `N` of atoms per cell (hence the mass) after `m` (M06 §5). With `remark3'` the separation constant would depend
+  on the mass and the choice would be circular.
+- *Theorem 17 (M09)*: `remark3 Cd` for `μ' = (2π)⁻¹ • Δφ` with `s = N` (cells of `Δφ`-mass `2πN`), scale `ρ_ν`,
+  `ν = N⁻¹μ'`; M06 works with `α_k = μ'|R_k`.
+- *Theorem 41 (M17; M06 §5.3)*: `remark3 Cd` applied to `μ'' = (2π)⁻¹ • μ'`, `μ' = (1−ε) • Δφ`, with `s = N` (cells of
+  `μ'`-mass `2πN`, scale `ρ_ν`, `ν = N⁻¹μ'' = (2πN)⁻¹μ'`). Each cell is a quasi-square at the scale `ρ_{μ'}`:
+  `R_k = rhoRect μ' c_k α_k s_k` with `α_k = H_k/W_k ∈ [L⁻¹, L]` (`Box.toSet_eq_rhoRect`,
+  `Box.IsRatioLE.height_div_width_mem`) and `s_k = W_k/(2ρ_{μ'}(c_k)) ≥ aρ_ν(c_k)/ρ_{μ'}(c_k) ≥ a c₁ (2πN)^{γ}`
+  (`ball_subset` gives `W_k ≥ 2aρ_ν(c_k)`, as in `le_diam`; `massRadius_inv_smul_ge` with `t = 2πN ≥ 1`), uniformly in `k`.
+- *Lemma 37 (M14)*: `corollary10` with `R` the cells of Theorem 17 and `S k := C·R_k ∪ Λ_k` (through M09).
 
 ## 7. NOTEBOOK items (summary)
 
