@@ -257,7 +257,7 @@ where `hφψ : ∀ z, |φ z - ψ z| ≤ C` (`abs_sub_comm`, `hψφ`). ∎
 
 ---
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/SamplingSufficiency.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/SamplingSufficiency.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Inclusions
@@ -290,6 +290,34 @@ namespace MMO
 
 /-! ## The Riesz–Jensen formula -/
 
+/-- `s ↦ g(s) log|z - s|` is integrable for continuous compactly supported `g`. -/
+private lemma integrable_mul_log_norm_sub {g : ℂ → ℝ} (hg : Continuous g)
+    (hgs : HasCompactSupport g) (z : ℂ) :
+    Integrable (fun s ↦ g s * Real.log ‖z - s‖) := by
+  …
+
+/-- The logarithmic potential `z ↦ ∫ g(s) log|z - s| dm(s)` of a continuous compactly supported
+density is continuous (a convolution with the locally integrable `log|·|`). -/
+private lemma continuous_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g) :
+    Continuous (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) := by
+  …
+
+/-- `Δ (∫ g(s) log|z - s| dm(s)) = 2π g` weakly. -/
+private lemma integral_logPot_mul_laplacian {g : ℂ → ℝ} (hg : Continuous g)
+    (hgs : HasCompactSupport g) (hg0 : ∀ s, 0 ≤ g s) (ψ : ℂ → ℝ)
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψs : HasCompactSupport ψ) :
+    ∫ z, (∫ s, g s * Real.log ‖z - s‖) * Laplacian.laplacian ψ z =
+      2 * Real.pi * ∫ s, g s * ψ s := by
+  …
+
+/-- Fubini on the circle: the circle average of the potential is the potential of the circle
+averages of `log|· - s|`. -/
+private lemma circleAverage_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g)
+    (c : ℂ) (R : ℝ) :
+    Real.circleAverage (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) c R =
+      ∫ s, g s * Real.circleAverage (fun z ↦ Real.log ‖z - s‖) c R := by
+  …
+
 /-- **Riesz–Jensen formula** (the "Green's identity" of p. 903) for a weight whose Laplacian has a
 continuous density `w`:
 `(1/2π) ∫_0^{2π} φ(c + R e^{iθ}) dθ - φ(c) = (1/2π) ∫_{D(c,R)} log(R/|c - ζ|) w(ζ) dm(ζ)`. -/
@@ -297,7 +325,8 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
     (hφ : IsSubharmonicWeight univ φ (densityMeasure w)) (hw : Continuous w) (c : ℂ) {R : ℝ}
     (hR : 0 < R) :
     Real.circleAverage φ c R - φ c =
-      (2 * Real.pi)⁻¹ * ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂(densityMeasure w) := sorry
+      (2 * Real.pi)⁻¹ * ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂(densityMeasure w) := by
+  …
 
 /-! ## Jensen's inequality and layer cakes
 
@@ -311,18 +340,7 @@ namespace `OCS` → `MMO`.) -/
 theorem one_le_divisor_of_eq_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f) {c u : ℂ} (hfc : f c ≠ 0)
     (hfu : f u = 0) {U : Set ℂ} (hU : AnalyticOnNhd ℂ f U) (hu : u ∈ U) :
     1 ≤ MeromorphicOn.divisor f U u := by
-  have han : AnalyticOnNhd ℂ f univ := fun z _ ↦ hf.analyticAt z
-  have hc0 : analyticOrderAt f c ≠ ⊤ := by
-    rw [(hf.analyticAt c).analyticOrderAt_eq_zero.mpr hfc]; simp
-  have htop : analyticOrderAt f u ≠ ⊤ :=
-    han.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ c) (mem_univ u) hc0
-  have hzero : analyticOrderAt f u ≠ 0 := by
-    rw [Ne, analyticOrderAt_eq_zero]; simp [hf.analyticAt u, hfu]
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 htop
-  rw [MeromorphicOn.AnalyticOnNhd.divisor_apply hU hu, ← hn]
-  rw [← hn] at hzero
-  have : 1 ≤ n := Nat.one_le_iff_ne_zero.2 (by exact_mod_cast hzero)
-  simpa using this
+  …
 
 /-- **Jensen's inequality for a finite set of zeros** (from Mathlib's
 `AnalyticOnNhd.circleAverage_log_norm`; each zero has divisor `≥ 1`, all terms are `≥ 0`).
@@ -332,45 +350,7 @@ theorem sum_log_div_le_circleAverage {f : ℂ → ℂ} (hf : Differentiable ℂ 
     (hfc : f c ≠ 0) {A : ℝ} (hA : 0 < A) (Z : Finset ℂ) (hZ : ∀ u ∈ Z, f u = 0 ∧ ‖c - u‖ ≤ A) :
     ∑ u ∈ Z, Real.log (A / ‖c - u‖) ≤
       Real.circleAverage (fun z ↦ Real.log ‖f z‖) c A - Real.log ‖f c‖ := by
-  have hfa : AnalyticOnNhd ℂ f (closedBall c |A|) := fun z _ ↦ hf.analyticAt z
-  rw [hfa.circleAverage_log_norm hA.ne' hfc, add_sub_cancel_right]
-  set d := MeromorphicOn.divisor f (closedBall c |A|)
-  set g : ℂ → ℝ := fun u ↦ (d u : ℝ) * Real.log (A * ‖c - u‖⁻¹) with hg
-  have hfin : (Function.support d).Finite := d.finiteSupport (isCompact_closedBall c |A|)
-  have hsupp : Function.support g ⊆ ↑(Z ∪ hfin.toFinset) := by
-    intro u hu
-    simp only [Finset.coe_union, Set.Finite.coe_toFinset]
-    right
-    intro hdu
-    exact hu (by simp [g, hdu])
-  rw [finsum_eq_sum_of_support_subset g hsupp]
-  have hg0 : ∀ u, 0 ≤ g u := by
-    intro u
-    by_cases hu : u ∈ closedBall c |A|
-    · refine mul_nonneg (by exact_mod_cast MeromorphicOn.AnalyticOnNhd.divisor_nonneg hfa u) ?_
-      rcases eq_or_ne u c with rfl | huc
-      · simp
-      · rw [mem_closedBall, dist_eq_norm, ← norm_neg, neg_sub, abs_of_pos hA] at hu
-        have hpos : 0 < ‖c - u‖ := norm_pos_iff.2 (sub_ne_zero.2 huc.symm)
-        apply Real.log_nonneg
-        rw [← div_eq_mul_inv, le_div_iff₀ hpos, one_mul]
-        exact hu
-    · simp [g, d, hu]
-  calc ∑ u ∈ Z, Real.log (A / ‖c - u‖) ≤ ∑ u ∈ Z, g u := by
-        refine Finset.sum_le_sum fun u hu ↦ ?_
-        obtain ⟨hfu, hcu⟩ := hZ u hu
-        have huc : u ≠ c := fun h ↦ hfc (h ▸ hfu)
-        have hpos : 0 < ‖c - u‖ := norm_pos_iff.2 (sub_ne_zero.2 huc.symm)
-        have hlog : 0 ≤ Real.log (A / ‖c - u‖) :=
-          Real.log_nonneg (by rw [le_div_iff₀ hpos, one_mul]; exact hcu)
-        have hmem : u ∈ closedBall c |A| := by
-          rw [mem_closedBall, dist_eq_norm, ← norm_neg, neg_sub, abs_of_pos hA]; exact hcu
-        have hd : (1 : ℝ) ≤ d u := by
-          exact_mod_cast one_le_divisor_of_eq_zero hf hfc hfu hfa hmem
-        simp only [g, ← div_eq_mul_inv]
-        nlinarith
-    _ ≤ ∑ u ∈ Z ∪ hfin.toFinset, g u :=
-        Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left fun u _ _ ↦ hg0 u
+  …
 
 /-- The zeros of an entire function `f ≢ 0` in a closed disc form a finite set.
 (Copied from `../MR1682065/OrtegaCerdaSeip/Sampling/Sufficiency.lean`, commit `3ac0194`,
@@ -378,14 +358,7 @@ namespace `OCS` → `MMO`.) -/
 theorem finite_inter_closedBall_of_eq_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f) {c : ℂ}
     (hfc : f c ≠ 0) {Λ₀ : Set ℂ} (h0 : ∀ w ∈ Λ₀, f w = 0) (z : ℂ) (R : ℝ) :
     (Λ₀ ∩ closedBall z R).Finite := by
-  have hfa : AnalyticOnNhd ℂ f (closedBall z R) := fun w _ ↦ hf.analyticAt w
-  refine ((MeromorphicOn.divisor f (closedBall z R)).finiteSupport
-    (isCompact_closedBall z R)).subset fun w hw ↦ ?_
-  have h1 := one_le_divisor_of_eq_zero hf hfc (h0 w hw.1) hfa hw.2
-  rw [Function.mem_support]
-  intro h
-  rw [h] at h1
-  exact absurd h1 (by norm_num)
+  …
 
 /-- **Jensen's inequality** for `|f| ≤ M e^{φ}`: for a finite set `Z` of zeros of `f` in
 `D̄(c, R)`, `∑_{u ∈ Z} log(R/|c - u|) ≤ log M + circleAverage φ c R - log |f(c)|`. -/
@@ -393,21 +366,35 @@ theorem sum_log_le_of_norm_le_mul_exp {φ : ℂ → ℝ} (hφ : Continuous φ) {
     (hf : Differentiable ℂ f) {M : ℝ} (hM : ∀ z, ‖f z‖ ≤ M * Real.exp (φ z)) {c : ℂ}
     (hfc : f c ≠ 0) {R : ℝ} (hR : 0 < R) (Z : Finset ℂ) (hZ : ∀ u ∈ Z, f u = 0 ∧ dist c u ≤ R) :
     ∑ u ∈ Z, Real.log (R / dist c u) ≤
-      Real.log M + Real.circleAverage φ c R - Real.log ‖f c‖ := sorry
+      Real.log M + Real.circleAverage φ c R - Real.log ‖f c‖ := by
+  …
 
 /-- **Layer cake for a finite set**: if `Z ⊆ D̄(c, R) ∖ {c}`, then
 `∑_{u ∈ Z} log(R/|c - u|) = ∫_0^R #(Z ∩ D̄(c, t)) dt/t`. -/
 theorem sum_log_eq_integral_card {c : ℂ} {R : ℝ} (Z : Finset ℂ)
     (hZ : ∀ u ∈ Z, u ≠ c ∧ dist c u ≤ R) :
     ∑ u ∈ Z, Real.log (R / dist c u) =
-      ∫ t in (0 : ℝ)..R, ((Z.filter fun u ↦ dist c u ≤ t).card : ℝ) / t := sorry
+      ∫ t in (0 : ℝ)..R, ((Z.filter fun u ↦ dist c u ≤ t).card : ℝ) / t := by
+  …
+
+/-- `∫_{(d,R]} dt/t = log(R/d)` for `0 < d ≤ R` (in `ℝ≥0∞`). -/
+private lemma lintegral_Ioc_inv {d R : ℝ} (hd : 0 < d) (hdR : d ≤ R) :
+    ∫⁻ t in Ioc d R, (ENNReal.ofReal t)⁻¹ = ENNReal.ofReal (Real.log (R / d)) := by
+  …
+
+/-- `∫_{(0,R]} 1[d ≤ t] dt/t = log(R/d)` for `0 < d ≤ R` (in `ℝ≥0∞`). -/
+private lemma lintegral_Ioc_ite_inv {d R : ℝ} (hd : 0 < d) (hdR : d ≤ R) :
+    ∫⁻ t in Ioc 0 R, (if d ≤ t then (ENNReal.ofReal t)⁻¹ else 0) =
+      ENNReal.ofReal (Real.log (R / d)) := by
+  …
 
 /-- **Layer cake for a measure without atoms at `c`**:
 `∫_{D̄(c,R)} log(R/|c - ζ|) dμ(ζ) = ∫_0^R μ(D̄(c, t)) dt/t` (in `ℝ≥0∞`). -/
 theorem lintegral_log_eq_lintegral_measure {μ : Measure ℂ} [SFinite μ] {c : ℂ}
     (hc : μ {c} = 0) (R : ℝ) :
     ∫⁻ ζ in closedBall c R, ENNReal.ofReal (Real.log (R / dist c ζ)) ∂μ =
-      ∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t := sorry
+      ∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t := by
+  …
 
 /-! ## Uniqueness and sufficiency -/
 
@@ -416,20 +403,23 @@ theorem lintegral_log_eq_lintegral_measure {μ : Measure ℂ} [SFinite μ] {c : 
 theorem eq_zero_of_lowerDensity_gt {φ w : ℂ → ℝ} (hφ : IsDoublingWeight φ (densityMeasure w))
     (hw : Continuous w) {Λ : Set ℂ}
     (hΛ : criticalDensity < lowerDensity (densityMeasure w) Λ) {f : ℂ → ℂ}
-    (hf : MemFock φ (densityMeasure w) ∞ f) (hfΛ : ∀ a ∈ Λ, f a = 0) : f = 0 := sorry
+    (hf : MemFock φ (densityMeasure w) ∞ f) (hfΛ : ∀ a ∈ Λ, f a = 0) : f = 0 := by
+  …
 
 /-- **Sufficiency for sampling, regular weights** (paper, §5, p. 903): a `ρ`-separated `Λ` with
 `D⁻_{Δφ}(Λ) > 1/2π` is in `Samp F^p_φ` for every `p ∈ [1, ∞]`. -/
 theorem sampling_of_lowerDensity_gt_regular {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ}
     (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ)
     (hΛ : criticalDensity < lowerDensity (densityMeasure w) Λ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsSampling φ (densityMeasure w) p Λ := sorry
+    IsSampling φ (densityMeasure w) p Λ := by
+  …
 
 /-- **Sufficiency for sampling** (paper, §5, p. 903), doubling weights: a `ρ`-separated `Λ` with
 `D⁻_{Δφ}(Λ) > 1/2π` is in `Samp F^p_φ` for every `p ∈ [1, ∞]`. -/
 theorem sampling_of_lowerDensity_gt {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) (hΛ : criticalDensity < lowerDensity μ Λ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := sorry
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := by
+  …
 
 end MMO
 ```
@@ -454,6 +444,62 @@ end MMO
   (or polar coordinates).
 - **`ℝ≥0∞` ↔ `ℝ` in §4.4.** Do the density step in `ℝ≥0∞` and convert the counts with `Set.Finite.encard_eq_coe_toFinset_card`;
   `m(t) = (μ (ball c t)).toReal` with `IsDoublingMeasure.measure_ball_lt_top`.
+
+### 6.1 Implementation notes (formal proof, branch `impl/im-sampsuff`)
+
+All declarations of `SamplingSufficiency.lean` are proved; no frozen statement changed. The only `sorryAx` is in
+`sampling_of_lowerDensity_gt_regular` and `sampling_of_lowerDensity_gt`, and it comes from M13 `lemma29` and M14
+`theorem36c` (sorry in the base of this branch, being proved in parallel). The other five theorems
+(`circleAverage_sub_eq_integral_log`, `sum_log_le_of_norm_le_mul_exp`, `sum_log_eq_integral_card`,
+`lintegral_log_eq_lintegral_measure`, `eq_zero_of_lowerDensity_gt`) depend only on `propext`, `Classical.choice`,
+`Quot.sound`. The frozen statements have no unused hypotheses.
+
+**Auxiliary lemmas** (all `private`, in `SamplingSufficiency.lean`):
+`integrable_mul_log_norm_sub` (`s ↦ g(s) log‖z − s‖` is integrable for continuous compactly supported `g`),
+`continuous_logPot` (continuity of `z ↦ ∫ g(s) log‖z − s‖ ds`, written as the convolution `g ⋆[lsmul ℝ ℝ] log‖·‖`,
+`HasCompactSupport.continuous_convolution_left`), `integral_logPot_mul_laplacian` (`ΔV = 2π g` weakly),
+`circleAverage_logPot` (Fubini on `[0, 2π] × ℂ`), `lintegral_Ioc_inv` (`∫⁻_{(d,R]} dt/t = log(R/d)`),
+`lintegral_Ioc_ite_inv` (`∫⁻_{(0,R]} 1[d ≤ t] dt/t = log(R/d)`).
+
+**Upstream names actually used, in addition to §7.** M01 (vendored `OC`): `OC.integral_logPotential_mul_laplacian`
+(`Δ ∫ log|z − ζ| dν(ζ) = 2πν` for a finite compactly supported `ν`; it replaces the Fubini argument of §4.1 step 3,
+applied to `ν = g dm`), `OC.integrableOn_log_norm_sub_uniform` (uniform bound for the Fubini of step 6),
+`OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian`, `OC.locallyIntegrable_log_norm_sub`. M02:
+`IsDoublingMeasure.{measure_closedBall_eq, measure_closedBall_lt_top, measure_ball_lt_top}`. M03: `lemma5a`
+(finiteness of `∫_{D̄(c,R)} log(R/|c − ζ|) dμ`, §4.4). Not used: `OC.integral_log_norm_sub_mul_laplacian` (only
+through `integral_logPotential_mul_laplacian`), `isSubharmonicWeight_iff_oc` (`OC.harmonicOnNhd_of_weakHarmonic`
+takes plain hypotheses), `Set.Finite.encard_eq_coe_toFinset_card`. Mathlib: `AnalyticOnNhd.preimage_zero_mem_codiscreteWithin`,
+`Filter.codiscreteWithin_mono`, `MeromorphicOn.circleIntegrable_log_norm`, `CircleIntegrable.congr_codiscreteWithin`,
+`Real.circleAverage_fun_add`, `Real.circleAverage_fun_smul`, `Real.continuous_posLog`, `Real.posLog_eq_zero_iff`,
+`Real.posLog_eq_log`, `ContDiffBump.{one_of_mem_closedBall, hasCompactSupport, continuous, nonneg}`,
+`integral_withDensity_eq_integral_toReal_smul`, `isFiniteMeasure_withDensity_ofReal`, `integrable_prod_iff`,
+`Measure.count_apply`, `Measure.count_apply_finset`, `lintegral_finset`, `closedBall_sdiff_ball`.
+
+**Deviations from §4.**
+- §4.1: the cut-off density is `g = χ · max(w, 0)` with `χ : ContDiffBump c` of radii `2R < 3R` (as planned), and
+  `V = (2π)⁻¹ ∫ g(s) log‖z − s‖ ds`. Steps 2–3 use `OC.integral_logPotential_mul_laplacian` with
+  `ν = volume.withDensity (ofReal ∘ g)` (finite, carried by `tsupport g`) instead of redoing Fubini. In step 6 the bracket
+  is identified directly: for `s ≠ c`, `log R + log⁺(R⁻¹‖c − s‖) − log‖c − s‖ = 1_{D(c,R)}(s) log(R/‖c − s‖)`; the
+  integral over `ball c R` against `μ` is turned into a Lebesgue integral with `integral_indicator` and
+  `integral_withDensity_eq_integral_toReal_smul` (`(ofReal w).toReal = max w 0`).
+- §4.2: `log‖f‖` is replaced on the circle by `min(log‖f‖, log M + φ)`, equal to it off the zeros of `f`
+  (codiscrete within the sphere: `AnalyticOnNhd.preimage_zero_mem_codiscreteWithin` on `univ` and
+  `Filter.codiscreteWithin_mono`); circle integrability of the `min` from `MeromorphicOn.circleIntegrable_log_norm`
+  via `CircleIntegrable.congr_codiscreteWithin`.
+- §4.4: the argument is done for **one** radius `R := t₀ e^{K+1}`, `K := max(0, ((2π)⁻¹ I(t₀) + B)/((a − (2π)⁻¹) m(t₀)))`,
+  with `I(t) := ∫⁻_{(0,t]} μ(D̄(c,s)) ds/s`. The lower bound for the sum over the zeros is obtained in `ℝ≥0∞` by applying
+  the measure layer cake `lintegral_log_eq_lintegral_measure` to the counting measure `ν = count.restrict Z_R` (no atom
+  at `c`; `ν(D̄(c,t)) = #(Λ ∩ D̄(c,t))` for `t ≤ R`), which avoids all interval-integrability bookkeeping:
+  `ofReal a · ∫⁻_{(t₀,R]} μ(D̄(c,t)) dt/t ≤ ofReal(Σ_{u∈Z_R} log(R/|c − u|))`. Consequently
+  `sum_log_eq_integral_card` is proved but **not used** downstream. Finiteness of `I(R)` (needed to pass to `ℝ`) comes
+  from Lemma 5(a) (`lemma5a`, with radius `2R`: `log(R/d) ≤ log(4R/d)`) instead of the boundedness of `w`; the
+  hypothesis `Continuous w` is used only through §4.1. `∫_{D(c,R)} = ∫_{D̄(c,R)}` because `μ(sphere) = 0`
+  (`IsDoublingMeasure.measure_sphere`, `closedBall_sdiff_ball`).
+- §4.5–4.6: as planned; `isSampling_iff_of_comparable` (approved form) takes the measurability of both weights, obtained
+  from their continuity.
+
+No new [NOTEBOOK] items: the proof confirms §1.1 items 1–4 (in particular, item 3: only `μ(D(c,t₀)) > 0` and the
+finiteness of `∫_{D(c,t₀)} log(t₀/|c − ζ|) dμ` are used, the latter from Lemma 5(a)).
 
 ---
 
