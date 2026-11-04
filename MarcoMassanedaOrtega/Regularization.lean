@@ -1149,7 +1149,110 @@ theorem theorem14_regular (Cd : ℝ≥0) :
         (∀ z, ‖fderiv ℝ (smoothedDens μ) z‖ ≤ C / massRadius μ z ^ 3) ∧
         ∀ (z : ℂ) (s : ℝ), 0 < s →
           μ (rhoBall μ z (s - ε s)) ≤ densityMeasure (smoothedDens μ) (rhoBall μ z s) ∧
-            densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := sorry
+            densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := by
+  obtain ⟨K, hK1, hK⟩ := smoothedDens_bounds Cd
+  obtain ⟨CD, hCD, hD⟩ := smoothedDens_deriv_bounds Cd
+  obtain ⟨CV, hCV, hV⟩ := smoothingPot_le Cd
+  obtain ⟨Cρ, hCρ, hρ⟩ := massRadius_smoothed Cd
+  obtain ⟨Cd', hd'⟩ := isDoublingMeasure_smoothed Cd
+  obtain ⟨ε, hε, hsand⟩ := smoothed_rhoBall_sandwich Cd
+  obtain ⟨A, δ, η, hA, hδ, hδ1, hη, hcomp⟩ := massRadius_comparison Cd
+  set L := A * (1 + Cρ) ^ η with hLdef
+  have hL : 1 ≤ L := one_le_mul_of_one_le_of_one_le hA (Real.one_le_rpow (by linarith) hη.le)
+  set K' := max 1 (max (K * Cρ ^ 2) (CD * L ^ 3 * Cρ ^ 3)) with hK'def
+  have hK'1 : K * Cρ ^ 2 ≤ K' := le_max_of_le_right (le_max_left _ _)
+  have hK'2 : CD * L ^ 3 * Cρ ^ 3 ≤ K' := le_max_of_le_right (le_max_right _ _)
+  set C := max 1 (max CV (max Cρ CD)) with hCdef
+  have hCV' : CV ≤ C := le_max_of_le_right (le_max_left _ _)
+  have hCρ' : Cρ ≤ C := le_max_of_le_right (le_max_of_le_right (le_max_left _ _))
+  have hCD' : CD ≤ C := le_max_of_le_right (le_max_of_le_right (le_max_right _ _))
+  refine ⟨Cd', K', C, ε, hε, fun φ μ hφ hd ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  have hwc := contDiff_smoothedDens hμ
+  have hνd := hd' μ hμ
+  refine ⟨⟨⟨isSubharmonicWeight_add_smoothingPot hφ.weight hμ, ⟨Cd', hνd.doublingWith⟩,
+    hνd.ne_zero⟩, hνd.doublingWith, hwc.continuous, le_max_left _ _, fun z ↦ ?_, fun z ↦ ?_,
+    fun z ζ hzζ ↦ ?_⟩, ⟨le_max_left _ _, fun z ↦ ?_, fun z ↦ ?_, fun z ↦ ?_⟩, hwc,
+    contDiff_add_smoothingPot hφ.weight hμ, fun z ↦ (hD μ hμ z).1.trans ?_, hsand μ hμ⟩
+  · -- lower bound of the density in terms of `ρ_ν`
+    have hρμ := hμ.massRadius_pos z
+    have hρν := hνd.massRadius_pos z
+    have h2 := (hρ μ hμ z).2
+    calc K'⁻¹ / massRadius (densityMeasure (smoothedDens μ)) z ^ 2
+        ≤ (K * Cρ ^ 2)⁻¹ / massRadius (densityMeasure (smoothedDens μ)) z ^ 2 := by
+          gcongr
+      _ = K⁻¹ / (Cρ * massRadius (densityMeasure (smoothedDens μ)) z) ^ 2 := by
+          field_simp
+      _ ≤ K⁻¹ / massRadius μ z ^ 2 := by gcongr
+      _ ≤ smoothedDens μ z := (hK μ hμ z).1
+  · -- upper bound of the density in terms of `ρ_ν`
+    have hρμ := hμ.massRadius_pos z
+    have hρν := hνd.massRadius_pos z
+    have h1 := (hρ μ hμ z).1
+    calc smoothedDens μ z ≤ K / massRadius μ z ^ 2 := (hK μ hμ z).2
+      _ = K * Cρ ^ 2 / (Cρ * massRadius μ z) ^ 2 := by field_simp
+      _ ≤ K * Cρ ^ 2 / massRadius (densityMeasure (smoothedDens μ)) z ^ 2 := by gcongr
+      _ ≤ K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 2 := by gcongr
+  · -- Lipschitz bound at scale `ρ_ν`
+    have hρμ := hμ.massRadius_pos z
+    have hρν := hνd.massRadius_pos z
+    have h1 := (hρ μ hμ z).1
+    set r := Cρ * massRadius μ z with hrdef
+    have hζs : ζ ∈ closedBall z r := by
+      rw [mem_closedBall, dist_comm]
+      exact hzζ.trans h1
+    have hbound : ∀ y ∈ closedBall z r,
+        ‖fderiv ℝ (smoothedDens μ) y‖ ≤ CD * L ^ 3 / massRadius μ z ^ 3 := by
+      intro y hy
+      rw [mem_closedBall, dist_comm] at hy
+      have hρy := hμ.massRadius_pos y
+      have hq : qdist μ z y ≤ Cρ := by
+        unfold qdist
+        rw [div_le_iff₀ hρμ]
+        exact hy
+      have hq0 : 0 ≤ qdist μ z y := div_nonneg dist_nonneg hρμ.le
+      have h2 : (1 + qdist μ z y) ^ η ≤ (1 + Cρ) ^ η :=
+        Real.rpow_le_rpow (by linarith) (by linarith) hη.le
+      have h3 : massRadius μ z ≤ L * massRadius μ y := by
+        calc massRadius μ z ≤ A * massRadius μ y * (1 + qdist μ z y) ^ η := (hcomp μ hμ z y).2
+          _ ≤ A * massRadius μ y * (1 + Cρ) ^ η := by gcongr
+          _ = L * massRadius μ y := by rw [hLdef]; ring
+      refine (hD μ hμ y).1.trans ?_
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      have h4 : massRadius μ z ^ 3 ≤ (L * massRadius μ y) ^ 3 := pow_le_pow_left₀ hρμ.le h3 3
+      rw [mul_pow] at h4
+      nlinarith
+    have hmv := Convex.norm_image_sub_le_of_norm_fderiv_le
+      (fun y _ ↦ hwc.differentiable (by simp) y) hbound (convex_closedBall z r)
+      (mem_closedBall_self (by positivity)) hζs
+    rw [← Real.norm_eq_abs, norm_sub_rev]
+    rw [← dist_eq_norm ζ z, dist_comm] at hmv
+    refine hmv.trans ?_
+    have h5 : massRadius (densityMeasure (smoothedDens μ)) z ^ 3 ≤ (Cρ * massRadius μ z) ^ 3 :=
+      pow_le_pow_left₀ hρν.le h1 3
+    rw [mul_pow] at h5
+    have h6 : CD * L ^ 3 / massRadius μ z ^ 3 ≤
+        K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      calc CD * L ^ 3 * massRadius (densityMeasure (smoothedDens μ)) z ^ 3
+          ≤ CD * L ^ 3 * (Cρ ^ 3 * massRadius μ z ^ 3) := by
+            have : 0 ≤ CD * L ^ 3 := by positivity
+            gcongr
+        _ = CD * L ^ 3 * Cρ ^ 3 * massRadius μ z ^ 3 := by ring
+        _ ≤ K' * massRadius μ z ^ 3 := by gcongr
+    calc CD * L ^ 3 / massRadius μ z ^ 3 * dist z ζ
+        ≤ K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 * dist z ζ := by
+          gcongr
+      _ = K' * dist z ζ / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by ring
+  · -- `|φ - ψ| = V ≤ C`
+    have h0 := smoothingPot_nonneg hμ z
+    rw [show φ z - (φ z + smoothingPot μ z) = -smoothingPot μ z by ring, abs_neg, abs_of_nonneg h0]
+    exact (hV μ hμ z).trans hCV'
+  · exact (hρ μ hμ z).1.trans (by gcongr; exact massRadius_nonneg μ z)
+  · exact (hρ μ hμ z).2.trans
+      (by gcongr; exact massRadius_nonneg (densityMeasure (smoothedDens μ)) z)
+  · have hρμ := hμ.massRadius_pos z
+    gcongr
 
 /-- **Remark 5** (p. 876): the regularisation does not change the densities of any `Λ`. -/
 theorem remark5 (hμ : IsDoublingMeasure μ Cd) (Λ : Set ℂ) :
@@ -1171,8 +1274,30 @@ theorem theorem14 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       (∀ z, C⁻¹ * massRadius μ z ≤ massRadius ν z ∧ massRadius ν z ≤ C * massRadius μ z) ∧
       (∀ z, C⁻¹ / massRadius ν z ^ 2 ≤ w z ∧ w z ≤ C / massRadius ν z ^ 2) ∧
       (∀ z, ‖fderiv ℝ w z‖ ≤ C / massRadius μ z ^ 3) ∧
-      ∀ Λ : Set ℂ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ :=
-  sorry
+      ∀ Λ : Set ℂ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨Cd', K, C, ε, -, h⟩ := theorem14_regular Cd
+  obtain ⟨hreg, hcomp, hw, hψ, hD, -⟩ := h φ μ hφ hd
+  have hμ := hφ.isDoublingMeasure hd
+  have hC1 := hcomp.one_le
+  have hK1 := hreg.one_le
+  have hKC : K ≤ max K C := le_max_left _ _
+  have hCC : C ≤ max K C := le_max_right _ _
+  have hM : 0 < max K C := by positivity
+  refine ⟨fun z ↦ φ z + smoothingPot μ z, smoothedDens μ, densityMeasure (smoothedDens μ),
+    max K C, hM, rfl, hreg.doublingWeight, hψ, hw, fun z ↦ ?_, fun z ↦ ⟨?_, ?_⟩,
+    fun z ↦ ⟨?_, ?_⟩, fun z ↦ (hD z).trans ?_, fun Λ ↦ remark5 hμ Λ⟩
+  · rw [abs_sub_comm]
+    exact (hcomp.abs_sub_le z).trans hCC
+  · rw [inv_mul_le_iff₀ hM]
+    exact (hcomp.le_massRadius z).trans
+      (by gcongr; exact massRadius_nonneg (densityMeasure (smoothedDens μ)) z)
+  · exact (hcomp.massRadius_le z).trans (by gcongr; exact massRadius_nonneg μ z)
+  · refine le_trans ?_ (hreg.le_density z)
+    gcongr
+  · exact (hreg.density_le z).trans (by gcongr)
+  · have hρ := hμ.massRadius_pos z
+    gcongr
 
 /-! ## Corollaries in the forms used downstream (M14, M15, M19) -/
 
@@ -1183,7 +1308,16 @@ theorem exists_isRegularWeight_comparable {φ : ℂ → ℝ} {μ : Measure ℂ} 
       (∀ z, C⁻¹ * massRadius μ z ≤ massRadius (densityMeasure w) z ∧
         massRadius (densityMeasure w) z ≤ C * massRadius μ z) ∧
       ∀ Λ : Set ℂ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
-        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨Cd', K, C, ε, -, h⟩ := theorem14_regular Cd
+  obtain ⟨hreg, hcomp, -, -, -, -⟩ := h φ μ hφ hd
+  refine ⟨_, _, Cd', K, C, hreg, hcomp.pos, fun z ↦ ?_,
+    fun z ↦ ⟨?_, hcomp.massRadius_le z⟩, remark5 (hφ.isDoublingMeasure hd)⟩
+  · rw [abs_sub_comm]
+    exact hcomp.abs_sub_le z
+  · rw [inv_mul_le_iff₀ hcomp.pos]
+    exact hcomp.le_massRadius z
 
 /-- **Regularisation and transfer** (Theorem 14 and Remark 5, M19): a regular weight with the same
 interpolating and sampling sequences (every `p`), the same `ρ`-separated sequences and the same
@@ -1194,6 +1328,15 @@ theorem exists_regularWeight_transfer (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ
       (∀ p Λ, IsSampling φ μ p Λ ↔ IsSampling ψ (densityMeasure w) p Λ) ∧
       (∀ Λ, IsRhoSeparated μ Λ ↔ IsRhoSeparated (densityMeasure w) Λ) ∧
       ∀ Λ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
-        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨Cd', K, C, ε, -, h⟩ := theorem14_regular Cd
+  obtain ⟨hreg, hcomp, -, hψ, -, -⟩ := h φ μ hφ hd
+  have hmφ : Measurable φ := (continuousOn_univ.mp hφ.weight.continuousOn).measurable
+  have hmψ : Measurable (fun z ↦ φ z + smoothingPot μ z) := hψ.continuous.measurable
+  exact ⟨_, _, Cd', K, hreg, fun p Λ ↦ (hcomp.isInterpolating_iff hmφ hmψ p Λ).symm,
+    fun p Λ ↦ (hcomp.isSampling_iff hmφ hmψ p Λ).symm,
+    fun Λ ↦ (isRhoSeparated_iff_of_massRadius_le hcomp.massRadius_le hcomp.le_massRadius Λ).symm,
+    remark5 (hφ.isDoublingMeasure hd)⟩
 
 end MMO
