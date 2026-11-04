@@ -17,7 +17,7 @@ interpolating sequences of the generalized Fock spaces `F^p_φ` by Beurling-type
   31, 35, 36, Remark 6 and the weighted spaces of §2.3. They depend only on `propext`, `Classical.choice`,
   `Quot.sound` and are accepted by `lake comparator` against the self-contained `MMOChallenge.lean`
   (`comparator/README.md`).
-- **Errata**: `NOTEBOOK.md` records 160+ mistakes, gaps, clarifications and simplifications found in the source
+- **Errata**: `NOTEBOOK.md` records 166 mistakes, gaps, clarifications and simplifications found in the source
   (among them: Lemma 4(b) is false as printed; the uniformity claimed in Lemma 45 is false; Lemma 9's ε(s); the
   normalisation of the weighted spaces in the introduction).
 

@@ -58,7 +58,7 @@ sources:
       The printed version is the main source; the authors' TeX preprint (identical mathematically
       except for one broken cross-reference) was used for reading. The Appendix (an alternative
       proof of Theorem 18) and the motivating examples of the introduction are not formalized.
-      Errata, gaps and simplifications are recorded in NOTEBOOK.md (160 entries); a corrected
+      Errata, gaps and simplifications are recorded in NOTEBOOK.md (166 entries); a corrected
       version of the paper was produced locally (not distributed in the repository).
     author_endorsement: "participated"
   - title: "On the ∂̄ equation in weighted L² norms in C¹"
