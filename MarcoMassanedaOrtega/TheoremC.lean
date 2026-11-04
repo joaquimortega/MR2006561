@@ -210,12 +210,6 @@ private theorem lintegral_radial_eq (ζ : ℂ) {s a : ℝ} (hs : 0 < s) (ha : 1 
   congr 1
   ring
 
-/-- The density `ρ⁻²` of `σ` is measurable (for every measure). -/
-private theorem measurable_sigmaDensity (μ : Measure ℂ) :
-    Measurable fun z ↦ ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) := by
-  have hρ : Measurable (massRadius μ) := (continuous_massRadius_any μ).measurable
-  fun_prop
-
 /-- Integration against `σ = ρ⁻² dm`, for any (not necessarily measurable) integrand. -/
 private theorem lintegral_sigmaMeasure (μ : Measure ℂ) (g : ℂ → ℝ≥0∞) :
     ∫⁻ z, g z ∂(sigmaMeasure μ) = ∫⁻ z, ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) * g z := by
