@@ -296,7 +296,31 @@ theorem exists_peakFamily_of_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ} (h
     ∃ (C : ℝ) (g : ℂ → ℂ → ℂ), 0 < C ∧ (∀ a ∈ Λ, Differentiable ℂ (g a)) ∧
       (∀ a ∈ Λ, ∀ b ∈ Λ, g a b = if a = b then 1 else 0) ∧
       ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤
-        C * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m) := sorry
+        C * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m) := by
+  obtain ⟨C₁₈, hP⟩ := theorem18 φ μ hφ ε hε m
+  choose P hPd hP1 hPb using hP
+  refine ⟨max (M * C₁₈) 1, fun a z ↦ f a z * P a z, by positivity,
+    fun a ha ↦ (hf a ha).mul (hPd a), fun a ha b hb ↦ ?_, fun a ha z ↦ ?_⟩
+  · simp only
+    rw [hδ a ha b hb]
+    split_ifs with hab
+    · subst hab; rw [hP1, one_mul]
+    · rw [zero_mul]
+  · have hD : 0 < 1 + (dist z a / massRadius μ a) ^ m := by
+      have := pow_nonneg (div_nonneg (dist_nonneg (x := z) (y := a)) (massRadius_nonneg μ a)) m
+      linarith
+    have hM0 : 0 ≤ M * Real.exp (φ z - φ a) := (norm_nonneg _).trans (hM a ha z)
+    simp only [norm_mul]
+    calc ‖f a z‖ * ‖P a z‖
+        ≤ (M * Real.exp (φ z - φ a)) *
+            (C₁₈ * Real.exp (ε * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m)) :=
+          mul_le_mul (hM a ha z) (hPb a z) (norm_nonneg _) hM0
+      _ = M * C₁₈ * Real.exp ((1 + ε) * (φ z - φ a)) /
+            (1 + (dist z a / massRadius μ a) ^ m) := by
+          rw [show (1 + ε) * (φ z - φ a) = (φ z - φ a) + ε * (φ z - φ a) by ring, Real.exp_add]
+          ring
+      _ ≤ _ := div_le_div_of_nonneg_right
+          (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le) hD.le
 
 /-- **Interpolation from a dual family** (proofs of Theorem 35 and Lemma 38): if `Λ` is
 `ρ`-separated and there are entire `f a` with `f_a(b) = δ_{ab}` on `Λ` and
@@ -307,9 +331,89 @@ theorem isInterpolating_of_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ
     (hδ : ∀ a ∈ Λ, ∀ b ∈ Λ, f a b = if a = b then 1 else 0)
     (hM : ∀ a ∈ Λ, ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a)) {ε : ℝ} (hε : 0 < ε)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ := sorry
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ := by
+  have hc : (0 : ℝ) < 1 + ε := by linarith
+  have hφ' := hφ.const_mul hc
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  have hsep' : IsRhoSeparated (ENNReal.ofReal (1 + ε) • μ) Λ :=
+    (isRhoSeparated_smul_iff hμ hc Λ).2 hsep
+  obtain ⟨A, hA1, hA⟩ := massRadius_smul_comparison Cd (1 + ε) hc
+  obtain ⟨m₀, hm₀⟩ := synthesis hφ' hsep'
+  obtain ⟨C₁, g, hC₁, hgd, hgδ, hgb⟩ := exists_peakFamily_of_dualFamily hφ hf hδ hM hε m₀
+  have hgb' : ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤ (C₁ * A ^ m₀) *
+      Real.exp ((1 + ε) * φ z - (1 + ε) * φ a) /
+        (1 + (dist z a / massRadius (ENNReal.ofReal (1 + ε) • μ) a) ^ m₀) := by
+    intro a ha z
+    have h1 := Incl.inv_one_add_div_pow_le hA1 (hμ.massRadius_pos a) (hA μ hμ a).1
+      (dist_nonneg (x := z) (y := a)) m₀
+    calc ‖g a z‖ ≤ C₁ * Real.exp ((1 + ε) * (φ z - φ a)) /
+          (1 + (dist z a / massRadius μ a) ^ m₀) := hgb a ha z
+      _ = C₁ * Real.exp ((1 + ε) * (φ z - φ a)) *
+          (1 / (1 + (dist z a / massRadius μ a) ^ m₀)) := by rw [mul_one_div]
+      _ ≤ C₁ * Real.exp ((1 + ε) * (φ z - φ a)) *
+          (A ^ m₀ / (1 + (dist z a / massRadius (ENNReal.ofReal (1 + ε) • μ) a) ^ m₀)) := by
+          gcongr
+      _ = _ := by
+          rw [show (1 + ε) * φ z - (1 + ε) * φ a = (1 + ε) * (φ z - φ a) by ring]
+          ring
+  obtain ⟨C', -, hsyn⟩ := hm₀ m₀ le_rfl (C₁ * A ^ m₀) g hgd hgb' p hp
+  intro v hv
+  obtain ⟨-, hmem, -⟩ := hsyn v hv
+  refine ⟨_, hmem, fun b hb ↦ ?_⟩
+  rw [tsum_eq_single (⟨b, hb⟩ : Λ)]
+  · simp [hgδ b hb b hb]
+  · intro a ha
+    have : (a : ℂ) ≠ b := fun h ↦ ha (Subtype.ext h)
+    simp [hgδ a a.2 b hb, this]
 
 /-! ## Lemma 34 and Theorem 35 -/
+
+/-- **Step 0 of Lemma 34**: an interpolating sequence has a dual family
+`f_a(b) = δ_{ab}`, `|f_a(z)| ≤ M e^{φ(z) - φ(a)}` (interpolation constant and the pointwise
+bound of Lemma 19(a)). -/
+private theorem exists_dualFamily_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    (hΛ : IsInterpolating φ μ p Λ) :
+    ∃ (M : ℝ) (f : ℂ → ℂ → ℂ), (∀ a ∈ Λ, Differentiable ℂ (f a)) ∧
+      (∀ a ∈ Λ, ∀ b ∈ Λ, f a b = if a = b then 1 else 0) ∧
+      ∀ a ∈ Λ, ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a) := by
+  classical
+  obtain ⟨M, hM⟩ := hΛ.exists_isInterpolatingWith hφ hp
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨CR, hCR, hpt⟩ := norm_le_fockNorm Cd
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hex : ∀ a : ℂ, ∃ fa : ℂ → ℂ, a ∈ Λ → MemFock φ μ p fa ∧
+      (∀ b ∈ Λ, fa b = if b = a then 1 else 0) ∧
+      fockNorm φ μ p fa ≤ M * ENNReal.ofReal (Real.exp (-φ a)) := by
+    intro a
+    by_cases ha : a ∈ Λ
+    · have hv := Incl.seqNorm_indicator (φ := φ) hp0 ha
+      obtain ⟨fa, hfa, hfa1, hfa2⟩ := hM (fun b ↦ if b = a then 1 else 0)
+        (by rw [hv]; exact ENNReal.ofReal_lt_top)
+      exact ⟨fa, fun _ ↦ ⟨hfa, hfa1, hv ▸ hfa2⟩⟩
+    · exact ⟨0, fun h ↦ (ha h).elim⟩
+  choose f hf using hex
+  refine ⟨CR * M, f, fun a ha ↦ (hf a ha).1.1, fun a ha b hb ↦ ?_, fun a ha z ↦ ?_⟩
+  · rw [(hf a ha).2.1 b hb]
+    by_cases h : a = b
+    · simp [h]
+    · simp [h, Ne.symm h]
+  · have h1 := hpt φ μ hφ hd p hp (f a) (hf a ha).1.1 z
+    have h2 : ENNReal.ofReal (‖f a z‖ * Real.exp (-φ z)) ≤
+        ENNReal.ofReal (CR * M * Real.exp (-φ a)) := by
+      refine h1.trans ?_
+      calc ENNReal.ofReal CR * fockNorm φ μ p (f a)
+          ≤ ENNReal.ofReal CR * (M * ENNReal.ofReal (Real.exp (-φ a))) := by
+            gcongr; exact (hf a ha).2.2
+        _ = ENNReal.ofReal (CR * M * Real.exp (-φ a)) := by
+            rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hCR.le,
+              ENNReal.ofReal_coe_nnreal, mul_assoc]
+    have h3 := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h2
+    calc ‖f a z‖ = ‖f a z‖ * Real.exp (-φ z) * Real.exp (φ z) := by
+          rw [mul_assoc, ← Real.exp_add]; simp
+      _ ≤ CR * M * Real.exp (-φ a) * Real.exp (φ z) := by gcongr
+      _ = CR * M * Real.exp (φ z - φ a) := by
+          rw [mul_assoc, ← Real.exp_add]; ring_nf
 
 /-- **Lemma 34** (paper, p. 897): peak functions for an interpolating sequence.  Let
 `Λ ∈ Int F^p_φ`, `1 ≤ p ≤ ∞`.  Given `ε > 0` and `m ∈ ℕ` there are `C > 0` and
@@ -358,7 +462,9 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
 `1 ≤ p, p' ≤ ∞`.  The weight `(1+ε)φ` has Laplacian `(1+ε)μ`. -/
 theorem theorem35 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (ε : ℝ) (hε : 0 < ε)
     (p p' : ℝ≥0∞) (hp : 1 ≤ p) (hp' : 1 ≤ p') (Λ : Set ℂ) (hΛ : IsInterpolating φ μ p Λ) :
-    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := sorry
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := by
+  obtain ⟨M, f, hf, hδ, hM⟩ := exists_dualFamily_of_isInterpolating hφ hp hΛ
+  exact isInterpolating_of_dualFamily hφ (lemma27a hφ hp hΛ) hf hδ hM hε hp'
 
 /-! ## Sampling from a pointwise domination; uniqueness -/
 
