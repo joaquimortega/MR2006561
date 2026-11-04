@@ -24,6 +24,8 @@ project `../MR1682065` (`one_le_divisor_of_eq_zero`, `sum_log_div_le_circleAvera
 - **M02** (`Doubling/Basic.lean`): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`,
   `IsDoublingMeasure.measure_ball_pos`, `IsDoublingMeasure.measure_singleton`, `IsDoublingMeasure.measure_sphere`,
   `IsDoublingMeasure.sigmaFinite` (§4.4).
+- **M03** (`Integrals.lean`): `lemma5a` (finiteness of `∫_{D̄(c,R)} log(R/|c − ζ|) dμ`, §4.4; added in the
+  implementation, §6.1).
 - **M08** (`Regularization.lean`, `Transfer.lean`): `exists_isRegularWeight_comparable`,
   `isRhoSeparated_iff_of_comparable`, `isSampling_iff_of_comparable` (§4.6).
 - **M12** (`WeakLimits.lean`): `IsWeakLimit`, `IsWeakLimit.isRegularWeight`, `lemma26b` (§4.5).
@@ -298,7 +300,8 @@ private lemma integrable_mul_log_norm_sub {g : ℂ → ℝ} (hg : Continuous g)
 
 /-- The logarithmic potential `z ↦ ∫ g(s) log|z - s| dm(s)` of a continuous compactly supported
 density is continuous (a convolution with the locally integrable `log|·|`). -/
-private lemma continuous_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g) :
+private lemma continuous_integral_mul_log_norm_sub {g : ℂ → ℝ} (hg : Continuous g)
+    (hgs : HasCompactSupport g) :
     Continuous (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) := by
   …
 
@@ -456,7 +459,7 @@ All declarations of `SamplingSufficiency.lean` are proved; no frozen statement c
 
 **Auxiliary lemmas** (all `private`, in `SamplingSufficiency.lean`):
 `integrable_mul_log_norm_sub` (`s ↦ g(s) log‖z − s‖` is integrable for continuous compactly supported `g`),
-`continuous_logPot` (continuity of `z ↦ ∫ g(s) log‖z − s‖ ds`, written as the convolution `g ⋆[lsmul ℝ ℝ] log‖·‖`,
+`continuous_integral_mul_log_norm_sub` (continuity of `z ↦ ∫ g(s) log‖z − s‖ ds`, written as the convolution `g ⋆[lsmul ℝ ℝ] log‖·‖`,
 `HasCompactSupport.continuous_convolution_left`), `integral_logPot_mul_laplacian` (`ΔV = 2π g` weakly),
 `circleAverage_logPot` (Fubini on `[0, 2π] × ℂ`), `lintegral_Ioc_inv` (`∫⁻_{(d,R]} dt/t = log(R/d)`),
 `lintegral_Ioc_ite_inv` (`∫⁻_{(0,R]} 1[d ≤ t] dt/t = log(R/d)`).

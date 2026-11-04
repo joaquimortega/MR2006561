@@ -38,7 +38,8 @@ private lemma integrable_mul_log_norm_sub {g : ℂ → ℝ} (hg : Continuous g)
 
 /-- The logarithmic potential `z ↦ ∫ g(s) log|z - s| dm(s)` of a continuous compactly supported
 density is continuous (a convolution with the locally integrable `log|·|`). -/
-private lemma continuous_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g) :
+private lemma continuous_integral_mul_log_norm_sub {g : ℂ → ℝ} (hg : Continuous g)
+    (hgs : HasCompactSupport g) :
     Continuous (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) := by
   have hloc : LocallyIntegrable (fun t : ℂ ↦ Real.log ‖t‖) volume := by
     simpa using OC.locallyIntegrable_log_norm_sub 0
@@ -145,7 +146,7 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
     χ.one_of_mem_closedBall (ball_subset_closedBall hs)
   set P : ℂ → ℝ := fun z ↦ ∫ s, g s * Real.log ‖z - s‖ with hP
   set V : ℂ → ℝ := fun z ↦ (2 * Real.pi)⁻¹ * P z with hV
-  have hPc : Continuous P := continuous_logPot hgc hgs
+  have hPc : Continuous P := continuous_integral_mul_log_norm_sub hgc hgs
   have hVc : Continuous V := continuous_const.mul hPc
   /- integrals against `μ = w⁺ dm` -/
   have hμint : ∀ F : ℂ → ℝ, ∫ s, F s ∂(densityMeasure w) = ∫ s, max (w s) 0 * F s := by
