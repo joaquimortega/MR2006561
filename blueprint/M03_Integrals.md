@@ -36,7 +36,7 @@
 `lemma5a_offCenter` at arbitrary points, `locallyIntegrable_log_norm_sub` for the cellwise log-potentials), M07
 (Bessel inequality via `encard_setOf_mem_rhoBall_le`; `sigma_rhoBall_bounds`), M09–M10 (`lemma5b_sigma`, `remark2`,
 Corollary 7), M12–M18 (`countRho_le`, `IsRhoSeparatedWith.countable`), M13 (`corollary7`), M18 (`corollary7'`, which
-is M18's `corollary7_symm`; `one_add_qdist_rpow_le` for the change of orientation in kernel estimates).
+is `corollary7'` (formerly M18's `corollary7_symm`, now deleted); `one_add_qdist_rpow_le` for the change of orientation in kernel estimates).
 
 ---
 
