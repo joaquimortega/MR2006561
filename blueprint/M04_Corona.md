@@ -631,6 +631,65 @@ end MMO
   `∀ᶠ r in atTop, |ε r / r| < θ` (`Metric.tendsto_nhds`), and `Filter.eventually_atTop` gives `R₀`; then
   `|ε r| = |ε r / r| * r` for `r > 0`.
 
+### 5.1 Formalization record (implementation, branch `impl/im-corona`)
+
+All 18 declarations of the scaffold are proved in `Corona.lean` (≈1000 lines, one file; no split was needed).
+The frozen theorems depend only on `propext`, `Classical.choice`, `Quot.sound` and, through the upstream
+statements still `sorry`'d in M02 (`massRadius_comparison`, `IsDoublingMeasure.massRadius_pos`,
+`.measure_ball_two_pow_le`, `.measure_re_eq`, `.measure_im_eq`), `sorryAx`; `Corona.lean` itself contains no `sorry`
+(`interval_decay`, the gauge/rectangle lemmas, `gaugeProj_*` are axiom-clean). Declarations were reordered so that
+`lemma9_gauge` precedes `lemma9` and `lemma12_gauge` precedes `lemma12` (the disc versions are the case
+`N = ‖·‖`, `c = 1`, via `isComparableGauge_norm` and `gaugeBall_norm`).
+
+**Auxiliary declarations added** (all in `Corona.lean`, namespace `MMO`):
+- §3.1: `IsComparableGauge.{pos_const, zero, nonneg, pos, smul_abs (N(tw) = |t|N(w)), abs_sub_le
+  (|N a − N b| ≤ N(a − b)), lipschitzWith (LipschitzWith c.toNNReal N), continuous, measurable_sub,
+  ball_subset_gaugeBall (D(z, t/c) ⊆ B_N(z,t)), gaugeBall_subset_ball (B_N(z,t) ⊆ D(z, ct)), exists_proj}`.
+  `exists_proj`: for `x ≥ 0` every `ζ` has `ζ'` with `N(ζ' − z) = x` and `N(ζ − ζ') = |N(ζ − z) − x|` (radial projection;
+  for `ζ = z` the point `z + x/N(1)`).
+- §3.3: `gaugeProj_apply` (`ν(B) = μ{N(ζ − z) ∈ B}` for measurable `B`), `gaugeProj_ball`
+  (`ν(ball x t) = μ{|N(ζ − z) − x| < t}`), and `gaugeProj_ball_two_mul_le` (Lemma 12 with the explicit constant
+  `Cd^k` for any `k` with `6c² ≤ 2^k`; `lemma12` uses `k = 3`, so `K = Cd³` as announced, `lemma12_gauge` takes some
+  `k` with `6 max(c,1)² < 2^k`).
+- §3.4: `measure_ball_two_pow_le_of_doubling_nonneg` (iterated doubling at centres `x ≥ 0` for a measure on `ℝ`),
+  `interval_decay_step` (`ν(I^h(R)) ≤ (1 − K⁻³) ν(I^{2h}(R))` for `0 < h`, `3h ≤ 2R`).
+- §3.6: `gaugeBall_mono`, `measure_le_add_sdiff` (private: `μ s ≤ μ t + μ(s ∖ t)`), `exists_abs_le_of_tendsto`
+  (`ε(r)/r → 0` gives `R₀ ≥ 1` with `|ε(r)| ≤ θr` for `r ≥ R₀`) and `gauge_ratio` (Lemma 11 for gauge balls at every
+  scale: for `η > 0` there is `θ > 0`, depending only on `Cd, c, η`, with
+  `μ(B_N(z,R+h)) ≤ (1+η)μ(B_N(z,R))` and `μ(B_N(z,R)) ≤ (1+η)μ(B_N(z,R−h))` whenever `|h| ≤ θR`, either sign of `h`).
+
+**Deviations from §3.**
+- **Lemma 12 (§3.3).** No maximal separated set, no compactness, no case distinction `x < 2r` / `x ≥ 2r`. The
+  family `{D(w, ε₀) : N(w − z) = x}`, `ε₀ = r/(2c)`, is fed to the general Vitali lemma
+  `Vitali.exists_disjoint_subfamily_covering_enlargement` (`τ = 2`): it returns a pairwise disjoint subfamily `u` such
+  that every `D(w, ε₀)` meets some `D(b, ε₀)`, `b ∈ u`, i.e. `|w − b| < 2ε₀`. The subfamily is countable
+  (`Set.PairwiseDisjoint.countable_of_isOpen`, `ℂ` separable), so finite sums become `tsum`s
+  (`measure_biUnion_le`, `measure_biUnion`, `ENNReal.tsum_mul_left`). The projection `exists_proj` works also for
+  `ζ = z` (then `|N(0) − x| = x < 2r`), which removes Case 1. Constant: `Cd^k` with `6c² ≤ 2^k`
+  (`K = Cd³` for discs, as in the blueprint).
+- **`interval_decay` (§3.4).** Constants `K' = max K 1`, `γ = K'^{−3}`, `θ = 2^{−γ}`, `A = K'² 8^γ`. The inequality
+  `1 − K'^{−3} ≤ 2^{−γ}` is `1 − γ ≤ e^{−γ log 2}` (`Real.add_one_le_exp`, `log 2 < 1`). Instead of iterating
+  `n = ⌊log₂(R/4h)⌋` times and estimating `θ^n`, the claim `ν(I^h(R)) ≤ A (h/R)^γ ν((0,R))` is proved by induction on
+  `n` under the hypothesis `R ≤ 2^n·8h`: for `R ≤ 8h` it is the large-`h` case (two doublings at `R/2`); otherwise one
+  step `ν(I^h(R)) ≤ θ ν(I^{2h}(R))` and the induction hypothesis for `2h` give `θ·A(2h/R)^γ = A(h/R)^γ`
+  (`2^{−γ}2^γ = 1`). No logarithms or floors. The finiteness hypothesis is only used to subtract (passage to `toReal`).
+- **`annular_decay_gauge` (§3.5).** Constant `A = (A₂ + Cd^{k₂} + 1)·2^γ`, `k₂` with `2c² < 2^{k₂}`; the case
+  `h = 0` is `simp` (empty annuli). Finiteness of `ν` on balls with possibly negative centre:
+  `{|N(ζ − z) − x| < t} ⊆ D(z, c(|x| + t))`.
+- **Lemma 11, `lemma11_ratio`, Remark 4 (§3.6–3.7).** All three are derived from `gauge_ratio` (for `c = 1`, resp.
+  `c = 2L`), which handles the sign of `h` (monotonicity when `h ≤ 0`) and does the inner-annulus subtraction in `ℝ`;
+  `θ = min(1, (κ/A)^{1/γ})` with `κ = η/(1+η)`, so `A(h/R)^γ ≤ κ` and `(1 − κ)^{−1} = 1 + η`.
+  `lemma11_ratio` therefore does not go through `lemma11_quant` (which is proved directly from `annular_decay`, as in
+  §3.7). `remark4` rewrites with `measure_rhoRect_eq_open` (`simp only`, all four occurrences) and unfolds `rhoRectOpen`.
+- **`measure_rhoRect_eq_open`.** As in §3.1: `rhoRectOpen ⊆ rhoRect ⊆ rhoRectOpen ∪ {re = x − t} ∪ {im = y − αt}`.
+
+**Paper.** No new mistake or gap was found; the [NOTEBOOK] items of §1/§7 stand as recorded (the formal proofs confirm
+B3, B18, B25, B26 and the inner-annulus gap of the proof of Lemma 11). The formal proof of Lemma 12 is a third proof
+(Vitali covering) besides the printed (incorrect) sector argument and the blueprint's separated-set argument.
+- **No unused hypotheses** in the frozen statements of M04.
+- **Blueprint §4** (verbatim copy of `Corona.lean`) is now stale: `Corona.lean` is fully proved, so the sync script
+  should list it in `PROVED` (statements only); left to the coordinator because the script is shared.
+
 ## 6. Interface
 
 **Needed from other modules.** Exactly the resolved list in the header: M00 (`massRadius`, `rhoBall`, `qdist`,
