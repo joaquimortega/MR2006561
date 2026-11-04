@@ -299,7 +299,7 @@ Hence, bounding termwise and then enlarging the index set (`ENNReal.tsum_mono_su
 inequality for the pair `(z, a)`), `t_a := qdist μ z a`. Hence `1 + t_a < (1 + rA_c)(1+t_a)^{1−δ_c}`, i.e.
 `(1+t_a)^{δ_c} < 1 + rA_c`, so `t_a < R'` and `a ∈ Λ ∩ D̄^{R'}(z)`. Conclude with `countRho_le` at radius `R' ≥ 1`.
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Integrals.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Integrals.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Doubling.Basic
@@ -320,6 +320,68 @@ noncomputable section
 
 namespace MMO
 
+/-! ## Auxiliary estimates
+
+Dyadic decompositions for an arbitrary measure with polynomial growth (they serve `μ` and
+`σ = ρ⁻² dm` alike), the elementary power comparison, and the area of discs. -/
+
+/-- If `u ≤ L v` with `u, v > 0`, `L > 0` and `m ≥ 0`, then `v^{-m} ≤ L^m u^{-m}`. -/
+theorem rpow_neg_le_mul_rpow_neg {u v L m : ℝ} (hu : 0 < u) (hv : 0 < v) (hL : 0 < L)
+    (h : u ≤ L * v) (hm : 0 ≤ m) : v ^ (-m) ≤ L ^ m * u ^ (-m) := by
+  …
+
+/-- **Dyadic tail bound** for an arbitrary measure `ν` with polynomial growth on the discs
+`D(z, 2^k ρ₀)`: `∫_{|ζ - z| ≥ 2^K ρ₀} (1 + |z-ζ|/ρ₀)^{-m} dν ≤ 2 B 2^s 2^{-K}` for `m ≥ s + 1`. -/
+theorem lintegral_compl_ball_rpow_le (ν : Measure ℂ) (z : ℂ) {ρ₀ B s m : ℝ} (hρ₀ : 0 < ρ₀)
+    (hB : 0 ≤ B) (hs : 0 ≤ s) (hm : s + 1 ≤ m)
+    (hν : ∀ k : ℕ, ν (ball z (2 ^ k * ρ₀)) ≤ ENNReal.ofReal (B * ((2 : ℝ) ^ k) ^ s)) (K : ℕ) :
+    ∫⁻ ζ in (ball z (2 ^ K * ρ₀))ᶜ, ENNReal.ofReal ((1 + dist z ζ / ρ₀) ^ (-m)) ∂ν ≤
+      ENNReal.ofReal (2 * B * 2 ^ s * (1 / 2) ^ K) := by
+  …
+
+/-- **Dyadic bound for the whole integral**: `∫ (1 + |z-ζ|/ρ₀)^{-m} dν ≤ B + 2 B 2^s` for
+`m ≥ s + 1`, when `ν(D(z, 2^k ρ₀)) ≤ B 2^{ks}`. -/
+theorem lintegral_rpow_le (ν : Measure ℂ) (z : ℂ) {ρ₀ B s m : ℝ} (hρ₀ : 0 < ρ₀)
+    (hB : 0 ≤ B) (hs : 0 ≤ s) (hm : s + 1 ≤ m)
+    (hν : ∀ k : ℕ, ν (ball z (2 ^ k * ρ₀)) ≤ ENNReal.ofReal (B * ((2 : ℝ) ^ k) ^ s)) :
+    ∫⁻ ζ, ENNReal.ofReal ((1 + dist z ζ / ρ₀) ^ (-m)) ∂ν ≤ ENNReal.ofReal (B + 2 * B * 2 ^ s) := by
+  …
+
+/-- Growth of `μ(D^R(z))` for `R ≥ 1` with a single exponent `s ≥ 1` (from
+`measure_rhoBall_bounds`). -/
+theorem exists_measure_rhoBall_le (Cd : ℝ≥0) :
+    ∃ B s : ℝ, 0 < B ∧ 1 ≤ s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (R : ℝ),
+      1 ≤ R → μ (rhoBall μ z R) ≤ ENNReal.ofReal (B * R ^ s) := by
+  …
+
+/-- A uniform lower bound for `μ(D^r(z))` at a fixed radius `r > 0`. -/
+theorem exists_measure_rhoBall_ge (Cd : ℝ≥0) {r : ℝ} (hr : 0 < r) :
+    ∃ c : ℝ, 0 < c ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
+      ENNReal.ofReal c ≤ μ (rhoBall μ z r) := by
+  …
+
+theorem qdist_nonneg (μ : Measure ℂ) (z ζ : ℂ) : 0 ≤ qdist μ z ζ :=
+  div_nonneg dist_nonneg (massRadius_nonneg μ z)
+
+/-- The area of a disc: `vol(D(a, r)) = π r²`. -/
+theorem volume_ball_eq_ofReal (a : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    volume (ball a r) = ENNReal.ofReal (Real.pi * r ^ 2) := by
+  …
+
+/-- `σ` of a disc centred at `z` whose density is bounded by `c (ρ(z)^2)⁻¹` on it. -/
+theorem sigmaMeasure_ball_le {μ : Measure ℂ} {z : ℂ} {R c : ℝ} (hR : 0 ≤ R) (hc : 0 ≤ c)
+    (hρz : 0 < massRadius μ z)
+    (h : ∀ ζ ∈ ball z (R * massRadius μ z), (massRadius μ ζ ^ 2)⁻¹ ≤ c * (massRadius μ z ^ 2)⁻¹) :
+    sigmaMeasure μ (ball z (R * massRadius μ z)) ≤ ENNReal.ofReal (c * Real.pi * R ^ 2) := by
+  …
+
+/-- Lower bound version of `sigmaMeasure_ball_le`. -/
+theorem le_sigmaMeasure_ball {μ : Measure ℂ} {z : ℂ} {R c : ℝ} (hR : 0 ≤ R) (hc : 0 ≤ c)
+    (hρz : 0 < massRadius μ z)
+    (h : ∀ ζ ∈ ball z (R * massRadius μ z), c * (massRadius μ z ^ 2)⁻¹ ≤ (massRadius μ ζ ^ 2)⁻¹) :
+    ENNReal.ofReal (c * Real.pi * R ^ 2) ≤ sigmaMeasure μ (ball z (R * massRadius μ z)) := by
+  …
+
 /-! ## Lemma 5 (a): the logarithmic integral -/
 
 /-- **Lemma 5(a)** (p. 870; [Chr91, Lemma 2.3]), at every scale:
@@ -327,7 +389,8 @@ namespace MMO
 theorem lemma5a (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
       ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist z ζ)) ∂μ ≤
-        ENNReal.ofReal C * μ (ball z r) := sorry
+        ENNReal.ofReal C * μ (ball z r) := by
+  …
 
 /-- **Lemma 5(a), off-centre**: for every `w ∈ ℂ`,
 `∫_{D(z,r)} log(2r/|w - ζ|) dμ(ζ) ≤ C μ(D(z, r))` (used for Green functions and log-potentials
@@ -335,13 +398,15 @@ of pieces of `μ`, M06; the integrand vanishes off `D(w, 2r)`). -/
 theorem lemma5a_offCenter (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z w : ℂ) (r : ℝ),
       ∫⁻ ζ in ball z r, ENNReal.ofReal (Real.log (2 * r / dist w ζ)) ∂μ ≤
-        ENNReal.ofReal C * μ (ball z r) := sorry
+        ENNReal.ofReal C * μ (ball z r) := by
+  …
 
 /-- `ζ ↦ log |w - ζ|` is locally integrable for a doubling measure (log-potentials of compactly
 supported pieces of `μ` are well defined). -/
 theorem IsDoublingMeasure.locallyIntegrable_log_norm_sub {μ : Measure ℂ} {Cd : ℝ≥0}
     (h : IsDoublingMeasure μ Cd) (w : ℂ) :
-    LocallyIntegrable (fun ζ ↦ Real.log ‖w - ζ‖) μ := sorry
+    LocallyIntegrable (fun ζ ↦ Real.log ‖w - ζ‖) μ := by
+  …
 
 /-! ## Lemma 5 (b) and Remark 2 -/
 
@@ -351,20 +416,37 @@ theorem IsDoublingMeasure.locallyIntegrable_log_norm_sub {μ : Measure ℂ} {Cd 
 into one for `(1 + qdist μ ζ z)^{-m/δ}` and back.) -/
 theorem one_add_qdist_rpow_le (Cd : ℝ≥0) :
     ∃ A δ : ℝ, 1 ≤ A ∧ 0 < δ ∧ δ ≤ 1 ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ z ζ : ℂ, (1 + qdist μ z ζ) ^ δ ≤ A * (1 + qdist μ ζ z) := sorry
+      ∀ z ζ : ℂ, (1 + qdist μ z ζ) ^ δ ≤ A * (1 + qdist μ ζ z) := by
+  …
+
+/-- **(C′) pointwise**: `(1 + qdist μ ζ z)^{-m} ≤ A^m (1 + qdist μ z ζ)^{-mδ}`, with `A, δ` from
+`one_add_qdist_rpow_le`. -/
+theorem ofReal_one_add_qdist_rpow_neg_le {μ : Measure ℂ} {A δ m : ℝ} (hA : 1 ≤ A) (hm : 0 ≤ m)
+    (hC : ∀ z ζ : ℂ, (1 + qdist μ z ζ) ^ δ ≤ A * (1 + qdist μ ζ z)) (z ζ : ℂ) :
+    ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ≤
+      ENNReal.ofReal (A ^ m) * ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(m * δ))) := by
+  …
 
 /-- **Lemma 5(b)** (p. 870): for `m` large, `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dμ(ζ) < ∞`. -/
 theorem lemma5b (Cd : ℝ≥0) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ z : ℂ,
-        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := sorry
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := by
+  …
 
 /-- **Lemma 5(b)** with the decay measured from the variable of integration:
 `sup_z ∫ (1 + |z-ζ|/ρ(ζ))^{-m} dμ(ζ) < ∞`. -/
 theorem lemma5b' (Cd : ℝ≥0) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ z : ℂ,
-        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := sorry
+        ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂μ ≤ ENNReal.ofReal C := by
+  …
+
+/-- Polynomial growth of `σ` on the discs `D^R(z)`, `R ≥ 1`. -/
+theorem exists_sigmaMeasure_rhoBall_le (Cd : ℝ≥0) :
+    ∃ B s : ℝ, 0 < B ∧ 1 ≤ s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (R : ℝ),
+      1 ≤ R → sigmaMeasure μ (rhoBall μ z R) ≤ ENNReal.ofReal (B * R ^ s) := by
+  …
 
 /-- **Lemma 5(b) for `dσ = ρ⁻² dm`**: `sup_z ∫ (1 + |z-ζ|/ρ(z))^{-m} dσ(ζ) < ∞`, and the same with
 `ρ(ζ)`.  (The paper uses `σ ≃ Δφ` for regularised weights; this form holds for every doubling
@@ -374,17 +456,20 @@ theorem lemma5b_sigma (Cd : ℝ≥0) :
       IsDoublingMeasure μ Cd → ∀ z : ℂ,
         ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂(sigmaMeasure μ) ≤ ENNReal.ofReal C ∧
           ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂(sigmaMeasure μ) ≤
-            ENNReal.ofReal C := sorry
+            ENNReal.ofReal C := by
+  …
 
 /-- `σ(D^r(z)) ≃ r²` for `r ≤ R₀` (bounded scales): `ρ` is comparable to `ρ(z)` on `D^r(z)`. -/
 theorem sigma_rhoBall_bounds (Cd : ℝ≥0) (R₀ : ℝ) :
     ∃ A : ℝ, 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), 0 < r →
       r ≤ R₀ → ENNReal.ofReal (A⁻¹ * r ^ 2) ≤ sigmaMeasure μ (rhoBall μ z r) ∧
-        sigmaMeasure μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * r ^ 2) := sorry
+        sigmaMeasure μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * r ^ 2) := by
+  …
 
 /-- `σ = ρ⁻² dm` is finite on discs (so it is locally finite and σ-finite). -/
 theorem IsDoublingMeasure.sigmaMeasure_ball_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
-    (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : sigmaMeasure μ (ball z r) < ∞ := sorry
+    (h : IsDoublingMeasure μ Cd) (z : ℂ) (r : ℝ) : sigmaMeasure μ (ball z r) < ∞ := by
+  …
 
 /-- **Remark 2, (b')** (p. 870): `lim_{r → ∞} sup_z ∫_{|ζ - z| ≥ rρ(z)} dμ(ζ)/d_φ^m(z,ζ) = 0`,
 with `1/d_φ^m` replaced by `(1 + |z-ζ|/ρ(z))^{-m}` (comparable to `(ρ(z)/|z-ζ|)^m` on the domain
@@ -394,7 +479,8 @@ theorem remark2 (Cd : ℝ≥0) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
         ∫⁻ ζ in (rhoBall μ z R)ᶜ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-m)) ∂μ ≤
-          ENNReal.ofReal ε := sorry
+          ENNReal.ofReal ε := by
+  …
 
 /-- **Remark 2, decay measured at the variable of integration**: the tails
 `∫_{|z-ζ| ≥ Rρ(ζ)} (1 + |z-ζ|/ρ(ζ))^{-m} dμ(ζ)` tend to `0` as `R → ∞`, uniformly in `z` and
@@ -403,7 +489,8 @@ theorem remark2' (Cd : ℝ≥0) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
         ∫⁻ ζ in {ζ | R * massRadius μ ζ ≤ dist z ζ}, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-m)) ∂μ ≤
-          ENNReal.ofReal ε := sorry
+          ENNReal.ofReal ε := by
+  …
 
 /-! ## Separated sequences: Lemma 6, Corollary 7, counting -/
 
@@ -412,20 +499,59 @@ def IsRhoSeparatedWith (μ : Measure ℂ) (δ : ℝ) (Λ : Set ℂ) : Prop :=
   ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ * max (massRadius μ a) (massRadius μ b) ≤ dist a b
 
 theorem isRhoSeparated_iff (μ : Measure ℂ) (Λ : Set ℂ) :
-    IsRhoSeparated μ Λ ↔ ∃ δ : ℝ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ := sorry
+    IsRhoSeparated μ Λ ↔ ∃ δ : ℝ, 0 < δ ∧ IsRhoSeparatedWith μ δ Λ := Iff.rfl
 
 theorem IsRhoSeparatedWith.mono {μ : Measure ℂ} {δ δ' : ℝ} {Λ Λ' : Set ℂ}
-    (h : IsRhoSeparatedWith μ δ Λ) (hδ : δ' ≤ δ) (hΛ : Λ' ⊆ Λ) : IsRhoSeparatedWith μ δ' Λ' :=
-  sorry
+    (h : IsRhoSeparatedWith μ δ Λ) (hδ : δ' ≤ δ) (hΛ : Λ' ⊆ Λ) : IsRhoSeparatedWith μ δ' Λ' := by
+  …
 
 /-- The discs `D^{δ/2}(λ)`, `λ ∈ Λ`, are pairwise disjoint. -/
 theorem IsRhoSeparatedWith.pairwiseDisjoint {μ : Measure ℂ} {δ : ℝ} {Λ : Set ℂ}
-    (h : IsRhoSeparatedWith μ δ Λ) : Λ.PairwiseDisjoint fun a ↦ rhoBall μ a (δ / 2) := sorry
+    (h : IsRhoSeparatedWith μ δ Λ) : Λ.PairwiseDisjoint fun a ↦ rhoBall μ a (δ / 2) := by
+  …
 
 /-- A `ρ`-separated sequence is countable. -/
 theorem IsRhoSeparatedWith.countable {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ} {Λ : Set ℂ}
     (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) (h : IsRhoSeparatedWith μ δ Λ) : Λ.Countable :=
-  sorry
+  h.pairwiseDisjoint.countable_of_isOpen (fun _ _ ↦ isOpen_ball) fun a _ ↦
+    nonempty_ball.2 (mul_pos (half_pos hδ) (hμ.massRadius_pos a))
+
+/-- **Disjoint discs (E4)**: for a `δ`-separated `S` and discs `D^{δ/2}(a) ⊆ T`,
+`∑_{a ∈ S} ∫_{D^{δ/2}(a)} g dν ≤ ∫_T g dν`. -/
+theorem IsRhoSeparatedWith.tsum_setLIntegral_le {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ} {S T : Set ℂ}
+    (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) (hS : IsRhoSeparatedWith μ δ S)
+    (hST : ∀ a ∈ S, rhoBall μ a (δ / 2) ⊆ T) (ν : Measure ℂ) (g : ℂ → ℝ≥0∞) :
+    ∑' a : S, ∫⁻ ζ in rhoBall μ a (δ / 2), g ζ ∂ν ≤ ∫⁻ ζ in T, g ζ ∂ν := by
+  …
+
+/-- **Averaging over disjoint discs**: if `μ(D^{δ/2}(a)) ≥ c > 0` and `F(a) ≤ K g(ζ)` on
+`D^{δ/2}(a) ⊆ T` for every `a ∈ S`, then `∑_{a ∈ S} F(a) ≤ (K/c) ∫_T g dμ`. -/
+theorem IsRhoSeparatedWith.tsum_le {μ : Measure ℂ} {Cd : ℝ≥0} {δ c K : ℝ} {S T : Set ℂ}
+    (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) (hc : 0 < c) (hS : IsRhoSeparatedWith μ δ S)
+    (hST : ∀ a ∈ S, rhoBall μ a (δ / 2) ⊆ T)
+    (hμc : ∀ a ∈ S, ENNReal.ofReal c ≤ μ (rhoBall μ a (δ / 2))) (F g : ℂ → ℝ≥0∞)
+    (hFg : ∀ a ∈ S, ∀ ζ ∈ rhoBall μ a (δ / 2), F a ≤ ENNReal.ofReal K * g ζ) :
+    ∑' a : S, F a ≤ ENNReal.ofReal (K / c) * ∫⁻ ζ in T, g ζ ∂μ := by
+  …
+
+/-- Points of `D^{δ/2}(a)`, `δ ≤ 1`, are at distance `< ρ(a)/2` from `a`. -/
+theorem dist_lt_half_of_mem_rhoBall {μ : Measure ℂ} {δ : ℝ} (hδ1 : δ ≤ 1) {a ζ : ℂ}
+    (hζ : ζ ∈ rhoBall μ a (δ / 2)) : dist ζ a < massRadius μ a / 2 := by
+  …
+
+/-- For `ζ ∈ D^{δ/2}(a)`, `δ ≤ 1`: `1 + |z-ζ|/ρ(z) ≤ (3/2)(1 + |z-a|/ρ(z))` (Lipschitz
+property (6) of `ρ`). -/
+theorem one_add_qdist_le_of_mem_rhoBall {μ : Measure ℂ} {δ : ℝ} (hδ1 : δ ≤ 1) {z a ζ : ℂ}
+    (hρz : 0 < massRadius μ z) (hζ : ζ ∈ rhoBall μ a (δ / 2)) :
+    1 + qdist μ z ζ ≤ 3 / 2 * (1 + qdist μ z a) := by
+  …
+
+/-- For `ζ ∈ D^{δ/2}(a)`, `δ ≤ 1`: `1 + |ζ-z|/ρ(ζ) ≤ 2(1 + |a-z|/ρ(a))` (by (6),
+`ρ(ζ) ≥ ρ(a)/2`). -/
+theorem one_add_qdist_le_of_mem_rhoBall' {μ : Measure ℂ} {δ : ℝ} (hδ1 : δ ≤ 1) {z a ζ : ℂ}
+    (hρa : 0 < massRadius μ a) (hζ : ζ ∈ rhoBall μ a (δ / 2)) :
+    1 + qdist μ ζ z ≤ 2 * (1 + qdist μ a z) := by
+  …
 
 /-- **Lemma 6** (p. 870): for a `ρ`-separated `Λ` and `m` large,
 `sup_z ∑_{λ ∈ Λ} (1 + |z-λ|/ρ(z))^{-m} < ∞` (and the same with `ρ(λ)`); the bound depends only
@@ -434,14 +560,16 @@ theorem lemma6 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ,
         ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤ ENNReal.ofReal C ∧
-          ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal C := sorry
+          ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal C := by
+  …
 
 /-- **Corollary 7** (p. 871): the tails of the sums of Lemma 6 tend to `0` uniformly. -/
 theorem corollary7 (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
         ∀ z : ℂ, ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal ((1 + qdist μ z a) ^ (-m)) ≤
-          ENNReal.ofReal ε := sorry
+          ENNReal.ofReal ε := by
+  …
 
 /-- **Corollary 7, decay measured at the summation point**: the sums
 `∑_{λ : |z-λ| ≥ Rρ(λ)} (1 + |z-λ|/ρ(λ))^{-m}` over a `δ`-separated `Λ` tend to `0` as `R → ∞`,
@@ -450,19 +578,22 @@ theorem corollary7' (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
         ∀ z : ℂ, ∑' a : ↥{a ∈ Λ | R * massRadius μ a ≤ dist z a},
-          ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal ε := sorry
+          ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal ε := by
+  …
 
 /-- Counting for separated sequences: `#(Λ ∩ D̄^r(z)) ≤ C r^s` for `r ≥ 1`. -/
 theorem countRho_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ C s : ℝ, 0 < C ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r →
-        (countRho μ Λ z r : ℝ≥0∞) ≤ ENNReal.ofReal (C * r ^ s) := sorry
+        (countRho μ Λ z r : ℝ≥0∞) ≤ ENNReal.ofReal (C * r ^ s) := by
+  …
 
 /-- **Bounded overlap**: a point lies in at most `N(Cd, δ, r)` of the discs `D^r(λ)`,
 `λ ∈ Λ` (used for Bessel-type inequalities `∑_λ ∫_{D^r(λ)} ≤ N ∫`). -/
 theorem encard_setOf_mem_rhoBall_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) (r : ℝ) :
     ∃ N : ℕ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ,
-      IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ, {a ∈ Λ | z ∈ rhoBall μ a r}.encard ≤ N := sorry
+      IsRhoSeparatedWith μ δ Λ → ∀ z : ℂ, {a ∈ Λ | z ∈ rhoBall μ a r}.encard ≤ N := by
+  …
 
 end MMO
 ```
