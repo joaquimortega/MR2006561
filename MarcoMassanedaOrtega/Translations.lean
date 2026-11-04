@@ -36,12 +36,76 @@ def tau (x : ℂ) (s : ℝ) (z : ℂ) : ℂ :=
 def tauInv (x : ℂ) (s : ℝ) (ζ : ℂ) : ℂ :=
   (ζ - x) / (s : ℂ)
 
-theorem tau_tauInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) (ζ : ℂ) : tau x s (tauInv x s ζ) = ζ := sorry
+theorem tau_tauInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) (ζ : ℂ) : tau x s (tauInv x s ζ) = ζ := by
+  have : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs
+  simp only [tau, tauInv]
+  field_simp
+  ring
 
-theorem tauInv_tau (x : ℂ) {s : ℝ} (hs : s ≠ 0) (z : ℂ) : tauInv x s (tau x s z) = z := sorry
+theorem tauInv_tau (x : ℂ) {s : ℝ} (hs : s ≠ 0) (z : ℂ) : tauInv x s (tau x s z) = z := by
+  have : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs
+  simp only [tau, tauInv]
+  field_simp
+  ring
 
 theorem dist_tau (x : ℂ) {s : ℝ} (hs : 0 < s) (z w : ℂ) :
-    dist (tau x s z) (tau x s w) = s * dist z w := sorry
+    dist (tau x s z) (tau x s w) = s * dist z w := by
+  simp only [tau, dist_eq_norm]
+  rw [show x + (s : ℂ) * z - (x + (s : ℂ) * w) = (s : ℂ) * (z - w) by ring, norm_mul,
+    Complex.norm_real, Real.norm_of_nonneg hs.le]
+
+theorem continuous_tau (x : ℂ) (s : ℝ) : Continuous (tau x s) := by
+  unfold tau; fun_prop
+
+theorem continuous_tauInv (x : ℂ) (s : ℝ) : Continuous (tauInv x s) := by
+  unfold tauInv; fun_prop
+
+/-- `τ_{x,s}` as a homeomorphism of `ℂ` (`s ≠ 0`). -/
+def tauHomeomorph (x : ℂ) {s : ℝ} (hs : s ≠ 0) : ℂ ≃ₜ ℂ where
+  toFun := tau x s
+  invFun := tauInv x s
+  left_inv := tauInv_tau x hs
+  right_inv := tau_tauInv x hs
+  continuous_toFun := continuous_tau x s
+  continuous_invFun := continuous_tauInv x s
+
+theorem measurableEmbedding_tau (x : ℂ) {s : ℝ} (hs : s ≠ 0) : MeasurableEmbedding (tau x s) :=
+  (tauHomeomorph x hs).measurableEmbedding
+
+theorem measurableEmbedding_tauInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) :
+    MeasurableEmbedding (tauInv x s) :=
+  (tauHomeomorph x hs).symm.measurableEmbedding
+
+theorem tau_surjective (x : ℂ) {s : ℝ} (hs : s ≠ 0) : Function.Surjective (tau x s) :=
+  fun ζ ↦ ⟨tauInv x s ζ, tau_tauInv x hs ζ⟩
+
+theorem tau_injective (x : ℂ) {s : ℝ} (hs : s ≠ 0) : Function.Injective (tau x s) :=
+  Function.LeftInverse.injective (tauInv_tau x hs)
+
+theorem tau_zero (x : ℂ) (s : ℝ) : tau x s 0 = x := by simp [tau]
+
+theorem preimage_tauInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) (E : Set ℂ) :
+    tauInv x s ⁻¹' E = tau x s '' E := by
+  ext ζ
+  refine ⟨fun h ↦ ⟨tauInv x s ζ, h, tau_tauInv x hs ζ⟩, ?_⟩
+  rintro ⟨z, hz, rfl⟩
+  simpa [mem_preimage, tauInv_tau x hs] using hz
+
+theorem preimage_tau_ball (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) (r : ℝ) :
+    tau x s ⁻¹' ball (tau x s z) (s * r) = ball z r := by
+  ext w
+  simp only [mem_preimage, mem_ball, dist_tau x hs]
+  exact mul_lt_mul_iff_right₀ hs
+
+theorem preimage_tau_closedBall (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) (r : ℝ) :
+    tau x s ⁻¹' closedBall (tau x s z) (s * r) = closedBall z r := by
+  ext w
+  simp only [mem_preimage, mem_closedBall, dist_tau x hs]
+  exact mul_le_mul_iff_right₀ hs
+
+theorem image_tau_ball (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) (r : ℝ) :
+    tau x s '' ball z r = ball (tau x s z) (s * r) := by
+  rw [← preimage_tau_ball x hs z r, image_preimage_eq _ (tau_surjective x hs.ne')]
 
 /-- The pull-back `μ_{x,s} = (τ_{x,s}⁻¹)_* μ`, i.e. `μ_{x,s}(E) = μ(τ_{x,s}(E))`.  If `Δφ = μ`
 then `Δ(φ ∘ τ_{x,s}) = μ_{x,s}` (`IsSubharmonicWeight.comp_tau`). -/
@@ -53,40 +117,157 @@ def pullbackDensity (w : ℂ → ℝ) (x : ℂ) (s : ℝ) (z : ℂ) : ℝ :=
   s ^ 2 * w (tau x s z)
 
 theorem pullback_apply (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (E : Set ℂ) :
-    pullback μ x s E = μ (tau x s '' E) := sorry
+    pullback μ x s E = μ (tau x s '' E) := by
+  rw [pullback, (measurableEmbedding_tauInv x hs.ne').map_apply, preimage_tauInv x hs.ne']
 
 theorem pullback_ball (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) (r : ℝ) :
-    pullback μ x s (ball z r) = μ (ball (tau x s z) (s * r)) := sorry
+    pullback μ x s (ball z r) = μ (ball (tau x s z) (s * r)) := by
+  rw [pullback_apply μ x hs, image_tau_ball x hs]
 
 theorem pullback_smul (μ : Measure ℂ) (x : ℂ) (s : ℝ) (c : ℝ≥0∞) :
-    pullback (c • μ) x s = c • pullback μ x s := sorry
+    pullback (c • μ) x s = c • pullback μ x s :=
+  Measure.map_smul c (continuous_tauInv x s).measurable.aemeasurable
+
+theorem pullback_ne_zero {μ : Measure ℂ} (hμ : μ ≠ 0) (x : ℂ) (s : ℝ) : pullback μ x s ≠ 0 :=
+  (Measure.map_eq_zero_iff (continuous_tauInv x s).measurable.aemeasurable).not.2 hμ
+
+/-- Lebesgue measure under `τ_{x,s}`: `τ_* m = s⁻² m`. -/
+theorem map_tau_volume (x : ℂ) {s : ℝ} (hs : s ≠ 0) :
+    Measure.map (tau x s) (volume : Measure ℂ) = ENNReal.ofReal ((s ^ 2)⁻¹) • volume := by
+  have h1 : tau x s = (fun z ↦ x + z) ∘ (fun z : ℂ ↦ s • z) := by
+    ext z; simp [tau, Complex.real_smul]
+  rw [h1, ← Measure.map_map (measurable_const_add x) (measurable_const_smul s),
+    Measure.map_addHaar_smul volume hs, Complex.finrank_real_complex,
+    Measure.map_smul _ (measurable_const_add x).aemeasurable, map_add_left_eq_self,
+    abs_of_nonneg (by positivity)]
+
+/-- Change of variables `ζ = τ_{x,s}(z)` for nonnegative functions (no measurability needed). -/
+theorem lintegral_comp_tau (x : ℂ) {s : ℝ} (hs : s ≠ 0) (g : ℂ → ℝ≥0∞) :
+    ∫⁻ z, g (tau x s z) = ENNReal.ofReal ((s ^ 2)⁻¹) * ∫⁻ ζ, g ζ := by
+  rw [← (measurableEmbedding_tau x hs).lintegral_map, map_tau_volume x hs, lintegral_smul_measure,
+    smul_eq_mul]
+
+/-- Change of variables `ζ = τ_{x,s}(z)` for Bochner integrals. -/
+theorem integral_comp_tau (x : ℂ) {s : ℝ} (hs : s ≠ 0) (g : ℂ → ℝ) :
+    ∫ z, g (tau x s z) = (s ^ 2)⁻¹ * ∫ ζ, g ζ := by
+  rw [← (measurableEmbedding_tau x hs).integral_map, map_tau_volume x hs, integral_smul_measure,
+    ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
 
 theorem pullback_densityMeasure (w : ℂ → ℝ) (x : ℂ) {s : ℝ} (hs : 0 < s) :
-    pullback (densityMeasure w) x s = densityMeasure (pullbackDensity w x s) := sorry
+    pullback (densityMeasure w) x s = densityMeasure (pullbackDensity w x s) := by
+  ext E hE
+  have hE' : MeasurableSet (tau x s '' E) := by
+    rw [← preimage_tauInv x hs.ne']; exact (continuous_tauInv x s).measurable hE
+  rw [pullback_apply _ x hs, densityMeasure, densityMeasure, withDensity_apply _ hE',
+    withDensity_apply _ hE, ← lintegral_indicator hE', ← lintegral_indicator hE]
+  have key : ∀ z, E.indicator (fun z ↦ ENNReal.ofReal (pullbackDensity w x s z)) z =
+      ENNReal.ofReal (s ^ 2) *
+        (tau x s '' E).indicator (fun ζ ↦ ENNReal.ofReal (w ζ)) (tau x s z) := by
+    intro z
+    by_cases hz : z ∈ E
+    · rw [indicator_of_mem hz, indicator_of_mem (mem_image_of_mem _ hz), pullbackDensity,
+        ENNReal.ofReal_mul (by positivity)]
+    · have : tau x s z ∉ tau x s '' E := fun h ↦ hz ((tau_injective x hs.ne').mem_set_image.1 h)
+      rw [indicator_of_notMem hz, indicator_of_notMem this, mul_zero]
+  rw [lintegral_congr key, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_comp_tau x hs.ne', ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+    mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
 
+open scoped Pointwise in
 /-- **Identity (11)** (p. 887), for every measure and every scale:
 `ρ_{μ_{x,s}}(z) = ρ_μ(x + s z)/s`. -/
 theorem massRadius_pullback (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (z : ℂ) :
-    massRadius (pullback μ x s) z = massRadius μ (tau x s z) / s := sorry
+    massRadius (pullback μ x s) z = massRadius μ (tau x s z) / s := by
+  have hset : {r : ℝ | 0 < r ∧ 1 ≤ pullback μ x s (ball z r)} =
+      s⁻¹ • {R : ℝ | 0 < R ∧ 1 ≤ μ (ball (tau x s z) R)} := by
+    ext r
+    rw [Set.mem_inv_smul_set_iff₀ hs.ne']
+    change (0 < r ∧ 1 ≤ pullback μ x s (ball z r)) ↔
+      (0 < s * r ∧ 1 ≤ μ (ball (tau x s z) (s * r)))
+    rw [pullback_ball μ x hs, mul_pos_iff_of_pos_left hs]
+  rw [massRadius, hset, Real.sInf_smul_of_nonneg (inv_nonneg.2 hs.le), smul_eq_mul, massRadius,
+    div_eq_inv_mul]
 
 /-- With the standard scale `s = ρ(x)`: `ρ_{μ_x}(0) = 1` (Lemma 22(a)). -/
 theorem massRadius_pullback_self_zero {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
-    (x : ℂ) : massRadius (pullback μ x (massRadius μ x)) 0 = 1 := sorry
+    (x : ℂ) : massRadius (pullback μ x (massRadius μ x)) 0 = 1 := by
+  have hρ := hμ.massRadius_pos x
+  rw [massRadius_pullback μ x hρ, tau_zero, div_self hρ.ne']
 
 theorem IsDoublingWith.pullback {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (x : ℂ)
-    {s : ℝ} (hs : 0 < s) : IsDoublingWith (pullback μ x s) Cd := sorry
+    {s : ℝ} (hs : 0 < s) : IsDoublingWith (pullback μ x s) Cd := by
+  intro z r hr
+  rw [pullback_ball _ x hs, pullback_ball _ x hs, show s * (2 * r) = 2 * (s * r) by ring]
+  exact h _ _ (mul_pos hs hr)
 
 theorem IsDoublingMeasure.pullback {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingMeasure μ Cd)
-    (x : ℂ) {s : ℝ} (hs : 0 < s) : IsDoublingMeasure (pullback μ x s) Cd := sorry
+    (x : ℂ) {s : ℝ} (hs : 0 < s) : IsDoublingMeasure (pullback μ x s) Cd := by
+  refine ⟨h.doublingWith.pullback x hs, pullback_ne_zero h.ne_zero x s, fun z r ↦ ?_⟩
+  rw [pullback_ball _ x hs]
+  exact h.measure_ball_lt_top _ _
+
+theorem contDiff_tauInv (x : ℂ) (s : ℝ) {n : WithTop ℕ∞} : ContDiff ℝ n (tauInv x s) :=
+  (contDiff_id.sub contDiff_const).div_const _
+
+/-- **Chain rule for the Laplacian**: `Δ(g ∘ τ_{x,s}) = s² (Δg) ∘ τ_{x,s}`. -/
+theorem laplacian_comp_tau {g : ℂ → ℝ} (hg : ContDiff ℝ 2 g) (x : ℂ) (s : ℝ) (z : ℂ) :
+    Laplacian.laplacian (fun w ↦ g (tau x s w)) z =
+      s ^ 2 * Laplacian.laplacian g (tau x s z) := by
+  have hg1 : ContDiff ℝ 2 (fun w ↦ g (x + w)) := hg.comp (contDiff_const.add contDiff_id)
+  have hL : (fun w : ℂ ↦ g (tau x s w)) =
+      (fun w ↦ g (x + w)) ∘ (s • ContinuousLinearMap.id ℝ ℂ) := by
+    ext w; simp [tau, Complex.real_smul]
+  simp only [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane, hL]
+  rw [ContinuousLinearMap.iteratedFDeriv_comp_right _ hg1 _ le_rfl]
+  simp only [ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  have h1 : (fun i : Fin 2 ↦ (s • ContinuousLinearMap.id ℝ ℂ) (![(1 : ℂ), 1] i)) =
+      fun i ↦ s • ![(1 : ℂ), 1] i := by
+    ext i; simp
+  have h2 : (fun i : Fin 2 ↦ (s • ContinuousLinearMap.id ℝ ℂ) (![I, I] i)) =
+      fun i ↦ s • ![I, I] i := by
+    ext i; simp
+  rw [h1, h2, ContinuousMultilinearMap.map_smul_univ, ContinuousMultilinearMap.map_smul_univ,
+    iteratedFDeriv_comp_add_left]
+  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  have e : x + (s • ContinuousLinearMap.id ℝ ℂ) z = tau x s z := by
+    simp [tau, Complex.real_smul]
+  rw [e]
+  ring
 
 /-- `Δ(φ ∘ τ_{x,s}) = μ_{x,s}`. -/
 theorem IsSubharmonicWeight.comp_tau {φ : ℂ → ℝ} {μ : Measure ℂ}
     (h : IsSubharmonicWeight univ φ μ) (x : ℂ) {s : ℝ} (hs : 0 < s) :
-    IsSubharmonicWeight univ (fun z ↦ φ (tau x s z)) (pullback μ x s) := sorry
+    IsSubharmonicWeight univ (fun z ↦ φ (tau x s z)) (pullback μ x s) := by
+  have hφc : Continuous φ := continuousOn_univ.1 h.continuousOn
+  refine ⟨(hφc.comp (continuous_tau x s)).continuousOn, fun K _ hK ↦ ?_, by simp, ?_⟩
+  · rw [pullback_apply μ x hs]
+    exact h.finite_of_compact _ (subset_univ _) (hK.image (continuous_tau x s))
+  · intro χ hχ hc _
+    set χ' : ℂ → ℝ := fun ζ ↦ χ (tauInv x s ζ) with hχ'
+    have hχ'c : ContDiff ℝ (⊤ : ℕ∞) χ' := hχ.comp (contDiff_tauInv x s)
+    have hχ'cs : HasCompactSupport χ' := hc.comp_homeomorph (tauHomeomorph x hs.ne').symm
+    have hχeq : χ = fun z ↦ χ' (tau x s z) := by ext z; simp [hχ', tauInv_tau x hs.ne']
+    have hΔ : ∀ z, Laplacian.laplacian χ z = s ^ 2 * Laplacian.laplacian χ' (tau x s z) := by
+      intro z
+      conv_lhs => rw [hχeq]
+      exact laplacian_comp_tau (hχ'c.of_le (WithTop.coe_le_coe.2 le_top)) x s z
+    calc ∫ z, φ (tau x s z) * Laplacian.laplacian χ z
+        = ∫ z, s ^ 2 * (φ (tau x s z) * Laplacian.laplacian χ' (tau x s z)) := by
+          congr 1; ext z; rw [hΔ]; ring
+      _ = s ^ 2 * ((s ^ 2)⁻¹ * ∫ ζ, φ ζ * Laplacian.laplacian χ' ζ) := by
+          rw [integral_const_mul,
+            integral_comp_tau x hs.ne' (fun ζ ↦ φ ζ * Laplacian.laplacian χ' ζ)]
+      _ = ∫ ζ, χ' ζ ∂μ := by
+          rw [← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
+          exact h.laplacian_eq χ' hχ'c hχ'cs (subset_univ _)
+      _ = ∫ z, χ z ∂(pullback μ x s) := by
+          rw [pullback, (measurableEmbedding_tauInv x hs.ne').integral_map]
 
 theorem IsDoublingWeight.comp_tau {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDoublingWeight φ μ)
     (x : ℂ) {s : ℝ} (hs : 0 < s) :
-    IsDoublingWeight (fun z ↦ φ (tau x s z)) (pullback μ x s) := sorry
+    IsDoublingWeight (fun z ↦ φ (tau x s z)) (pullback μ x s) := by
+  obtain ⟨Cd, hCd⟩ := h.doubling
+  exact ⟨h.weight.comp_tau x hs, ⟨Cd, hCd.pullback x hs⟩, pullback_ne_zero h.ne_zero x s⟩
 
 /-! ## Invariance of the regular class -/
 
