@@ -41,6 +41,14 @@ namespace MMO
 
 /-! ## Basic API of the norm `‖·‖_{F^p_φ}` -/
 
+theorem fockNorm_of_ne_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {f : ℂ → ℂ} (hp : p ≠ ∞) :
+    fockNorm φ μ p f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p (sigmaMeasure μ) := by
+  simp [fockNorm, hp]
+
+theorem fockNorm_top (φ : ℂ → ℝ) (μ : Measure ℂ) (f : ℂ → ℂ) :
+    fockNorm φ μ ∞ f = ⨆ z : ℂ, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by
+  simp [fockNorm]
+
 /-- Homogeneity of `fockNorm`. -/
 theorem fockNorm_const_mul (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (c : ℂ) (f : ℂ → ℂ) :
     fockNorm φ μ p (fun z ↦ c * f z) = ‖c‖ₑ * fockNorm φ μ p f := by
@@ -504,27 +512,46 @@ theorem norm_mul_exp_le_of_sphere (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ (z₀ : ℂ) (r B : ℝ), 0 < r →
         r ≤ 1 → (∀ w ∈ sphere z₀ (r * massRadius μ z₀), ‖f w‖ * Real.exp (-φ w) ≤ B) →
-        ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B := sorry
+        ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B := by
+  obtain ⟨A, hA, hAH⟩ := lemma13_holomorphic Cd 2
+  refine ⟨Real.exp (2 * A), by positivity, fun φ μ hφ hd f hf z₀ r B hr hr1 hB z hz ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  set ρ := massRadius μ z₀ with hρdef
+  have hρ : 0 < ρ := hμ.massRadius_pos z₀
+  obtain ⟨H, hH, hH0, hHb⟩ := hAH φ μ hφ hd z₀
+  set R := r * ρ with hRdef
+  have hR : 0 < R := mul_pos hr hρ
+  have hsub : closedBall z₀ R ⊆ rhoBall μ z₀ 2 := closedBall_subset_ball (by nlinarith)
+  set G : ℂ → ℂ := fun w ↦ f w * Complex.exp (-H w) with hGdef
+  have hGd : DifferentiableOn ℂ G (rhoBall μ z₀ 2) := hf.differentiableOn.mul hH.neg.cexp
+  have hdc : DiffContOnCl ℂ G (ball z₀ R) := hGd.diffContOnCl_ball hsub
+  have hnormG : ∀ w, ‖G w‖ = ‖f w‖ * Real.exp (-(H w).re) := fun w ↦ by
+    simp [hGdef, Complex.norm_exp]
+  have hfront : ∀ w ∈ frontier (ball z₀ R), ‖G w‖ ≤ B * Real.exp (φ z₀ + A) := by
+    intro w hw
+    rw [frontier_ball z₀ hR.ne'] at hw
+    have h1 := hHb w (hsub (sphere_subset_closedBall hw))
+    rw [hnormG]
+    have h2 : Real.exp (-(H w).re) ≤ Real.exp (-φ w) * Real.exp (φ z₀ + A) := by
+      rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith [abs_le.1 h1])
+    calc ‖f w‖ * Real.exp (-(H w).re) ≤ ‖f w‖ * (Real.exp (-φ w) * Real.exp (φ z₀ + A)) := by
+          gcongr
+      _ = (‖f w‖ * Real.exp (-φ w)) * Real.exp (φ z₀ + A) := by ring
+      _ ≤ B * Real.exp (φ z₀ + A) := by gcongr; exact hB w hw
+  have hmax := Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hdc hfront
+    (by rw [closure_ball z₀ hR.ne']; exact hz)
+  have h3 := hHb z (hsub hz)
+  rw [hnormG] at hmax
+  have h4 : Real.exp (-φ z) ≤ Real.exp (-(H z).re) * Real.exp (-φ z₀ + A) := by
+    rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith [abs_le.1 h3])
+  calc ‖f z‖ * Real.exp (-φ z) ≤ ‖f z‖ * (Real.exp (-(H z).re) * Real.exp (-φ z₀ + A)) := by
+        gcongr
+    _ = (‖f z‖ * Real.exp (-(H z).re)) * Real.exp (-φ z₀ + A) := by ring
+    _ ≤ (B * Real.exp (φ z₀ + A)) * Real.exp (-φ z₀ + A) := by gcongr
+    _ = Real.exp (2 * A) * B := by
+        rw [mul_assoc, ← Real.exp_add]; ring_nf
 
 /-! ## Lemma 19 (a), (c): pointwise estimates -/
-
-/-- **Lemma 19(a)** (paper, p. 883), root form, uniform in `p ∈ [1, ∞]` and `Cd`:
-`|f(z)| e^{-φ(z)} ≤ C ‖f e^{-φ}‖_{L^p(σ|D^r(z))}` for `f` holomorphic on `D^r(z)`. -/
-theorem lemma19a (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (f : ℂ → ℂ) (z : ℂ), DifferentiableOn ℂ f (rhoBall μ z r) →
-        ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤
-          ENNReal.ofReal C * eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
-            ((sigmaMeasure μ).restrict (rhoBall μ z r)) := sorry
-
-/-- **Lemma 19(a)** in the printed form, `1 ≤ p < ∞`:
-`|f(z)|^p e^{-pφ(z)} ≤ C ∫_{D^r(z)} |f|^p e^{-pφ} dσ`. -/
-theorem lemma19a_pow (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) (p : ℝ) (hp : 1 ≤ p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ (f : ℂ → ℂ) (z : ℂ), DifferentiableOn ℂ f (rhoBall μ z r) →
-        ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ^ p ≤
-          ENNReal.ofReal C * ∫⁻ w in rhoBall μ z r,
-            ENNReal.ofReal (‖f w‖ * Real.exp (-φ w)) ^ p ∂(sigmaMeasure μ) := sorry
 
 /-- **Lemma 19(c)** (paper, p. 883), root form: for `r < s` (and `0 < s`),
 `|f(z)| e^{-φ(z)} ≤ C ‖f e^{-φ}‖_{L^p(σ|D^s(z) \ D^r(z))}`. -/
@@ -533,7 +560,120 @@ theorem lemma19c (Cd : ℝ≥0) (r s : ℝ) (hs : 0 < s) (hrs : r < s) :
       ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (f : ℂ → ℂ) (z : ℂ), DifferentiableOn ℂ f (rhoBall μ z s) →
         ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤
           ENNReal.ofReal C * eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
-            ((sigmaMeasure μ).restrict (rhoBall μ z s \ rhoBall μ z r)) := sorry
+            ((sigmaMeasure μ).restrict (rhoBall μ z s \ rhoBall μ z r)) := by
+  obtain ⟨A, hA, hAH⟩ := lemma13_holomorphic Cd s
+  set rp := max r 0 with hrp
+  have hrp0 : 0 ≤ rp := le_max_right _ _
+  have hrps : rp < s := max_lt hrs hs
+  set k := (1 + s) ^ 2 / (Real.pi * (s ^ 2 - rp ^ 2)) with hk
+  refine ⟨Real.exp A * max 1 k, by positivity, ?_⟩
+  intro φ μ hφ hd p hp f z hf
+  have hμ := hφ.isDoublingMeasure hd
+  set ρ := massRadius μ z with hρdef
+  have hρ : 0 < ρ := hμ.massRadius_pos z
+  obtain ⟨H, hH, hH0, hHb⟩ := hAH φ μ hφ hd z
+  have hann : rhoBall μ z s \ rhoBall μ z r = ball z (s * ρ) \ ball z (rp * ρ) := by
+    rcases le_total r 0 with hr | hr
+    · have h1 : rhoBall μ z r = ∅ := ball_eq_empty.2 (mul_nonpos_of_nonpos_of_nonneg hr hρ.le)
+      have h2 : rp = 0 := max_eq_right hr
+      rw [h1, h2, zero_mul, ball_zero, sdiff_empty, sdiff_empty]; rfl
+    · rw [hrp, max_eq_left hr]; rfl
+  rw [hann]
+  set Ann := ball z (s * ρ) \ ball z (rp * ρ) with hAnn
+  have hAnnm : MeasurableSet Ann := measurableSet_ball.diff measurableSet_ball
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  set G : ℂ → ℂ := fun w ↦ ((Real.exp (-φ z) : ℝ) : ℂ) * (f w * Complex.exp (-H w)) with hGdef
+  have hG : DifferentiableOn ℂ G (ball z (s * ρ)) :=
+    (differentiableOn_const _).mul (hf.mul hH.neg.cexp)
+  have hGz : ‖G z‖ₑ = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by
+    rw [← ofReal_norm, hGdef]
+    simp only [hH0, neg_zero, Complex.exp_zero, mul_one, norm_mul, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    ring_nf
+  have hκ : 0 < (((1 + s) * ρ) ^ 2)⁻¹ := by positivity
+  have core := enorm_le_eLpNorm_annulus_of_le (c := z) (r' := rp * ρ) (s := s * ρ)
+    (by positivity) (by nlinarith) hG hp (ν := sigmaMeasure μ) hκ
+    (fun B hB hBm ↦ ofReal_mul_volume_le_sigmaMeasure hμ z (hB.trans sdiff_subset) hBm)
+  have hconst : 1 / ((((1 + s) * ρ) ^ 2)⁻¹ * (Real.pi * ((s * ρ) ^ 2 - (rp * ρ) ^ 2))) = k := by
+    rw [hk]; field_simp
+  rw [hconst, ← hAnn] at core
+  have hGm : AEStronglyMeasurable G ((sigmaMeasure μ).restrict Ann) :=
+    (hG.continuousOn.mono sdiff_subset).aestronglyMeasurable hAnnm
+  have hGle : eLpNorm G p ((sigmaMeasure μ).restrict Ann) ≤ ENNReal.ofReal (Real.exp A) *
+      eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p ((sigmaMeasure μ).restrict Ann) := by
+    calc eLpNorm G p ((sigmaMeasure μ).restrict Ann)
+        ≤ eLpNorm (((Real.exp A : ℝ) : ℂ) • fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict Ann) := by
+          refine eLpNorm_mono_ae hGm ?_
+          rw [ae_restrict_iff' hAnnm]
+          refine Eventually.of_forall fun w hw ↦ ?_
+          have hwD : w ∈ rhoBall μ z s := sdiff_subset hw
+          have h1 := hHb w hwD
+          simp only [hGdef, Pi.smul_apply, smul_eq_mul, norm_mul, Complex.norm_real,
+            Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Complex.norm_exp, Complex.neg_re]
+          have h2 : Real.exp (-φ z) * Real.exp (-(H w).re) ≤ Real.exp A * Real.exp (-φ w) := by
+            rw [← Real.exp_add, ← Real.exp_add]
+            exact Real.exp_le_exp.2 (by linarith [abs_le.1 h1])
+          calc Real.exp (-φ z) * (‖f w‖ * Real.exp (-(H w).re))
+              = ‖f w‖ * (Real.exp (-φ z) * Real.exp (-(H w).re)) := by ring
+            _ ≤ ‖f w‖ * (Real.exp A * Real.exp (-φ w)) := by gcongr
+            _ = Real.exp A * (‖f w‖ * Real.exp (-φ w)) := by ring
+      _ = ENNReal.ofReal (Real.exp A) *
+            eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p ((sigmaMeasure μ).restrict Ann) := by
+          rw [eLpNorm_const_smul, ← ofReal_norm, Complex.norm_real, Real.norm_eq_abs,
+            abs_of_pos (Real.exp_pos _)]
+  rw [← hGz]
+  calc ‖G z‖ₑ ≤ ENNReal.ofReal (max 1 k) * eLpNorm G p ((sigmaMeasure μ).restrict Ann) := core
+    _ ≤ ENNReal.ofReal (max 1 k) * (ENNReal.ofReal (Real.exp A) *
+          eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p ((sigmaMeasure μ).restrict Ann)) := by
+        gcongr
+    _ = _ := by rw [ENNReal.ofReal_mul (by positivity)]; ring
+
+/-- **Lemma 19(a)** (paper, p. 883), root form, uniform in `p ∈ [1, ∞]` and `Cd`:
+`|f(z)| e^{-φ(z)} ≤ C ‖f e^{-φ}‖_{L^p(σ|D^r(z))}` for `f` holomorphic on `D^r(z)`. -/
+theorem lemma19a (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (f : ℂ → ℂ) (z : ℂ), DifferentiableOn ℂ f (rhoBall μ z r) →
+        ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤
+          ENNReal.ofReal C * eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ z r)) := by
+  obtain ⟨C, hC, h⟩ := lemma19c Cd 0 r hr hr
+  refine ⟨C, hC, fun φ μ hφ hd p hp f z hf ↦ ?_⟩
+  have h0 : rhoBall μ z 0 = ∅ := by rw [rhoBall, zero_mul, ball_zero]
+  simpa [h0] using h φ μ hφ hd p hp f z hf
+
+/-- **Lemma 19(a)** in the printed form, `1 ≤ p < ∞`:
+`|f(z)|^p e^{-pφ(z)} ≤ C ∫_{D^r(z)} |f|^p e^{-pφ} dσ`. -/
+theorem lemma19a_pow (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) (p : ℝ) (hp : 1 ≤ p) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ (f : ℂ → ℂ) (z : ℂ), DifferentiableOn ℂ f (rhoBall μ z r) →
+        ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ^ p ≤
+          ENNReal.ofReal C * ∫⁻ w in rhoBall μ z r,
+            ENNReal.ofReal (‖f w‖ * Real.exp (-φ w)) ^ p ∂(sigmaMeasure μ) := by
+  obtain ⟨C, hC, h⟩ := lemma19a Cd r hr
+  have hp0 : 0 < p := by linarith
+  refine ⟨C ^ p, by positivity, fun φ μ hφ hd f z hf ↦ ?_⟩
+  have hp1 : 1 ≤ ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp
+  have h1 := h φ μ hφ hd (ENNReal.ofReal p) hp1 f z hf
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have hFm : AEStronglyMeasurable (fun w ↦ f w * (Real.exp (-φ w) : ℂ))
+      ((sigmaMeasure μ).restrict (rhoBall μ z r)) :=
+    (hf.continuousOn.mul (Complex.continuous_ofReal.comp
+      (Real.continuous_exp.comp hφc.neg)).continuousOn).aestronglyMeasurable measurableSet_ball
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by simp [hp0]) ENNReal.ofReal_ne_top hFm,
+    ENNReal.toReal_ofReal hp0.le] at h1
+  have hpt : ∀ w, ‖f w * (Real.exp (-φ w) : ℂ)‖ₑ = ENNReal.ofReal (‖f w‖ * Real.exp (-φ w)) :=
+    fun w ↦ by
+      rw [← ofReal_norm, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+  simp only [hpt] at h1
+  calc ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ^ p
+      ≤ (ENNReal.ofReal C * (∫⁻ w in rhoBall μ z r,
+          ENNReal.ofReal (‖f w‖ * Real.exp (-φ w)) ^ p ∂(sigmaMeasure μ)) ^ (1 / p)) ^ p :=
+        ENNReal.rpow_le_rpow h1 hp0.le
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ENNReal.ofReal_rpow_of_nonneg hC.le hp0.le,
+          ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
 
 /-! ## The oscillation estimate (replaces Lemma 19(b)) -/
 
@@ -560,16 +700,6 @@ theorem oscillation_small (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) (ε : ℝ) (hε 
 
 /-! ## Lemma 20 -/
 
-/-- **Lemma 20** (paper, p. 884), root form, uniform:
-if `g(a) = 0` then `|g'(a)| e^{-φ(a)} ρ(a) ≤ C ‖g e^{-φ}‖_{L^p(σ|D(a))}`. -/
-theorem lemma20 (Cd : ℝ≥0) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (g : ℂ → ℂ) (a : ℂ), DifferentiableOn ℂ g (rhoBall μ a 1) →
-        g a = 0 →
-        ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) ≤
-          ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
-            ((sigmaMeasure μ).restrict (rhoBall μ a 1)) := sorry
-
 /-- **Lemma 20 at radius `s`** (`lemma20` is the case `s = 1`; Theorem 31 uses `s = δ/2`):
 if `g(a) = 0` then `|g'(a)| e^{-φ(a)} ρ(a) ≤ C ‖g e^{-φ}‖_{L^p(σ|D^s(a))}`, `C = C(Cd, s)`. -/
 theorem lemma20_radius (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
@@ -578,7 +708,75 @@ theorem lemma20_radius (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
         g a = 0 →
         ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) ≤
           ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
-            ((sigmaMeasure μ).restrict (rhoBall μ a s)) := sorry
+            ((sigmaMeasure μ).restrict (rhoBall μ a s)) := by
+  obtain ⟨Cc, hCc, h19c⟩ := lemma19c Cd (s / 2) s hs (by linarith)
+  refine ⟨2 * Cc / s, by positivity, fun φ μ hφ hd p hp g a hg ha ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  set ρ := massRadius μ a with hρdef
+  have hρ : 0 < ρ := hμ.massRadius_pos a
+  have hDn : rhoBall μ a s ∈ 𝓝 a := isOpen_ball.mem_nhds (mem_ball_self (by positivity))
+  have hG : DifferentiableOn ℂ (dslope g a) (rhoBall μ a s) := (differentiableOn_dslope hDn).2 hg
+  have h1 := h19c φ μ hφ hd p hp (dslope g a) a hG
+  rw [dslope_same] at h1
+  set Ann := rhoBall μ a s \ rhoBall μ a (s / 2) with hAnn
+  have hAnnm : MeasurableSet Ann := measurableSet_ball.diff measurableSet_ball
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have he : Continuous fun w ↦ ((Real.exp (-φ w) : ℝ) : ℂ) :=
+    Complex.continuous_ofReal.comp (Real.continuous_exp.comp hφc.neg)
+  have hGm : AEStronglyMeasurable (fun w ↦ dslope g a w * (Real.exp (-φ w) : ℂ))
+      ((sigmaMeasure μ).restrict Ann) :=
+    ((hG.continuousOn.mono sdiff_subset).mul he.continuousOn).aestronglyMeasurable hAnnm
+  have h2 : eLpNorm (fun w ↦ dslope g a w * (Real.exp (-φ w) : ℂ)) p
+      ((sigmaMeasure μ).restrict Ann) ≤ ENNReal.ofReal (2 / (s * ρ)) *
+        eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+          ((sigmaMeasure μ).restrict (rhoBall μ a s)) := by
+    calc eLpNorm (fun w ↦ dslope g a w * (Real.exp (-φ w) : ℂ)) p ((sigmaMeasure μ).restrict Ann)
+        ≤ eLpNorm ((((2 / (s * ρ)) : ℝ) : ℂ) • fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict Ann) := by
+          refine eLpNorm_mono_ae hGm ?_
+          rw [ae_restrict_iff' hAnnm]
+          refine Eventually.of_forall fun w hw ↦ ?_
+          have hwa : s / 2 * ρ ≤ dist w a := not_lt.1 hw.2
+          have hpos : 0 < dist w a := lt_of_lt_of_le (by positivity) hwa
+          have hne : w ≠ a := dist_pos.1 hpos
+          rw [dslope_of_ne _ hne, slope_def_field, ha, sub_zero]
+          simp only [Pi.smul_apply, smul_eq_mul, norm_mul, norm_div, Complex.norm_real,
+            Real.norm_eq_abs, ← dist_eq_norm]
+          rw [abs_of_pos (by norm_num : (0:ℝ) < 2), abs_of_pos hs, abs_of_pos hρ]
+          have hk : 1 / dist w a ≤ 2 / (s * ρ) := by
+            rw [div_le_div_iff₀ hpos (by positivity)]; linarith
+          calc ‖g w‖ / dist w a * |Real.exp (-φ w)|
+              = 1 / dist w a * (‖g w‖ * |Real.exp (-φ w)|) := by ring
+            _ ≤ 2 / (s * ρ) * (‖g w‖ * |Real.exp (-φ w)|) := by gcongr
+      _ ≤ ENNReal.ofReal (2 / (s * ρ)) * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ a s)) := by
+          rw [eLpNorm_const_smul, ← ofReal_norm, Complex.norm_real, Real.norm_eq_abs,
+            abs_of_pos (by positivity : 0 < 2 / (s * ρ))]
+          gcongr
+          exact sdiff_subset
+  calc ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * ρ)
+      = ENNReal.ofReal ρ * ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a)) := by
+        rw [mul_comm, ENNReal.ofReal_mul hρ.le]
+    _ ≤ ENNReal.ofReal ρ * (ENNReal.ofReal Cc * (ENNReal.ofReal (2 / (s * ρ)) *
+          eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ a s)))) := by
+        gcongr; exact h1.trans (by gcongr)
+    _ = _ := by
+        rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul hρ.le, ← ENNReal.ofReal_mul
+          (by positivity)]
+        congr 2
+        field_simp
+
+/-- **Lemma 20** (paper, p. 884), root form, uniform:
+if `g(a) = 0` then `|g'(a)| e^{-φ(a)} ρ(a) ≤ C ‖g e^{-φ}‖_{L^p(σ|D(a))}`. -/
+theorem lemma20 (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (g : ℂ → ℂ) (a : ℂ), DifferentiableOn ℂ g (rhoBall μ a 1) →
+        g a = 0 →
+        ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) ≤
+          ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ a 1)) :=
+  lemma20_radius Cd 1 one_pos
 
 /-! ## Inclusions `F^p_φ ⊆ F^q_φ` -/
 
@@ -586,38 +784,177 @@ theorem lemma20_radius (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
 theorem norm_le_fockNorm (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ z : ℂ,
-        ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C * fockNorm φ μ p f := sorry
+        ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C * fockNorm φ μ p f := by
+  obtain ⟨C, hC, h⟩ := lemma19a Cd 1 one_pos
+  refine ⟨max C 1, by positivity, fun φ μ hφ hd p hp f hf z ↦ ?_⟩
+  unfold fockNorm
+  split_ifs with htop
+  · calc ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))
+        ≤ ⨆ z, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) :=
+          le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z
+      _ ≤ _ := le_mul_of_one_le_left' (by simp)
+  · calc ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))
+        ≤ ENNReal.ofReal C * eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
+            ((sigmaMeasure μ).restrict (rhoBall μ z 1)) := h φ μ hφ hd p hp f z hf.differentiableOn
+      _ ≤ _ := by
+          gcongr
+          · exact le_max_left _ _
+          · exact Measure.restrict_le_self
 
 /-- `F^p_φ ⊆ F^∞_φ` with `‖f‖_∞ ≤ C ‖f‖_p`. -/
 theorem fockNorm_top_le (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : ℂ → ℂ, Differentiable ℂ f →
-        fockNorm φ μ ∞ f ≤ ENNReal.ofReal C * fockNorm φ μ p f := sorry
+        fockNorm φ μ ∞ f ≤ ENNReal.ofReal C * fockNorm φ μ p f := by
+  obtain ⟨C, hC, h⟩ := norm_le_fockNorm Cd
+  refine ⟨C, hC, fun φ μ hφ hd p hp f hf ↦ ?_⟩
+  simp only [fockNorm, ↓reduceIte]
+  exact iSup_le fun z ↦ by simpa [fockNorm] using h φ μ hφ hd p hp f hf z
 
 /-- `F^p_φ ⊆ F^q_φ` for `1 ≤ p ≤ q ≤ ∞`, with `‖f‖_q ≤ C ‖f‖_p` (`C` independent of `p, q`). -/
 theorem fockNorm_le_of_le (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ p q : ℝ≥0∞, 1 ≤ p → p ≤ q → ∀ f : ℂ → ℂ, Differentiable ℂ f →
-        fockNorm φ μ q f ≤ ENNReal.ofReal C * fockNorm φ μ p f := sorry
+        fockNorm φ μ q f ≤ ENNReal.ofReal C * fockNorm φ μ p f := by
+  obtain ⟨C₀, hC₀, h⟩ := norm_le_fockNorm Cd
+  set C := max C₀ 1 with hCdef
+  have hC1 : 1 ≤ C := le_max_right _ _
+  refine ⟨C, by positivity, fun φ μ hφ hd p q hp hpq f hf ↦ ?_⟩
+  set X := fockNorm φ μ p f with hX
+  have hpt : ∀ z, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C * X := fun z ↦
+    (h φ μ hφ hd p hp f hf z).trans (by gcongr; exact le_max_left _ _)
+  rcases eq_or_ne q ∞ with rfl | hq
+  · simp only [fockNorm, ↓reduceIte]
+    exact iSup_le hpt
+  rcases eq_or_ne X ∞ with hXt | hXt
+  · rw [hXt, ENNReal.mul_top (by simp; positivity)]; exact le_top
+  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hq0 : q ≠ 0 := (lt_of_lt_of_le (lt_of_lt_of_le one_pos hp) hpq).ne'
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  set F : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ) with hF
+  have hFm : AEStronglyMeasurable F (sigmaMeasure μ) :=
+    (hf.continuous.mul (Complex.continuous_ofReal.comp
+      (Real.continuous_exp.comp hφc.neg))).aestronglyMeasurable
+  have hFz : ∀ z, ‖F z‖ₑ = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := fun z ↦ by
+    rw [← ofReal_norm, hF, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (Real.exp_pos _)]
+  set t := p.toReal with ht
+  set u := q.toReal with hu
+  have ht1 : 1 ≤ t := by rw [ht, ← ENNReal.toReal_one]; exact ENNReal.toReal_mono hp' hp
+  have htu : t ≤ u := ENNReal.toReal_mono hq hpq
+  have hX' : X = (∫⁻ z, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^ (1 / t) := by
+    rw [hX, fockNorm_of_ne_top hp', eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hp' hFm]
+  have hXt' : X ^ t = ∫⁻ z, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
+    rw [hX', ← ENNReal.rpow_mul, one_div_mul_cancel (by linarith), ENNReal.rpow_one]
+  rw [show fockNorm φ μ q f = (∫⁻ z, ‖F z‖ₑ ^ u ∂(sigmaMeasure μ)) ^ (1 / u) by
+    rw [fockNorm_of_ne_top hq, eLpNorm_eq_lintegral_rpow_enorm_toReal hq0 hq hFm]]
+  have hint : ∫⁻ z, ‖F z‖ₑ ^ u ∂(sigmaMeasure μ) ≤
+      (ENNReal.ofReal C * X) ^ (u - t) * X ^ t := by
+    rw [hXt', ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (by linarith)
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hXt))]
+    refine lintegral_mono fun z ↦ ?_
+    have hsplit : ‖F z‖ₑ ^ u = ‖F z‖ₑ ^ (u - t) * ‖F z‖ₑ ^ t := by
+      rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith) (by linarith), sub_add_cancel]
+    rw [hsplit]
+    gcongr
+    rw [hFz]; exact hpt z
+  have hu0 : 0 < u := by linarith
+  calc (∫⁻ z, ‖F z‖ₑ ^ u ∂(sigmaMeasure μ)) ^ (1 / u)
+      ≤ ((ENNReal.ofReal C * X) ^ (u - t) * X ^ t) ^ (1 / u) :=
+        ENNReal.rpow_le_rpow hint (by positivity)
+    _ = ENNReal.ofReal C ^ ((u - t) / u) * X := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 htu), mul_assoc,
+          ← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 htu) (by linarith), sub_add_cancel,
+          ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+          mul_one_div_cancel hu0.ne', ENNReal.rpow_one, mul_one_div]
+    _ ≤ ENNReal.ofReal C * X := by
+        gcongr
+        calc ENNReal.ofReal C ^ ((u - t) / u) ≤ ENNReal.ofReal C ^ (1 : ℝ) :=
+              ENNReal.rpow_le_rpow_of_exponent_le (by simpa using hC1)
+                (by rw [div_le_one hu0]; linarith)
+          _ = ENNReal.ofReal C := ENNReal.rpow_one _
 
 theorem MemFock.of_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p q : ℝ≥0∞}
-    (hp : 1 ≤ p) (hpq : p ≤ q) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ q f := sorry
+    (hp : 1 ≤ p) (hpq : p ≤ q) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ q f := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨C, -, h⟩ := fockNorm_le_of_le Cd
+  exact ⟨hf.1, (h φ μ hφ hd p q hp hpq f hf.1).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.2)⟩
 
 /-- An entire function dominated by a function of `F^p_φ` outside a disc is in `F^p_φ`
 (every `p`). -/
 theorem MemFock.of_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
     {f g : ℂ → ℂ} (hf : MemFock φ μ p f) (hg : Differentiable ℂ g) {R C : ℝ}
-    (hle : ∀ z, R ≤ ‖z‖ → ‖g z‖ ≤ C * ‖f z‖) : MemFock φ μ p g := sorry
+    (hle : ∀ z, R ≤ ‖z‖ → ‖g z‖ ≤ C * ‖f z‖) : MemFock φ μ p g := by
+  refine ⟨hg, ?_⟩
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have he : Continuous fun z ↦ ((Real.exp (-φ z) : ℝ) : ℂ) :=
+    Complex.continuous_ofReal.comp (Real.continuous_exp.comp hφc.neg)
+  set F : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ) with hF
+  set G : ℂ → ℂ := fun z ↦ g z * (Real.exp (-φ z) : ℂ) with hG
+  have hGc : Continuous G := hg.continuous.mul he
+  set D := closedBall (0 : ℂ) R with hD
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R).exists_bound_of_continuousOn hGc.continuousOn
+  set M' := max M 0 with hM'
+  have hpt : ∀ z, ‖G z‖ ≤ D.indicator (fun _ ↦ M') z + |C| * ‖F z‖ := by
+    intro z
+    by_cases hz : z ∈ D
+    · rw [indicator_of_mem hz]
+      have h1 := hM z hz
+      have h2 : 0 ≤ |C| * ‖F z‖ := by positivity
+      linarith [le_max_left M 0]
+    · rw [indicator_of_notMem hz, zero_add]
+      have hR : R ≤ ‖z‖ := by
+        rw [hD, mem_closedBall, dist_zero_right, not_le] at hz; exact hz.le
+      have h1 := hle z hR
+      simp only [hG, hF, norm_mul]
+      have h2 : C * ‖f z‖ ≤ |C| * ‖f z‖ := by
+        gcongr; exact le_abs_self C
+      have h3 : 0 ≤ ‖((Real.exp (-φ z) : ℝ) : ℂ)‖ := norm_nonneg _
+      calc ‖g z‖ * ‖((Real.exp (-φ z) : ℝ) : ℂ)‖
+          ≤ (|C| * ‖f z‖) * ‖((Real.exp (-φ z) : ℝ) : ℂ)‖ := by gcongr; linarith
+        _ = |C| * (‖f z‖ * ‖((Real.exp (-φ z) : ℝ) : ℂ)‖) := by ring
+  rcases eq_or_ne p ∞ with rfl | hpt'
+  · have hf2 := hf.2
+    rw [fockNorm_top] at hf2 ⊢
+    have hbd : ∀ z, ENNReal.ofReal (‖g z‖ * Real.exp (-φ z)) ≤
+        ENNReal.ofReal M' + ENNReal.ofReal |C| * ⨆ z, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by
+      intro z
+      have h1 : ‖g z‖ * Real.exp (-φ z) ≤ M' + |C| * (‖f z‖ * Real.exp (-φ z)) := by
+        have := hpt z
+        simp only [hG, hF, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_pos (Real.exp_pos _)] at this
+        refine this.trans ?_
+        gcongr
+        by_cases hz : z ∈ D
+        · rw [indicator_of_mem hz]
+        · rw [indicator_of_notMem hz]; exact le_max_right _ _
+      calc ENNReal.ofReal (‖g z‖ * Real.exp (-φ z))
+          ≤ ENNReal.ofReal (M' + |C| * (‖f z‖ * Real.exp (-φ z))) := ENNReal.ofReal_le_ofReal h1
+        _ = ENNReal.ofReal M' + ENNReal.ofReal |C| *
+              ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by
+            rw [ENNReal.ofReal_add (le_max_right _ _) (by positivity),
+              ENNReal.ofReal_mul (abs_nonneg _)]
+        _ ≤ _ := by gcongr; exact le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z
+    exact (iSup_le hbd).trans_lt (ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top,
+      ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf2⟩)
+  · have hf2 := hf.2
+    rw [fockNorm_of_ne_top hpt'] at hf2 ⊢
+    have hfL : MemLp F p (sigmaMeasure μ) := hf2
+    have hσD : sigmaMeasure μ D ≠ ∞ :=
+      (lt_of_le_of_lt (measure_mono ((closedBall_subset_closedBall (le_abs_self R)).trans
+        (closedBall_subset_ball (lt_add_one |R|))))
+        (hμ.sigmaMeasure_ball_lt_top 0 (|R| + 1))).ne
+    have hI : MemLp (D.indicator fun _ ↦ M') p (sigmaMeasure μ) :=
+      memLp_indicator_const p measurableSet_closedBall.nullMeasurableSet M' (Or.inr hσD)
+    have hsum : MemLp (D.indicator (fun _ ↦ M') + fun z ↦ |C| * ‖F z‖) p (sigmaMeasure μ) :=
+      hI.add (hfL.norm.const_mul |C|)
+    exact (hsum.mono' hGc.aestronglyMeasurable (Eventually.of_forall fun z ↦ by
+      simpa using hpt z)).eLpNorm_lt_top
 
 /-! ## Bessel inequality for separated sequences -/
-
-/-- **Bessel inequality**: for `Λ` `ρ`-separated with constant `δ`,
-`‖f|Λ‖_{ℓ^p_φ(Λ)} ≤ C ‖f‖_{F^p_φ}`, `C = C(Cd, δ)`, for every `p ∈ [1, ∞]`. -/
-theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
-        ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f :=
-  sorry
 
 /-- **Local Bessel inequality** (Proposition 28): for `Λ` `ρ`-separated with constant `δ` and `f`
 holomorphic on a set `U`, the points `a ∈ Λ` with `D^{δ/2}(a) ⊆ U` satisfy
@@ -629,12 +966,87 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
           seqNorm φ p {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ U} f ≤
             ENNReal.ofReal C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p
-              ((sigmaMeasure μ).restrict U) := sorry
+              ((sigmaMeasure μ).restrict U) := by
+  obtain ⟨C₀, hC₀, h19⟩ := lemma19a Cd (δ / 2) (by positivity)
+  refine ⟨C₀, hC₀, fun φ μ hφ hd Λ hΛ p hp U f hf ↦ ?_⟩
+  set F : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ) with hF
+  set ΛU := {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ U} with hΛU
+  have hpt : ∀ a ∈ ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ≤
+      ENNReal.ofReal C₀ * eLpNorm F p ((sigmaMeasure μ).restrict (rhoBall μ a (δ / 2))) :=
+    fun a ha ↦ h19 φ μ hφ hd p hp f a (hf.mono ha.2)
+  unfold seqNorm
+  split_ifs with htop
+  · refine iSup₂_le fun a ha ↦ (hpt a ha).trans ?_
+    gcongr
+    exact ha.2
+  · set t := p.toReal with ht
+    have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+    have ht0 : 0 < t := ENNReal.toReal_pos hp0 htop
+    by_cases hFm : AEStronglyMeasurable F ((sigmaMeasure μ).restrict U)
+    swap
+    · rw [eLpNorm_of_not_aestronglyMeasurable hFm, ENNReal.mul_top (by simp [hC₀])]
+      exact le_top
+    have hterm : ∀ a ∈ ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t ≤
+        ENNReal.ofReal C₀ ^ t * ∫⁻ z in rhoBall μ a (δ / 2), ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
+      intro a ha
+      have hm : AEStronglyMeasurable F ((sigmaMeasure μ).restrict (rhoBall μ a (δ / 2))) :=
+        hFm.mono_measure (Measure.restrict_mono ha.2 le_rfl)
+      have h1 := hpt a ha
+      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 htop hm] at h1
+      calc ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t
+          ≤ (ENNReal.ofReal C₀ * (∫⁻ z in rhoBall μ a (δ / 2), ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^
+              (1 / t)) ^ t := ENNReal.rpow_le_rpow h1 ht0.le
+        _ = _ := by
+            rw [ENNReal.mul_rpow_of_nonneg _ _ ht0.le, ← ENNReal.rpow_mul,
+              one_div_mul_cancel ht0.ne', ENNReal.rpow_one]
+    have hsum : ∑' a : ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t ≤
+        ENNReal.ofReal C₀ ^ t * ∫⁻ z in U, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
+      rw [ENNReal.tsum_eq_iSup_sum]
+      refine iSup_le fun S ↦ ?_
+      calc ∑ a ∈ S, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t
+          ≤ ∑ a ∈ S, ENNReal.ofReal C₀ ^ t *
+              ∫⁻ z in rhoBall μ a (δ / 2), ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) :=
+            Finset.sum_le_sum fun a _ ↦ hterm a a.2
+        _ = ENNReal.ofReal C₀ ^ t * ∫⁻ z in ⋃ a ∈ S, rhoBall μ (a : ℂ) (δ / 2),
+              ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
+            rw [lintegral_biUnion_finset (t := fun a : ↥ΛU ↦ rhoBall μ (a : ℂ) (δ / 2))
+              (fun (a : ↥ΛU) _ (b : ↥ΛU) _ hab ↦ hΛ.pairwiseDisjoint a.2.1 b.2.1
+              (Subtype.coe_injective.ne hab)) (fun _ _ ↦ measurableSet_ball), Finset.mul_sum]
+        _ ≤ _ := by
+            gcongr
+            exact iUnion₂_subset fun a _ ↦ a.2.2
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 htop hFm]
+    calc (∑' a : ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t) ^ (1 / t)
+        ≤ (ENNReal.ofReal C₀ ^ t * ∫⁻ z in U, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^ (1 / t) :=
+          ENNReal.rpow_le_rpow hsum (by positivity)
+      _ = _ := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+            mul_one_div_cancel ht0.ne', ENNReal.rpow_one]
+
+/-- **Bessel inequality**: for `Λ` `ρ`-separated with constant `δ`,
+`‖f|Λ‖_{ℓ^p_φ(Λ)} ≤ C ‖f‖_{F^p_φ}`, `C = C(Cd, δ)`, for every `p ∈ [1, ∞]`. -/
+theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
+        ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f := by
+  obtain ⟨C, hC, h⟩ := bessel_local Cd δ hδ
+  refine ⟨C, hC, fun φ μ hφ hd Λ hΛ p hp f hf ↦ ?_⟩
+  have h1 := h φ μ hφ hd Λ hΛ p hp univ f hf.differentiableOn
+  have hset : {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ univ} = Λ := by simp
+  rw [hset, Measure.restrict_univ] at h1
+  refine h1.trans ?_
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · rw [fockNorm_top_eq_eLpNorm hφ hf.continuous]
+  · rw [fockNorm_of_ne_top hpt]
 
 /-- **Bessel (Carleson) inequality, per weight** (form used by M14, M16, M19). -/
 theorem bessel_inequality {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) :
-    ∃ B : ℝ≥0, ∀ f : ℂ → ℂ, MemFock φ μ p f → seqNorm φ p Λ f ≤ B * fockNorm φ μ p f := sorry
+    ∃ B : ℝ≥0, ∀ f : ℂ → ℂ, MemFock φ μ p f → seqNorm φ p Λ f ≤ B * fockNorm φ μ p f := by
+  obtain ⟨δ, hδ, hΛ⟩ := (isRhoSeparated_iff μ Λ).1 hsep
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨C, -, h⟩ := bessel Cd δ hδ
+  exact ⟨C.toNNReal, fun f hf ↦ h φ μ hφ hd Λ hΛ p hp f hf.1⟩
 
 /-! ## Completeness, Fatou, normal families -/
 
