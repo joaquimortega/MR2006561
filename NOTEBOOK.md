@@ -6,12 +6,23 @@ Geom. Funct. Anal. 13 (2003), 862–914. Page numbers are the journal's.
 This notebook records what we noticed in the source while formalizing it: mistakes, gaps, clarifications,
 simplifications and deliberate divergences.
 
+**Status (2026-11-04).** The formalization is complete: the Lean library `MarcoMassanedaOrtega` has no `sorry`, and
+every numbered statement of §§1–8 of the paper is proved, in the corrected form recorded here. Lemma 19(b) is proved
+in the gradient-free form of N-155, and Lemma 21 as `remark6`. Not formalized (N-160): the Appendix (Lemma 47 and the
+alternative proof of Theorem 18) and the motivating examples of the introduction. The 13 main theorems (Theorems A,
+B, C, 14, 17, 18, 31, 35, 36, Remark 6 and the weighted spaces of §2.3) are checked by `lake comparator` against
+the self-contained statement file `MMOChallenge.lean`: same statements, axioms only `propext`, `Classical.choice`,
+`Quot.sound`, accepted by the Lean kernel (`comparator/README.md`, run of 2026-11-04). The findings of the
+implementation phase are summarised at the end, in "Log of issues found during the Lean implementation".
+
 **Verification.** Every claim about what the paper prints is checked against renders of the publisher's PDF
 (`literature/s00039-003-0434-7.pdf`, PDF page N = journal page 861 + N). OCR text is not trusted for formulas.
 Quotations are taken from the authors' TeX file `literature/ph46.tex`. A page-by-page comparison
 (`fixed/SOURCE_DIFFERENCES.md`) found that the print is this TeX file after copy-editing: no formula, hypothesis or
 argument differs, except for the items of the section "Differences between the TeX preprint and the printed version".
-So every entry below is present in both versions.
+So every entry below is present in both versions. Every corrected statement that has a *Lean* name is now proved, so
+the formal proofs confirm the corrections of those entries. The proofs check the corrected statements, not the
+wording of the suggested *TeX* changes, which were checked by hand.
 
 **Entry types:**
 - **E**: erratum (false as printed);
@@ -29,14 +40,17 @@ So every entry below is present in both versions.
   - `rvN`: the independent referee report `reviews/rvN_*.md`, which re-checked the item against the PDF.
   - "Added while compiling": found while compiling this notebook, checked against the TeX and the PDF render, but not
     by a referee.
-- *Lean*: the scaffold statement that formalizes the corrected form. The project is at the scaffold stage (statements
-  frozen after review, proofs in progress), so a Lean name means "this is the statement", not "this is proved".
+  - "Confirmed by the Lean proof (Mxx, `name`)": found or confirmed during the implementation phase. The route is the
+    one of the formal proof, recorded in the implementation notes of `blueprint/Mxx_*.md`.
+- *Lean*: the statement that formalizes the corrected form. All of them are proved (no `sorry`). The names were frozen
+  at the scaffold stage, and only the approved changes of I-01–I-04 were made afterwards.
 - *TeX*: the minimal change to `literature/ph46.tex` for the corrected version, with its line numbers. For structural
   errors the entry gives the change of the statement and points to the blueprint section with the corrected proof.
 
 **Numbering.** N-01, N-02 and N-03 keep the numbers of the first version of this notebook, because the blueprint cites
 them. All other entries are numbered from N-04 in the order of the paper. N-01 sits at its place in §2.1; N-02 and N-03
-open the section "Formalization divergences". Refuted claims are R-xx.
+open the section "Formalization divergences". Refuted claims are R-xx. N-161–N-166 were added after the implementation
+phase. Like N-01, each sits in its section of the paper, next to the entry it complements.
 
 ---
 
@@ -183,7 +197,14 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - In general it gives `ρ(z)/ρ(ζ) ≤ A(1 + |z−ζ|/ρ(ζ))^{1−δ}` for all `z, ζ`, with `A, δ` depending only on `C_μ`.
   - The printed orientation (hypothesis `ζ ∉ D(z)`, denominators `ρ(ζ)`) is correct. This settles the doubt raised
     in `fixed/SOURCE_DIFFERENCES.md` §3c (R-11).
-- **Status:** M02 (proof in §4.4.2); rv1 (re-derived).
+- **Two-line proof** (found by the formal proof; the blueprint's version needed an auxiliary radius and a case
+  split). Let `d = |z−ζ| ≥ ρ(ζ)`. Both small discs `D(ζ,ρ(ζ))` and `D(z,ρ(z))` have mass `1` and lie in `D(z,2d)`.
+  - Reverse doubling for `D(ζ,ρ(ζ)) ⊂ D(z,2d)` gives `(d/ρ(ζ))^{δ₀} ≲ μ(D(z,2d))`.
+  - Doubling for `D(z,ρ(z)) ⊂ D(z,2d)` gives `μ(D(z,2d)) ≲ (d/ρ(z))^s`.
+  - Hence `ρ(z)/ρ(ζ) ≲ (d/ρ(ζ))^{1−δ₀/s}`. Here `s` and `δ₀` are the doubling and reverse doubling exponents, and
+    both inequalities are the two halves of Lemma 1.
+- **Status:** M02 (proof in §4.4.2); rv1 (re-derived); confirmed by the Lean proof (M02 §6.1, `massRadius_le_core`,
+  `lemma2`, `massRadius_comparison`), with the two-line proof above.
 - **Lean:** `lemma2`, `massRadius_comparison`.
 
 ### N-14 (T) — Corollary 3, p. 869: wrong equation cited
@@ -363,9 +384,22 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     circle `|w − z| = x`. The discs `D(w, r/2)` are disjoint and lie in `A^r`.
   - This gives `C_{ν_z} ≤ C_μ³`, so the statement holds with `K = C_μ²`.
 - **Status:** B18 (classified T there, "k ≃ x/r intended"); M04; rv5 (the arc/width ratio is `≈ x`; no uniform
-  constant).
+  constant). The formal proof uses a third, simpler covering argument (N-161).
 - **Lean:** `lemma12`, `lemma12_gauge`.
 - **TeX:** l. 1063–1078: replace the sector argument by the covering argument above.
+
+### N-161 (S) — Lemma 12, proof, p. 874: Vitali's covering lemma
+- **Where:** the proof that `ν_z` is doubling (l. 1061–1084). The paper splits `A^{2r}_z(x)` into sectors, which fails
+  (N-24). The repair of N-24 uses a maximal `r`-separated subset of the circle `|w−z| = x` and two cases, `x < 2r`
+  and `x ≥ 2r`.
+- **Simpler:** apply Vitali's covering lemma to the family of discs `D(w, r/2)`, `|w−z| = x`.
+  - It gives a disjoint subfamily `{D(b, r/2)}_{b∈B}` such that every `D(w, r/2)` meets some `D(b, r/2)`, i.e.
+    `|w−b| < r`. `B` is countable because the discs are disjoint and open.
+  - Radial projection onto the circle then shows `A^{2r}_z(x) ⊂ ⋃_B D(b,3r)`, also for `x < 2r`: the point `ζ = z`
+    projects to any point of the circle. The disjoint discs `D(b,r/2)` lie in `A^r_z(x)`.
+  - So there is no case distinction and no maximal separated set, and the constant is the same, `C_{ν_z} ≤ C_μ³`.
+- The same proof works for every gauge comparable to `|·|` (Remark 4, N-29), with constant `C_μ^k`, `6c² ≤ 2^k`.
+- **Status:** confirmed by the Lean proof (M04 §5.1, `gaugeProj_ball_two_mul_le`, `lemma12`, `lemma12_gauge`).
 
 ### N-25 (T) — Lemma 12, proof, p. 874
 - **Printed** (l. 1079): `\nu_z(I^{2r})(x)`. **Correct:** `\nu_z(I^{2r}(x))`.
@@ -498,7 +532,8 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     `μ(D^{s−ε(s)}) ≤ ν(D^s) ≤ μ(D^{s+ε(s)})`.
 - This is [Or02, Lemma 6] with a variable radius. Entries N-38–N-44 concern the printed proof, which the formalization
   does not use.
-- **Status:** M08; rv4 (every step checked).
+- **Status:** M08; rv4 (every step checked); confirmed by the Lean proof (M08 §7.2, `theorem14`). The doubling of `ν`
+  and `ρ_ν ≃ ρ_μ` need even less than the sandwich (N-162).
 - **Lean:** `theorem14` (comparator), `theorem14_regular`, `remark5`.
 
 ### N-38 (G) — Theorem 14, proof, p. 877: the moments of `ν̃_p`
@@ -595,6 +630,23 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     regimes.
 - **Status:** B32; M08; rv4.
 - **TeX:** l. 1366: `\int_{R_p} d\sigma/\rho^2` → `\int_{R_p} d\sigma`; l. 1392: `2C_{\Delta\phi}` → `C\,C_{\Delta\phi}`.
+
+### N-162 (S) — Theorem 14, p. 879: the doubling of the regularised measure needs no Lemma 11
+- **Where:** "We prove now that `ν̃` is doubling" (l. 1355–1395). The paper compares `ν̃` with `μ` on the unions of
+  cells `F(a,s)`, `G(a,s)` of Corollary 10. It needs `ε(s)/s → 0` and Lemma 11 (the quotient
+  `μ(D^{(s+ε(s))/2})/μ(D^{s/2−ε(s/2)}) → 1`) for `s ≥ s₀`, and Corollary 3 for `s < s₀`.
+- **Simpler:** doubling only needs comparisons with a constant loss in the radius, which doubling of `μ` absorbs.
+  Lemma 11 is needed only for the equality of the densities (Remark 5, N-32). Take the smoothed measure `ν` of N-37.
+  It satisfies `μ(D(a,t/3)) ≤ ν(D(a,t))` for `t ≥ ρ(a)` and `ν(D(a,t)) ≤ μ(D(a,2t+ρ(a)))`, and its density is
+  `≃ ρ(a)^{−2}` near `a`. This gives three regimes:
+  - `t ≥ ρ(a)`: `ν(D(a,2t)) ≤ μ(D(a,5t)) ≤ C_μ⁴μ(D(a,t/3)) ≤ C_μ⁴ν(D(a,t))`;
+  - `t < ρ(a)/4`: the density of `ν` is `≃ ρ(a)^{−2}` on `D(a,2t)`, so the ratio is bounded;
+  - `ρ(a)/4 ≤ t < ρ(a)`: `ν(D(a,2t)) ≤ μ(D(a,5ρ(a))) ≤ C_μ³` and `ν(D(a,t)) ≳ 1`.
+- Likewise `ρ_ν ≃ ρ_μ` follows from the definition of `ρ` alone, before the doubling of `ν`. `ν(D(z,2ρ(z))) ≥ 1` gives
+  `ρ_ν ≤ 2ρ_μ`, and the density bound gives `ν(D(z,ρ(z)/(4K))) < 1`, hence `ρ_ν ≥ ρ_μ/(4K)`.
+- The same remark shortens the printed argument for `ν̃`, though less. For `s ≥ s₀`, Corollary 10 still gives
+  `G(a,s) ⊂ D^{2s}(a)` and `F(a,s/2) ⊃ D^{s/4}(a)`, and doubling of `μ` then replaces Lemma 11.
+- **Status:** confirmed by the Lean proof (M08 §7.2, `isDoublingMeasure_smoothed`, `massRadius_smoothed`, `theorem14`).
 
 ---
 
@@ -809,6 +861,17 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M07; rv6.
 - **TeX:** l. 1736 → "(c) As (a), with $H_z$ given by Lemma~\ref{cota-disc} on $D^s(z)$, using the subharmonicity of
   $|fe^{-H_z}|^p$."
+
+### N-163 (S) — Lemma 19(a) is the case `r = 0` of Lemma 19(c), pp. 883–884
+- **Where:** l. 1666–1736. The paper proves (a) by the sub-mean value property on the disc `D^r(z)`, and (c) "as (a)",
+  on the annulus `D^s(z) ∖ D^r(z)`.
+- **Simpler:** prove the mean value bound once, on annuli. Let `G` be holomorphic near the closed disc
+  `D̄(c,s)`, `0 ≤ r' < s`, and `U = D(c,s) ∖ D(c,r')`. Averaging the sub-mean value property over the circles of
+  radii in `(r', s)` gives `|G(c)|^p|U| ≤ ∫_U|G|^p dm`. Then (a) is the case `r' = 0` (`D^0(z) = ∅`) of (c). Take
+  `G = fe^{−H_z}` (Lemma 13 on `D^s(z)`, N-61) and use `σ ≥ ((1+s)ρ(z))^{−2}dm` on `D^s(z)`. Both parts follow with
+  the constant `e^{A_s}max(1, (1+s)²/(π(s²−r²)))`, independent of `p` (N-59), where `A_s` is the constant of Lemma 13
+  for `K = s`.
+- **Status:** confirmed by the Lean proof (M07 §7.1, `enorm_le_eLpNorm_annulus_of_le`, `lemma19c`, `lemma19a`).
 
 ### N-62 (S) — Lemma 20, p. 884
 - Holomorphy of `g` on `D(λ)` suffices (likewise holomorphy on `D^r(z)`, resp. `D^s(z)`, in Lemma 19).
@@ -1046,8 +1109,21 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     colouring along an enumeration; `Λ` is countable since it is locally finite.
   - "for `r` small enough `|f_z(ζ)| ≳ e^{φ(ζ)}` in `D^r(z)`" needs the lower bound of the peak functions (N-58) or the
     oscillation estimate.
-- **Status:** M13 (S-4); rv7.
+- **Status:** M13 (S-4); rv7. The formal proof replaces the colouring by a simpler argument (N-164).
 - **Lean:** `lemma27c_count`, `lemma27c`.
+
+### N-164 (S) — Lemma 27(c), p. 891: iterated maximal separated subsets instead of a colouring
+- **Where:** the reduction in (c) (l. 2286–2288, see N-83): "`#(D^r(z) ∩ Λ) ≤ M` for all `z`" implies that `Λ` is a
+  finite union of `ρ`-separated sequences. The paper omits it; N-83 proposes a greedy colouring along an enumeration
+  of `Λ`, which needs `Λ` countable.
+- **Simpler:** let `δ' = r/(1+r)`, `R₀ = Λ`, and `R_{k+1} = R_k ∖ M(R_k)`, with `M(T)` a maximal `δ'`-separated subset
+  of `T` (Zorn's lemma).
+  - If `a ∈ R_N`, then by maximality each `M(R_k)`, `k < N`, contains a point `b_k` with
+    `|a − b_k| < δ' max(ρ(a), ρ(b_k))`, hence `b_k ∈ D^r(a)` (Lipschitz bound (6)).
+  - The `b_k` are distinct, since the `M(R_k)` are disjoint, and none of them is `a`. So `#(Λ ∩ D^r(a)) ≥ N + 1`.
+  - With `N` the bound on `#(Λ ∩ D^r(a))`, this is impossible, so `R_N = ∅` and `Λ = M(R_0) ∪ … ∪ M(R_{N−1})`, a
+    union of `N` separated sequences. No enumeration and no countability argument are needed.
+- **Status:** confirmed by the Lean proof (M13 §8.1, `lemma27c`).
 
 ### N-84 (S) — Lemma 27(d), pp. 891–892
 - Corollary 7 gives the tail estimate directly, without Lemma 9 and Remark 2.
@@ -1178,6 +1254,20 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M13 (S-21); rv7.
 - **Lean:** `theorem31` (comparator).
 
+### N-165 (S) — Theorem 31, end of the proof, p. 895: dyadic area counting instead of the integral
+- **Where:** l. 2610–2636. The paper bounds `∫_{D^r(λ)∖D^{r₀}(λ*)} dm(z)/(1+|z−λ*|²)` by `ρ²(λ)/|λ−λ*|²`, covers
+  `D(0,M)` by the discs `D^r(λ)`, and compares `Σ_λ ρ(λ)ρ(λ*_M)/|λ−λ*_M|²` with
+  `∫_{D(0,M)∖D^{r₀}(λ*_M)} dm(z)/(1+|z−λ*_M|²) ≳ log(M/ρ(λ*_M))` (with the corrections of N-92).
+- **Simpler, without integrals:** let `ρ* = ρ(λ*_M)`, and `w ∈ D(0,M)` with `|w − λ*_M| < rρ*` (`λ*_M ∈ A_M`,
+  N-92). For each scale `t` with `16rρ* ≤ t ≤ M`:
+  - The disc `D(c, t/2)`, `c = (1 − t/2M)w`, lies in `D(0,M) ∩ D(w, t)`. Its part outside `D(w, t/4)` has area
+    `≥ 3πt²/16`.
+  - That part is covered by the discs `D^r(λ)`, `λ ∈ A_M`. Those that meet it have `rρ(λ) ≤ rρ* ≤ t/16` and
+    `t/8 ≤ |λ − λ*_M| < 2t`. Comparing areas gives `Σ_{t/8≤|λ−λ*_M|<2t} ρ(λ)ρ*/|λ−λ*_M|² ≥ 3/(64r²)`.
+  - The scales `t_k = 16^k·16rρ*` give disjoint ranges `[t_k/8, 2t_k)`, and there are `≳ log(M/ρ*)` of them below
+    `M`. So the sum (15) is `≳ r^{−2}log(M/ρ*) → ∞`, a contradiction.
+- **Status:** confirmed by the Lean proof (M13 §8.2, `exists_sum_massRadius_mul_div_sq_gt`, `theorem31`).
+
 ### N-94 (T) — Corollary 32, proof, p. 896
 - **Printed:** (l. 2647) `$\|f|_{\Lambda'}\|_{\ellpa}\le 1/n$`; (l. 2650–2652) "`$g_\mu(z) = f(z)(z-\lambda)/(z-\mu)^k$`
   where `k` is the multiplicity of `f` at `μ`".
@@ -1185,7 +1275,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - `\|f_n|_{\Lambda'}\|_{\ellpa}\le 1/n`: the limit `f` is introduced later.
   - `k` must be the multiplicity of `f(z)(z−λ)` at `μ` (equivalently `g_λ = f`). As written, `k = 0` at `μ = λ`, so
     `g_λ(λ) = 0` and `h = Σv_λg_λ/g_λ(λ)` is undefined.
-- **Status:** B15, B43; M13 (S-23); rv7.
+- **Status:** B15, B43; M13 (S-23); rv7; confirmed by the Lean proof (M13 §8.2, `corollary32`). With the corrected
+  `k`, one formula `g_μ(z) = f(z)(z−λ)/(z−μ)^k` serves every `μ ∈ Λ`, including the deleted point `λ` (there
+  `k = 1`, since `f(λ) ≠ 0`). `k ≥ 1` always, and `g_μ(μ) ≠ 0`. This is exactly the construction of the formal proof.
 - **TeX:** l. 2647: `f|_{\Lambda'}` → `f_n|_{\Lambda'}`; l. 2651: "multiplicity of $f$ at $\mu$" → "multiplicity of
   $f(z)(z-\lambda)$ at $\mu$".
 
@@ -1248,6 +1340,18 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Lean:** `lemma33_beurlingSigma`, `isInterpolating_insert`.
 - **TeX:** l. 2712–2713 → "By Proposition~\ref{weak_stability}, $\Lambda^*\in\Int\mathcal F^p_{\phi^*}$; since
   $0\notin\Lambda^*$, the first part of the lemma for $\phi^*$ gives $\Lambda^*\cup\{0\}\in\Int\mathcal F^p_{\phi^*}$".
+
+### N-166 (S) — Lemma 33, proof, pp. 896–897: one approximant suffices
+- **Where:** l. 2714–2738. From `f ∈ F^p_{φ*}` with `f|Λ* = 0`, `|f(0)| = 1`, the paper builds approximants `f_n` with
+  `‖f_n|Λ_n‖ ≤ ε_n`, `ε_n ↓ 0` "as in the proof of Proposition 28". It then corrects them by interpolants `g_n` with
+  `‖g_n‖ ≤ ε_nM(Λ)` and gets the contradiction from `|g_n(0)| ≲ ε_n → 0`.
+- **Simpler:** one tolerance `η > 0`, fixed in advance, suffices. Choose `η` with `C₀ηM(Λ) ≤ c/2`, `C₀` the constant
+  of Lemma 19(a). Then for every large `n` one approximant with `‖f_n|Λ_n‖ ≤ η` gives `h_n = f_n − g_n` with
+  `h_n|Λ_n = 0`, `‖h_n‖ ≤ C + ηM(Λ)` and `|h_n(0)| ≥ c/2`. So `σ(0,Λ_n)` is bounded below for all large `n`, against
+  `σ(0,Λ_n) ≤ 1/n`. No sequence `ε_n → 0` and no further extraction are needed.
+- The same argument, run with sets `Λ_n` that vary with `n` (uniformly separated and interpolating with a common
+  constant), gives the uniform version of Lemma 33 that Lemma 45 needs (N-144).
+- **Status:** confirmed by the Lean proof (M13 §8.2, `lemma33_beurlingSigma`, `lemma33_uniform`).
 
 ---
 
@@ -1517,20 +1621,53 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **TeX:** l. 3252: "Let $\varepsilon>0$" → "Let $0<\varepsilon<1$"; rename the loss `\epsilon` → `\theta` in the
   statement and in the last lines of the proof.
 
-### N-121 (G, unresolved) — Lemma 40, proof, p. 904: "Lemma 9 with `r^k = t^τ`"
-- **Printed** (l. 3339–3344): "Applying Lemma 9 with `r^k = t^τ` and `τ` so that `0 < (ε−τ)γ < 1`, we see that there
+### N-121 (G, resolved by the formalization) — Lemma 40, proof, p. 904: "Lemma 9 with `r^k = t^τ`"
+- **Printed** (l. 3339–3352): "Applying Lemma 9 with `r^k = t^τ` and `τ` so that `0 < (ε−τ)γ < 1`, we see that there
   exist `δ ∈ (0,1)`, `c > 0` and a function `ϵ(t) = ct^{1−δ}` such that
-  `∪_{s∉D^{t+cϵ(t)}(z)}D^η(s) ⊂ ℂ ∖ D^{εϵ(t)}(i)`."
-- **Unclear:**
+  `∪_{s∉D^{t+cϵ(t)}(z)}D^η(s) ⊂ ℂ ∖ D^{εϵ(t)}(i)`. Finally, for `t` big enough Lemma 34(e) yields
+  `‖P_S(κ(·,i)) − κ(·,i)‖² ≲ ∫_{ℂ∖D^{εϵ(t)}(i)}|κ(ξ,i)|²e^{−2φ(ξ)}dσ(ξ) ≲ ϵ`." Here `i ∈ I ∩ D^t(z)`, and the
+  enlargement `r` of `W_S = ⟨k̃(·,s) : s ∈ S ∩ D^{t+r}(z)⟩` is "a suitable `r ≃ ϵ(t)`".
+- **What is wrong or unclear:**
   - The notation `r^k` does not occur in Lemma 9, and the condition on `τ` is unclear.
-  - With the corrected Lemma 9 (N-23), `ϵ(s) = c r s^{1−γ²}`. Taking `r = t^τ` gives `ϵ(t) = ct^{1−(γ²−τ)}`, which
-    has the claimed form when `τ < γ²`.
-  - The intended argument could not be reconstructed with certainty.
-- **Not needed:** the only geometric input is `ρ(i) ≲ (1+t)^{1−δ}ρ(z)` for `i ∈ D̄^t(z)` (Lemma 2 in the form of
-  N-13).
-- **Status:** unresolved — `fixed/SOURCE_DIFFERENCES.md` §3c; M16 #5; rv2 ("confirmed; not needed in the new proof").
-- **TeX (suggested, for the author to check):** l. 3339–3341 → "By Lemma~\ref{christ} there are $\delta\in(0,1)$ and
-  $c>0$ such that, with $\epsilon(t)=ct^{1-\delta}$, …".
+  - The printed inclusion is false in general (noticed while preparing `fixed/`, CHANGES.md; checked here). The
+    excluded disc `D^{εϵ(t)}(i)` has radius `εϵ(t)ρ(i)`, while `D^t(z)` and the points `s ∉ D^{t+cϵ(t)}(z)` are only
+    `cϵ(t)ρ(z)` apart.
+    - `ρ(i)` can be of order `t^κρ(z)`, `κ > 0`. For example, take `φ = |z|^β`, `β < 2`, `z = 0`, `|i| ≈ t`; then
+      `κ = 1 − β/2`.
+    - So the radius exceeds the gap by a factor `≈ (ε/c)t^κ → ∞`, and the inclusion fails for `i` near `∂D^t(z)`.
+  - A plausible reading is the corrected Lemma 9 (N-23) with `r = t^τ`, `0 < τ < γ²`, excluding `D^{t^τ}(i)`, i.e. a
+    radius that grows more slowly. This gives `ϵ(t) = ct^{1−(γ²−τ)}`, but it needs the constant of Lemma 9 uniform in
+    `r` (N-23, (S)) and one more application of Lemma 2 for the discs `D^η(s)`.
+- **What is actually needed:** a radius `R(t)ρ(i)` around `i` with `R(t) → ∞`, so that Lemma 34(e) applies uniformly
+  in `z` and `i`. `R(t)` cannot be a constant: the statement fixes `ϵ(t)` before the tolerance `ϵ` (`θ` in the
+  corrected text, N-120), so only `t₀` may depend on it. For this, Lemma 2 and the Lipschitz bound (6) suffice:
+  - Lemma 2 (for `i` and `z` when `z ∉ D(i)`) and Corollary 3 (otherwise) give `A ≥ 1`, `δ ∈ (0,1)` with
+    `ρ(i) ≤ A(1+t)^{1−δ}ρ(z)` for `i ∈ D^t(z)`.
+  - Put `ϵ(t) = A(1+t)^{1−δ/2}`, which is positive, nondecreasing (N-125, item 1) and `o(t)`, and take `r = ϵ(t)`,
+    `η ≤ 1/2`.
+  - For `i ∈ D^t(z)`, `s ∉ D^{t+ϵ(t)}(z)`, `ζ ∈ D^η(s)`: `|s−i| > ϵ(t)ρ(z) ≥ (1+t)^{δ/2}ρ(i)`, and
+    `ρ(s) ≤ ρ(i) + |s−i|` by (6). Hence
+    `|ζ−i| ≥ |s−i| − ηρ(s) ≥ (1−η)|s−i| − ηρ(i) ≥ R(t)ρ(i)`, with `R(t) = ((1+t)^{δ/2} − 1)/2 → ∞`.
+  - So `∪_{s∉D^{t+ϵ(t)}(z)}D^η(s) ⊂ ℂ ∖ D^{R(t)}(i)`, and Lemma 34(e) for the weight `(1−ε)φ` gives
+    `‖P_S(κ(·,i)) − κ(·,i)‖² ≲ θ²` for `t ≥ t₀(θ)`. The functions `ρ` and the measures `σ` of `φ` and `(1−ε)φ` are
+    comparable, so the discs of either weight can be used.
+- **The formal proof** does not use the trace argument (N-122). M16's `lemma40_general` proves
+  `n_I(z,t) ≤ n_S(z, t + A(1+t)^{1−δ})` for all `z` and all `t ≥ 0`, with no `(1−θ)` loss and for the discs of either
+  weight, by the dimension argument. Its only geometric input is the bound `ρ(i) ≤ A(1+t)^{1−δ}ρ(z)` above (Lemma 2 via
+  `massRadius_comparison`). There a fixed radius suffices, because the dimension count has no tolerance, so the
+  enlargement is `(1+t)^{1−δ}` itself rather than `(1+t)^{1−δ/2}`.
+- **Status:** resolved by the formalization (M16 §6.1, `lemma40_general`, `lemma40`); `fixed/SOURCE_DIFFERENCES.md`
+  §3c; M16 #5; rv2 ("confirmed; not needed in the new proof"). The replacement text below was checked by hand while
+  compiling this notebook (not refereed). It is applied in `fixed/ph46_fixed.tex`.
+- **TeX:** l. 3339–3352 → "By Lemma~\ref{christ} (applied to $i$ and $z$; Corollary~\ref{rho} if $z\in D(i)$) there
+  are $A\geq1$ and $\delta\in(0,1)$ such that $\rho(i)\leq A(1+t)^{1-\delta}\rho(z)$ for all $i\in D^t(z)$. Let
+  $\epsilon(t)=A(1+t)^{1-\delta/2}$, take $r=\epsilon(t)$, and assume $\eta\leq1/2$. If $i\in D^t(z)$,
+  $s\notin D^{t+\epsilon(t)}(z)$ and $\zeta\in D^\eta(s)$, then $|s-i|>\epsilon(t)\rho(z)\geq(1+t)^{\delta/2}\rho(i)$
+  and $\rho(s)\leq\rho(i)+|s-i|$ by \eqref{lipschitz}, so that
+  $|\zeta-i|\geq(1-\eta)|s-i|-\eta\rho(i)\geq R(t)\rho(i)$, where $R(t)=((1+t)^{\delta/2}-1)/2\to\infty$. Hence
+  $\bigcup_{s\notin D^{t+\epsilon(t)}(z)}D^\eta(s)\subset\C\setminus D^{R(t)}(i)$. Finally, for $t$ big enough Lemma
+  \ref{peak-functions}(e) (for the weight $(1-\varepsilon)\phi$, whose $\rho$ and $\sigma$ are comparable to those of
+  $\phi$) yields [the last display, with $D^{R(t)}(i)$ in place of $D^{\varepsilon\epsilon(t)}(i)$]."
 
 ### N-122 (S) — Lemma 40 by a dimension argument, pp. 903–905
 - **Simplification:** the trace argument (frames, dual frame, Riesz basis, orthogonal projections, `tr(P_IP_S)`) can be
@@ -1538,11 +1675,17 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `t ≥ 0`, with no `(1−ϵ)` loss.
   - The linear map `(a_i)_{i∈I∩D̄^t(z)} ↦ (Σ_i a_iκ_i(s))_{s∈S∩D̄^{t+r}(z)}` is injective once `r ≳ (1+t)^{1−δ}`
     (sampling inequality, Schur test on the tail, Bessel at the points of `I`).
-  - Only the decay (Lemma 34(c)) of the `g_i` and the Bessel inequality are used. Neither the upper Riesz bound nor
-    Lemma 34(e) is needed.
+  - The proof uses only:
+    - Lemma 34(a) and (c) for the `g_i`, and `g_i ∈ F²_φ`;
+    - the Bessel inequality at the points of `I`;
+    - the sampling upper bound `‖F‖ ≤ L‖F|S‖`.
+  - Not needed: Lemma 34(b), (d), (e), the Riesz basis property and the lower sampling inequality.
+  - The only geometric input is Lemma 2, `ρ(i) ≲ (1+t)^{1−δ}ρ(z)` for `i ∈ D^t(z)`; Lemma 9 is not used (N-121).
   - It gives the counting inequality for the discs of both weights, which settles the "which `ρ`" question of
     N-125 and N-140.
-- **Status:** M16 #6, #7; rv2 (verified).
+- **Status:** M16 #6, #7; rv2 (verified); confirmed by the Lean proof (M16 §6.1, `lemma40_general`). Its core is an
+  abstract lemma, `card_le_card_of_tail`: unit values on `I`, a Bessel constant `B`, a sampling constant `L`, and row
+  and column sums `≤ R` of the tail kernel with `BLR < 1` give `#I₀ ≤ #S₀`.
 - **Lean:** `lemma40_general`, `lemma40`, `density_le_of_countRho_le`.
 
 ### N-123 (T) — Theorem 39, proof, p. 905
@@ -1572,7 +1715,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 
 ### N-125 (G) — Theorem 39, proof, p. 905: bookkeeping
 1. Lemma 40 at `t′ = t − ϵ(t)` gives `n_S(z, t′ + ϵ(t′))`, and `t′ + ϵ(t′) ≤ t` needs `ϵ(t − ϵ(t)) ≤ ϵ(t)`. This
-   holds for nondecreasing `ϵ`, e.g. `ct^{1−δ}`.
+   holds for nondecreasing `ϵ`, e.g. `ct^{1−δ}` or the `A(1+t)^{1−δ/2}` of the corrected proof (N-121).
 2. The net `I` is for `(1−2ε)φ`, so its counting bound is in terms of `ρ_{(1−2ε)φ}` and `Δ((1−2ε)φ)`. Passing to
    `ρ_φ` and `Δφ` needs the scaling of densities (N-119).
 3. Lemma 40 is applied with the weights `(1−ε)φ` and `φ`; whose discs are those of its conclusion is not said
@@ -1623,7 +1766,10 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - (9) is stated inside the proof of Lemma 16 with `ρ_r := ρ_{φ/r}`, which clashes with `φ_r = e^{−r}φ` here.
   - "(9) with `t = e^r`" means `ρ_{φ/e^r} = ρ_{φ_r}`, and (9) has no variable `t`.
   - Directly from (4): `ρ_{e^{−r}μ}(z) ≥ (e^r/(2A))^γρ_μ(z)`.
-- **Status:** M17 (N17-2); rv3.
+- **Status:** M17 (N17-2); rv3; confirmed by the Lean proof (M17 §6.1, `eq16`). The formal proof takes (16)
+  from the growth `ρ_{μ/t} ≥ ct^γρ_μ`, `t ≥ 1`, of the scale of the quasi-squares of mass `t` in Remark 3. That
+  growth is (4) read at the radius of `μ`-mass `t` (M05 `massRadius_inv_smul_ge`, with the partition lemmas). The
+  formal proof uses neither (9) nor Lemma 16.
 - **Lean:** `eq16`.
 - **TeX:** l. 3417: "Using \eqref{gros_rho} with $t=e^r$" → "Using \eqref{gros_rho} for the weight $\phi/e^r=\phi_r$
   (i.e. with $r$ replaced by $e^r$)".
@@ -1789,7 +1935,29 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - The constant of Lemma 45 then depends neither on `R` nor on `Σ` (quantifiers `∀Λ ∃C ∀Σ, R`), and Lemma 46 chooses
     `R` from Corollary 7 *after* `C`. `Σ` need not be a net (N-149).
 - **Status:** confirmed — M18 (N18-1); rv3 (with the computation; its finding 1 adjusted the repair so that only the
-  cluster version of Lemma 33 is used).
+  cluster version of Lemma 33 is used); confirmed by the Lean proof (M18, `lemma45`, `lemma46`,
+  `interpolation_necessity`), with the quantifiers above.
+- **The formal proof differs from the repair above in two details.** Neither changes the statements.
+  - *The auxiliary sequence.* It is not the sparse sequence of the blueprint (a maximal separated set moved by
+    pigeonhole). It is a maximal `R₁`-separated subset `Γ` of the points far from `Λ`,
+    `Ω = {x : |x−λ| ≥ hρ(x) for all λ ∈ Λ}`, `h = min(δ,1)/32` (`exists_sparse_avoiding`). No point is moved and
+    no counting bound for `Λ` is used. The construction is N-149.
+  - *The points `c_j` of Lemma 45.* They lie on a segment, `c_j = z_k + sρ(z_k)(1 + j/(q+1))`, not on a circle. So
+    no roots of unity are needed, and `f_k = G·Π_σ(z−σ)/(z_k−σ)` with `G Π_j(z−c_j) = g_k Π_j(z_k−c_j)`. The
+    `q = m + N` points give `N` extra orders of decay, which absorb the factors of the at most `N` points of
+    `Σ ∩ D̄^R(z_k)`.
+- **The corrected TeX** (`fixed/ph46_fixed.tex`, §8) keeps the blueprint's sparse sequence (a maximal
+  `3r′`-separated sequence moved by `≤ ρ/2`), the circle points `c_j` with the normalisation of N-145, and at most
+  one point of `Σ` in each `D̄^r(z)`.
+  It was re-checked after the implementation and is correct:
+  - the separation constant `δ₀` of `Z = Λ ∪ Σ` depends only on `Λ`;
+  - the constant `C` of Lemma 45 does not depend on `r` or `Σ`. The cluster `{z_k, c_1, …, c_M}` is added by the
+    uniform Lemma 33 (N-144), and the factor `(z−σ)/(z_k−σ)` costs one order of decay;
+  - in Lemma 46, `m` is chosen first, then `C`, then `r`. The condition `z_j ∉ D̄^r(z_k)` gives
+    `d_φ(z_j,z_k) ≳ r^δ` (Lemma 4(b), lower bound, and symmetry), and Corollary 7 is uniform over sequences with
+    separation constant `δ₀`;
+  - the end of §8 is the superadditivity `D⁺(Λ) + D⁻(Σ) ≤ D⁺(Z) ≤ 1/2π`, since `Λ ∩ Σ = ∅`.
+  No change is needed there.
 - **Lean:** `lemma45`, `lemma46`, `exists_sparse_avoiding`, `interpolation_necessity`.
 - **TeX:** statement level.
   - Lemma 45 (l. 3631–3644): "(b) $f_k(z_j)=0$ for all $z_j\in D^{1/\varepsilon}(z_k)$" → "(b) $f_k(z_j)=0$ for all
@@ -1862,9 +2030,21 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `D⁻_{Δφ}(Σ) > 0`.
 - For `Σ` one can take a maximal `3R′`-separated set, each point moved by `≤ ρ/2` to avoid `Λ` (pigeonhole). Its lower
   density is positive by a covering argument.
+- **Simpler still (the formal proof):** no moving of points and no counting bound. Let `Λ` be `δ`-separated,
+  `c = min(δ,1)/4` and `h = c/8`.
+  - *Points far from `Λ` are everywhere.* For every `z`, one of `z` and `z + (c/2)ρ(z)` is at distance
+    `≥ (c/4)ρ(z)` from `Λ`. Otherwise two points of `Λ` would lie within `cρ(z)` of each other, while their
+    separation is `≥ δρ(λ₁) ≥ 3cρ(z)`. That point lies in `Ω = {x : |x−λ| ≥ hρ(x) for all λ ∈ Λ}`.
+  - *The sequence.* Take for `Σ` a maximal `R₁`-separated subset of `Ω` (Zorn's lemma). Then `Λ ∩ Σ = ∅`, `Σ` is
+    `R`-separated, and `Λ ∪ Σ` is `min(δ, h/(1+h))`-separated, independently of `R`. By maximality and the first
+    point, every `w` has a point of `Σ` within `T(R)ρ(w)`.
+  - *Positive lower density* follows from this covering property and doubling alone. If `2^k > 2T + 1` and `t ≥ 1`,
+    then `D^t(z) ⊂ ⋃_{σ ∈ Σ ∩ D̄^{2^kt}(z)} D^{T′}(σ)`, using only `ρ(w) ≤ (1+t)ρ(z)`. Then
+    `μ(D^{2^kt}(z)) ≤ C_μ^kμ(D^t(z))` gives `D⁻_{Δφ}(Σ) ≥ (C_μ^kK)^{−1} > 0`, where `μ(D^{T′}(σ)) ≤ K` by (4).
 - The conclusion is then `D⁺(Λ) ≤ 1/2π − D⁻(Σ) < 1/2π` by superadditivity, with no `(1 ± ε)` bookkeeping and no
   avoidance property of multipliers.
-- **Status:** M18 (N18-3); rv3 (verified).
+- **Status:** M18 (N18-3); rv3 (verified); confirmed by the Lean proof (M18 §6, `exists_sparse_avoiding`,
+  `upperDensity_add_lowerDensity_le`), with the simpler construction above.
 - **Lean:** `exists_sparse_avoiding`, `upperDensity_add_lowerDensity_le`.
 
 ---
@@ -2125,6 +2305,33 @@ For the corrected version, which starts from the TeX, the following changes shou
 Issues found while proving the statements are logged here as I-entries, as in the companion projects. They concern
 the formalization, not the paper, unless stated otherwise.
 
+### Paper-level findings of the implementation phase
+
+Every frozen statement is now proved. No module found a new erratum (E), typo (T) or gap (G) of the paper: each
+implementation record says that the formal proofs confirm the entries of its blueprint. The proofs did find simpler
+routes. They are recorded in the paper sections, as six new entries and as updates of existing ones.
+
+| Entry | Place | What |
+|---|---|---|
+| N-161 (S, new) | Lemma 12, p. 874 | `ν_z` is doubling by Vitali's covering lemma: no sectors, no maximal separated set, no case `x < 2r`. |
+| N-162 (S, new) | Theorem 14, p. 879 | The doubling of the regularised measure needs neither Lemma 11 nor `ε(s)/s → 0` (three regimes, doubling of `μ`); `ρ_ν ≃ ρ_μ` follows from the definition of `ρ`. |
+| N-163 (S, new) | Lemma 19, pp. 883–884 | (a) is the case of inner radius `0` of (c): one mean value bound on annuli. |
+| N-164 (S, new) | Lemma 27(c), p. 891 | Bounded counts give a finite union of separated sequences by iterated maximal separated subsets: no colouring, no countability. |
+| N-165 (S, new) | Theorem 31, p. 895 | The closing integral is replaced by area counting on dyadic scales. |
+| N-166 (S, new) | Lemma 33, pp. 896–897 | One approximant (one tolerance) suffices; with varying sets the same argument gives the uniform Lemma 33 of N-144. |
+| N-121 (G, resolved) | Lemma 40, p. 904 | The step "Lemma 9 with `r^k = t^τ`" is replaced by a correct inclusion: `ϵ(t) = A(1+t)^{1−δ/2}` and the excluded disc `D^{R(t)}(i)`, `R(t) → ∞` (Lemma 2 and (6)). The printed disc `D^{εϵ(t)}(i)` is too large. The formal proof avoids the step (N-122). |
+| N-13 (S, updated) | Lemma 2, p. 869 | A two-line proof: reverse doubling and doubling on discs of mass `1`. |
+| N-37 (S, updated) | Theorem 14 | Smoothing `μ`: confirmed. |
+| N-94 (T, updated) | Corollary 32, p. 896 | With the corrected multiplicity, one formula `g_μ` serves every `μ ∈ Λ`, including the deleted point: confirmed. |
+| N-122 (S, updated) | Lemma 40 | The dimension argument uses only Lemma 34(a), (c), the Bessel inequality and the sampling upper bound. |
+| N-125 (G, updated) | Theorem 39 | Item 1 holds for the corrected `ϵ(t)` of N-121. |
+| N-129 (G, updated) | (16), p. 905 | (16) follows from the growth `ρ_{μ/t} ≳ t^γρ_μ` (from (4)), without (9): confirmed. |
+| N-143 (E, updated) | Lemmas 45–46 | The formal route (auxiliary sequence, points `c_j` on a segment) is recorded; the corrected §8 of `fixed/` was re-checked and is correct. |
+| N-149 (S, updated) | §8 | The auxiliary sequence is a maximal separated subset of the points far from `Λ`: no net, no moving of points, no counting bound. |
+| N-24, N-83 (updated) | Lemma 12, Lemma 27(c) | Pointers to N-161 and N-164. |
+
+The corrected TeX in `fixed/` applies N-121. The S entries need no TeX change (`fixed/CHANGES.md`).
+
 ### I-01 (D) — Transfer between comparable weights needs measurable weights
 Found while implementing M08 (`Transfer.lean`). Seven frozen statements (`IsComparableWeight.{fockNorm_le,
 exists_fockNorm_le, memFock_iff, isSampling_iff, isInterpolating_iff}`, `isSampling_iff_of_comparable`,
@@ -2150,3 +2357,31 @@ unused-variables linter warnings. No change to the paper.
 Found while implementing M13 (`NoSampInt.lean`). After I-03, the hypothesis `Continuous φ` of the frozen
 `beurling_insert` (Beurling's inequality `M(Λ ∪ {z}) ≤ M + (1 + C₀M)/σ`) became unused; it was removed (approved
 change). No change to the paper.
+
+### Blueprint corrections
+
+Errors in the blueprint text, not in the paper, found during the implementation. The original blueprint sections are
+kept as written. The correction is in the implementation notes of the module (section given), and the formal proof
+follows the correction.
+
+- **M08 §4.1, §6.1** (`Transfer.lean`): seven transfer lemmas were stated and proved without measurability of the
+  weights. That is false with Mathlib's convention that `eLpNorm` of a non-measurable function is `∞`. The statements
+  were corrected (I-01, M08 §7.1).
+- **M11 §4.5** (`lemma22b`), **M12 §4.15** (`fockNorm_transl`): no measurability of the harmonic part `H`; false for
+  `p < ∞`. Corrected (I-02, M11 §7.1).
+- **M07 §4.1** (`fockNorm_add_le`), **M13 §4.21** (`beurling_insert`): the statements had hypotheses that the proofs
+  do not use. They were removed (I-03, I-04).
+- **M13 §4.9** (`exists_cutoff`): the cut-off `smoothTransition((R₂ − |z|)/(R₂ − R₁))` is not smooth at `0` as a
+  composition, since `|z|` is not differentiable there. It is constant near `0`, but that needs a gluing step. Replaced
+  by `smoothTransition((R₂² − |z|²)/(R₂² − R₁²))`, which is globally smooth with `|∂̄X| ≤ 2M/(R₂ − R₁)` (M13 §8.1). In
+  §4.10 the choice `R₂ = R₁²` is unnecessary: `R₂ = 2R₁` works, by the sublinear growth `ρ(z) ≲ R^β`, `β < 1`, on
+  `D̄(0,R)`.
+- **M20 §3.4, step 1** (`weightedSpace_fockNorm`): the claim that `eLpNorm g p = (∫‖g‖^p)^{1/p}` holds "for every `g`,
+  measurable or not" is false in this Mathlib. The formula needs `AEStronglyMeasurable`; otherwise `eLpNorm = ∞`. The
+  proof splits on the measurability of `f e^{−φ}`, which holds exactly when that of `f e^{−ψ}` does (M20 §6.1).
+- **M18 §4.3, §4.7**: not errors, but the planned constructions were replaced by simpler ones. The auxiliary sequence
+  is now a maximal separated subset of the points far from `Λ` (N-149), and the points `c_j` of Lemma 45 lie on a
+  segment (N-143). The docstring of `exists_sparse_avoiding` was updated (M18 §6).
+
+The other deviations recorded in the implementation notes are simplifications or changes of constants, not
+corrections. Those that concern the paper are N-161–N-166 and the updates listed above.
