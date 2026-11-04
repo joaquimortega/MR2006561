@@ -634,10 +634,105 @@ def transOpInv (x : ℂ) (s : ℝ) (H : ℂ → ℂ) (g : ℂ → ℂ) (ζ : ℂ
   g (tauInv x s ζ) * Complex.exp (H (tauInv x s ζ))
 
 theorem transOp_transOpInv (x : ℂ) {s : ℝ} (hs : s ≠ 0) (H g : ℂ → ℂ) :
-    transOp x s H (transOpInv x s H g) = g := sorry
+    transOp x s H (transOpInv x s H g) = g := by
+  funext z
+  simp only [transOp, transOpInv, tauInv_tau x hs, mul_assoc, ← Complex.exp_add, add_neg_cancel,
+    Complex.exp_zero, mul_one]
 
 theorem transOpInv_transOp (x : ℂ) {s : ℝ} (hs : s ≠ 0) (H f : ℂ → ℂ) :
-    transOpInv x s H (transOp x s H f) = f := sorry
+    transOpInv x s H (transOp x s H f) = f := by
+  funext ζ
+  simp only [transOp, transOpInv, tau_tauInv x hs, mul_assoc, ← Complex.exp_add, neg_add_cancel,
+    Complex.exp_zero, mul_one]
+
+theorem differentiable_tau (x : ℂ) (s : ℝ) : Differentiable ℂ (tau x s) := by
+  unfold tau; fun_prop
+
+theorem differentiable_tauInv (x : ℂ) (s : ℝ) : Differentiable ℂ (tauInv x s) := by
+  unfold tauInv; fun_prop
+
+theorem differentiable_transOp (x : ℂ) (s : ℝ) {H f : ℂ → ℂ} (hH : Differentiable ℂ H)
+    (hf : Differentiable ℂ f) : Differentiable ℂ (transOp x s H f) :=
+  (hf.comp (differentiable_tau x s)).mul hH.neg.cexp
+
+theorem differentiable_transOpInv (x : ℂ) (s : ℝ) {H g : ℂ → ℂ} (hH : Differentiable ℂ H)
+    (hg : Differentiable ℂ g) : Differentiable ℂ (transOpInv x s H g) :=
+  (hg.comp (differentiable_tauInv x s)).mul (hH.comp (differentiable_tauInv x s)).cexp
+
+/-- The pointwise identity behind Lemma 22(b): `|T f| e^{-ψ} = |f ∘ τ| e^{-φ ∘ τ}`. -/
+theorem norm_transOp_mul_exp {φ ψ : ℂ → ℝ} {x : ℂ} {s : ℝ} {H : ℂ → ℂ}
+    (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (f : ℂ → ℂ) (z : ℂ) :
+    ‖transOp x s H f z‖ * Real.exp (-ψ z) = ‖f (tau x s z)‖ * Real.exp (-φ (tau x s z)) := by
+  rw [transOp, norm_mul, Complex.norm_exp, Complex.neg_re, hH, mul_assoc, ← Real.exp_add]
+  congr 2
+  ring
+
+/-- The complex form: `(T f) e^{-ψ} = ((f e^{-φ}) ∘ τ) e^{-i Im H}`. -/
+theorem transOp_mul_exp_eq {φ ψ : ℂ → ℝ} {x : ℂ} {s : ℝ} {H : ℂ → ℂ}
+    (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (f : ℂ → ℂ) (z : ℂ) :
+    transOp x s H f z * (Real.exp (-ψ z) : ℂ) =
+      f (tau x s z) * (Real.exp (-φ (tau x s z)) : ℂ) * Complex.exp (-((H z).im * I)) := by
+  rw [transOp, Complex.ofReal_exp, Complex.ofReal_exp, mul_assoc, mul_assoc, ← Complex.exp_add,
+    ← Complex.exp_add]
+  congr 2
+  apply Complex.ext
+  · simp only [add_re, neg_re, ofReal_re, hH, mul_re, ofReal_im, I_re, I_im]
+    ring
+  · simp
+
+/-- Multiplying by a measurable unimodular function does not change `eLpNorm` (also when the
+function is not a.e. strongly measurable, where both sides are `∞`). -/
+theorem eLpNorm_mul_of_norm_eq_one {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {F u : α → ℂ} (hu : Measurable u) (hu1 : ∀ z, ‖u z‖ = 1) (p : ℝ≥0∞) :
+    eLpNorm (fun z ↦ F z * u z) p ν = eLpNorm F p ν := by
+  by_cases hF : AEStronglyMeasurable F ν
+  · exact eLpNorm_congr_norm_ae (hF.mul hu.aestronglyMeasurable) hF
+      (Eventually.of_forall fun z ↦ by simp [hu1])
+  · have hF' : ¬ AEStronglyMeasurable (fun z ↦ F z * u z) ν := by
+      intro h
+      apply hF
+      have hu0 : ∀ z, u z ≠ 0 := fun z h0 ↦ by simpa [h0] using hu1 z
+      have : F = fun z ↦ (F z * u z) * (u z)⁻¹ := by
+        funext z; rw [mul_assoc, mul_inv_cancel₀ (hu0 z), mul_one]
+      rw [this]
+      exact h.mul hu.inv.aestronglyMeasurable
+    rw [eLpNorm_of_not_aestronglyMeasurable hF, eLpNorm_of_not_aestronglyMeasurable hF']
+
+/-- The measure `σ` of the pull-back is the pull-back of `σ` (by identity (11)). -/
+theorem sigmaMeasure_pullback (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) :
+    sigmaMeasure (pullback μ x s) = pullback (sigmaMeasure μ) x s := by
+  have h1 : sigmaMeasure μ = densityMeasure (fun z ↦ (massRadius μ z ^ 2)⁻¹) := rfl
+  rw [h1, pullback_densityMeasure _ x hs]
+  unfold sigmaMeasure densityMeasure pullbackDensity
+  congr 1
+  funext z
+  rw [massRadius_pullback μ x hs, div_pow, inv_div, div_eq_mul_inv]
+
+theorem map_tau_sigmaMeasure_pullback (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) :
+    Measure.map (tau x s) (sigmaMeasure (pullback μ x s)) = sigmaMeasure μ := by
+  rw [sigmaMeasure_pullback μ x hs, pullback,
+    Measure.map_map (continuous_tau x s).measurable (continuous_tauInv x s).measurable]
+  have : tau x s ∘ tauInv x s = id := funext (tau_tauInv x hs.ne')
+  rw [this, Measure.map_id]
+
+/-- **Lemma 22(b) with a measurable `H`** (the form used in this file and downstream; the frozen
+`lemma22b`, without any measurability of `H`, fails for `p < ∞`, see the implementation notes):
+`T` is an isometry `F^p_φ → F^p_ψ` for every `p` and every scale. -/
+theorem lemma22b_of_measurable {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
+    {H : ℂ → ℂ} (hHm : Measurable H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (p : ℝ≥0∞)
+    (f : ℂ → ℂ) :
+    fockNorm ψ (pullback μ x s) p (transOp x s H f) = fockNorm φ μ p f := by
+  unfold fockNorm
+  split_ifs with hp
+  · rw [← (tau_surjective x hs.ne').iSup_comp fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))]
+    simp_rw [norm_transOp_mul_exp hH]
+  · have hu : Measurable fun z ↦ Complex.exp (-((H z).im * I)) := by fun_prop
+    have hu1 : ∀ z, ‖Complex.exp (-((H z).im * I))‖ = 1 := fun z ↦ by
+      rw [Complex.norm_exp]; simp
+    rw [← map_tau_sigmaMeasure_pullback μ x hs,
+      (measurableEmbedding_tau x hs.ne').eLpNorm_map_measure]
+    simp_rw [transOp_mul_exp_eq hH]
+    exact eLpNorm_mul_of_norm_eq_one hu hu1 p
 
 /-- **Lemma 22(b)** (p. 887): `T` is an isometry `F^p_φ → F^p_ψ` for every `p` and every scale,
 whenever `Re H = φ ∘ τ_{x,s} - ψ` and the measure of the target is the pull-back `μ_{x,s}`. -/
@@ -648,60 +743,178 @@ theorem lemma22b {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (h
 theorem lemma22b_memFock {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (f : ℂ → ℂ) :
-    MemFock ψ (pullback μ x s) p (transOp x s H f) ↔ MemFock φ μ p f := sorry
+    MemFock ψ (pullback μ x s) p (transOp x s H f) ↔ MemFock φ μ p f := by
+  unfold MemFock
+  rw [lemma22b_of_measurable μ x hs hHd.continuous.measurable hH p f]
+  constructor
+  · rintro ⟨hd, hn⟩
+    refine ⟨?_, hn⟩
+    rw [← transOpInv_transOp x hs.ne' H f]
+    exact differentiable_transOpInv x s hHd hd
+  · rintro ⟨hd, hn⟩
+    exact ⟨differentiable_transOp x s hHd hd, hn⟩
 
 /-- The identity `‖f|Λ‖_{ℓ^p_φ(Λ)} = ‖T f|Λ_x‖_{ℓ^p_{φ_x}(Λ_x)}` (proof of Lemma 23(b)), with
 `Λ_{x,s} = τ_{x,s}⁻¹(Λ)`. -/
 theorem seqNorm_transOp {φ ψ : ℂ → ℝ} (x : ℂ) {s : ℝ} (hs : 0 < s) {H : ℂ → ℂ}
     (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (p : ℝ≥0∞) (Λ : Set ℂ) (v : ℂ → ℂ) :
-    seqNorm ψ p (tau x s ⁻¹' Λ) (transOp x s H v) = seqNorm φ p Λ v := sorry
+    seqNorm ψ p (tau x s ⁻¹' Λ) (transOp x s H v) = seqNorm φ p Λ v := by
+  unfold seqNorm
+  simp_rw [norm_transOp_mul_exp hH]
+  split_ifs with hp
+  · conv_rhs => rw [← image_preimage_eq Λ (tau_surjective x hs.ne'), iSup_image]
+  · congr 1
+    let e : ↥(tau x s ⁻¹' Λ) ≃ ↥Λ :=
+      { toFun := fun a ↦ ⟨tau x s a, a.2⟩
+        invFun := fun b ↦ ⟨tauInv x s b, by simp [tau_tauInv x hs.ne', b.2]⟩
+        left_inv := fun a ↦ Subtype.ext (tauInv_tau x hs.ne' a)
+        right_inv := fun b ↦ Subtype.ext (tau_tauInv x hs.ne' b) }
+    exact e.tsum_eq fun b : ↥Λ ↦ ENNReal.ofReal (‖v b‖ * Real.exp (-φ b)) ^ p.toReal
 
 /-! ## Lemma 23 -/
 
 /-- **Lemma 23(a)** (p. 888), with the same separation constant. -/
 theorem lemma23a_with (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (δ : ℝ) (Λ : Set ℂ) :
-    IsRhoSeparatedWith (pullback μ x s) δ (tau x s ⁻¹' Λ) ↔ IsRhoSeparatedWith μ δ Λ := sorry
+    IsRhoSeparatedWith (pullback μ x s) δ (tau x s ⁻¹' Λ) ↔ IsRhoSeparatedWith μ δ Λ := by
+  have key : ∀ a b, δ * max (massRadius (pullback μ x s) a) (massRadius (pullback μ x s) b) ≤
+      dist a b ↔ δ * max (massRadius μ (tau x s a)) (massRadius μ (tau x s b)) ≤
+        dist (tau x s a) (tau x s b) := by
+    intro a b
+    rw [massRadius_pullback μ x hs, massRadius_pullback μ x hs, dist_tau x hs,
+      max_div_div_right hs.le, mul_div_assoc', div_le_iff₀ hs, mul_comm (dist a b) s]
+  constructor
+  · intro h a ha b hb hab
+    obtain ⟨a', rfl⟩ := tau_surjective x hs.ne' a
+    obtain ⟨b', rfl⟩ := tau_surjective x hs.ne' b
+    exact (key a' b').1 (h a' ha b' hb fun e ↦ hab (by rw [e]))
+  · intro h a ha b hb hab
+    exact (key a b).2 (h _ ha _ hb ((tau_injective x hs.ne').ne hab))
 
 theorem lemma23a (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (Λ : Set ℂ) :
-    IsRhoSeparated (pullback μ x s) (tau x s ⁻¹' Λ) ↔ IsRhoSeparated μ Λ := sorry
+    IsRhoSeparated (pullback μ x s) (tau x s ⁻¹' Λ) ↔ IsRhoSeparated μ Λ := by
+  rw [isRhoSeparated_iff, isRhoSeparated_iff]
+  simp_rw [lemma23a_with μ x hs]
 
 theorem isFiniteUnionRhoSeparated_pullback_iff (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     (Λ : Set ℂ) :
     IsFiniteUnionRhoSeparated (pullback μ x s) (tau x s ⁻¹' Λ) ↔
-      IsFiniteUnionRhoSeparated μ Λ := sorry
+      IsFiniteUnionRhoSeparated μ Λ := by
+  constructor
+  · rintro ⟨n, Λs, hsep, hΛ⟩
+    refine ⟨n, fun i ↦ tau x s '' Λs i, fun i ↦ ?_, ?_⟩
+    · rw [← lemma23a μ x hs, preimage_image_eq _ (tau_injective x hs.ne')]
+      exact hsep i
+    · rw [← image_iUnion, ← hΛ, image_preimage_eq _ (tau_surjective x hs.ne')]
+  · rintro ⟨n, Λs, hsep, hΛ⟩
+    exact ⟨n, fun i ↦ tau x s ⁻¹' Λs i, fun i ↦ (lemma23a μ x hs _).2 (hsep i),
+      by rw [hΛ, preimage_iUnion]⟩
 
 /-- **Lemma 23(b), sampling, with the same constant** (p. 888). -/
 theorem lemma23b_sampling_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (Λ : Set ℂ) (C : ℝ≥0) :
-    IsSamplingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) C ↔ IsSamplingWith φ μ p Λ C := sorry
+    IsSamplingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) C ↔ IsSamplingWith φ μ p Λ C := by
+  have hHm := hHd.continuous.measurable
+  constructor
+  · intro h f hf
+    have := h (transOp x s H f) ((lemma22b_memFock μ x hs hHd hH p f).2 hf)
+    rwa [lemma22b_of_measurable μ x hs hHm hH, seqNorm_transOp x hs hH] at this
+  · intro h g hg
+    have hg' : MemFock φ μ p (transOpInv x s H g) := by
+      rw [← lemma22b_memFock μ x hs hHd hH, transOp_transOpInv x hs.ne']
+      exact hg
+    have := h _ hg'
+    rwa [← lemma22b_of_measurable μ x hs hHm hH, ← seqNorm_transOp x hs hH,
+      transOp_transOpInv x hs.ne'] at this
 
 theorem lemma23b_sampling {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (Λ : Set ℂ) :
-    IsSampling ψ (pullback μ x s) p (tau x s ⁻¹' Λ) ↔ IsSampling φ μ p Λ := sorry
+    IsSampling ψ (pullback μ x s) p (tau x s ⁻¹' Λ) ↔ IsSampling φ μ p Λ :=
+  exists_congr fun C ↦ and_congr Iff.rfl (lemma23b_sampling_with μ x hs hHd hH p Λ C)
 
 /-- **Lemma 23(b), interpolation, with the same constant `M`** (p. 888). -/
 theorem lemma23b_interpolating_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0) :
     IsInterpolatingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) M ↔
-      IsInterpolatingWith φ μ p Λ M := sorry
+      IsInterpolatingWith φ μ p Λ M := by
+  have hHm := hHd.continuous.measurable
+  constructor
+  · intro h v hv
+    have hv' : seqNorm ψ p (tau x s ⁻¹' Λ) (transOp x s H v) < ∞ := by
+      rwa [seqNorm_transOp x hs hH]
+    obtain ⟨g, hg, hgv, hgn⟩ := h _ hv'
+    refine ⟨transOpInv x s H g, ?_, fun a ha ↦ ?_, ?_⟩
+    · rw [← lemma22b_memFock μ x hs hHd hH, transOp_transOpInv x hs.ne']
+      exact hg
+    · have hmem : tauInv x s a ∈ tau x s ⁻¹' Λ := by simp [tau_tauInv x hs.ne', ha]
+      rw [transOpInv, hgv _ hmem, transOp, tau_tauInv x hs.ne', mul_assoc, ← Complex.exp_add,
+        neg_add_cancel, Complex.exp_zero, mul_one]
+    · rw [← lemma22b_of_measurable μ x hs hHm hH, transOp_transOpInv x hs.ne',
+        ← seqNorm_transOp x hs hH]
+      exact hgn
+  · intro h v hv
+    have hu : seqNorm φ p Λ (transOpInv x s H v) < ∞ := by
+      rwa [← seqNorm_transOp x hs hH, transOp_transOpInv x hs.ne']
+    obtain ⟨f, hf, hfv, hfn⟩ := h _ hu
+    refine ⟨transOp x s H f, (lemma22b_memFock μ x hs hHd hH p f).2 hf, fun a ha ↦ ?_, ?_⟩
+    · rw [transOp, hfv _ ha, transOpInv, tauInv_tau x hs.ne', mul_assoc, ← Complex.exp_add,
+        add_neg_cancel, Complex.exp_zero, mul_one]
+    · rw [lemma22b_of_measurable μ x hs hHm hH]
+      calc fockNorm φ μ p f ≤ M * seqNorm φ p Λ (transOpInv x s H v) := hfn
+        _ = M * seqNorm ψ p (tau x s ⁻¹' Λ) v := by
+            rw [← seqNorm_transOp x hs hH, transOp_transOpInv x hs.ne']
 
 theorem lemma23b_interpolating {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (Λ : Set ℂ) :
-    IsInterpolating ψ (pullback μ x s) p (tau x s ⁻¹' Λ) ↔ IsInterpolating φ μ p Λ := sorry
+    IsInterpolating ψ (pullback μ x s) p (tau x s ⁻¹' Λ) ↔ IsInterpolating φ μ p Λ := by
+  constructor
+  · intro h v hv
+    have hv' : seqNorm ψ p (tau x s ⁻¹' Λ) (transOp x s H v) < ∞ := by
+      rwa [seqNorm_transOp x hs hH]
+    obtain ⟨g, hg, hgv⟩ := h _ hv'
+    refine ⟨transOpInv x s H g, ?_, fun a ha ↦ ?_⟩
+    · rw [← lemma22b_memFock μ x hs hHd hH, transOp_transOpInv x hs.ne']
+      exact hg
+    · have hmem : tauInv x s a ∈ tau x s ⁻¹' Λ := by simp [tau_tauInv x hs.ne', ha]
+      rw [transOpInv, hgv _ hmem, transOp, tau_tauInv x hs.ne', mul_assoc, ← Complex.exp_add,
+        neg_add_cancel, Complex.exp_zero, mul_one]
+  · intro h v hv
+    have hu : seqNorm φ p Λ (transOpInv x s H v) < ∞ := by
+      rwa [← seqNorm_transOp x hs hH, transOp_transOpInv x hs.ne']
+    obtain ⟨f, hf, hfv⟩ := h _ hu
+    refine ⟨transOp x s H f, (lemma22b_memFock μ x hs hHd hH p f).2 hf, fun a ha ↦ ?_⟩
+    rw [transOp, hfv _ ha, transOpInv, tauInv_tau x hs.ne', mul_assoc, ← Complex.exp_add,
+      add_neg_cancel, Complex.exp_zero, mul_one]
 
 /-- The identity `D_{Δφ}(z, r, Λ) = D_{Δφ_x}(τ_x⁻¹(z), r, Λ_x)` (proof of Lemma 23(c)), for every
 scale. -/
 theorem densityQuot_pullback (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (Λ : Set ℂ) (r : ℝ)
-    (z : ℂ) : densityQuot (pullback μ x s) (tau x s ⁻¹' Λ) r z = densityQuot μ Λ r (tau x s z) :=
-  sorry
+    (z : ℂ) : densityQuot (pullback μ x s) (tau x s ⁻¹' Λ) r z = densityQuot μ Λ r (tau x s z) := by
+  unfold densityQuot
+  rw [massRadius_pullback μ x hs]
+  have e : s * (r * (massRadius μ (tau x s z) / s)) = r * massRadius μ (tau x s z) := by
+    field_simp
+  rw [← preimage_tau_closedBall x hs z, e, ← preimage_inter,
+    encard_preimage_of_injective_subset_range (tau_injective x hs.ne')
+      (by rw [range_eq_univ.2 (tau_surjective x hs.ne')]; exact subset_univ _),
+    pullback_ball μ x hs, e]
 
 /-- **Lemma 23(c)** (p. 888): the densities are invariant. -/
 theorem lemma23c (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) (Λ : Set ℂ) :
     upperDensity (pullback μ x s) (tau x s ⁻¹' Λ) = upperDensity μ Λ ∧
-      lowerDensity (pullback μ x s) (tau x s ⁻¹' Λ) = lowerDensity μ Λ := sorry
+      lowerDensity (pullback μ x s) (tau x s ⁻¹' Λ) = lowerDensity μ Λ := by
+  have h1 : ∀ r, ⨆ z, densityQuot (pullback μ x s) (tau x s ⁻¹' Λ) r z =
+      ⨆ ζ, densityQuot μ Λ r ζ := fun r ↦ by
+    simp_rw [densityQuot_pullback μ x hs]
+    exact (tau_surjective x hs.ne').iSup_comp (densityQuot μ Λ r)
+  have h2 : ∀ r, ⨅ z, densityQuot (pullback μ x s) (tau x s ⁻¹' Λ) r z =
+      ⨅ ζ, densityQuot μ Λ r ζ := fun r ↦ by
+    simp_rw [densityQuot_pullback μ x hs]
+    exact (tau_surjective x hs.ne').iInf_comp (densityQuot μ Λ r)
+  unfold upperDensity lowerDensity
+  simp only [h1, h2, and_self]
 
 end MMO
