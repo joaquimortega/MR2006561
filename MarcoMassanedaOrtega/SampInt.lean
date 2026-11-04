@@ -1,4 +1,4 @@
-import MarcoMassanedaOrtega.SampInt.Basic
+import MarcoMassanedaOrtega.SampInt.Lemma27b
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -376,7 +376,9 @@ theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
 subsequence. -/
 theorem lemma27b {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsSampling φ μ p Λ) :
-    ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ IsSampling φ μ p Λ' := sorry
+    ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ IsSampling φ μ p Λ' :=
+  SampIntAux.lemma27b_aux hφ hp h (fun hpt ↦ lemma27c_count hφ hp hpt h)
+    (fun hpt ↦ lemma27c hφ hp hpt h)
 
 /-- **Lemma 27(d)** (p. 891): the discs `D^r(λ)`, `λ` in a `ρ`-separated sampling sequence,
 cover `ℂ` for some `r > 0`. -/
