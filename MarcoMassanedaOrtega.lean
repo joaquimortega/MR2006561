@@ -22,6 +22,7 @@ import MarcoMassanedaOrtega.CellPotentials.Geometry
 import MarcoMassanedaOrtega.CellPotentials.Kernel
 import MarcoMassanedaOrtega.CellPotentials.Tame
 import MarcoMassanedaOrtega.CellPotentials
+import MarcoMassanedaOrtega.Discretization.OneCell
 import MarcoMassanedaOrtega.Discretization
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Multiplier
