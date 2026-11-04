@@ -8,29 +8,43 @@ to consider the case p = 2", Theorem 44 and its proof, "Proof of the necessity p
 Lemma 46, and the final density computation.
 
 **Statements (Lean names):** `upperDensity_add_lowerDensity_le`, `encard_inter_rhoClosedBall_le_one`,
-`exists_sparse_avoiding`, `corollary7_symm`, `theorem44`, `upperDensity_le_of_isInterpolating`, `lemma45`,
-`lemma46`, `interpolation_necessity`.
+`exists_sparse_avoiding`, `theorem44`, `upperDensity_le_of_isInterpolating`, `lemma45`, `lemma46`,
+`interpolation_necessity`.
 
-**Depends on:**
-- M00: `IsRegularWeight`, `densityMeasure`, `IsInterpolating`, `MemFock`, `fockNorm`, `seqNorm`, `densityQuot`,
-  `upperDensity`, `lowerDensity`, `criticalDensity`, `rhoBall`, `rhoClosedBall`, `countRho`, `qdist`.
-- M02 (final): `IsRegularWeight` fields `doublingWeight`, `doublingWith`; `IsDoublingWeight.isDoublingMeasure`;
-  `IsDoublingMeasure.{massRadius_pos, measure_ball_pos, measure_ball_lt_top, lipschitzWith_massRadius,
-  continuous_massRadius}`; `measure_rhoBall_bounds`, `massRadius_comparison`, `corollary3`.
-- M03 (final): `isRhoSeparated_iff`, `IsRhoSeparatedWith.{mono, countable}`, `lemma6`, `corollary7`, `countRho_le`.
-- Main statement: `theorem35` (M14, comparator).
-- Other modules (exact statements in §3): M07 `fockNorm_top_le`, `norm_mul_exp_le_of_sphere`; M08 `upperDensity_smul`,
-  `isRhoSeparated_smul_iff`; M11 `IsRegularWeight.const_mul`, `densityMeasure_const_mul`; M13 `lemma27a`,
-  `IsInterpolating.exists_isInterpolatingWith`, `lemma33_uniform`; M14 `exists_net`; M16 `lemma40_density`.
-- **Mathlib** (checked with `grep`): `Set.encard_union_eq`, `Set.encard_le_one_iff`, `ENNReal.add_div`,
-  `ENNReal.iSup_add`, `ENNReal.lt_add_right`, `ENNReal.tsum_mono_subtype`, `ENNReal.tsum_set_const`,
-  `ENNReal.summable_toReal`, `ENNReal.limsup_const_mul_of_ne_top`, `Filter.eventually_lt_of_lt_liminf`,
+**Revision after rv3 (2026-11-04).** (1) Lemma 45 no longer needs a set-uniform Lemma 33: M13's cluster form
+`lemma33_uniform` is applied once, to the bounded cluster `{z_k} ∪ {c_j}`, and the at most `N` points of
+`Γ ∩ D̄^R(z_k)` are killed by explicit linear factors (rv3 finding 1); the statements of Lemmas 45 and 46 are
+unchanged. (2) `corollary7_symm` is deleted: it is M03's `corollary7'` verbatim. (3) `theorem44` and
+`upperDensity_le_of_isInterpolating` are stated for general doubling weights (rv3 finding 7); only Lemmas 45–46 and
+`interpolation_necessity` stay in the regular class. (4) The interfaces are rewritten to the upstream names.
+
+**Depends on** (exact statements in §3; "exists" = on `main`, "pending" = being added by the named reviser):
+- M00: `IsRegularWeight`, `densityMeasure`, `IsInterpolating`, `IsInterpolatingWith` (`Basic.lean`), `MemFock`,
+  `fockNorm`, `seqNorm`, `densityQuot`, `upperDensity`, `lowerDensity`, `criticalDensity`, `rhoBall`,
+  `rhoClosedBall`, `countRho`, `qdist`.
+- M02 (`Doubling/Basic.lean`, exists): `IsDoublingWeight.const_mul`, `IsDoublingWeight.exists_isDoublingMeasure`,
+  `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.{smul, massRadius_pos, measure_ball_pos,
+  measure_ball_lt_top, lipschitzWith_massRadius, continuous_massRadius}`, `measure_rhoBall_bounds`,
+  `massRadius_comparison`, `corollary3`; the `IsRegularWeight` fields `doublingWeight`, `doublingWith`.
+- M03 (`Integrals.lean`, exists): `IsRhoSeparatedWith`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.{mono, countable}`,
+  `lemma6`, `corollary7'`, `countRho_le`.
+- M07 (`Local.lean`): `fockNorm_top_le` (exists); `norm_mul_exp_le_of_sphere` (pending, M07 reviser).
+- M08 (`Transfer.lean`): `upperDensity_smul`, `isRhoSeparated_smul_iff` (pending, M08 reviser; `density_smul` exists).
+- M13 (`SampInt.lean`, `NoSampInt.lean`, exist): `lemma27a`, `IsInterpolating.exists_isInterpolatingWith`,
+  `lemma33_uniform` (cluster form).
+- M14 (`Inclusions.lean`, `Nets.lean`, exist): `theorem35` (main statement), `exists_isNet`, `lemma37`, `lemma38`,
+  `IsNet.exists_multiplier`, `IsMultiplier.isRhoSeparated` (the provisional `IsMultiplier`, moving to M09).
+- M16 (`SamplingNecessity.lean`, exist): `lemma40_general`, `density_le_of_countRho_le`.
+- **Mathlib** (checked with `#check`): `Set.encard_union_eq`, `Set.encard_le_one_iff`, `Set.finite_of_encard_le_coe`,
+  `Set.Finite.toFinset`, `ENNReal.add_div`, `ENNReal.lt_add_right`, `ENNReal.tsum_mono_subtype`,
+  `ENNReal.tsum_set_const`, `ENNReal.summable_toReal`, `ENNReal.limsup_const_mul_of_ne_top`,
+  `ENNReal.le_of_forall_pos_le_add`, `ENNReal.ofReal_mul`, `Filter.eventually_lt_of_lt_liminf`,
   `Filter.limsup_le_limsup`, `Filter.le_liminf_of_le`, `Monotone.map_limsup_of_continuousAt`, `zorn_subset`,
-  `measure_biUnion_le`, `differentiableOn_tsum_of_summable_norm`, `differentiableOn_dslope`, `sub_smul_dslope`,
-  `Complex.norm_le_of_forall_mem_frontier_norm_le` (maximum modulus; only inside M07's lemma), `smul_smul`,
-  `ENNReal.ofReal_mul`.
+  `measure_biUnion_le`, `Complex.differentiableOn_tsum_of_summable_norm`, `Complex.differentiableOn_dslope`,
+  `sub_smul_dslope`, `norm_prod`, `Finset.prod_le_prod`, `Finset.prod_le_pow_card`, `Complex.isPrimitiveRoot_exp`,
+  `Complex.norm_exp_ofReal_mul_I`, `Real.sin_pos_of_pos_of_lt_pi`, `Real.rpow_natCast`, `Real.rpow_add`, `smul_smul`.
 
-**Used by:** M19 (`interpolation_necessity` and `upperDensity_le_of_isInterpolating` in `theoremB_regular`).
+**Used by:** M19 (`interpolation_necessity` in `theoremB`, through the transfer of M08).
 
 ---
 
@@ -91,9 +105,11 @@ exists `s₀` such that for all `z` and `s > s₀`, `n_Λ(z, sρ(z)) + n_Σ(z, s
   large and `ε` small enough, `CM(Λ)Σ_{k: z_j ∉ D^{1/ε}(z_k)} d^{−m} ≤ 1/2`" is not justified: the tail decreases as
   `ε → 0` but the factor `C = C(ε)` may grow. **Fix (used here):** decouple the two roles of `ε`. Vanish only on
   `D̄^R(z_k)` for a radius `R` independent of the sparse sequence, and choose the sequence so sparse that each
-  `D̄^R(z)` contains at most `N = 1` of its points. Then Lemma 45 adds at most `m + N + 1` points, its constant does
-  not depend on `R` or on the sequence (`lemma45`: quantifiers `∀ Λ, ∃ C, ∀ Γ R`), and Lemma 46 chooses `R` from
-  Corollary 7 *after* `C` (`lemma46`).
+  `D̄^R(z)` contains at most `N = 1` of its points. Lemma 45 then uses Lemma 33 only for the `m + N + 1` points
+  `{z_k} ∪ {c_j}` within `ρ(z_k)/2` of `z_k`, and kills the (at most `N`) points `σ` of `Σ ∩ D̄^R(z_k)` by the explicit
+  factors `(z − σ)/(z_k − σ)`, each of modulus `≤ δ⁻¹(1 + |z − z_k|/ρ(z_k))`, which `N` extra orders of decay absorb.
+  Its constant depends neither on `R` nor on the sequence (`lemma45`: quantifiers `∀ Λ, ∃ C, ∀ Γ R`), and Lemma 46
+  chooses `R` from Corollary 7 *after* `C` (`lemma46`).
 - **[NOTEBOOK N18-2 (G)] Existence and uniform separation of `Z = Λ ∪ Σ`.** "a net `Σ` associated to `2εφ` such that
   `Z := Λ ∪ Σ` is `ρ`-separated": Theorem 17 provides no avoidance of a given sequence, and Lemma 46 needs the
   separation constant of `Z` (in Lemma 33 and in Corollary 7) independent of `ε`, which a net for `2εφ` avoiding `Λ`
@@ -103,11 +119,14 @@ exists `s₀` such that for all `z` and `s > s₀`, `n_Λ(z, sρ(z)) + n_Σ(z, s
   moved by `≤ ρ/2` to avoid `Λ` (pigeonhole), whose lower density is positive by a covering argument
   (`exists_sparse_avoiding`). The final inequality is then `D⁺(Λ) ≤ 1/2π − D⁻(Σ) < 1/2π` (superadditivity), with no
   `(1±ε)` bookkeeping.
-- **[NOTEBOOK N18-4 (G)] Lemma 33 is used for varying sets.** In Lemma 45, Lemma 33 is applied to `Λ ∪ F_k` with the
-  added points `F_k` depending on `k`; iterating Lemma 33 (whose constant is per set: "for all `ε > 0` there exists
-  `C`" with `Λ` fixed) gives constants depending on the intermediate sets `Λ ∪ (part of F_k)`. One needs the uniform
-  version (constant depending only on the class of the weight, the interpolation constant and the separation), which
-  the same compactness proof gives. Interface `lemma33_uniform` (M13).
+- **[NOTEBOOK N18-4 (G)] Lemma 33 is used for varying sets.** In Lemma 45, "`Λ` plus a finite number of points is
+  still in `Int F^p_φ` (Lemma 33)" is applied to `Λ ∪ F_k` with added points `F_k` depending on `k`, and the constant
+  must not depend on `k`. The paper's Lemma 33 has `Λ` fixed and adds one point, so iterating it gives constants that
+  depend on the intermediate sets `Λ ∪ (part of F_k)`. What is needed, and suffices with the fix of N18-1, is a
+  cluster version with `Λ` fixed: adding at most `n` points within `ρ(z₀)/ε` of some `z₀`, `ε`-separated from each
+  other and from `Λ`, multiplies the constant by at most `C(n, ε, Λ)`. This is M13's `lemma33_uniform`, proved there by
+  the compactness argument of Lemma 33. Points far from `z_k` (the `σ_j`) cannot be added this way with a constant
+  independent of `R`; they are removed by linear factors instead (N18-1).
 - **[NOTEBOOK N18-5 (G)] "By Theorem 35, it is enough to consider the case `p = 2`" (p. 908).** Theorem 35 gives
   `Int F^p_φ ⊆ Int F²_{(1+η)φ}`, not `Int F²_φ`; Theorem 44 for `(1+η)φ` yields `D⁺_{(1+η)Δφ}(Λ) ≤ 1/2π`, i.e.
   `D⁺_{Δφ}(Λ) ≤ (1+η)/2π` (density scaling), and then `η → 0`. Same in "By this lemma and the results above we have
@@ -115,18 +134,25 @@ exists `s₀` such that for all `z` and `s > s₀`, `n_Λ(z, sρ(z)) + n_Σ(z, s
 - **[NOTEBOOK N18-6 (G)] Theorem 44: which `ρ`.** Lemma 40 is applied to the weight `(1+ε)φ`, so its `n(z, tρ(z))` and
   `D^t(z)` refer to `ρ_{(1+ε)φ}`, while "`S` is a net of density `(1+2ε)/2π`" refers to `Δφ` and `ρ_φ`. The comparison
   needs `D^±_{cμ} = c⁻¹D^±_μ`, which uses that densities do not change when `ρ` is replaced by a comparable radius
-  function (coordinator's table §3c; M08 interface `upperDensity_smul`). Also `ε` appears in two roles in Lemma 40.
+  function (M08 `density_smul`). Also `ε` appears in two roles in Lemma 40. (With M16's `lemma40_general`, which has no
+  `(1−ε)` loss and gives the counting inequality for the radius function of either weight, Lemma 40 is applied directly
+  to `ψ₁ = φ`, `ψ₂ = (1+ε)φ`, and only the density of the net needs scaling.)
 - **[NOTEBOOK N18-7 (T)] Theorem 44, last line.** "This and Corollary 10 give the result" should cite Lemma 11
   (`μ(D^{t+ε(t)}(z))/μ(D^t(z)) → 1` uniformly) (coordinator's B11).
 - **[NOTEBOOK N18-8 (T)] Lemma 45.** (b) should exclude `j = k`; `g(λ_j) = 0` → `g_k(λ_j) = 0`; `B(λ, 10δ)` →
   `D^{10δ}(λ)`; `e^{φ(z)−φ(z_n)}` → `e^{φ(z)−φ(z_k)}`; "`Λ` plus one point is `F²_φ`-interpolating, start with
   `g_k ∈ F²_φ`" → `F^p_φ` (coordinator's B50); `M` denotes both the number of points `c_j` and the interpolation
   constant `M(Λ)`; the points `c_j` depend on `k` and must also avoid the points of `Σ` near `λ_k` (with the fix of
-  N18-1, the circle of radius `(δ/2)ρ(z_k)` does, since `Z` is `δ`-separated).
+  N18-1, the circle of radius `(δ/2)ρ(z_k)` does, since `Z` is `δ`-separated). **Normalisation (rv3 finding 9):** with
+  `c_j = λ_k + 2δρ(λ_k)ω^j`, `ω = e^{2πi/M}`, one has `Π_{j=1}^M (z_k − c_j) = (−2δρ_k)^M Π_j ω^j = −(2δρ_k)^M`
+  (`Π_{j=1}^M ω^j = ω^{M(M+1)/2} = (−1)^{M+1}`), so the printed `f_k = (2δ)^{−M} g_k ρ^M(z_k)/Π(z − c_j)` has
+  `f_k(z_k) = −(2δ)^{−2M} ≠ 1`, contradicting (a). The intended normalisation is `f_k = g_k Π_j (z_k − c_j)/(z − c_j)`,
+  which is the one used in §4.7.
 - **[NOTEBOOK N18-9 (G)] Lemma 45, the estimate near `c_j`.** "Estimating like in (iii) in the proof of Theorem 18"
   does not apply verbatim (there the function is a multiplier with known modulus); for a general `g_k` one needs a
-  local maximum principle with the weight: `|f(z)|e^{−φ(z)} ≤ C sup_{|w−z₀|=rρ(z₀)} |f(w)|e^{−φ(w)}` for `|z−z₀| ≤ rρ(z₀)`,
-  `r ≤ 1` (from Lemma 13 and the maximum principle for `fe^{−H}`). Interface `norm_mul_exp_le_of_sphere` (M07).
+  local maximum principle with the weight: `|f(z)|e^{−φ(z)} ≤ C sup_{|w−z₀|=rρ(z₀)} |f(w)|e^{−φ(w)}` for
+  `|z−z₀| ≤ rρ(z₀)`, `r ≤ 1`. It follows from Lemma 13 on `D^2(z₀)` (which contains the closed disc `D̄(z₀, ρ(z₀))`) and
+  the maximum principle for `fe^{−H}`: M07 `norm_mul_exp_le_of_sphere`.
 - **[NOTEBOOK N18-10 (T)] Lemma 46.** `d^M_φ(z, z_k)` → `d^m_φ` and "`Z` is in `Int F^∞_{(1+ε)φ}`" → `Int F^∞_φ`
   (coordinator's B51). The Neumann series can be replaced by the elementary iteration `v_{n+1} = v_n − RE(v_n)`
   (no operator algebra).
@@ -138,38 +164,44 @@ exists `s₀` such that for all `z` and `s > s₀`, `n_Λ(z, sρ(z)) + n_Σ(z, s
 
 ## 2. Design decisions
 
-1. **Weights.** All statements are for regular weights `IsRegularWeight φ w Cd K`, `μ = densityMeasure w`
-   (README §2.7); the toolbox lemmas (Lemma 33, nets, Lemma 40) are only available in that class.
+1. **Weights.** `theorem44` and `upperDensity_le_of_isInterpolating` are stated for general doubling weights
+   `IsDoublingWeight φ μ`: every ingredient (nets, Lemmas 37, 38, 40, Theorem 35, density scaling) is available in that
+   generality (M14, M16, M08), so no regular-weight wrapper is needed (rv3 finding 7). Lemmas 45, 46 and
+   `interpolation_necessity` are stated for regular weights `IsRegularWeight φ w Cd K`, `μ = densityMeasure w`
+   (README §2.7), because Lemma 33 (M13 `lemma33_uniform`) is only available in that class; M19 transfers.
 2. **Lemmas 45 and 46 are corrected** (N18-1): Lemma 45 has the quantifiers `∀ Λ δ m N, ∃ C, ∀ Γ R, ∀ z_k`, with the
    sparseness hypothesis `#(Γ ∩ D̄^R(z_k)) ≤ N` at the point considered; Lemma 46 has `∀ Λ δ N, ∃ R, ∀ Γ`. The decay
    in (c) is `(1 + |z − z_k|/ρ(z_k))^{−m}` (`qdist μ z_k z`; N18-12). Vanishing (b) is stated on all of `Λ ∖ {z_k}`
-   (stronger than printed and true) and on `(Γ ∩ D̄^R(z_k)) ∖ {z_k}`. (d) is kept for faithfulness.
+   (stronger than printed and true) and on `(Γ ∩ D̄^R(z_k)) ∖ {z_k}`. (d) is kept for faithfulness. The proof of
+   Lemma 45 uses Lemma 33 only for a cluster of `m + N + 1` points of diameter `≤ ρ(z_k)` (§4.7).
 3. **The auxiliary sequence** (`exists_sparse_avoiding`) replaces the net (N18-3); its separation constant with `Λ` is
    independent of its sparseness (the order of choices is essential).
 4. **Densities.** `upperDensity_add_lowerDensity_le` is the superadditivity used at the end; it holds for every
    measure. `upperDensity_le_of_isInterpolating` is Theorem 44 for all `p ∈ [1, ∞]` (via Theorem 35).
-5. `corollary7_symm`: Corollary 7 with the decay measured at the summation point (`qdist μ a z`, the form produced by
-   Lemma 45(c)); M03 only has the other form.
+5. **Corollary 7 with the decay measured at the summation point** (`qdist μ a z`, the form produced by Lemma 45(c)) is
+   M03's `corollary7'` (it was `corollary7_symm` here before the M03 revision).
 
 ## 3. Interface: needed from other modules
 
-Type-checked in a scratch file against the current scaffold.
+All names below are the upstream names. "exists": on `main` with exactly this statement; "pending": being added by
+the named reviser with exactly this statement (as requested here).
 
 ```lean
-/-- (M07, agent analytic) `F^p_φ ⊆ F^∞_φ` with a uniform constant (Lemma 19(a)). -/
-theorem fockNorm_top_le (Cd : ℝ≥0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
-      IsDoublingWith μ Cd → ∀ f : ℂ → ℂ, Differentiable ℂ f →
+-- M07 `Local.lean` (exists): F^p_φ ⊆ F^∞_φ with a uniform constant.
+theorem fockNorm_top_le (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : ℂ → ℂ, Differentiable ℂ f →
         fockNorm φ μ ∞ f ≤ ENNReal.ofReal C * fockNorm φ μ p f
 
-/-- (M07, agent analytic) **Weighted local maximum principle** (Lemma 13 + maximum modulus for `f e^{-H}`). -/
+-- M07 (pending, M07 reviser): weighted local maximum principle (Lemma 13 on D^2(z₀) + maximum modulus
+-- for f e^{-H}; C = e^{2A}, A from `lemma13_holomorphic Cd 2`).
 theorem norm_mul_exp_le_of_sphere (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ (z₀ : ℂ) (r B : ℝ), 0 < r →
         r ≤ 1 → (∀ w ∈ sphere z₀ (r * massRadius μ z₀), ‖f w‖ * Real.exp (-φ w) ≤ B) →
         ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B
 
-/-- (M08, agent regular) -/
+-- M08 `Transfer.lean` (pending, M08 reviser; the first one is the first conjunct of the existing `density_smul`).
 theorem upperDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ
@@ -177,72 +209,73 @@ theorem isRhoSeparated_smul_iff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
     {c : ℝ} (hc : 0 < c) (Λ : Set ℂ) :
     IsRhoSeparated (ENNReal.ofReal c • μ) Λ ↔ IsRhoSeparated μ Λ
 
-/-- (M11 or M08, agent regular) Scaling of regular weights. -/
-theorem IsRegularWeight.const_mul {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
-    (hφ : IsRegularWeight φ w Cd K) {c : ℝ} (hc : 0 < c) :
-    ∃ K' : ℝ, IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K'
-theorem densityMeasure_const_mul (w : ℂ → ℝ) {c : ℝ} (hc : 0 ≤ c) :
-    densityMeasure (fun z ↦ c * w z) = ENNReal.ofReal c • densityMeasure w
+-- M13 `SampInt.lean`, `NoSampInt.lean` (exist).
+theorem lemma27a {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
+    IsRhoSeparated μ Λ
+theorem IsInterpolating.exists_isInterpolatingWith {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
+    {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
+    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M
+theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
+    (hI : IsInterpolating φ (densityMeasure w) p Λ) (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
+      ∀ (z₀ : ℂ) (F : Finset ℂ), F.card ≤ N →
+        (∀ b ∈ F, dist b z₀ ≤ massRadius (densityMeasure w) z₀ / ε) →
+        (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
+        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M))
 
-/-- (M13, agent weak) **Lemma 27(a).** -/
-theorem lemma27a {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
-    IsRhoSeparated (densityMeasure w) Λ
+-- M14 `Inclusions.lean`, `Nets.lean` (exist); also the separation of a net, read off the multiplier
+-- (`IsNet.exists_multiplier`, `IsMultiplier.isRhoSeparated`).
+theorem theorem35 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (ε : ℝ) (hε : 0 < ε)
+    (p p' : ℝ≥0∞) (hp : 1 ≤ p) (hp' : 1 ≤ p') (Λ : Set ℂ) (hΛ : IsInterpolating φ μ p Λ) :
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ
+theorem exists_isNet {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
+    ∃ Λ : Set ℂ, IsNet φ μ Λ
+theorem lemma37 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
+    (hΛ : IsNet φ μ Λ) :
+    upperDensity μ Λ = criticalDensity ∧ lowerDensity μ Λ = criticalDensity
+theorem lemma38 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
+    (hΛ : IsNet φ μ Λ) {ε : ℝ} (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ ∧
+      (ε < 1 → IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p Λ)
 
-/-- (M13) Interpolation with constant `M` (a definition used only in the two statements below). -/
-def IsInterpolatingWith (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0) : Prop :=
-  ∀ v : ℂ → ℂ, seqNorm φ p Λ v < ∞ → ∃ f : ℂ → ℂ, MemFock φ μ p f ∧ (∀ a ∈ Λ, f a = v a) ∧
-    fockNorm φ μ p f ≤ M * seqNorm φ p Λ v
-
-/-- (M13) The interpolation constant (closed graph / open mapping, p. 864). -/
-theorem IsInterpolating.exists_isInterpolatingWith {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
-    (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
-    ∃ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M
-
-/-- (M13) **Lemma 33, uniform form** (N18-4): adding one point at distance `≥ ηρ(z)` from a `δ`-separated `Λ` with
-constant `M` gives constant `M' = M'(Cd, K, p, δ, η, M)`. -/
-theorem lemma33_uniform (Cd : ℝ≥0) (K : ℝ) {p : ℝ≥0∞} (hp : 1 ≤ p) {δ η : ℝ} (hδ : 0 < δ)
-    (hη : 0 < η) (M : ℝ≥0) :
-    ∃ M' : ℝ≥0, ∀ φ w : ℂ → ℝ, IsRegularWeight φ w Cd K → ∀ Λ : Set ℂ,
-      IsRhoSeparatedWith (densityMeasure w) δ Λ → IsInterpolatingWith φ (densityMeasure w) p Λ M →
-      ∀ z : ℂ, (∀ a ∈ Λ, η * massRadius (densityMeasure w) z ≤ dist z a) →
-        IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) M'
-
-/-- (M14, agent incl) **Nets**: Theorem 17 + Lemma 37 + Lemma 38 (sampling part). -/
-theorem exists_net {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) :
-    ∃ S : Set ℂ, IsRhoSeparated (densityMeasure w) S ∧
-      upperDensity (densityMeasure w) S = criticalDensity ∧
-      lowerDensity (densityMeasure w) S = criticalDensity ∧
-      ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ p : ℝ≥0∞, 1 ≤ p →
-        IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • densityMeasure w) p S
-
-/-- (M16, agent incl) **Lemma 40 in density form** (Lemma 40 + Lemma 11; the form also used by Theorem 39). -/
-theorem lemma40_density {ψ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hψ : IsRegularWeight ψ w Cd K)
-    {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1) {I S : Set ℂ}
-    (hI : IsInterpolating (fun z ↦ (1 - ε) * ψ z) (ENNReal.ofReal (1 - ε) • densityMeasure w) 2 I)
-    (hS : IsSampling ψ (densityMeasure w) 2 S) (hSsep : IsRhoSeparated (densityMeasure w) S) :
-    upperDensity (densityMeasure w) I ≤ upperDensity (densityMeasure w) S ∧
-      lowerDensity (densityMeasure w) I ≤ lowerDensity (densityMeasure w) S
+-- M16 `SamplingNecessity.lean` (exist).
+theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} (h₁ : IsDoublingWeight ψ₁ ν₁)
+    {c : ℝ} (hc : 1 < c) (hψ : ∀ z, ψ₂ z = c * ψ₁ z) (hν : ν₂ = ENNReal.ofReal c • ν₁)
+    {I S : Set ℂ} (hI : IsInterpolating ψ₁ ν₁ 2 I) (hS : IsSampling ψ₂ ν₂ 2 S)
+    (hSsep : IsRhoSeparated ν₂ S) :
+    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ (z : ℂ) (t : ℝ), 0 ≤ t →
+      countRho ν₁ I z t ≤ countRho ν₁ S z (t + A * (1 + t) ^ (1 - δ)) ∧
+        countRho ν₂ I z t ≤ countRho ν₂ S z (t + A * (1 + t) ^ (1 - δ))
+theorem density_le_of_countRho_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {I S : Set ℂ} {A δ : ℝ} (hδ : 0 < δ)
+    (hcount : ∀ (z : ℂ) (t : ℝ), 0 ≤ t →
+      countRho μ I z t ≤ countRho μ S z (t + A * (1 + t) ^ (1 - δ))) :
+    lowerDensity μ I ≤ lowerDensity μ S ∧ upperDensity μ I ≤ upperDensity μ S
 ```
 
-**Notes for the providers.**
-- `lemma40_density` from the printed Lemma 40: for `ε'' > 0` and `t ≥ t₀`,
-  `(1−ε'')#(I ∩ D̄^t(z)) ≤ #(S ∩ D̄^{t+ε(t)}(z))`; divide by `μ(D^t(z))`, use
-  `μ(D^{t+ε(t)}(z)) ≤ (1+η)μ(D^t(z))` (Lemma 11), take `sup_z`/`inf_z` and `limsup`/`liminf` (`t + ε(t) → ∞`,
-  `Filter.Tendsto.limsup_comp_le_limsup`), then `ε'', η → 0`.
-- `lemma33_uniform`: Beurling's `M(Λ ∪ {z}) ≤ (1 + 2M(Λ))/σ(z, Λ)` plus the uniform lower bound of `σ` by
-  contradiction over sequences of weights in the class `(Cd, K)` and sets with constants `(δ, M)` (weak limits of
-  M12, Proposition 28(b), Theorem 31 for the limit weight); `Λ = ∅` is allowed (peak functions).
-- `norm_mul_exp_le_of_sphere`: Lemma 13 on `D^1(z₀)` gives a harmonic `h` with `|φ − φ(z₀) − h| ≤ A` there; with
-  `Re H = h`, apply `Complex.norm_le_of_forall_mem_frontier_norm_le` to `f e^{−H}` on `ball z₀ (rρ(z₀))`; `C = e^{2A}`
-  (independent of `r ≤ 1`).
+**No longer needed** (requested by earlier versions of this module; the providers need not add them for M18):
+`IsRegularWeight.const_mul`, `densityMeasure_const_mul` (M08/M11), `exists_net`, `lemma40_density` (M14/M16), the
+class-uniform single-point `lemma33_uniform` (M13), `corollary7_symm` (now M03 `corollary7'`), and the regular-weight
+forms of `lemma27a`, `exists_isInterpolatingWith`, `fockNorm_top_le`.
+
+**Remaining mismatches.**
+- `lemma33_uniform`: rv7 (F2) proposes to drop the cluster-radius hypothesis `dist b z₀ ≤ ρ(z₀)/ε` from M13's
+  statement. The proof of §4.7 works with either version (the cluster `F` of §4.7 satisfies the radius condition).
+  If M13 ships rv7's option (b) instead (class-uniform, one point at a time), Step 2 of §4.7 becomes `q + 1`
+  successive insertions of the points of `F` (each new point is `ε₀ρ`-away from the current set, which is
+  `min(δ₀, ε₀/(1+ε₀))`-separated), with constant `M'^{(q+1)}(M₀)`, still independent of `Γ`, `R`, `z_k`.
+- `IsMultiplier` is the provisional structure of `Interface/M14.lean`; when M09 takes it over (rv6 F4), the
+  separation of a net is read off the corresponding field or bridge lemma. Only "a net is `ρ`-separated" is used.
+- `norm_mul_exp_le_of_sphere`, `upperDensity_smul`, `isRhoSeparated_smul_iff` are pending (M07, M08 revisers).
 
 ## 4. Detailed proofs
 
-Throughout, `(φ, w)` is regular with `(Cd, K)`, `μ := densityMeasure w`, `hμ : IsDoublingMeasure μ Cd`
-(`hφ.doublingWeight.isDoublingMeasure hφ.doublingWith`), `ρ = massRadius μ`. Constants from M02 for `Cd`:
-`A₂, δ₂ ∈ (0,1), η₂` (`massRadius_comparison`), `A₃, γ₃` (`corollary3`), `γ, A₁` (`measure_rhoBall_bounds`).
+Throughout §§4.2–4.3 `μ` is a measure with `hμ : IsDoublingMeasure μ Cd`; in §§4.7–4.9 `(φ, w)` is regular with
+`(Cd, K)`, `μ := densityMeasure w`, `hμ : IsDoublingMeasure μ Cd`
+(`hφ.doublingWeight.isDoublingMeasure hφ.doublingWith`). `ρ = massRadius μ`. Constants from M02 for `Cd`:
+`A₂ ≥ 1, δ₂ ∈ (0,1), η₂` (`massRadius_comparison`), `A₃, γ₃` (`corollary3`), `γ, A₁` (`measure_rhoBall_bounds`).
 
 ### 4.1 `upperDensity_add_lowerDensity_le` (any measure `μ`, `Λ ∩ Γ = ∅`)
 
@@ -300,110 +333,165 @@ Let `Λ` be `δ`-separated.
    `densityQuot μ Γ (2t) z ≥ ofReal(1/(Cd K₄))`. So `⨅_z densityQuot μ Γ r z ≥ ofReal(1/(Cd K₄))` for all `r ≥ 2t₀`,
    and `lowerDensity μ Γ ≥ ofReal(1/(Cd K₄)) > 0` (`Filter.le_liminf_of_le`). ∎
 
-### 4.4 `corollary7_symm`
+### 4.4 (deleted: `corollary7_symm` is M03 `corollary7'`)
 
-Let `m₀⁷` come from `corollary7 Cd δ`; put `m₀ := m₀⁷/δ₂`. Given `m ≥ m₀`, `ε > 0`: `m' := δ₂m ≥ m₀⁷`,
-`ε' := ε/(2A₂)^m`, `R₇` from `corollary7` (`m'`, `ε'`), and `R := max(1, (2A₂ max(R₇, 1))^{1/δ₂})`.
-Let `a ∈ Λ` with `Rρ(a) ≤ |z − a|`; `q := |z−a|/ρ(a) ≥ R ≥ 1`, `Q := qdist μ z a = |z−a|/ρ(z)`.
-- `massRadius_comparison` at `(a, z)`: `ρ(z) ≤ A₂ρ(a)(1+q)^{1−δ₂}`, so `Q ≥ q/(A₂(1+q)^{1−δ₂}) ≥ (1+q)^{δ₂}/(2A₂)
-  ≥ R₇` (as `q ≥ (1+q)/2`). Thus `a ∈ Λ ∖ D^{R₇}(z)`, and `Q ≥ 1`.
-- `massRadius_comparison` at `(z, a)`: `ρ(a) ≤ A₂ρ(z)(1+Q)^{1−δ₂}`, so `q ≥ (1+Q)^{δ₂}/(2A₂)` and
-  `(1+q)^{−m} ≤ q^{−m} ≤ (2A₂)^m(1+Q)^{−m'}`.
-Hence (`ENNReal.tsum_mono_subtype` on `{a ∈ Λ | Rρ(a) ≤ |z−a|} ⊆ Λ ∖ D^{R₇}(z)`, and termwise)
-`Σ ofReal((1 + qdist μ a z)^{−m}) ≤ (2A₂)^m Σ_{Λ∖D^{R₇}(z)} ofReal((1 + qdist μ z a)^{−m'}) ≤ (2A₂)^m ε' = ε`. ∎
+The statement formerly proved here is identical to `corollary7' Cd δ hδ` (M03, `Integrals.lean`): for `m ≥ m₀` and
+`ε > 0` there is `R` with `Σ_{a ∈ Λ, Rρ(a) ≤ |z−a|} ofReal((1 + qdist μ a z)^{−m}) ≤ ofReal ε` for all `δ`-separated
+`Λ` and all `z`. It is used in §4.8.
 
-### 4.5 Theorem 44
+### 4.5 Theorem 44 (general doubling weights)
 
-Fix `ε > 0`. Let `φ₂ := (1+2ε)φ`, `w₂ := (1+2ε)w` (regular, `IsRegularWeight.const_mul`),
-`μ₂ := densityMeasure w₂ = ofReal(1+2ε) • μ`, and `φ₁ := (1+ε)φ`, `w₁ := (1+ε)w`, `μ₁ = ofReal(1+ε) • μ`
-(`densityMeasure_const_mul`).
-1. **The net.** `exists_net` for `(φ₂, w₂)`: `S`, `ρ_{μ₂}`-separated, `upperDensity μ₂ S = crit`, and for
-   `ε' := ε/(1+2ε) ∈ (0,1)`: `IsSampling ((1−ε')φ₂) (ofReal(1−ε') • μ₂) 2 S`. Since `(1−ε')(1+2ε) = 1 + ε`, this is
-   `IsSampling φ₁ μ₁ 2 S` (`funext`/`ring`; `smul_smul`, `ENNReal.ofReal_mul`).
-2. **Separation.** `isRhoSeparated_smul_iff` (twice, `c = 1+2ε` and `c = 1+ε`): `S` is `ρ_{μ₁}`-separated.
-3. **`Λ` for the weight `φ₁`.** With `ε'' := ε/(1+ε) ∈ (0,1)`, `(1−ε'')(1+ε) = 1`, so `hΛ` is
-   `IsInterpolating ((1−ε'')φ₁) (ofReal(1−ε'') • μ₁) 2 Λ`.
-4. **Lemma 40.** `lemma40_density` for `(φ₁, w₁)`, `ε''`: `upperDensity μ₁ Λ ≤ upperDensity μ₁ S`.
-5. **Scaling.** `upperDensity_smul` (`c = 1+ε`, then `c = 1+2ε`):
-   `D⁺_μ(Λ) = ofReal(1+ε) D⁺_{μ₁}(Λ) ≤ ofReal(1+ε) D⁺_{μ₁}(S) = D⁺_μ(S) = ofReal(1+2ε) D⁺_{μ₂}(S) = ofReal((1+2ε)/2π)`.
-6. **`ε → 0`.** For every `η > 0` choose `ε := πη`; then `ofReal((1+2ε)/2π) = crit + ofReal(η)`, so
-   `D⁺_μ(Λ) ≤ crit + η`, and `ENNReal.le_of_forall_pos_le_add` gives `D⁺_μ(Λ) ≤ crit`. ∎
+Let `(φ, μ)` be a doubling weight, `hμ : IsDoublingMeasure μ Cd` (`IsDoublingWeight.exists_isDoublingMeasure`), and
+`Λ ∈ Int F²_φ`. Fix `ε > 0`.
+1. **The net.** `φ₂ := (1+2ε)φ`, `μ₂ := ofReal(1+2ε) • μ`; `(φ₂, μ₂)` is a doubling weight
+   (`IsDoublingWeight.const_mul`), and `μ₂` is doubling with `Cd` (`IsDoublingMeasure.smul`). `exists_isNet` gives `S`
+   with `IsNet φ₂ μ₂ S`; by `lemma37`, `upperDensity μ₂ S = crit`; the net is the zero set of a multiplier for
+   `(φ₂, μ₂)` (`IsNet.exists_multiplier`), hence `IsRhoSeparated μ₂ S` (`IsMultiplier.isRhoSeparated`).
+2. **Sampling for `(1+ε)φ`.** Put `ε' := ε/(1+2ε) ∈ (0, 1)`. `lemma38` (second conjunct, `p = 2`) gives
+   `IsSampling ψ₂ ν₂ 2 S` with `ψ₂ := fun z ↦ (1−ε')((1+2ε)φ z)` and `ν₂ := ofReal(1−ε') • μ₂`. Since
+   `(1−ε')(1+2ε) = 1 + 2ε − ε = 1 + ε`: `ψ₂ z = (1+ε)·φ z` for all `z` (`ring`), and
+   `ν₂ = ofReal(1+ε) • μ` (`smul_smul`, `← ENNReal.ofReal_mul` with `1 − ε' ≥ 0`). Separation: `IsRhoSeparated ν₂ S`
+   by `isRhoSeparated_smul_iff` (for `μ₂`, `c = 1 − ε'`).
+3. **Lemma 40.** `lemma40_general` with `ψ₁ := φ`, `ν₁ := μ`, `c := 1 + ε > 1`, `ψ₂`, `ν₂` (hypotheses `hψ`, `hν` from
+   step 2), `I := Λ` (`hΛ` as is: no `(1−ε)` loss), `S`: there are `A > 0`, `δ ∈ (0,1)` with
+   `countRho μ Λ z t ≤ countRho μ S z (t + A(1+t)^{1−δ})` for all `z`, `t ≥ 0` (first conjunct).
+4. **Densities.** `density_le_of_countRho_le hμ`: `upperDensity μ Λ ≤ upperDensity μ S`.
+5. **Scaling.** `upperDensity_smul hμ (1+2ε)`: `upperDensity μ₂ S = ofReal(1+2ε)⁻¹ · upperDensity μ S`, so
+   `upperDensity μ S = ofReal(1+2ε) · crit = ofReal((1+2ε)/(2π))` (`ENNReal.mul_inv_cancel`, `ENNReal.ofReal_mul`).
+   Hence `D⁺_μ(Λ) ≤ ofReal((1+2ε)/(2π)) = crit + ofReal(ε/π)`.
+6. **`ε → 0`.** For every `η > 0` take `ε := πη`: `D⁺_μ(Λ) ≤ crit + ofReal η`. `ENNReal.le_of_forall_pos_le_add`
+   gives `D⁺_μ(Λ) ≤ crit`. ∎
 
-### 4.6 `upperDensity_le_of_isInterpolating`
+(Compared with the printed proof: Lemma 40 is used in the form `lemma40_general`, whose counting inequality has no
+`(1−ε)` factor and holds for the radius function `ρ_μ` of the *first* weight, so only the net's density is rescaled
+(N18-6); Lemma 11 is inside `density_le_of_countRho_le` (N18-7).)
 
-For `η > 0`: `theorem35` (`hφ.doublingWeight`, `η`, `p`, `p' = 2`) gives
-`IsInterpolating ((1+η)φ) (ofReal(1+η) • μ) 2 Λ`; `((1+η)φ, (1+η)w)` is regular and its measure is
-`ofReal(1+η) • μ`; `theorem44` gives `D⁺_{(1+η)μ}(Λ) ≤ crit`, hence (`upperDensity_smul`)
-`D⁺_μ(Λ) ≤ ofReal(1+η) crit`; let `η → 0` as in 4.5(6). ∎
+### 4.6 `upperDensity_le_of_isInterpolating` (general doubling weights)
+
+Let `Λ ∈ Int F^p_φ`, `1 ≤ p ≤ ∞`, `hμ` as in 4.5. For `η > 0`: `theorem35 φ μ hφ η hη p 2 hp one_le_two Λ hΛ` gives
+`IsInterpolating ((1+η)φ) (ofReal(1+η) • μ) 2 Λ`; `theorem44` for the doubling weight
+`((1+η)φ, ofReal(1+η) • μ)` (`IsDoublingWeight.const_mul`) gives `D⁺_{(1+η)μ}(Λ) ≤ crit`, hence
+(`upperDensity_smul hμ (1+η)`) `D⁺_μ(Λ) = ofReal(1+η) · D⁺_{(1+η)μ}(Λ) ≤ ofReal(1+η) crit = crit + ofReal(η/2π)`.
+Let `η → 0` as in 4.5(6). ∎
 
 ### 4.7 Lemma 45
 
-Fix `Λ ∈ Int F^p_φ`, `δ > 0`, `m, N`. Constants (independent of `Γ`, `R`, `z_k`):
-1. `δ₀ := min(δ, 1)`; circle radius `a := δ₀/2 ≤ 1/2`; for `m ≥ 2`, `b := a·min(1, 2 sin(π/m))`, for `m ≤ 1`,
-   `b := a`; `η₀ := b/4`; `δ₁ := min(δ₀, η₀)`.
-2. `M₀` from `IsInterpolating.exists_isInterpolatingWith`; `M_{i+1} := M'` from
-   `lemma33_uniform Cd K hp (δ₁) (η₀) M_i`; `M* := max_{i ≤ N+m+1} M_i`.
-3. `C_∞` from `fockNorm_top_le Cd hp` (for `p = ∞` take `C_∞ = 1`); `C_mp ≥ 1` from `norm_mul_exp_le_of_sphere Cd`.
-4. `C := C_mp C_∞ M* (1+2a)^m` (and `≥ 1`).
+Fix the regular weight, `Λ ∈ Int F^p_φ`, `δ > 0`, `m, N ∈ ℕ`. Put `q := m + N` (the number of circle points).
+
+**Constants** (independent of `Γ`, `R`, `z_k`), in this order:
+1. `δ₀ := min(δ, 1) ∈ (0, 1]`; circle radius `a := δ₀/2 ∈ (0, 1/2]`; for `q ≥ 2`, `b := a·min(1, 2 sin(π/q))`, for
+   `q ≤ 1`, `b := a`; so `0 < b ≤ a` (`Real.sin_pos_of_pos_of_lt_pi`). Separation parameter `ε₀ := b/2`.
+2. `M₀ : ℝ≥0` with `IsInterpolatingWith φ μ p Λ M₀`
+   (`IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hΛ`).
+3. `C₃₃ : ℝ≥0` from `lemma33_uniform hφ hp hΛ (q + 1) (ε := ε₀)`; `M* := C₃₃(1 + M₀)`.
+4. `C_∞ > 0` from `fockNorm_top_le Cd`; `C_mp > 0` from `norm_mul_exp_le_of_sphere Cd`; `C₁ := max(C_mp, 1)`.
+5. `C := δ₀^{−N} · C₁ · C_∞ · (M* + 1) · (1 + 2a)^q > 0`.
 
 Now let `Γ`, `R` with `Z := Λ ∪ Γ` `δ`-separated (hence `δ₀`-separated), `z_k ∈ Z`, `#(Γ ∩ D̄^R(z_k)) ≤ N`.
-Write `ρ_k := ρ(z_k)`, `ω := e^{2πi/m}`, `c_j := z_k + aρ_k ω^j` (`0 ≤ j < m`).
-- **Distances.** For `x ∈ Z ∖ {z_k}`: `|x − z_k| ≥ δ₀ρ_k`, so `|c_j − x| ≥ (δ₀/2)ρ_k ≥ bρ_k`; `|c_j − z_k| = aρ_k ≥ bρ_k`;
-  `|c_j − c_l| = aρ_k|ω^j − ω^l| ≥ bρ_k` (`j ≠ l`). Also `ρ_k/2 ≤ ρ(c_j) ≤ 2ρ_k` (Lipschitz, `a ≤ 1/2`). Hence every
-  `c_j` is at distance `≥ (b/2)ρ(c_j) ≥ η₀ρ(c_j)` from all other points of `Z ∪ {c_l}`, and pairs involving a `c_j`
-  are `η₀`-separated in the `max` form (`max(ρ(c_j), ρ(x)) ≤ ρ(c_j) + |c_j − x|`, `b ≤ 1`).
-- **The added set.** `F := (((Γ ∩ D̄^R(z_k)) ∪ {z_k}) ∖ Λ) ∪ {c_0, …, c_{m−1}}`; `#F ≤ N + 1 + m`. Adding the points of
-  `F` to `Λ` one at a time, each intermediate set is `δ₁`-separated and the new point `x` satisfies
-  `η₀ρ(x) ≤ |x − y|` for all `y` already present (points of `Γ`: `δ₀`-separation from `Z`; points `c_j`: above). By
-  `lemma33_uniform` iterated, `Λ ∪ F` is interpolating with constant `≤ M*`.
-- **`g_k`.** Interpolate `v := {z_k}.indicator 1` on `Λ ∪ F` (`z_k ∈ Λ ∪ F`): `seqNorm φ p (Λ ∪ F) v = e^{−φ(z_k)}`, so
-  there is `g_k ∈ F^p_φ` with `g_k(z_k) = 1`, `g_k = 0` on `(Λ ∪ F) ∖ {z_k}` and `‖g_k‖_p ≤ M*e^{−φ(z_k)}`. By
-  `fockNorm_top_le`, `|g_k(z)| ≤ C_∞M* e^{φ(z) − φ(z_k)}` for all `z`.
-- **`f_k`.** `G_0 := g_k`, `G_{j+1} := dslope G_j c_j`. By induction `G_j` is entire (`differentiableOn_dslope` with
-  `s = univ`), `G_j(c_j) = 0` and `g_k(z) = Π_{l<j}(z − c_l) G_j(z)` (`sub_smul_dslope`, using `g_k(c_j) = 0` and
-  `c_j ≠ c_l`). Put `f_k := (Π_{j<m}(z_k − c_j)) · G_m`; so `f_k = g_k Π_j (z_k−c_j)/(z−c_j)` off `{c_j}`.
-- **(a)** `f_k(z_k) = g_k(z_k) = 1`. **(b)** For `x ∈ (Λ ∪ (Γ ∩ D̄^R(z_k))) ∖ {z_k} ⊆ (Λ ∪ F) ∖ {z_k}`: `x ∉ {c_j}`
-  and `g_k(x) = 0`, so `f_k(x) = 0`.
-- **(c)** `|z_k − c_j| = aρ_k`. If `|z − z_k| ≥ 2aρ_k`: `|z − c_j| ≥ |z − z_k|/2`, so
-  `|f_k(z)| ≤ |g_k(z)|(2aρ_k/|z−z_k|)^m ≤ C_∞M*e^{φ(z)−φ(z_k)}(1+2a)^m(1 + |z−z_k|/ρ_k)^{−m}` (because
-  `1 + |z−z_k|/ρ_k ≤ (1 + 1/(2a))|z−z_k|/ρ_k`). If `|z − z_k| < 2aρ_k`: on the sphere `|w − z_k| = 2aρ_k` the previous
-  bound gives `|f_k(w)|e^{−φ(w)} ≤ C_∞M*e^{−φ(z_k)}`, so `norm_mul_exp_le_of_sphere` (`r = 2a ≤ 1`) gives
-  `|f_k(z)|e^{−φ(z)} ≤ C_mpC_∞M*e^{−φ(z_k)} ≤ C e^{−φ(z_k)}(1 + |z−z_k|/ρ_k)^{−m}` since `(1+|z−z_k|/ρ_k)^{−m} ≥ (1+2a)^{−m}`.
-- **(d)** From (c) and `(1 + ·)^{−m} ≤ 1`: `fockNorm φ μ ∞ f_k ≤ ofReal(Ce^{−φ(z_k)})` (`iSup_le`); with (a)–(c),
-  `MemFock φ μ ∞ f_k`. ∎
+Write `ρ_k := ρ(z_k) > 0`, `t(z) := |z − z_k|/ρ_k = qdist μ z_k z`, `ω := exp(2πi/q)` (for `q ≥ 1`) and
+`c_j := z_k + aρ_kω^j` for `0 ≤ j < q`.
+
+**Step 1 (distances).**
+- (D1) For `x ∈ Z ∖ {z_k}`: `|x − z_k| ≥ δ max(ρ(x), ρ_k) ≥ δ₀ρ_k = 2aρ_k`.
+- (D2) `|c_j − z_k| = aρ_k` (`‖ω^j‖ = 1`, `Complex.norm_exp_ofReal_mul_I`).
+- (D3) For `x ∈ Z ∖ {z_k}`: `|c_j − x| ≥ |x − z_k| − aρ_k ≥ aρ_k > 0`. In particular `c_j ∉ Z`.
+- (D4) For `j ≠ l < q` (so `q ≥ 2`): `|c_j − c_l| = aρ_k|ω^j − ω^l| = 2aρ_k|sin(π(j−l)/q)| ≥ 2aρ_k sin(π/q) ≥ bρ_k`
+  (`0 < |j − l| < q`; `ω` is a primitive `q`-th root of unity, `Complex.isPrimitiveRoot_exp`). So the `c_j` are
+  distinct, and distinct from `z_k` by (D2).
+- (D5) `ρ(c_j) ≤ ρ_k + aρ_k ≤ (3/2)ρ_k` (`lipschitzWith_massRadius`).
+
+**Step 2 (the cluster and Lemma 33).** `F := insert z_k (image c (range q))`, a `Finset` with `#F ≤ q + 1`. Check the
+hypotheses of `lemma33_uniform` with `z₀ := z_k`, `ε := ε₀`, `M := M₀`:
+- radius: for `b' ∈ F`, `|b' − z_k| ∈ {0, aρ_k}` and `aρ_k ≤ ρ_k/ε₀` because `aε₀ ≤ a²/2 ≤ 1/8`;
+- separation `ε₀ρ(b') ≤ |x − b'|` for `b' ∈ F`, `x ∈ Λ ∪ F`, `x ≠ b'`:
+  - `b' = z_k`, `x ∈ Λ`: `x ∈ Z ∖ {z_k}`, so `|x − z_k| ≥ 2aρ_k ≥ ε₀ρ_k` by (D1) (this covers `z_k ∈ Γ ∖ Λ` as well);
+  - `b' = z_k`, `x = c_j`: `aρ_k ≥ ε₀ρ_k` (D2);
+  - `b' = c_j`, `x ∈ Λ ∖ {z_k}`: `|x − c_j| ≥ aρ_k` (D3) and `ε₀ρ(c_j) ≤ (3/2)(b/2)ρ_k ≤ aρ_k` (D5);
+  - `b' = c_j`, `x = z_k`: `aρ_k ≥ ε₀ρ(c_j)` as before;
+  - `b' = c_j`, `x = c_l`, `l ≠ j`: `bρ_k ≥ (3/4)bρ_k ≥ ε₀ρ(c_j)` (D4, D5).
+
+So `IsInterpolatingWith φ μ p (Λ ∪ F) M*`. (If rv7's proposal F2(a) removes the radius hypothesis from M13's
+statement, the first check is simply dropped.)
+
+**Step 3 (`g_k`).** Let `v := fun z ↦ if z = z_k then 1 else 0`. Since `z_k ∈ Λ ∪ F`,
+`seqNorm φ p (Λ ∪ F) v = ofReal(e^{−φ(z_k)})` (one nonzero term; for `p < ∞`, `(x^{p'})^{1/p'} = x` with
+`p' = p.toReal ≥ 1`; for `p = ∞` a supremum with one nonzero term) `< ∞`. Hence there is `g_k ∈ F^p_φ` with
+`g_k(z_k) = 1`, `g_k = 0` on `(Λ ∪ F) ∖ {z_k}` (in particular `g_k(c_j) = 0`) and `‖g_k‖_{F^p} ≤ M* e^{−φ(z_k)}`. By
+`fockNorm_top_le` (`hφ.doublingWeight`, `hφ.doublingWith`, `hp`): `|g_k(z)|e^{−φ(z)} ≤ C_∞M*e^{−φ(z_k)}` for every `z`.
+
+**Step 4 (dividing out the `c_j`).** `G_0 := g_k`, `G_{j+1} := dslope G_j c_j` (`j < q`). By induction on `j ≤ q`:
+`G_j` is entire (`Complex.differentiableOn_dslope` with `s = univ`) and `g_k(z) = Π_{l<j}(z − c_l) · G_j(z)` for all
+`z`. Induction step: at `z = c_j`, `0 = g_k(c_j) = Π_{l<j}(c_j − c_l) G_j(c_j)` with all factors `≠ 0` (D4), so
+`G_j(c_j) = 0`; then `sub_smul_dslope` gives `(z − c_j) G_{j+1}(z) = G_j(z) − G_j(c_j) = G_j(z)`. Put
+`G := (Π_{j<q}(z_k − c_j)) · G_q`. For `z ∉ {c_j}`:
+`G(z) = g_k(z) Π_{j<q} (z_k − c_j)/(z − c_j)`. In particular `G(z_k) = g_k(z_k) = 1` and `G(x) = 0` for
+`x ∈ Λ ∖ {z_k}` (`g_k(x) = 0`, `x ∉ {c_j}` by D3).
+
+**Step 5 (bound for `G`).** Claim: `|G(z)| ≤ C' e^{φ(z)−φ(z_k)} (1 + t(z))^{−q}` for all `z`, with
+`C' := C₁C_∞(M*+1)(1 + 2a)^q`.
+- *Far: `t(z) ≥ 2a`.* `|z − c_j| ≥ |z − z_k| − aρ_k ≥ |z − z_k|/2 > 0`, so
+  `|(z_k − c_j)/(z − c_j)| ≤ 2aρ_k/|z − z_k| = 2a/t ≤ (1+2a)/(1+t)` (the last because `2a(1+t) ≤ (1+2a)t ⇔ 2a ≤ t`).
+  Hence `|G(z)| ≤ |g_k(z)| ((1+2a)/(1+t))^q ≤ C_∞M*(1+2a)^q e^{φ(z)−φ(z_k)}(1+t)^{−q}` (`norm_prod`,
+  `Finset.prod_le_prod`).
+- *Near: `t(z) < 2a`.* On the sphere `|w − z_k| = 2aρ_k = δ₀ρ_k` the far bound gives
+  `|G(w)|e^{−φ(w)} ≤ C_∞M*(1+2a)^q(1+2a)^{−q}e^{−φ(z_k)} = C_∞M*e^{−φ(z_k)} =: B`. `norm_mul_exp_le_of_sphere`
+  (with `f := G`, `z₀ := z_k`, `r := δ₀ ∈ (0, 1]`, `B`) gives `|G(z)|e^{−φ(z)} ≤ C_mp B ≤ C₁B` on
+  `closedBall z_k (δ₀ρ_k)`, which contains `z`. Since `(1+t)^{−q} ≥ (1+2a)^{−q}`, `|G(z)| ≤ C' e^{φ(z)−φ(z_k)}(1+t)^{−q}`.
+
+**Step 6 (killing the far points of `Γ`).** `S_k := (Γ ∩ D̄^R(z_k)) ∖ {z_k}` has `encard ≤ N`, hence is finite
+(`Set.finite_of_encard_le_coe`); let `T := S_k.toFinset`, `#T ≤ N`. Every `σ ∈ T` lies in `Z ∖ {z_k}`, so
+`|z_k − σ| ≥ δ₀ρ_k > 0` (D1). Put `P(z) := Π_{σ∈T} (z − σ)/(z_k − σ)` (a polynomial, entire) and `f_k := G · P`.
+For each factor: `|(z − σ)/(z_k − σ)| ≤ (|z − z_k| + |z_k − σ|)/|z_k − σ| = 1 + |z − z_k|/|z_k − σ| ≤ 1 + t/δ₀
+≤ δ₀^{−1}(1 + t)` (`δ₀ ≤ 1`). Since `δ₀^{−1}(1+t) ≥ 1` and `#T ≤ N`: `|P(z)| ≤ (δ₀^{−1}(1+t))^{#T} ≤ δ₀^{−N}(1+t)^N`
+(`Finset.prod_le_pow_card`, then monotonicity of `n ↦ x^n` for `x ≥ 1`).
+
+**Step 7 (the four properties).**
+- (a) `f_k(z_k) = G(z_k) · Π_{σ∈T} 1 = 1`.
+- (b) For `x ∈ Λ`, `x ≠ z_k`: `G(x) = 0` (Step 4), so `f_k(x) = 0`. For `x ∈ Γ ∩ D̄^R(z_k)`, `x ≠ z_k`: `x ∈ T`, the
+  factor `x − x` vanishes, `P(x) = 0`, so `f_k(x) = 0`.
+- (c) `|f_k(z)| ≤ C'δ₀^{−N} e^{φ(z)−φ(z_k)} (1+t)^{N−q} = C e^{φ(z)−φ(z_k)} (1 + qdist μ z_k z)^{−m}` (with
+  `q = m + N`; `Real.rpow_natCast`, `Real.rpow_add` with `1 + t > 0`).
+- (d) From (c) and `(1+t)^{−m} ≤ 1`: `fockNorm φ μ ∞ f_k = ⨆_z ofReal(|f_k(z)|e^{−φ(z)}) ≤ ofReal(Ce^{−φ(z_k)})`
+  (`iSup_le`). `f_k = G · P` is entire, so with (d) `MemFock φ μ ∞ f_k`. ∎
+
+No relation between `m` and `N` is needed (`m = 0` is allowed): the `N` extra orders of decay of `G` absorb the at
+most `N` linear factors. For `q = 0` there are no `c_j`, `G = g_k` and `P = 1` (`N = 0`); the claims are immediate.
 
 ### 4.8 Lemma 46
 
 Fix `Λ`, `δ`, `N`; `δ₀ := min(δ, 1)`.
-1. `m ∈ ℕ` with `m ≥ max(m₀⁶, m₀^s)` (`lemma6 Cd δ₀`, `corollary7_symm Cd δ₀`); `C₆` from `lemma6` at `m`.
+1. `m ∈ ℕ` with `(m : ℝ) ≥ max(m₀⁶, m₀⁷)`, where `m₀⁶` comes from `lemma6 Cd δ₀` and `m₀⁷` from `corollary7' Cd δ₀`;
+   `C₆` from `lemma6` at `m`.
 2. `C` from `lemma45 hφ hp hΛ (δ₀) m N`.
-3. `R` from `corollary7_symm` at `m` and `ε := 1/(2C)`.
+3. `R` from `corollary7' Cd δ₀` at `m` and `ε := 1/(2C)`.
 Let `Γ` with `Z := Λ ∪ Γ` `δ`-separated and `#(Γ ∩ D̄^R(z)) ≤ N` on `Z`. For `k ∈ Z` let `f_k` be given by
 `lemma45` (with this `R`). For `v : ℂ → ℂ` write `‖v‖ := seqNorm φ ∞ Z v`.
 - **The extension operator.** For `‖v‖ < ∞`: `|v(k)| ≤ ‖v‖e^{φ(k)}`, hence `|v(k)f_k(z)| ≤ C‖v‖e^{φ(z)}(1+qdist μ k z)^{−m}`.
   On a ball `U = ball z₀ 1`: for `|k − z₀| ≥ 2`, `|k − z| ≥ |k − z₀|/2`, so
   `(1 + qdist μ k z)^{−m} ≤ 2^m(1 + qdist μ k z₀)^{−m}`, summable over `k ∈ Z` by `lemma6` (second form; real
   summability from `ENNReal.summable_toReal`); the finitely many `k` with `|k − z₀| < 2` are bounded by `1`. With
-  `sup_U e^{φ} < ∞`, `differentiableOn_tsum_of_summable_norm` shows that `E(v) := Σ_k v(k) f_k` is entire, and
+  `sup_U e^{φ} < ∞`, `Complex.differentiableOn_tsum_of_summable_norm` shows that `E(v) := Σ_k v(k) f_k` is entire, and
   `|E(v)(z)|e^{−φ(z)} ≤ CC₆‖v‖` (`lemma6`): `E(v) ∈ F^∞_φ`, `‖E(v)‖_∞ ≤ CC₆‖v‖`. `E` is linear.
 - **The error.** For `z_j ∈ Z`: `E(v)(z_j) − v(z_j) = Σ_{k ≠ j} v(k)f_k(z_j)` (`f_j(z_j) = 1`). If `k ≠ j` and
   `z_j ∈ D̄^R(z_k)` then `f_k(z_j) = 0` (Lemma 45(b): `z_j ∈ Λ ∖ {z_k}` or `z_j ∈ (Γ ∩ D̄^R(z_k)) ∖ {z_k}`). Otherwise
   `Rρ(z_k) ≤ |z_j − z_k|`. So `|E(v)(z_j) − v(z_j)|e^{−φ(z_j)} ≤ C‖v‖ Σ_{k: Rρ(k) ≤ |z_j − k|}(1+qdist μ k z_j)^{−m}
-  ≤ C‖v‖/(2C) = ‖v‖/2` (`corollary7_symm`, `Z` is `δ₀`-separated). Hence `seqNorm φ ∞ Z (E(v) − v) ≤ ‖v‖/2`.
+  ≤ C‖v‖/(2C) = ‖v‖/2` (`corollary7'`, `Z` is `δ₀`-separated). Hence `seqNorm φ ∞ Z (E(v) − v) ≤ ‖v‖/2`.
 - **Iteration.** Given `v` with `‖v‖ < ∞`: `v_0 := v`, `v_{n+1} := v_n − E(v_n)`. Then `‖v_n‖ ≤ 2^{−n}‖v‖`,
-  `|E(v_n)(z)| ≤ CC₆2^{−n}‖v‖e^{φ(z)}`, so `F := Σ_n E(v_n)` converges locally uniformly (`differentiableOn_tsum_of_summable_norm`
-  again): `F` is entire, `‖F‖_∞ ≤ 2CC₆‖v‖ < ∞`. On `Z`, `Σ_{n<N'} E(v_n)(z_j) = v(z_j) − v_{N'}(z_j)` (telescoping) and
-  `|v_{N'}(z_j)| ≤ 2^{−N'}‖v‖e^{φ(z_j)} → 0`, so `F(z_j) = v(z_j)`. Thus `Z ∈ Int F^∞_φ`. ∎
+  `|E(v_n)(z)| ≤ CC₆2^{−n}‖v‖e^{φ(z)}`, so `F := Σ_n E(v_n)` converges locally uniformly
+  (`Complex.differentiableOn_tsum_of_summable_norm` again): `F` is entire, `‖F‖_∞ ≤ 2CC₆‖v‖ < ∞`. On `Z`,
+  `Σ_{n<N'} E(v_n)(z_j) = v(z_j) − v_{N'}(z_j)` (telescoping) and `|v_{N'}(z_j)| ≤ 2^{−N'}‖v‖e^{φ(z_j)} → 0`, so
+  `F(z_j) = v(z_j)`. Thus `Z ∈ Int F^∞_φ`. ∎
 
 ### 4.9 `interpolation_necessity`
 
-1. `lemma27a`: `Λ` is `ρ`-separated; `isRhoSeparated_iff` gives `δ_Λ > 0`.
+1. `lemma27a hφ.doublingWeight hp hΛ`: `Λ` is `ρ`-separated; `isRhoSeparated_iff` gives `δ_Λ > 0`.
 2. `exists_sparse_avoiding hμ δ_Λ`: `δ' > 0`.
 3. `lemma46 hφ hp hΛ (δ') (N := 1)`: `R > 0`.
 4. `encard_inter_rhoClosedBall_le_one Cd R`: `R'`.
 5. `exists_sparse_avoiding` at `R'`: `Γ` with `Λ ∩ Γ = ∅`, `Λ ∪ Γ` `δ'`-separated, `Γ` `R'`-separated (hence
    `#(Γ ∩ D̄^R(z)) ≤ 1` for all `z`), `lowerDensity μ Γ > 0`.
-6. `lemma46`: `Λ ∪ Γ ∈ Int F^∞_φ`; `upperDensity_le_of_isInterpolating` (`p = ∞`): `D⁺(Λ ∪ Γ) ≤ crit`.
+6. `lemma46`: `Λ ∪ Γ ∈ Int F^∞_φ`; `upperDensity_le_of_isInterpolating hφ.doublingWeight` (`p = ∞`):
+   `D⁺(Λ ∪ Γ) ≤ crit`.
 7. `upperDensity_add_lowerDensity_le`: `D⁺(Λ) + D⁻(Γ) ≤ crit`. If `D⁺(Λ) ≥ crit`, then since `crit ≠ ∞` and
    `D⁻(Γ) ≠ 0`, `crit < crit + D⁻(Γ) ≤ D⁺(Λ) + D⁻(Γ) ≤ crit` (`ENNReal.lt_add_right`), a contradiction. So
    `D⁺(Λ) < crit`. ∎
@@ -423,20 +511,12 @@ theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ R : ℝ, ∃ Γ : Set ℂ, Disjoint Λ Γ ∧
       IsRhoSeparatedWith μ δ' (Λ ∪ Γ) ∧ IsRhoSeparatedWith μ R Γ ∧ 0 < lowerDensity μ Γ := sorry
 
-theorem corollary7_symm (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
-    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
-      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
-        ∀ z : ℂ, ∑' a : ↥{a ∈ Λ | R * massRadius μ a ≤ dist z a},
-          ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal ε := sorry
+theorem theorem44 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
+    (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
 
-theorem theorem44 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    {Λ : Set ℂ} (hΛ : IsInterpolating φ (densityMeasure w) 2 Λ) :
-    upperDensity (densityMeasure w) Λ ≤ criticalDensity := sorry
-
-theorem upperDensity_le_of_isInterpolating {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
-    (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
-    upperDensity (densityMeasure w) Λ ≤ criticalDensity := sorry
+theorem upperDensity_le_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
 
 theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞}
     (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsInterpolating φ (densityMeasure w) p Λ) {δ : ℝ}
@@ -467,12 +547,17 @@ theorem interpolation_necessity {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
 
 - **Order of the constants** is the whole point of the correction: in `lemma45`, `C` before `Γ, R`; in `lemma46`, `R`
   after `C`; in `interpolation_necessity`, `δ'` (from `Λ`) before `R` (from `δ'`), `R'` (from `R`) before `Γ`.
-- `lemma45`, the functions `G_j`: use `Function.update`-free `dslope`; for `m = 0`, `f_k = g_k`. `IsPrimitiveRoot`
-  facts for `|ω^j − ω^l| ≥ 2 sin(π/m)` can be avoided by any explicit choice of `m` distinct points on the circle with
-  pairwise distance `≥ b ρ_k` (e.g. `ω = exp(2πi/m)` and `Complex.abs_exp_sub_exp`-type estimates, or simply `m` points
-  on a segment of the circle — only distinctness and a fixed lower bound matter).
+- `lemma45`, the functions `G_j`: iterate `dslope` (no `Function.update`); for `q = 0`, `G = g_k`. The circle points:
+  `c j := zk + (a * ρ_k : ℂ) * Complex.exp (2 * π * I * j / q)`; for the separation (D4) one can avoid trigonometry by
+  any explicit choice of `q` distinct points on the circle with pairwise distance `≥ bρ_k` (only distinctness and a
+  lower bound depending on `q`, `δ₀` matter). The set `T` is `(Set.finite_of_encard_le_coe h).toFinset` for
+  `S_k ⊆ Γ ∩ D̄^R(z_k)` (`Set.encard_mono`). `P` is a `Finset.prod` of entire functions (`Differentiable.finset_prod`).
+- `lemma45` uses `hφ` through `hφ.doublingWeight`, `hφ.doublingWith` and M13's `lemma33_uniform` (which needs the
+  regular class); `hδ` for the circle radius; `hp` for `fockNorm_top_le` and Lemma 33.
 - `lemma46`, choice: `f : Z → ℂ → ℂ` by `Classical.choose` from `lemma45`; the iteration `v_n` is a `Nat.rec` on
   functions `ℂ → ℂ`.
 - `exists_sparse_avoiding`: the moved point `σ̃` via `Classical.choose` on the pigeonhole; `Γ := (fun σ ↦ σ̃) '' Σ₀`.
-- Hypotheses are minimal: `lemma45`'s `hδ` is used for the circle radius, `hp` for `fockNorm_top_le` and Lemma 33;
-  `exists_sparse_avoiding`'s `hδ` for `countRho_le`; no `R ≥ 1` hypothesis (internally `R₁ = max(R, 1)`).
+- `theorem44`: the rewriting of `lemma38`'s weight and measure into `(1+ε)φ`, `ofReal(1+ε) • μ` goes through
+  `lemma40_general`'s hypotheses `hψ : ∀ z, ψ₂ z = c * ψ₁ z` and `hν : ν₂ = ofReal c • ν₁` (no `funext` needed).
+- Hypotheses are minimal: `exists_sparse_avoiding`'s `hδ` for `countRho_le`; no `R ≥ 1` hypothesis (internally
+  `R₁ = max(R, 1)`).

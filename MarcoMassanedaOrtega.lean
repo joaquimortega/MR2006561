@@ -10,7 +10,6 @@ import MarcoMassanedaOrtega.Inclusions
 import MarcoMassanedaOrtega.Nets
 import MarcoMassanedaOrtega.SamplingSufficiency
 import MarcoMassanedaOrtega.SamplingNecessity
-import MarcoMassanedaOrtega.Interface.InterpolationSufficiency
 import MarcoMassanedaOrtega.InterpolationSufficiency
 import MarcoMassanedaOrtega.InterpolationNecessity
 import MarcoMassanedaOrtega.Main
