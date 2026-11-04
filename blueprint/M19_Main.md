@@ -228,7 +228,7 @@ from a `(1±ε)` perturbation; sampling — from Theorem 36 (`Λ' ∈ Samp F²_{
 `D⁻_μ = (1+ε)D⁻_{(1+ε)μ} ≥ (1+ε)/2π`. Sufficiency (M15, M17) uses the strict hypotheses through `(1−ε)` perturbations
 (nets for `(1−2ε)φ`, Theorem 41's `(1−ε)φ`).
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Main.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Main.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Local
@@ -259,7 +259,7 @@ The theorems are assembled directly for general doubling weights from §§4–8:
 `theoremA`, `theoremA_top` and `theoremB` are verbatim copies of the statements in
 `comparator/statements.lean`.
 
-All statements are proved in the blueprint; proofs here are `sorry`.
+All proofs are complete (they use the statements of M13, M14, M17, M18 as black boxes).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -276,11 +276,24 @@ sampling. -/
 theorem IsSampling.of_subset {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (h : IsSampling φ μ p Λ') (hsub : Λ' ⊆ Λ)
     (hB : ∃ B : ℝ≥0, ∀ f, MemFock φ μ p f → seqNorm φ p Λ f ≤ B * fockNorm φ μ p f) :
-    IsSampling φ μ p Λ := sorry
+    IsSampling φ μ p Λ := by
+  …
 
 /-- For `p = ∞` a sequence containing a sampling sequence is sampling. -/
 theorem IsSampling.of_subset_top {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ Λ' : Set ℂ}
-    (h : IsSampling φ μ ∞ Λ') (hsub : Λ' ⊆ Λ) : IsSampling φ μ ∞ Λ := sorry
+    (h : IsSampling φ μ ∞ Λ') (hsub : Λ' ⊆ Λ) : IsSampling φ μ ∞ Λ := by
+  …
+
+/-! ## Necessity of the density condition for sampling (strict inequality) -/
+
+/-- The common part of the necessity in Theorem A (§4.3 (⇒), steps 3–6 of the blueprint): a
+`ρ`-separated sampling sequence for `F^p_φ` has `D⁻_{Δφ}(Λ) > 1/2π`.  Theorem 36 gives
+`Λ ∈ Samp F²_{(1+ε)φ}`, Theorem 39 for `((1+ε)φ, (1+ε)μ)` gives `D⁻_{(1+ε)μ}(Λ) ≥ 1/2π`, and
+`D⁻_μ = (1+ε) D⁻_{(1+ε)μ}`. -/
+private theorem criticalDensity_lt_lowerDensity_of_isSampling {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsSampling φ μ p Λ)
+    (hsep : IsRhoSeparated μ Λ) : criticalDensity < lowerDensity μ Λ := by
+  …
 
 /-! ## The main theorems (verbatim from `comparator/statements.lean`) -/
 
@@ -291,19 +304,22 @@ theorem theoremA (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight �
     (hp : 1 ≤ p) (hp' : p ≠ ∞) (Λ : Set ℂ) :
     IsSampling φ μ p Λ ↔
       IsFiniteUnionRhoSeparated μ Λ ∧
-        ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ criticalDensity < lowerDensity μ Λ' := sorry
+        ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ criticalDensity < lowerDensity μ Λ' := by
+  …
 
 /-- **Theorem A, `p = ∞`** (paper, p. 865).  A sequence `Λ` is sampling for `F^∞_φ` if and only
 if it contains a `ρ`-separated subsequence `Λ'` with `D⁻_{Δφ}(Λ') > 1/2π`. -/
 theorem theoremA_top (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (Λ : Set ℂ) :
     IsSampling φ μ ∞ Λ ↔
-      ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ criticalDensity < lowerDensity μ Λ' := sorry
+      ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ criticalDensity < lowerDensity μ Λ' := by
+  …
 
 /-- **Theorem B** (paper, p. 865).  A sequence `Λ` is interpolating for `F^p_φ`, `p ∈ [1, ∞]`,
 if and only if `Λ` is `ρ`-separated and `D⁺_{Δφ}(Λ) < 1/2π`. -/
 theorem theoremB (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞)
     (hp : 1 ≤ p) (Λ : Set ℂ) :
-    IsInterpolating φ μ p Λ ↔ IsRhoSeparated μ Λ ∧ upperDensity μ Λ < criticalDensity := sorry
+    IsInterpolating φ μ p Λ ↔ IsRhoSeparated μ Λ ∧ upperDensity μ Λ < criticalDensity := by
+  …
 
 end MMO
 ```
@@ -317,3 +333,30 @@ end MMO
   (no `densityMeasure` rewriting is needed).
 - `hp`, `hp'` of the main theorems are used (by `lemma27c`, `theorem36`, `bessel_inequality`, `seqNorm_iUnion_le`,
   `sampling_of_lowerDensity_gt`, `interpolation_sufficiency/necessity`); `hφ` by everything.
+
+### 6.1 Implementation notes (formal proof, branch `impl/im-main`)
+
+All six declarations of `Main.lean` are proved; no frozen statement changed. `IsSampling.of_subset` and
+`IsSampling.of_subset_top` depend only on `propext`, `Classical.choice`, `Quot.sound`; the `sorryAx` in `theoremA`,
+`theoremA_top`, `theoremB` comes from the upstream statements that are still `sorry` in the base of this branch
+(M13 `lemma27a/b/c`, M14 `theorem36`, M17 `interpolation_sufficiency`, M18 `interpolation_necessity`), all used
+exactly with their frozen statements. The frozen statements have no unused hypotheses.
+
+**Auxiliary lemma** (`private`, in `Main.lean`): `criticalDensity_lt_lowerDensity_of_isSampling` — a `ρ`-separated
+`Λ ∈ Samp F^p_φ` (`1 ≤ p ≤ ∞`) has `crit < D⁻_μ(Λ)`. It is steps 3–6 of §4.3 (⇒), shared by `theoremA` and
+`theoremA_top` (§4.4 (⇒) is literally the same argument).
+
+**Deviations from §4.**
+- §4.1: the sampling constant is `max C' B` (not `max(C', B, 1)`): `0 < C' ≤ max C' B` already gives positivity.
+  The lower inequality is `ENNReal.inv_mul_le_iff`; both monotonicity steps are `gcongr` (it reduces
+  `↑B ≤ ↑(max C' B)` to `B ≤ max C' B` in `ℝ≥0`).
+- §4.3 step 6: no case split on `lowerDensity μ Λ' = ∞`. From `crit ≤ ofReal(1+ε)⁻¹ · D⁻_μ(Λ')` (Theorem 39 after
+  `lowerDensity_smul`) `ENNReal.mul_le_iff_le_inv` gives `ofReal(1+ε) · crit ≤ D⁻_μ(Λ')`, and
+  `crit < ofReal(1+ε) · crit` is `ENNReal.ofReal_mul` + `ENNReal.ofReal_lt_ofReal_iff` + real arithmetic
+  (`ENNReal.mul_inv_cancel` is not needed).
+- §4.3 (⇐) step 2: the Bessel constants are obtained at once with `choose`; `ENNReal.ofNNReal_finsetSum` is the name
+  in this Mathlib (`ENNReal.coe_finset_sum` is deprecated). The case `n = 0` needs no special treatment.
+- §4.5: of `exists_regularWeight_transfer` only the `IsInterpolating` conjunct and the `upperDensity` equality are
+  used, as planned.
+
+No new paper issues beyond N19-1 … N19-5.
