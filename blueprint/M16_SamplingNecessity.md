@@ -247,7 +247,7 @@ so `S ∈ Samp F²_{(1+ε)φ}`, and applies `lemma40_general` with `ψ₁ = φ`,
 
 ---
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/SamplingNecessity.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/SamplingNecessity.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Nets
@@ -275,6 +275,62 @@ noncomputable section
 
 namespace MMO
 
+/-! ## Auxiliary lemmas for Lemma 40 -/
+
+/-- `‖v|Λ‖²_{ℓ²_φ} = ∑_{a ∈ Λ} (|v(a)| e^{-φ(a)})²`. -/
+private theorem seqNorm_two_sq (φ : ℂ → ℝ) (Λ : Set ℂ) (v : ℂ → ℂ) :
+    seqNorm φ 2 Λ v ^ 2 = ∑' a : Λ, ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ 2 := by
+  …
+
+/-- `‖∑ f_i‖_{F^p_φ} ≤ ∑ ‖f_i‖_{F^p_φ}` for finite sums (`1 ≤ p`). -/
+private theorem fockNorm_finset_sum_le {ψ : ℂ → ℝ} {ν : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {ι : Type*} (s : Finset ι) (f : ι → ℂ → ℂ) :
+    fockNorm ψ ν p (fun z ↦ ∑ i ∈ s, f i z) ≤ ∑ i ∈ s, fockNorm ψ ν p (f i) := by
+  …
+
+/-- A set all of whose finite subsets have at most `n` elements has at most `n` elements. -/
+private theorem encard_le_of_forall_finset {s : Set ℂ} {n : ℕ}
+    (h : ∀ u : Finset ℂ, ↑u ⊆ s → u.card ≤ n) : s.encard ≤ n := by
+  …
+
+/-- **The dimension argument** (core of Lemma 40).  Let `g_a ∈ F²_ψ`, `a ∈ I`, satisfy
+`g_a(b) = δ_{ab}` on `I` and `|g_a(z)| e^{-ψ(z)} ≤ e^{-ψ(a)} K(a, z)`, let `I` satisfy the Bessel
+inequality with constant `B` and `S` the sampling inequality with constant `L`.  If, for finite
+`I₀ ⊆ I` and `S₀`, the kernel `K` restricted to `I₀ × (S ∖ S₀)` has row and column sums at most
+`R` with `B L R < 1`, then `#I₀ ≤ #S₀`: the map `(a_i)_{i ∈ I₀} ↦ (∑ a_i g_i(s))_{s ∈ S₀}` is
+injective. -/
+private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S : Set ℂ}
+    {g : ℂ → ℂ → ℂ} {K : ℂ → ℂ → ℝ} {B L : ℝ≥0} {R : ℝ}
+    (hmem : ∀ a ∈ I, MemFock ψ ν 2 (g a))
+    (hdelta : ∀ a ∈ I, ∀ b ∈ I, g a b = if a = b then 1 else 0)
+    (hbound : ∀ a ∈ I, ∀ z, ‖g a z‖ * Real.exp (-ψ z) ≤ Real.exp (-ψ a) * K a z)
+    (hBes : ∀ f, MemFock ψ ν 2 f → seqNorm ψ 2 I f ≤ B * fockNorm ψ ν 2 f)
+    (hSam : ∀ f, MemFock ψ ν 2 f → fockNorm ψ ν 2 f ≤ L * seqNorm ψ 2 S f)
+    (hR : 0 ≤ R) (hsmall : (B : ℝ) * L * R < 1)
+    (I₀ S₀ : Finset ℂ) (hI₀ : ↑I₀ ⊆ I)
+    (hrow : ∀ s ∈ S, s ∉ S₀ → ∑ i ∈ I₀, K i s ≤ R)
+    (hcol : ∀ i ∈ I₀, ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) ≤
+      ENNReal.ofReal R) :
+    I₀.card ≤ S₀.card := by
+  …
+
+/-- (E') `1/(1 + x^m) ≤ 2^m (1+x)^{-m}` for `x ≥ 0`. -/
+private theorem one_div_one_add_pow_le {x : ℝ} (hx : 0 ≤ x) (m : ℕ) :
+    1 / (1 + x ^ m) ≤ 2 ^ m * (1 + x) ^ (-(m : ℝ)) := by
+  …
+
+/-- (E''') `(1+q)^{-m} ≤ (1+R)^{-1} (1+q)^{-(m-1)}` for `q ≥ R ≥ 0`. -/
+private theorem rpow_neg_le_inv_mul {q R : ℝ} (hR : 0 ≤ R) (hq : R ≤ q) (m : ℝ) :
+    (1 + q) ^ (-m) ≤ (1 + R)⁻¹ * (1 + q) ^ (-(m - 1)) := by
+  …
+
+/-- The geometry of Lemma 40: if `|i - z| ≤ tρ_z`, `|s - z| > (t + A₀(R+1)e)ρ_z` and
+`ρ_i ≤ A₀ ρ_z e`, then `|i - s|/ρ_i ≥ R`. -/
+private theorem le_dist_div_of_far {z i s : ℂ} {ρz ρi t A₀ R e : ℝ} (hρi : 0 < ρi)
+    (hR : 0 ≤ R) (hi : dist i z ≤ t * ρz) (hs : (t + A₀ * (R + 1) * e) * ρz < dist s z)
+    (hρ : ρi ≤ A₀ * ρz * e) : R ≤ dist i s / ρi := by
+  …
+
 /-- **Lemma 40, general form, by a dimension argument** (paper, p. 903; used in §6 with
 `ψ₁ = (1-ε)φ`, `ψ₂ = φ`, and in §8 with `ψ₁ = φ`, `ψ₂ = (1+ε)φ`).  Let `ψ₁` be a doubling weight
 with Laplacian `ν₁`, `c > 1`, `ψ₂ = c ψ₁` with Laplacian `ν₂ = c ν₁`.  If `I ∈ Int F²_{ψ₁}` and
@@ -287,7 +343,13 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
     (hSsep : IsRhoSeparated ν₂ S) :
     ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧ δ < 1 ∧ ∀ (z : ℂ) (t : ℝ), 0 ≤ t →
       countRho ν₁ I z t ≤ countRho ν₁ S z (t + A * (1 + t) ^ (1 - δ)) ∧
-        countRho ν₂ I z t ≤ countRho ν₂ S z (t + A * (1 + t) ^ (1 - δ)) := sorry
+        countRho ν₂ I z t ≤ countRho ν₂ S z (t + A * (1 + t) ^ (1 - δ)) := by
+  …
+
+/-- `A (1 + |t|)^{1-δ} / t → 0` for `δ > 0`. -/
+private theorem tendsto_mul_rpow_div {A δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun t : ℝ ↦ A * (1 + |t|) ^ (1 - δ) / t) atTop (𝓝 0) := by
+  …
 
 /-- **Lemma 40** (paper, p. 903), as printed: let `0 < ε < 1`, `I ∈ Int F²_{(1-ε)φ}` and
 `S ∈ Samp F²_φ` `ρ`-separated.  There is a positive function `E(t)` with `E(t)/t → 0` such that
@@ -300,7 +362,26 @@ theorem lemma40 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
     (hS : IsSampling φ μ 2 S) (hSsep : IsRhoSeparated μ S) :
     ∃ E : ℝ → ℝ, (∀ t, 0 < E t) ∧ Tendsto (fun t ↦ E t / t) atTop (𝓝 0) ∧
       ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, ∀ (z : ℂ) (t : ℝ), t₀ ≤ t →
-        ENNReal.ofReal (1 - η) * (countRho μ I z t : ℝ≥0∞) ≤ countRho μ S z (t + E t) := sorry
+        ENNReal.ofReal (1 - η) * (countRho μ I z t : ℝ≥0∞) ≤ countRho μ S z (t + E t) := by
+  …
+
+/-! ## Densities from counting (Lemma 11) -/
+
+/-- `n_Λ(z, r)` is monotone in `r`. -/
+private theorem countRho_mono_radius (μ : Measure ℂ) (Λ : Set ℂ) (z : ℂ) {r r' : ℝ}
+    (h : r ≤ r') : countRho μ Λ z r ≤ countRho μ Λ z r' :=
+  Set.encard_le_encard (inter_subset_inter_right _
+    (closedBall_subset_closedBall (mul_le_mul_of_nonneg_right h (massRadius_nonneg μ z))))
+
+/-- `a / b ≤ k (a / c)` when `c ≤ k b` (`c ≠ 0, ∞`). -/
+private theorem div_le_mul_div_of_le {a b c k : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    (hcb : c ≤ k * b) : a / b ≤ k * (a / c) := by
+  …
+
+/-- If `a ≤ (1 + η) b` for every `η > 0` then `a ≤ b`. -/
+private theorem le_of_forall_ofReal_one_add_mul_le {a b : ℝ≥0∞}
+    (h : ∀ η : ℝ, 0 < η → a ≤ ENNReal.ofReal (1 + η) * b) : a ≤ b := by
+  …
 
 /-- **Densities from a counting inequality** (end of the proofs of Theorems 39 and 44): if
 `#(I ∩ D̄^t(z)) ≤ #(S ∩ D̄^{t + A(1+t)^{1-δ}}(z))` for all `z` and `t ≥ 0`, with `δ > 0`, then
@@ -309,7 +390,8 @@ theorem density_le_of_countRho_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDou
     {I S : Set ℂ} {A δ : ℝ} (hδ : 0 < δ)
     (hcount : ∀ (z : ℂ) (t : ℝ), 0 ≤ t →
       countRho μ I z t ≤ countRho μ S z (t + A * (1 + t) ^ (1 - δ))) :
-    lowerDensity μ I ≤ lowerDensity μ S ∧ upperDensity μ I ≤ upperDensity μ S := sorry
+    lowerDensity μ I ≤ lowerDensity μ S ∧ upperDensity μ I ≤ upperDensity μ S := by
+  …
 
 /-- **Lemma 40 in density form** (Lemma 40 + Lemma 11): for
 `0 < ε < 1`, if `I ∈ Int F²_{(1-ε)ψ}` and `S ∈ Samp F²_ψ` is `ρ`-separated, then
@@ -320,13 +402,14 @@ theorem lemma40_density {ψ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hψ : IsR
     (hI : IsInterpolating (fun z ↦ (1 - ε) * ψ z) (ENNReal.ofReal (1 - ε) • densityMeasure w) 2 I)
     (hS : IsSampling ψ (densityMeasure w) 2 S) (hSsep : IsRhoSeparated (densityMeasure w) S) :
     upperDensity (densityMeasure w) I ≤ upperDensity (densityMeasure w) S ∧
-      lowerDensity (densityMeasure w) I ≤ lowerDensity (densityMeasure w) S := sorry
+      lowerDensity (densityMeasure w) I ≤ lowerDensity (densityMeasure w) S := by
+  …
 
 /-- **Theorem 39** (paper, p. 903): if `Λ` is `ρ`-separated and `Λ ∈ Samp F²_φ`, then
 `D⁻_{Δφ}(Λ) ≥ 1/2π`. -/
 theorem theorem39 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
-    (hsep : IsRhoSeparated μ Λ) (hΛ : IsSampling φ μ 2 Λ) : criticalDensity ≤ lowerDensity μ Λ :=
-  sorry
+    (hsep : IsRhoSeparated μ Λ) (hΛ : IsSampling φ μ 2 Λ) : criticalDensity ≤ lowerDensity μ Λ := by
+  …
 
 end MMO
 ```
@@ -346,6 +429,60 @@ end MMO
   `have : (fun z ↦ (1 + (c - 1)) * ψ₁ z) = ψ₂ := funext fun z ↦ by rw [hψ]; ring`, and the measure with `hν`.
 - **Lemma 11.** `density_le_of_countRho_le` is the only place where Lemma 11 is used in M16; M04's limit form `lemma11`
   is applied with `ε(r) = A'(1+r)^{1−δ'}` (§4.3).
+
+### 6.1 The formal proof (implementation, 2026-11-04)
+
+**Status.** All five statements are proved; the file has no `sorry`. `#print axioms`: `density_le_of_countRho_le`
+uses only `propext, Classical.choice, Quot.sound`; `lemma40_general`, `lemma40`, `lemma40_density` and `theorem39`
+also use `sorryAx`, which comes only from the upstream statements still being proved (`lemma27a` of M13, `lemma34` of
+M14, and for `theorem39` also `exists_isNet`, `lemma37`, `lemma38` of M14). Every other dependency (M02–M04, M07,
+M08) is sorry-free. No unused hypotheses in the frozen statements.
+
+**Auxiliary lemmas** (all `private`, in `SamplingNecessity.lean`): `seqNorm_two_sq` (`‖v|Λ‖²_{ℓ²_φ} = Σ (|v|e^{−φ})²`),
+`fockNorm_finset_sum_le` (triangle inequality for finite sums), `encard_le_of_forall_finset` (a set whose finite subsets
+have `≤ n` elements has `encard ≤ n`), `card_le_card_of_tail` (the dimension argument, abstract form),
+`one_div_one_add_pow_le` ((E')), `rpow_neg_le_inv_mul` ((E''') with `m₀ = m − 1`), `le_dist_div_of_far` (the geometry
+of §4.1), `tendsto_mul_rpow_div` (`A(1+|t|)^{1−δ}/t → 0`), `countRho_mono_radius`, `div_le_mul_div_of_le`
+(`a/b ≤ k(a/c)` if `c ≤ kb`), `le_of_forall_ofReal_one_add_mul_le` (`a ≤ (1+η)b ∀η>0 ⇒ a ≤ b`).
+
+**Deviations from §4.**
+- §4.1, structure. The analytic part is the abstract lemma `card_le_card_of_tail`: data `g_a ∈ F²_ψ` (`a ∈ I`) with
+  `g_a(b) = δ_{ab}` on `I` and `|g_a(z)|e^{−ψ(z)} ≤ e^{−ψ(a)}K(a,z)`, Bessel constant `B` on `I`, sampling constant `L`
+  on `S`, finite `I₀ ⊆ I`, `S₀`, row sums `Σ_{i∈I₀} K(i,s) ≤ R` (`s ∈ S∖S₀`) and column sums
+  `Σ_{s∈S∖S₀} K(i,s) ≤ R` (`i ∈ I₀`) with `BLR < 1` ⇒ `#I₀ ≤ #S₀`. The linear map is `Matrix.mulVecLin` of
+  `M s i = g_i(s)` on `↥I₀ → ℂ`, `↥S₀ → ℂ` (Finset coercions). `F = Σ b_i g_i` (no normalisation `κ_i = e^{ψ₂(i)}g_i`;
+  the weights are absorbed in `x_i = |F(i)|e^{−ψ₂(i)}`). The contradiction is run on `X := ‖F|I₀‖²_{ℓ²}` rather than on
+  `‖F‖`: `X ≤ B²‖F‖² ≤ B²L²‖F|S‖² ≤ (BLR)² X`, and `X ≤ B‖F‖ < ∞`, so `X = 0` and `b = 0`.
+- §4.1, exponents and constants. `m := ⌈m₆⌉₊ + 1` and `lemma6` is applied with the exponent `m − 1 ≥ m₆` (not with
+  `m₆` itself); the kernel is `K(a,z) = C₃₄ 2^m (1 + qdist ν₁ a z)^{−m}` ((E') is used once, in `|g_a|e^{−ψ₂} ≤ e^{−ψ₂(a)}K`),
+  and for `qdist ≥ R'`, `K ≤ C₃₄ 2^m (1+R')^{−1}(1+qdist)^{−(m−1)}`. `R' := 2BLκ`, `κ = C₃₄2^mC₆`, so that
+  `BLR = BLκ/(1+2BLκ) < 1` with `R = C₃₄2^m(1+R')^{−1}C₆` (instead of choosing `R'` with `κ₀(1+R')^{−2(m−m₆)} ≤ 1/2`).
+- §4.1, radius comparison. `massRadius_comparison Cd` is uniform in the measure, and `ν₂ = cν₁` has the same doubling
+  constant (`IsDoublingMeasure.smul`), so one pair `(A₁, δ₁)` serves both `ν₁` and `ν₂`: `δ := δ₁`,
+  `A := A_c A₁ (R' + 1)` (no `min(δ₁, δ₂)`). The separation transfers `ρ₂ ↔ ρ₁` use `isRhoSeparated_smul_iff` (M08).
+- §4.1, finiteness. `countRho_le` is not needed: `I ∩ D̄` is handled by `encard_le_of_forall_finset` (every finite
+  subset is bounded by `#S'`), and if `S'` is infinite its `encard` is `⊤`.
+- §4.3. As in the blueprint, with `E(r) = A'(1+|r|)^{1−δ'}` (the absolute value makes `E` a function on `ℝ` with the
+  properties needed by `lemma11`; it equals `A'(1+r)^{1−δ'}` for `r ≥ 0`). In the lower-density half, `t(s) = s − E(s) ≥ s/2`
+  eventually (from `E(s)/s → 0`), which gives `t(s) → ∞`. The step `η → 0` is `ge_of_tendsto` along `𝓝[>] 0`.
+- §4.4 step 6. Instead of a limit `ε → 0⁺`: `ENNReal.le_of_forall_lt_one_mul_le`; for `a < 1` take
+  `ε := (1 − a)/4 ∈ (0, 1/2)`, so `a ≤ ofReal(1−2ε)`.
+
+**Upstream/Mathlib names used, besides §7.** M02: `IsDoublingMeasure.massRadius_pos`, `massRadius_nonneg`;
+M07: `seqNorm_mono`, `seqNorm_eq_zero_iff`, `fockNorm_add_le`, `fockNorm_const_mul`; M08: `isRhoSeparated_smul_iff`.
+Not used: `countRho_le`. Mathlib: `Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul` (weighted Cauchy–Schwarz;
+`_of_sq_eq_mul` is deprecated, `Finset.sum_mul_sq_le_sq_mul_sq` is not used), `Matrix.mulVecLin`,
+`LinearMap.finrank_le_finrank_of_injective`, `Module.finrank_fintype_fun_eq_card`, `Set.exists_subset_encard_eq`,
+`Set.Finite.encard_eq_coe_toFinset_card`, `Set.Infinite.encard_eq`, `Finset.tsum_subtype'`, `ENNReal.tsum_mono_subtype`,
+`Summable.tsum_finsetSum`, `ENNReal.le_of_forall_lt_one_mul_le`, `Filter.Tendsto.limsup_comp_le_limsup`,
+`Filter.Tendsto.liminf_le_liminf_comp`, `ENNReal.limsup_const_mul_of_ne_top`, `ENNReal.liminf_const_mul_of_ne_top`,
+`ENNReal.mul_iInf_of_ne`, `ENNReal.mul_iSup`, `tendsto_rpow_neg_atTop`.
+
+**[NOTEBOOK] candidates.** No new mistakes in the paper. The formal proof confirms §1.1 item 6 (the dimension argument
+gives Lemma 40 for all `z` and `t ≥ 0` with no `(1−ϵ)` loss, using only Lemma 34 (a), (c) and the membership
+`g_i ∈ F²_{ψ₂}`, the Bessel inequality and the sampling upper bound; Lemma 34 (b), (d), (e), the upper Riesz bound
+and the lower sampling inequality are not needed) and item 5 (Lemma 9 is not used; only Lemma 2 via
+`massRadius_comparison`).
 
 ---
 
