@@ -563,9 +563,203 @@ theorem abs_kappa_le (q : ℕ) {z ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) (hz : 2 * ‖
     _ = ‖u‖ ^ (q + 1) / Real.pi := by field_simp
     _ ≤ ‖u‖ ^ (q + 1) := div_le_self (by positivity) (by linarith [Real.pi_gt_three])
 
+/-! ### Auxiliary bounds for the kernel -/
+
+theorem continuous_logTaylor (n : ℕ) : Continuous (logTaylor n) := by
+  unfold logTaylor; fun_prop
+
+theorem norm_logTaylor_le (n : ℕ) (w : ℂ) : ‖logTaylor n w‖ ≤ n * (1 + ‖w‖) ^ n := by
+  unfold logTaylor
+  calc ‖∑ j ∈ Finset.range n, (-1) ^ (j + 1) * w ^ j / (j : ℂ)‖
+      ≤ ∑ j ∈ Finset.range n, ‖(-1) ^ (j + 1) * w ^ j / (j : ℂ)‖ := norm_sum_le _ _
+    _ ≤ ∑ _j ∈ Finset.range n, (1 + ‖w‖) ^ n := by
+        refine Finset.sum_le_sum fun j hj ↦ ?_
+        rw [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_pow,
+          Complex.norm_natCast]
+        rcases Nat.eq_zero_or_pos j with rfl | hj0
+        · simp only [pow_zero, CharP.cast_eq_zero, div_zero]
+          positivity
+        · calc ‖w‖ ^ j / j ≤ ‖w‖ ^ j := div_le_self (by positivity) (by exact_mod_cast hj0)
+            _ ≤ (1 + ‖w‖) ^ j := pow_le_pow_left₀ (norm_nonneg _) (by linarith) _
+            _ ≤ (1 + ‖w‖) ^ n := pow_le_pow_right₀ (by linarith [norm_nonneg w])
+                (Finset.mem_range.1 hj).le
+    _ = n * (1 + ‖w‖) ^ n := by simp
+
+theorem measurable_kappa (q : ℕ) : Measurable fun p : ℂ × ℂ ↦ kappa q p.1 p.2 := by
+  unfold kappa
+  refine Measurable.const_mul (Measurable.ite
+    (measurableSet_le measurable_const measurable_snd.norm) ?_ ?_) _
+  · exact (Real.measurable_log.comp (measurable_const.sub
+      (measurable_fst.div measurable_snd)).norm).sub (Complex.measurable_re.comp
+        ((continuous_logTaylor _).measurable.comp (measurable_fst.div measurable_snd).neg))
+  · exact Real.measurable_log.comp (measurable_fst.sub measurable_snd).norm
+
+theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) :=
+  (measurable_kappa q).comp (measurable_const.prodMk measurable_id)
+
+theorem measurable_kappa_right (q : ℕ) (ζ : ℂ) : Measurable fun z ↦ kappa q z ζ :=
+  (measurable_kappa q).comp (measurable_id.prodMk measurable_const)
+
+/-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`. -/
+theorem abs_kappa_le_far (q : ℕ) {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z ζ : ℂ} (hz : ‖z‖ ≤ R₀)
+    (hζ1 : 1 ≤ ‖ζ‖) (hζ2 : 2 * R₀ ≤ ‖ζ‖) :
+    |kappa q z ζ| ≤ (2 * R₀) ^ (q + 1) * (1 + ‖ζ‖) ^ (-((q : ℝ) + 1)) := by
+  have hζ0 : 0 < ‖ζ‖ := by linarith
+  refine (abs_kappa_le q hζ1 (by linarith)).trans ?_
+  rw [Real.rpow_neg (by positivity), show ((q : ℝ) + 1) = ((q + 1 : ℕ) : ℝ) by push_cast; ring,
+    Real.rpow_natCast, ← div_eq_mul_inv, ← div_pow]
+  apply pow_le_pow_left₀ (by positivity)
+  rw [div_le_div_iff₀ hζ0 (by positivity)]
+  nlinarith [norm_nonneg z]
+
+/-- Near field: `|κ_q(z, ζ)| ≤ (2π)⁻¹ (|log|z - ζ|| + C)` for `|z| ≤ R₀`, `|ζ| ≤ R`. -/
+theorem abs_kappa_le_near (q : ℕ) {R₀ R : ℝ} {z ζ : ℂ} (hz : ‖z‖ ≤ R₀) (hζ : ‖ζ‖ ≤ R) :
+    |kappa q z ζ| ≤
+      (2 * Real.pi)⁻¹ * (|Real.log ‖z - ζ‖| + (R + (q + 1) * (1 + R₀) ^ (q + 1))) := by
+  have hπ : 0 < (2 * Real.pi)⁻¹ := by positivity
+  have hR₀ : 0 ≤ R₀ := (norm_nonneg z).trans hz
+  have hR : 0 ≤ R := (norm_nonneg ζ).trans hζ
+  rw [kappa, abs_mul, abs_of_pos hπ]
+  refine mul_le_mul_of_nonneg_left ?_ hπ.le
+  have hC : 0 ≤ ((q : ℝ) + 1) * (1 + R₀) ^ (q + 1) := by positivity
+  split_ifs with h1
+  · have hζ0 : ζ ≠ 0 := by rintro rfl; norm_num at h1
+    have hζn : 0 < ‖ζ‖ := norm_pos_iff.2 hζ0
+    have hlog : |Real.log ‖1 - z / ζ‖| ≤ |Real.log ‖z - ζ‖| + R := by
+      by_cases hzζ : z = ζ
+      · subst hzζ
+        rw [div_self hζ0, sub_self, norm_zero, Real.log_zero, abs_zero]
+        positivity
+      · have h2 : 1 - z / ζ = (ζ - z) / ζ := by field_simp
+        have hlogζ : |Real.log ‖ζ‖| ≤ R := by
+          rw [abs_of_nonneg (Real.log_nonneg h1)]
+          exact (Real.log_le_sub_one_of_pos hζn).trans (by linarith)
+        rw [h2, norm_div, Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 (Ne.symm hzζ)))
+          hζn.ne', norm_sub_rev]
+        exact (abs_sub _ _).trans (by linarith)
+    have hw : ‖-(z / ζ)‖ ≤ R₀ := by
+      rw [norm_neg, norm_div]; exact (div_le_self (norm_nonneg _) h1).trans hz
+    have hP : |(logTaylor (q + 1) (-(z / ζ))).re| ≤ ((q : ℝ) + 1) * (1 + R₀) ^ (q + 1) := by
+      refine (Complex.abs_re_le_norm _).trans ((norm_logTaylor_le _ _).trans ?_)
+      push_cast
+      gcongr
+    calc |Real.log ‖1 - z / ζ‖ - (logTaylor (q + 1) (-(z / ζ))).re|
+        ≤ |Real.log ‖1 - z / ζ‖| + |(logTaylor (q + 1) (-(z / ζ))).re| := abs_sub _ _
+      _ ≤ _ := by linarith
+  · linarith [abs_nonneg (Real.log ‖z - ζ‖)]
+
+/-- Uniform `L¹` bound of `κ_q(z, ·)` on a disc, for `z` in a disc. -/
+theorem exists_integral_abs_kappa_near (q : ℕ) (R₀ R : ℝ) :
+    ∃ M : ℝ, ∀ z : ℂ, ‖z‖ ≤ R₀ → IntegrableOn (kappa q z) (closedBall 0 R) ∧
+      ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ| ≤ M := by
+  obtain ⟨M, hM⟩ := OC.integrableOn_log_norm_sub_uniform (isCompact_closedBall (0 : ℂ) R)
+    (isCompact_closedBall (0 : ℂ) R₀)
+  set C₁ : ℝ := R + (q + 1) * (1 + R₀) ^ (q + 1) with hC₁
+  refine ⟨(2 * Real.pi)⁻¹ * (M + volume.real (closedBall (0 : ℂ) R) * C₁), fun z hz ↦ ?_⟩
+  have hz' : z ∈ closedBall (0 : ℂ) R₀ := by simpa using hz
+  obtain ⟨hint, hle⟩ := hM z hz'
+  have hint1 : IntegrableOn (fun ζ ↦ |Real.log ‖z - ζ‖|) (closedBall 0 R) := by
+    simp_rw [norm_sub_rev z]; exact hint.abs
+  have hint2 : IntegrableOn (fun ζ ↦ (2 * Real.pi)⁻¹ * (|Real.log ‖z - ζ‖| + C₁))
+      (closedBall 0 R) :=
+    (hint1.add (integrableOn_const measure_closedBall_lt_top.ne)).const_mul _
+  have hbd : ∀ ζ ∈ closedBall (0 : ℂ) R,
+      |kappa q z ζ| ≤ (2 * Real.pi)⁻¹ * (|Real.log ‖z - ζ‖| + C₁) := fun ζ hζ ↦
+    abs_kappa_le_near q hz (by simpa using hζ)
+  have hI : IntegrableOn (kappa q z) (closedBall 0 R) :=
+    hint2.mono' (measurable_kappa_left q z).aestronglyMeasurable
+      (ae_restrict_of_forall_mem measurableSet_closedBall fun ζ hζ ↦ by
+        rw [Real.norm_eq_abs]; exact hbd ζ hζ)
+  refine ⟨hI, ?_⟩
+  calc ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ|
+      ≤ ∫ ζ in closedBall (0 : ℂ) R, (2 * Real.pi)⁻¹ * (|Real.log ‖z - ζ‖| + C₁) :=
+        setIntegral_mono_on hI.abs hint2 measurableSet_closedBall hbd
+    _ = (2 * Real.pi)⁻¹ * ((∫ ζ in closedBall (0 : ℂ) R, |Real.log ‖ζ - z‖|) +
+          volume.real (closedBall (0 : ℂ) R) * C₁) := by
+        rw [integral_const_mul, integral_add hint1 (integrableOn_const
+          measure_closedBall_lt_top.ne), setIntegral_const, smul_eq_mul]
+        simp_rw [norm_sub_rev z]
+    _ ≤ (2 * Real.pi)⁻¹ * (M + volume.real (closedBall (0 : ℂ) R) * C₁) := by
+        gcongr
+
+/-- The integrable majorant of the far field, `(1 + |ζ|)^{a - (q+1)}` (`a + 1 < q`). -/
+theorem integrable_one_add_norm_rpow {a : ℝ} {q : ℕ} (hq : a + 1 < q) :
+    Integrable fun ζ : ℂ ↦ (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) := by
+  have h := integrable_one_add_norm (E := ℂ) (μ := volume) (r := (q : ℝ) + 1 - a)
+    (by rw [Complex.finrank_real_complex]; push_cast; linarith)
+  simpa only [neg_sub] using h
+
+/-- Far-field bound of `κ_q(z, ζ) f(ζ)`. -/
+theorem abs_kappa_mul_le_far (q : ℕ) {R₀ a B : ℝ} (hR₀ : 0 ≤ R₀) {f : ℂ → ℝ}
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) {z ζ : ℂ} (hz : ‖z‖ ≤ R₀)
+    (hζ1 : 1 ≤ ‖ζ‖) (hζ2 : 2 * R₀ ≤ ‖ζ‖) :
+    |kappa q z ζ * f ζ| ≤ (2 * R₀) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) := by
+  rw [abs_mul, sub_eq_add_neg, Real.rpow_add (by positivity)]
+  calc |kappa q z ζ| * |f ζ|
+      ≤ ((2 * R₀) ^ (q + 1) * (1 + ‖ζ‖) ^ (-((q : ℝ) + 1))) * (B * (1 + ‖ζ‖) ^ a) :=
+        mul_le_mul (abs_kappa_le_far q hR₀ hz hζ1 hζ2) (hfB ζ) (abs_nonneg _) (by positivity)
+    _ = _ := by ring
+
+theorem nonneg_of_growth {f : ℂ → ℝ} {a B : ℝ} (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) :
+    0 ≤ B := by
+  have h := hfB 0
+  simp only [norm_zero, add_zero, Real.one_rpow, mul_one] at h
+  exact (abs_nonneg _).trans h
+
+/-- **Uniform `L¹` bound** of `κ_q(z, ·) f` for `|z| ≤ R₀` (`f` continuous with
+`|f(ζ)| ≤ B(1 + |ζ|)^a`, `a + 1 < q`). -/
+theorem exists_integral_abs_kappa_mul_le {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) (R₀ : ℝ) :
+    ∃ M : ℝ, ∀ z : ℂ, ‖z‖ ≤ R₀ → Integrable (fun ζ ↦ kappa q z ζ * f ζ) ∧
+      ∫ ζ, |kappa q z ζ * f ζ| ≤ M := by
+  set R₁ := max R₀ 0
+  set R : ℝ := max 1 (2 * R₁) with hRdef
+  have hR1 : 1 ≤ R := le_max_left _ _
+  have hR2 : 2 * R₁ ≤ R := le_max_right _ _
+  obtain ⟨Mn, hMn⟩ := exists_integral_abs_kappa_near q R₁ R
+  obtain ⟨Mf, hMf⟩ := (isCompact_closedBall (0 : ℂ) R).exists_bound_of_continuousOn
+    hf.continuousOn
+  have hB := nonneg_of_growth hfB
+  set G : ℂ → ℝ := fun ζ ↦ (2 * R₁) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1))
+  have hG : Integrable G := (integrable_one_add_norm_rpow hq).const_mul _
+  refine ⟨max Mf 0 * Mn + ∫ ζ, G ζ, fun z hz ↦ ?_⟩
+  have hz' : ‖z‖ ≤ R₁ := hz.trans (le_max_left _ _)
+  have hR₁ : 0 ≤ R₁ := le_max_right _ _
+  obtain ⟨hIn, hInle⟩ := hMn z hz'
+  have hmeas : AEStronglyMeasurable (fun ζ ↦ kappa q z ζ * f ζ) :=
+    ((measurable_kappa_left q z).mul hf.measurable).aestronglyMeasurable
+  have hnear : IntegrableOn (fun ζ ↦ kappa q z ζ * f ζ) (closedBall 0 R) :=
+    hIn.mul_continuousOn hf.continuousOn (isCompact_closedBall _ _)
+  have hfarb : ∀ ζ ∈ (closedBall (0 : ℂ) R)ᶜ, |kappa q z ζ * f ζ| ≤ G ζ := fun ζ hζ ↦ by
+    have hζ' : R < ‖ζ‖ := by simpa using hζ
+    exact abs_kappa_mul_le_far q hR₁ hfB hz' (by linarith) (by linarith)
+  have hfar : IntegrableOn (fun ζ ↦ kappa q z ζ * f ζ) (closedBall 0 R)ᶜ :=
+    hG.integrableOn.mono' hmeas.restrict (ae_restrict_of_forall_mem
+      measurableSet_closedBall.compl fun ζ hζ ↦ by rw [Real.norm_eq_abs]; exact hfarb ζ hζ)
+  have hI : Integrable (fun ζ ↦ kappa q z ζ * f ζ) := by
+    rw [← integrableOn_univ, ← union_compl_self (closedBall (0 : ℂ) R)]
+    exact hnear.union hfar
+  refine ⟨hI, ?_⟩
+  rw [← integral_add_compl measurableSet_closedBall hI.abs]
+  refine add_le_add ?_ ?_
+  · calc ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ * f ζ|
+        ≤ ∫ ζ in closedBall (0 : ℂ) R, max Mf 0 * |kappa q z ζ| :=
+          setIntegral_mono_on hnear.abs (hIn.abs.const_mul _) measurableSet_closedBall
+            fun ζ hζ ↦ by
+              rw [abs_mul, mul_comm]
+              exact mul_le_mul_of_nonneg_right (((Real.norm_eq_abs _).symm.trans_le
+                (hMf ζ hζ)).trans (le_max_left _ _)) (abs_nonneg _)
+      _ = max Mf 0 * ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ| := integral_const_mul _ _
+      _ ≤ max Mf 0 * Mn := mul_le_mul_of_nonneg_left hInle (le_max_right _ _)
+  · calc ∫ ζ in (closedBall (0 : ℂ) R)ᶜ, |kappa q z ζ * f ζ|
+        ≤ ∫ ζ in (closedBall (0 : ℂ) R)ᶜ, G ζ :=
+          setIntegral_mono_on hfar.abs hG.integrableOn measurableSet_closedBall.compl hfarb
+      _ ≤ ∫ ζ, G ζ := setIntegral_le_integral hG (Eventually.of_forall fun ζ ↦ by positivity)
+
 theorem integrable_kappa_mul {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) (z : ℂ) :
-    Integrable (fun ζ ↦ kappa q z ζ * f ζ) := sorry
+    Integrable (fun ζ ↦ kappa q z ζ * f ζ) :=
+  ((exists_integral_abs_kappa_mul_le hf hfB hq ‖z‖).choose_spec z le_rfl).1
 
 theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) : Continuous (potK q f) := sorry
