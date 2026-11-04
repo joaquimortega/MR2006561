@@ -15,7 +15,229 @@ namespace MMO
 
 namespace SampIntAux
 
-set_option maxHeartbeats 1000000 in
+
+/-- Estimate (c) of §4.10 for `p < ∞` (values of the approximant on `Λ_i`), extracted from
+`exists_approx_of_tendstoWeak_aux`. -/
+theorem approx_values_fin {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hpt : p ≠ ∞) (hψc : Continuous ψ) {δ' CBL : ℝ} (hδ'1 : δ' ≤ 1)
+    (hCBL : 0 < CBL) {Λi Λ' : Set ℂ}
+    (hBL : ∀ (U : Set ℂ) (g : ℂ → ℂ), DifferentiableOn ℂ g U →
+      seqNorm ψ p {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ U} g ≤
+        ENNReal.ofReal CBL * eLpNorm (fun z ↦ g z * (Real.exp (-ψ z) : ℂ)) p
+          ((sigmaMeasure ν).restrict U))
+    {f G : ℂ → ℂ} (hfc : Continuous f) (hG : Differentiable ℂ G) {X : ℂ → ℝ}
+    (hXc : Continuous X) (hX01 : ∀ z, 0 ≤ X z ∧ X z ≤ 1) {R₁ R₂ b₀ θ ε e₀ Sr η : ℝ}
+    (hX1 : ∀ z, ‖z‖ ≤ R₁ → X z = 1) (hX0 : ∀ z, R₂ ≤ ‖z‖ → X z = 0)
+    (hũd : DifferentiableOn ℂ (fun z ↦ f z * (X z : ℂ) - G z) {z | ‖z‖ < R₁ ∨ R₂ < ‖z‖})
+    (hE : eLpNorm (fun z ↦ (f z * (X z : ℂ) - G z) * (Real.exp (-ψ z) : ℂ)) p
+      (sigmaMeasure ν) ≤ ENNReal.ofReal e₀)
+    (hcl : ∀ z : ℂ, ‖z‖ ≤ 10 * R₁ → |ψ z - φ' z| ≤ θ ∧
+      (massRadius ν z ^ 2)⁻¹ ≤ (1 + θ) * (massRadius μ' z ^ 2)⁻¹)
+    (hρle : ∀ z, massRadius ν z ≤ b₀ + ‖z‖)
+    (hsum : ∑' a : ↥(Λi ∩ closedBall 0 (R₁ / 2)),
+        ENNReal.ofReal ((‖f a‖ * Real.exp (-φ' a)) ^ p.toReal) ≤
+      ∑' z : ↥(Λ' ∩ closedBall 0 (R₁ / 2 + 1)),
+        ENNReal.ofReal ((‖f z‖ * Real.exp (-φ' z)) ^ p.toReal) + ENNReal.ofReal (ε ^ p.toReal))
+    (htail : eLpNorm (fun z ↦ f z * (Real.exp (-φ' z) : ℂ)) p
+      ((sigmaMeasure μ').restrict (closedBall 0 (R₁ / 8))ᶜ) ≤ ENNReal.ofReal ε)
+    (hS'Sr : seqNorm φ' p Λ' f = ENNReal.ofReal Sr)
+    (hR₁0 : 0 < R₁) (hR₂def : R₂ = 2 * R₁) (hR₁b : 8 * b₀ ≤ R₁) (hb₀ : 1 ≤ b₀)
+    (hκ : Real.exp θ * (1 + θ) ≤ 1 + ε) (hexpθε : Real.exp θ ≤ 1 + ε) (hθ : 0 < θ) (hε : 0 < ε)
+    (he₀ : 0 < e₀) (hSr0 : 0 ≤ Sr) (hη : 0 < η)
+    (hreal : (1 + ε) * (Sr + ε) + CBL * e₀ + (CBL * ((1 + ε) * ε + e₀) + CBL * e₀) ≤ Sr + η) :
+    seqNorm ψ p Λi G ≤ ENNReal.ofReal Sr + ENNReal.ofReal η := by
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  set S' := seqNorm φ' p Λ' f with hS'def
+  set g' : ℂ → ℝ := fun z ↦ (‖f z‖ * Real.exp (-φ' z)) ^ p.toReal with hg'
+  set ũ : ℂ → ℂ := fun z ↦ f z * X z - G z with hũdef
+  set E := eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν) with hEdef
+  have hGeq : ∀ z, G z = f z * (X z : ℂ) - ũ z := fun z ↦ by simp [hũdef]
+  have hGin : ∀ z, ‖z‖ ≤ R₁ → G z = f z - ũ z := fun z hz ↦ by
+    rw [hGeq, hX1 z hz]; push_cast; ring
+  have hGout : ∀ z, R₂ ≤ ‖z‖ → G z = -ũ z := fun z hz ↦ by
+    rw [hGeq, hX0 z hz]; push_cast; ring
+  have hnX : ∀ z, ‖f z * (X z : ℂ)‖ ≤ ‖f z‖ := fun z ↦ by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hX01 z).1]
+    exact mul_le_of_le_one_right (norm_nonneg _) (hX01 z).2
+  have hfXc : Continuous fun z ↦ f z * (X z : ℂ) := hfc.mul (continuous_ofReal.comp hXc)
+  have hexpcmp : ∀ z, ‖z‖ ≤ 10 * R₁ → Real.exp (-ψ z) ≤ Real.exp θ * Real.exp (-φ' z) :=
+    fun z hz ↦ by
+      have h := (hcl z hz).1
+      rw [← Real.exp_add]
+      exact Real.exp_le_exp.2 (by linarith [abs_le.1 h])
+
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
+  have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpt hp
+  set Sin := Λi ∩ closedBall (0 : ℂ) (R₁ / 2) with hSin
+  set Sann := Λi ∩ {a : ℂ | R₁ / 2 < ‖a‖ ∧ ‖a‖ < 6 * R₁} with hSann
+  set Sout := Λi ∩ {a : ℂ | 6 * R₁ ≤ ‖a‖} with hSout
+  have hcover : Λi ⊆ Sin ∪ (Sann ∪ Sout) := by
+    intro a ha
+    by_cases h1 : ‖a‖ ≤ R₁ / 2
+    · exact Or.inl ⟨ha, by rwa [mem_closedBall, dist_zero_right]⟩
+    · by_cases h2 : ‖a‖ < 6 * R₁
+      · exact Or.inr (Or.inl ⟨ha, not_le.1 h1, h2⟩)
+      · exact Or.inr (Or.inr ⟨ha, not_lt.1 h2⟩)
+  set Uhol := {z : ℂ | ‖z‖ < R₁ ∨ R₂ < ‖z‖} with hUhol
+  set Uann := {z : ℂ | R₁ / 8 < ‖z‖ ∧ ‖z‖ < 10 * R₁} with hUann
+  have hdisc : ∀ a w, w ∈ rhoBall ν a (δ' / 2) →
+      ‖a‖ - (b₀ + ‖a‖) / 2 < ‖w‖ ∧ ‖w‖ < ‖a‖ + (b₀ + ‖a‖) / 2 := by
+    intro a w hw
+    have hw' : ‖w - a‖ < δ' / 2 * massRadius ν a := by rw [← dist_eq_norm]; exact hw
+    have hρa := hρle a
+    have hρa0 := massRadius_nonneg ν a
+    have h1 : δ' / 2 * massRadius ν a ≤ (b₀ + ‖a‖) / 2 := by
+      have := mul_le_mul_of_nonneg_right hδ'1 hρa0
+      linarith only [this, hρa]
+    have h2 := norm_le_norm_add_norm_sub' w a
+    have h3 := norm_le_norm_add_norm_sub' a w
+    rw [norm_sub_rev] at h3
+    constructor
+    · linarith only [hw', h1, h3]
+    · linarith only [hw', h1, h2]
+  have hSinU : Sin ⊆ {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uhol} := fun a ha ↦ ⟨ha.1, fun w hw ↦ by
+    have ha' : ‖a‖ ≤ R₁ / 2 := by
+      have := ha.2; rwa [mem_closedBall, dist_zero_right] at this
+    have := (hdisc a w hw).2
+    exact Or.inl (by linarith only [this, ha', hR₁b, hb₀])⟩
+  have hSoutU : Sout ⊆ {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uhol} := fun a ha ↦ ⟨ha.1, fun w hw ↦ by
+    have ha' : 6 * R₁ ≤ ‖a‖ := ha.2
+    have := (hdisc a w hw).1
+    exact Or.inr (by linarith only [this, ha', hR₁b, hR₂def, hR₁0])⟩
+  have hSannU : Sann ⊆ {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uann} := fun a ha ↦ ⟨ha.1,
+    fun w hw ↦ by
+      obtain ⟨h1, h2⟩ := ha.2
+      have := hdisc a w hw
+      exact ⟨by linarith only [this.1, h1, hR₁b, hb₀], by linarith only [this.2, h2, hR₁b, hb₀]⟩⟩
+  have hBu : seqNorm ψ p {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uhol} ũ ≤ ENNReal.ofReal CBL * E :=
+    (hBL Uhol ũ hũd).trans
+      (mul_le_mul' le_rfl (eLpNorm_mono_measure _ Measure.restrict_le_self))
+  have hzero : seqNorm ψ p Sout (fun _ ↦ (0 : ℂ)) = 0 :=
+    (seqNorm_eq_zero_iff hp0).2 fun _ _ ↦ rfl
+  -- `f` on the inner points
+  have hfin : seqNorm ψ p Sin f ≤ ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) := by
+    have hpow : seqNorm ψ p Sin f ^ p.toReal ≤ ENNReal.ofReal (Real.exp θ) ^ p.toReal *
+        (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) := by
+      rw [seqNorm_rpow hp0 hpt]
+      calc ∑' a : Sin, ENNReal.ofReal (‖f a‖ * Real.exp (-ψ a)) ^ p.toReal
+          ≤ ∑' a : Sin, ENNReal.ofReal (Real.exp θ) ^ p.toReal * ENNReal.ofReal (g' a) := by
+            refine ENNReal.tsum_le_tsum fun a ↦ ?_
+            have haK : ‖(a : ℂ)‖ ≤ 10 * R₁ := by
+              have := a.2.2; rw [mem_closedBall, dist_zero_right] at this
+              linarith only [this, hR₁0]
+            rw [hg', ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,
+              ← ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.ofReal_mul (Real.exp_pos _).le]
+            refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) hq.le
+            have := mul_le_mul_of_nonneg_left (hexpcmp a haK) (norm_nonneg (f a))
+            linarith only [this]
+        _ = ENNReal.ofReal (Real.exp θ) ^ p.toReal * ∑' a : Sin, ENNReal.ofReal (g' a) :=
+            ENNReal.tsum_mul_left
+        _ ≤ ENNReal.ofReal (Real.exp θ) ^ p.toReal *
+              (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) := by
+            refine mul_le_mul' le_rfl (hsum.trans (add_le_add ?_ ?_))
+            · rw [hS'def, seqNorm_rpow hp0 hpt]
+              refine (ENNReal.tsum_mono_subtype (fun z ↦ ENNReal.ofReal (g' z))
+                inter_subset_left).trans (le_of_eq (tsum_congr fun z ↦ ?_))
+              rw [hg', ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le]
+            · rw [ENNReal.ofReal_rpow_of_nonneg hε.le hq.le]
+    calc seqNorm ψ p Sin f = (seqNorm ψ p Sin f ^ p.toReal) ^ (1 / p.toReal) := by
+          rw [← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one]
+      _ ≤ (ENNReal.ofReal (Real.exp θ) ^ p.toReal *
+            (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal)) ^ (1 / p.toReal) := by gcongr
+      _ = ENNReal.ofReal (Real.exp θ) *
+            (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) ^ (1 / p.toReal) := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+            mul_one_div_cancel hq.ne', ENNReal.rpow_one]
+      _ ≤ ENNReal.ofReal (Real.exp θ) * ((S' ^ p.toReal) ^ (1 / p.toReal) +
+            (ENNReal.ofReal ε ^ p.toReal) ^ (1 / p.toReal)) := by
+          gcongr
+          exact ENNReal.rpow_add_le_add_rpow _ _ (by positivity)
+            (by rw [div_le_one hq]; exact hq1)
+      _ = ENNReal.ofReal (Real.exp θ) * (S' + ENNReal.ofReal ε) := by
+          rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, mul_one_div_cancel hq.ne',
+            ENNReal.rpow_one, ENNReal.rpow_one]
+      _ ≤ ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) := by
+          gcongr
+  -- the three pieces
+  have hpin : seqNorm ψ p Sin G ≤
+      ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) + ENNReal.ofReal CBL * E := by
+    refine (seqNorm_le_add hp (v := f) (w := ũ) fun a ha ↦ ?_).trans
+      (add_le_add hfin ((seqNorm_mono hSinU ũ).trans hBu))
+    have ha' : ‖a‖ ≤ R₁ := by
+      have := ha.2; rw [mem_closedBall, dist_zero_right] at this
+      linarith only [this, hR₁0]
+    rw [hGin a ha']; exact norm_sub_le _ _
+  have hpout : seqNorm ψ p Sout G ≤ ENNReal.ofReal CBL * E := by
+    refine (seqNorm_le_add hp (v := ũ) (w := fun _ ↦ (0 : ℂ)) fun a ha ↦ ?_).trans ?_
+    · have ha' : R₂ ≤ ‖a‖ := by
+        have : 6 * R₁ ≤ ‖a‖ := ha.2
+        linarith only [this, hR₂def, hR₁0]
+      rw [hGout a ha', norm_neg, norm_zero, add_zero]
+    · rw [hzero, add_zero]; exact (seqNorm_mono hSoutU ũ).trans hBu
+  have hUm : MeasurableSet Uann :=
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)).measurableSet
+  have hUsub : Uann ⊆ (closedBall (0 : ℂ) (R₁ / 8))ᶜ := fun z hz hz' ↦ by
+    rw [mem_closedBall, dist_zero_right] at hz'
+    linarith only [hz.1, hz']
+  have hpann : seqNorm ψ p Sann G ≤
+      ENNReal.ofReal CBL * (ENNReal.ofReal ((1 + ε) * ε) + E) := by
+    refine (seqNorm_mono hSannU G).trans ((hBL Uann G
+      hG.differentiableOn).trans (mul_le_mul' le_rfl ?_))
+    have heq : (fun z ↦ G z * (Real.exp (-ψ z) : ℂ)) =
+        (fun z ↦ f z * (X z : ℂ) * (Real.exp (-ψ z) : ℂ)) +
+          (fun z ↦ -(ũ z * (Real.exp (-ψ z) : ℂ))) := by
+      funext z; simp only [Pi.add_apply]; rw [hGeq]; ring
+    rw [heq]
+    refine (eLpNorm_add_le hp).trans (add_le_add ?_ ?_)
+    · refine (eLpNorm_compare hp hfXc hψc hUm (u₂ := f) (φ₂ := φ') (μ₂ := μ')
+        (a := Real.exp θ) (b := 1 + θ) (by linarith) (fun z hz ↦ ?_) (fun z hz ↦ ?_)).trans ?_
+      · have hzK : ‖z‖ ≤ 10 * R₁ := hz.2.le
+        calc ‖f z * (X z : ℂ)‖ * Real.exp (-ψ z) ≤ ‖f z‖ * (Real.exp θ * Real.exp (-φ' z)) :=
+              mul_le_mul (hnX z) (hexpcmp z hzK) (Real.exp_pos _).le (norm_nonneg _)
+          _ = Real.exp θ * (‖f z‖ * Real.exp (-φ' z)) := by ring
+      · exact (hcl z hz.2.le).2
+      · calc ENNReal.ofReal (Real.exp θ * (1 + θ)) * eLpNorm (fun z ↦ f z *
+              (Real.exp (-φ' z) : ℂ)) p ((sigmaMeasure μ').restrict Uann)
+            ≤ ENNReal.ofReal (1 + ε) * ENNReal.ofReal ε :=
+              mul_le_mul' (ENNReal.ofReal_le_ofReal hκ)
+                ((eLpNorm_mono_measure _ (Measure.restrict_mono hUsub le_rfl)).trans
+                  htail)
+          _ = ENNReal.ofReal ((1 + ε) * ε) := (ENNReal.ofReal_mul (by positivity)).symm
+    · have hneg : eLpNorm (fun z ↦ -(ũ z * (Real.exp (-ψ z) : ℂ))) p
+          ((sigmaMeasure ν).restrict Uann) =
+          eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p ((sigmaMeasure ν).restrict Uann) :=
+        eLpNorm_neg (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p _
+      rw [hneg]
+      exact eLpNorm_mono_measure _ Measure.restrict_le_self
+  -- total
+  have hT1 : ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) =
+      ENNReal.ofReal ((1 + ε) * (Sr + ε)) := by
+    rw [hS'Sr, ← ENNReal.ofReal_add hSr0 hε.le, ← ENNReal.ofReal_mul (by positivity)]
+  have hT2 : ENNReal.ofReal CBL * E ≤ ENNReal.ofReal (CBL * e₀) := by
+    rw [ENNReal.ofReal_mul hCBL.le]; exact mul_le_mul' le_rfl hE
+  have hT3 : ENNReal.ofReal CBL * (ENNReal.ofReal ((1 + ε) * ε) + E) ≤
+      ENNReal.ofReal (CBL * ((1 + ε) * ε + e₀)) := by
+    rw [ENNReal.ofReal_mul hCBL.le, ENNReal.ofReal_add (by positivity) he₀.le]
+    exact mul_le_mul' le_rfl (add_le_add le_rfl hE)
+  calc seqNorm ψ p Λi G ≤ seqNorm ψ p Sin G + (seqNorm ψ p Sann G + seqNorm ψ p Sout G) :=
+        (seqNorm_mono hcover G).trans ((seqNorm_union_le hp _ _ G).trans
+          (add_le_add le_rfl (seqNorm_union_le hp _ _ G)))
+    _ ≤ (ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) + ENNReal.ofReal CBL * E) +
+          (ENNReal.ofReal CBL * (ENNReal.ofReal ((1 + ε) * ε) + E) +
+            ENNReal.ofReal CBL * E) := add_le_add hpin (add_le_add hpann hpout)
+    _ ≤ (ENNReal.ofReal ((1 + ε) * (Sr + ε)) + ENNReal.ofReal (CBL * e₀)) +
+          (ENNReal.ofReal (CBL * ((1 + ε) * ε + e₀)) + ENNReal.ofReal (CBL * e₀)) := by
+        rw [hT1]
+        exact add_le_add (add_le_add le_rfl hT2) (add_le_add hT3 hT2)
+    _ = ENNReal.ofReal ((1 + ε) * (Sr + ε) + CBL * e₀ +
+          (CBL * ((1 + ε) * ε + e₀) + CBL * e₀)) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    _ ≤ ENNReal.ofReal (Sr + η) := ENNReal.ofReal_le_ofReal hreal
+    _ = ENNReal.ofReal Sr + ENNReal.ofReal η := ENNReal.ofReal_add hSr0 hη.le
+
 /-- **Transfer from the limit to the approximants** (statement of
 `MMO.exists_approx_of_tendstoWeak`). -/
 theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι → Set ℂ}
@@ -537,161 +759,6 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
         have e4 : (1 + ε) * (Sr + ε) = Sr + ε * Sr + ε + ε * ε := by ring
         linarith only [e1, e2, e3, e4, hũa a, he₀ε, hεε, hεexp, hεFr0, hεC0, hε]
     · -- `p < ∞`
-      have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
-      have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpt hp
-      set Λi := Λs i with hΛi
-      set Sin := Λi ∩ closedBall (0 : ℂ) (R₁ / 2) with hSin
-      set Sann := Λi ∩ {a : ℂ | R₁ / 2 < ‖a‖ ∧ ‖a‖ < 6 * R₁} with hSann
-      set Sout := Λi ∩ {a : ℂ | 6 * R₁ ≤ ‖a‖} with hSout
-      have hcover : Λi ⊆ Sin ∪ (Sann ∪ Sout) := by
-        intro a ha
-        by_cases h1 : ‖a‖ ≤ R₁ / 2
-        · exact Or.inl ⟨ha, by rwa [mem_closedBall, dist_zero_right]⟩
-        · by_cases h2 : ‖a‖ < 6 * R₁
-          · exact Or.inr (Or.inl ⟨ha, not_le.1 h1, h2⟩)
-          · exact Or.inr (Or.inr ⟨ha, not_lt.1 h2⟩)
-      set Uhol := {z : ℂ | ‖z‖ < R₁ ∨ R₂ < ‖z‖} with hUhol
-      set Uann := {z : ℂ | R₁ / 8 < ‖z‖ ∧ ‖z‖ < 10 * R₁} with hUann
-      have hdisc : ∀ a w, w ∈ rhoBall ν a (δ' / 2) →
-          ‖a‖ - (b₀ + ‖a‖) / 2 < ‖w‖ ∧ ‖w‖ < ‖a‖ + (b₀ + ‖a‖) / 2 := by
-        intro a w hw
-        have hw' : ‖w - a‖ < δ' / 2 * massRadius ν a := by rw [← dist_eq_norm]; exact hw
-        have hρa := hρle a
-        have hρa0 := massRadius_nonneg ν a
-        have h1 : δ' / 2 * massRadius ν a ≤ (b₀ + ‖a‖) / 2 := by
-          have := mul_le_mul_of_nonneg_right hδ'1 hρa0
-          linarith only [this, hρa]
-        have h2 := norm_le_norm_add_norm_sub' w a
-        have h3 := norm_le_norm_add_norm_sub' a w
-        rw [norm_sub_rev] at h3
-        constructor
-        · linarith only [hw', h1, h3]
-        · linarith only [hw', h1, h2]
-      have hSinU : Sin ⊆ {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uhol} := fun a ha ↦ ⟨ha.1, fun w hw ↦ by
-        have ha' : ‖a‖ ≤ R₁ / 2 := by
-          have := ha.2; rwa [mem_closedBall, dist_zero_right] at this
-        have := (hdisc a w hw).2
-        exact Or.inl (by linarith only [this, ha', hR₁b, hb₀])⟩
-      have hSoutU : Sout ⊆ {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uhol} := fun a ha ↦ ⟨ha.1, fun w hw ↦ by
-        have ha' : 6 * R₁ ≤ ‖a‖ := ha.2
-        have := (hdisc a w hw).1
-        exact Or.inr (by linarith only [this, ha', hR₁b, hR₂def, hR₁0])⟩
-      have hSannU : Sann ⊆ {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uann} := fun a ha ↦ ⟨ha.1,
-        fun w hw ↦ by
-          obtain ⟨h1, h2⟩ := ha.2
-          have := hdisc a w hw
-          exact ⟨by linarith only [this.1, h1, hR₁b, hb₀], by linarith only [this.2, h2, hR₁b, hb₀]⟩⟩
-      have hBu : seqNorm ψ p {a ∈ Λi | rhoBall ν a (δ' / 2) ⊆ Uhol} ũ ≤ ENNReal.ofReal CBL * E :=
-        (hBL ψ ν hψ hd Λi (hsepi i) p hp Uhol ũ hũd).trans
-          (mul_le_mul' le_rfl (eLpNorm_mono_measure _ Measure.restrict_le_self))
-      have hzero : seqNorm ψ p Sout (fun _ ↦ (0 : ℂ)) = 0 :=
-        (seqNorm_eq_zero_iff hp0).2 fun _ _ ↦ rfl
-      -- `f` on the inner points
-      have hfin : seqNorm ψ p Sin f ≤ ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) := by
-        have hpow : seqNorm ψ p Sin f ^ p.toReal ≤ ENNReal.ofReal (Real.exp θ) ^ p.toReal *
-            (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) := by
-          rw [seqNorm_rpow hp0 hpt]
-          calc ∑' a : Sin, ENNReal.ofReal (‖f a‖ * Real.exp (-ψ a)) ^ p.toReal
-              ≤ ∑' a : Sin, ENNReal.ofReal (Real.exp θ) ^ p.toReal * ENNReal.ofReal (g' a) := by
-                refine ENNReal.tsum_le_tsum fun a ↦ ?_
-                have haK : ‖(a : ℂ)‖ ≤ 10 * R₁ := by
-                  have := a.2.2; rw [mem_closedBall, dist_zero_right] at this
-                  linarith only [this, hR₁0]
-                rw [hg', ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,
-                  ← ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.ofReal_mul (Real.exp_pos _).le]
-                refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) hq.le
-                have := mul_le_mul_of_nonneg_left (hexpcmp a haK).1 (norm_nonneg (f a))
-                linarith only [this]
-            _ = ENNReal.ofReal (Real.exp θ) ^ p.toReal * ∑' a : Sin, ENNReal.ofReal (g' a) :=
-                ENNReal.tsum_mul_left
-            _ ≤ ENNReal.ofReal (Real.exp θ) ^ p.toReal *
-                  (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) := by
-                refine mul_le_mul' le_rfl ((hi2 hpt).trans (add_le_add ?_ ?_))
-                · rw [hS'def, seqNorm_rpow hp0 hpt]
-                  refine (ENNReal.tsum_mono_subtype (fun z ↦ ENNReal.ofReal (g' z))
-                    inter_subset_left).trans (le_of_eq (tsum_congr fun z ↦ ?_))
-                  rw [hg', ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le]
-                · rw [ENNReal.ofReal_rpow_of_nonneg hε.le hq.le]
-        calc seqNorm ψ p Sin f = (seqNorm ψ p Sin f ^ p.toReal) ^ (1 / p.toReal) := by
-              rw [← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one]
-          _ ≤ (ENNReal.ofReal (Real.exp θ) ^ p.toReal *
-                (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal)) ^ (1 / p.toReal) := by gcongr
-          _ = ENNReal.ofReal (Real.exp θ) *
-                (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) ^ (1 / p.toReal) := by
-              rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-                mul_one_div_cancel hq.ne', ENNReal.rpow_one]
-          _ ≤ ENNReal.ofReal (Real.exp θ) * ((S' ^ p.toReal) ^ (1 / p.toReal) +
-                (ENNReal.ofReal ε ^ p.toReal) ^ (1 / p.toReal)) := by
-              gcongr
-              exact ENNReal.rpow_add_le_add_rpow _ _ (by positivity)
-                (by rw [div_le_one hq]; exact hq1)
-          _ = ENNReal.ofReal (Real.exp θ) * (S' + ENNReal.ofReal ε) := by
-              rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, mul_one_div_cancel hq.ne',
-                ENNReal.rpow_one, ENNReal.rpow_one]
-          _ ≤ ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) := by
-              gcongr
-      -- the three pieces
-      have hpin : seqNorm ψ p Sin G ≤
-          ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) + ENNReal.ofReal CBL * E := by
-        refine (seqNorm_le_add hp (v := f) (w := ũ) fun a ha ↦ ?_).trans
-          (add_le_add hfin ((seqNorm_mono hSinU ũ).trans hBu))
-        have ha' : ‖a‖ ≤ R₁ := by
-          have := ha.2; rw [mem_closedBall, dist_zero_right] at this
-          linarith only [this, hR₁0]
-        rw [hGin a ha']; exact norm_sub_le _ _
-      have hpout : seqNorm ψ p Sout G ≤ ENNReal.ofReal CBL * E := by
-        refine (seqNorm_le_add hp (v := ũ) (w := fun _ ↦ (0 : ℂ)) fun a ha ↦ ?_).trans ?_
-        · have ha' : R₂ ≤ ‖a‖ := by
-            have : 6 * R₁ ≤ ‖a‖ := ha.2
-            linarith only [this, hR₂def, hR₁0]
-          rw [hGout a ha', norm_neg, norm_zero, add_zero]
-        · rw [hzero, add_zero]; exact (seqNorm_mono hSoutU ũ).trans hBu
-      have hUm : MeasurableSet Uann :=
-        ((isOpen_lt continuous_const continuous_norm).inter
-          (isOpen_lt continuous_norm continuous_const)).measurableSet
-      have hUsub : Uann ⊆ (closedBall (0 : ℂ) (R₁ / 8))ᶜ := fun z hz hz' ↦ by
-        rw [mem_closedBall, dist_zero_right] at hz'
-        linarith only [hz.1, hz']
-      have hpann : seqNorm ψ p Sann G ≤
-          ENNReal.ofReal CBL * (ENNReal.ofReal ((1 + ε) * ε) + E) := by
-        refine (seqNorm_mono hSannU G).trans ((hBL ψ ν hψ hd Λi (hsepi i) p hp Uann G
-          hG.differentiableOn).trans (mul_le_mul' le_rfl ?_))
-        have heq : (fun z ↦ G z * (Real.exp (-ψ z) : ℂ)) =
-            (fun z ↦ f z * (X z : ℂ) * (Real.exp (-ψ z) : ℂ)) +
-              (fun z ↦ -(ũ z * (Real.exp (-ψ z) : ℂ))) := by
-          funext z; simp only [Pi.add_apply]; rw [hGeq]; ring
-        rw [heq]
-        refine (eLpNorm_add_le hp).trans (add_le_add ?_ ?_)
-        · refine (eLpNorm_compare hp hfXc hψc hUm (u₂ := f) (φ₂ := φ') (μ₂ := densityMeasure w')
-            (a := Real.exp θ) (b := 1 + θ) (by linarith) (fun z hz ↦ ?_) (fun z hz ↦ ?_)).trans ?_
-          · have hzK : ‖z‖ ≤ 10 * R₁ := hz.2.le
-            calc ‖f z * (X z : ℂ)‖ * Real.exp (-ψ z) ≤ ‖f z‖ * (Real.exp θ * Real.exp (-φ' z)) :=
-                  mul_le_mul (hnX z) (hexpcmp z hzK).1 (Real.exp_pos _).le (norm_nonneg _)
-              _ = Real.exp θ * (‖f z‖ * Real.exp (-φ' z)) := by ring
-          · exact (hi z (hK z hz.2.le)).2.1
-          · calc ENNReal.ofReal (Real.exp θ * (1 + θ)) * eLpNorm (fun z ↦ f z *
-                  (Real.exp (-φ' z) : ℂ)) p ((sigmaMeasure (densityMeasure w')).restrict Uann)
-                ≤ ENNReal.ofReal (1 + ε) * ENNReal.ofReal ε :=
-                  mul_le_mul' (ENNReal.ofReal_le_ofReal hκ)
-                    ((eLpNorm_mono_measure _ (Measure.restrict_mono hUsub le_rfl)).trans
-                      (htail hpt _ (by linarith only [hR₁r])))
-              _ = ENNReal.ofReal ((1 + ε) * ε) := (ENNReal.ofReal_mul (by positivity)).symm
-        · have hneg : eLpNorm (fun z ↦ -(ũ z * (Real.exp (-ψ z) : ℂ))) p
-              ((sigmaMeasure ν).restrict Uann) =
-              eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p ((sigmaMeasure ν).restrict Uann) :=
-            eLpNorm_neg (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p _
-          rw [hneg]
-          exact eLpNorm_mono_measure _ Measure.restrict_le_self
-      -- total
-      have hT1 : ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) =
-          ENNReal.ofReal ((1 + ε) * (Sr + ε)) := by
-        rw [hS'Sr, ← ENNReal.ofReal_add hSr0 hε.le, ← ENNReal.ofReal_mul (by positivity)]
-      have hT2 : ENNReal.ofReal CBL * E ≤ ENNReal.ofReal (CBL * e₀) := by
-        rw [ENNReal.ofReal_mul hCBL.le]; exact mul_le_mul' le_rfl hE
-      have hT3 : ENNReal.ofReal CBL * (ENNReal.ofReal ((1 + ε) * ε) + E) ≤
-          ENNReal.ofReal (CBL * ((1 + ε) * ε + e₀)) := by
-        rw [ENNReal.ofReal_mul hCBL.le, ENNReal.ofReal_add (by positivity) he₀.le]
-        exact mul_le_mul' le_rfl (add_le_add le_rfl hE)
       have hreal : (1 + ε) * (Sr + ε) + CBL * e₀ + (CBL * ((1 + ε) * ε + e₀) + CBL * e₀) ≤
           Sr + η := by
         have e1 : CBL * e₀ ≤ CBL * ε := mul_le_mul_of_nonneg_left he₀ε hCBL.le
@@ -702,23 +769,12 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
         have e4 : CBL * (ε * 1) = ε * CBL := by ring
         have e5 : CBL * ε = ε * CBL := by ring
         linarith only [e1, e2, e3, e4, e5, hεε, hεexp, hεFr0, hεC0, hε, he₀ε]
-      calc seqNorm ψ p Λi G ≤ seqNorm ψ p Sin G + (seqNorm ψ p Sann G + seqNorm ψ p Sout G) :=
-            (seqNorm_mono hcover G).trans ((seqNorm_union_le hp _ _ G).trans
-              (add_le_add le_rfl (seqNorm_union_le hp _ _ G)))
-        _ ≤ (ENNReal.ofReal (1 + ε) * (S' + ENNReal.ofReal ε) + ENNReal.ofReal CBL * E) +
-              (ENNReal.ofReal CBL * (ENNReal.ofReal ((1 + ε) * ε) + E) +
-                ENNReal.ofReal CBL * E) := add_le_add hpin (add_le_add hpann hpout)
-        _ ≤ (ENNReal.ofReal ((1 + ε) * (Sr + ε)) + ENNReal.ofReal (CBL * e₀)) +
-              (ENNReal.ofReal (CBL * ((1 + ε) * ε + e₀)) + ENNReal.ofReal (CBL * e₀)) := by
-            rw [hT1]
-            exact add_le_add (add_le_add le_rfl hT2) (add_le_add hT3 hT2)
-        _ = ENNReal.ofReal ((1 + ε) * (Sr + ε) + CBL * e₀ +
-              (CBL * ((1 + ε) * ε + e₀) + CBL * e₀)) := by
-            rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-              ← ENNReal.ofReal_add (by positivity) (by positivity),
-              ← ENNReal.ofReal_add (by positivity) (by positivity)]
-        _ ≤ ENNReal.ofReal (Sr + η) := ENNReal.ofReal_le_ofReal hreal
-        _ = S' + ENNReal.ofReal η := by rw [ENNReal.ofReal_add hSr0 hη.le, ← hS'Sr]
+      rw [hS'Sr]
+      exact approx_values_fin hp hpt hψc hδ'1 hCBL
+        (fun U g hg ↦ hBL ψ ν hψ hd (Λs i) (hsepi i) p hp U g hg) hfc hG hXs.continuous hX01 hX1
+        hX0 hũd hE (fun z hz ↦ ⟨(hi z (hK z hz)).1, (hi z (hK z hz)).2.1⟩) hρle (hi2 hpt)
+        (htail hpt _ (by linarith only [hR₁r])) hS'Sr hR₁0 hR₂def hR₁b hb₀ hκ hexpθε hθ hε he₀
+        hSr0 hη hreal
   · -- (d) values on `D̄(0, R)`
     intro z hz
     have hzR : ‖z‖ ≤ max R 0 := hz.trans (le_max_left _ _)

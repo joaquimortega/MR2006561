@@ -1162,7 +1162,8 @@ files under `MarcoMassanedaOrtega/SampInt/` (all names in the namespace `MMO.Sam
   `seqNorm`, not in M07), `sq_le_of_abs_sub_le`, `eventually_close`, `eLpNorm_compare` (comparison of local norms of two
   close weights), `exists_massRadius_le_rpow`, `exists_tail_le`, `dbar_eq_zero_of_eventuallyEq`, `exists_correction`
   (§4.10 steps 2–3 for one weight), `fockNorm_eq_eLpNorm_of_continuous`, `eLpNorm_le_restrict_add_compl`;
-  `ApproxMain.lean`: `exists_approx_of_tendstoWeak_aux` (§4.10).
+  `ApproxMain.lean`: `approx_values_fin` (estimate (c) of §4.10 for `p < ∞`, extracted to keep each declaration
+  within the default heartbeat budget), `exists_approx_of_tendstoWeak_aux` (§4.10).
 
 **Deviations from §4.**
 - §4.1, `IsSampling.isUniquenessSet`: the statement has no hypothesis `1 ≤ p`; the case `p = 0` is degenerate and
@@ -1200,8 +1201,6 @@ files under `MarcoMassanedaOrtega/SampInt/` (all names in the namespace `MMO.Sam
     compared at the level of `p`-th powers and `(a^p + b^p)^{1/p} ≤ a + b` (`ENNReal.rpow_add_le_add_rpow`);
   * (c) for `p = ∞`, (b) for `p = ∞`: as in the blueprint (uniform continuity of `F'` on `D̄(0, R₂ + 1)`, (W2), and a
     near-maximum point `z₀`).
-  * The proof of `exists_approx_of_tendstoWeak_aux` is one long declaration and needs
-    `set_option maxHeartbeats 1000000` (it is not a linter option); it could be split if required.
 - §4.12: the transported data are `v(z) e^{φ_n(a) − φ'(z)}` at the point `a ∈ Λ_n` near `z ∈ Λ' ∩ D̄(0,k)`, so that
   `‖v_k|Λ_n‖_{φ_n} ≤ ‖v|Λ'‖_{φ'}` exactly (`seqNorm_le_of_injOn`) and no factor `(1 + 1/(k+1))` is needed; the values
   converge because `φ_n(a) → φ'(z)`.
