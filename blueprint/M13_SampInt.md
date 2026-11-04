@@ -635,7 +635,7 @@ Suppose not: for every `n` some `z_n` with `|z_n − a| ≥ ερ(z_n)` (`a ∈ �
 4. §4.10 (`R = 0`) with `η_j := 1/(j+1)`: indices `k_j` strictly increasing and `G_j ∈ F^p_{ψ_{k_j}}` with
    `‖G_j‖ ≤ ‖f₀‖' + 1`, `‖G_j|Λ_{k_j}‖ ≤ ‖f₀|Λ'‖' + η_j = η_j`, `|G_j(0) − f₀(0)| ≤ η_j`.
 5. `g_j` interpolates `G_j|Λ_{k_j}` with `‖g_j‖ ≤ M₀ η_j`; `h_j := G_j − g_j` vanishes on `Λ_{k_j}`,
-   `‖h_j‖ ≤ B := ‖f₀‖' + 1 + M₀`, and `|h_j(0)| e^{−ψ_{k_j}(0)} ≥ (e^{φ'(0)} − η_j) e^{−ψ_{k_j}(0)} − C_ev M₀ η_j → 1`
+   `‖h_j‖ ≤ B := ‖f₀‖' + 1 + M₀` (`fockNorm_add_le`; `ψ_{k_j}` is continuous, being regular), and `|h_j(0)| e^{−ψ_{k_j}(0)} ≥ (e^{φ'(0)} − η_j) e^{−ψ_{k_j}(0)} − C_ev M₀ η_j → 1`
    (`ψ_{k_j}(0) → φ'(0)`; `C_ev` uniform in `Cd`, §4.15). For `j` large it is `≥ 1/2`, and `h_j/B` is a competitor:
    `σ_{ψ_{k_j}}(0, Λ_{k_j}) ≥ 1/(2B)`.
 6. By §4.23, `σ_φ(z(ns k_j), Λ) = σ_{ψ_{k_j}}(0, Λ_{k_j}) ≥ 1/(2B)` (`τ_k 0 = z(ns k)`), contradicting
@@ -657,7 +657,7 @@ of admissible sets are admissible (with the same or a smaller `N`). We prove by 
 *Step `N − 1 → N`.* **Claim:** there is `c_N > 0` with `c_N < σ(b, Λ ∪ (F ∖ {b}))` for every admissible `F` and every
 `b ∈ F ∖ Λ`. Given the claim, let `F` be admissible. If `F ⊆ Λ`, then `Λ ∪ F = Λ` and `C_N ≥ 1` suffices. Otherwise pick
 `b ∈ F ∖ Λ`: `Λ ∪ F = insert b (Λ ∪ (F ∖ {b}))`; `F ∖ {b}` is admissible with `N − 1`, so `Λ ∪ (F ∖ {b})` interpolates
-with `M₁ := C_{N−1}(1 + M)`; §4.21 (`C₀ := C_ev`, `c := c_N`) gives the constant
+with `M₁ := C_{N−1}(1 + M)`; §4.21 (`C₀ := C_ev`, `c := c_N`, `Continuous φ` from the regularity of `(φ, w)`) gives the constant
 `M₁ + (1 + C₀M₁)/c_N ≤ C_N(1 + M)` with `C_N := C_{N−1}(1 + C₀/c_N) + 1/c_N ≥ 1`.
 
 *Proof of the claim* (as §4.24, with the sets `Λ̃ := Λ ∪ (F ∖ {b})`). Suppose not: for every `n` there are an admissible
@@ -963,8 +963,9 @@ subadditive under unions, single-term bound, zero iff zero on `Λ`, homogeneity)
   requested one.
 - M15: `lemma29`/`corollary30` as above.
 - M18: `lemma33_uniform` in the form of §5 (no centre `z₀`, no radius hypothesis; rv3 finding 1 uses it with
-  `F := ({z_k} ∖ Λ) ∪ {c_j}`, `N := m + N + 1`, `ε := η₀`); `IsInterpolating.exists_isInterpolatingWith`, `lemma27a`
-  for doubling weights (pass `hφ.doublingWeight`).
+  `F := ({z_k} ∖ Λ) ∪ {c_j}`, `N := m + N + 1`, `ε := η₀`). The separation hypothesis is global: every `b ∈ F` must
+  satisfy `ε ρ(b) ≤ |a − b|` for **all** `a ∈ Λ ∪ F`, `a ≠ b`, not only for the points of `Λ` near the cluster.
+  `IsInterpolating.exists_isInterpolatingWith`, `lemma27a` for doubling weights (pass `hφ.doublingWeight`).
 - M19: `lemma27a/b/c`, `theorem31` for doubling weights.
 
 ## 8. Implementation notes
