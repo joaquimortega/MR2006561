@@ -336,6 +336,31 @@ theorem lemma16_weight (Cd : ℝ≥0) (K β ε : ℝ) (hε : 0 < ε) :
 
 /-! ## Generalised weighted spaces -/
 
+/-- `a ≤ L b` and `b ≤ L a` give `|log a - log b| ≤ log L`. -/
+private theorem abs_log_sub_log_le {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (h1 : a ≤ L * b)
+    (h2 : b ≤ L * a) : |Real.log a - Real.log b| ≤ Real.log L := by
+  have hL : 0 < L := by
+    by_contra hL
+    have : L * b ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hL) hb.le
+    linarith
+  have e1 := Real.log_le_log ha h1
+  have e2 := Real.log_le_log hb h2
+  rw [Real.log_mul hL.ne' hb.ne'] at e1
+  rw [Real.log_mul hL.ne' ha.ne'] at e2
+  rw [abs_sub_le_iff]
+  constructor <;> linarith
+
+/-- A measure squeezed between two positive multiples of a nonzero measure is nonzero. -/
+private theorem ne_zero_of_smul_le {μ ν : Measure ℂ} (hμ : μ ≠ 0) {a : ℝ} (ha : 0 < a)
+    (h : ENNReal.ofReal a • μ ≤ ν) : ν ≠ 0 := by
+  intro h0
+  rw [h0] at h
+  have h1 : ENNReal.ofReal a • μ = 0 := le_antisymm h (Measure.zero_le _)
+  apply hμ
+  rw [← Measure.measure_univ_eq_zero] at h1 ⊢
+  rw [Measure.smul_apply, smul_eq_mul, mul_eq_zero] at h1
+  exact h1.resolve_left (ENNReal.ofReal_pos.mpr ha).ne'
+
 /-- **§2.3, generalized weighted spaces** (paper, pp. 863 and 879, with the normalisation
 corrected, NOTEBOOK): for `α ∈ ℝ` and `1 ≤ p < ∞` there is a weight `ψ` with doubling Laplacian
 `ν`, `ρ_ν ≃ ρ_μ` and `e^{-pψ} ρ_ν⁻² ≃ e^{-pφ} ρ_μ^α`; hence
@@ -347,7 +372,119 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
       ∀ z, C⁻¹ * (Real.exp (-p * φ z) * massRadius μ z ^ α) ≤
           Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹ ∧
         Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹ ≤
-          C * (Real.exp (-p * φ z) * massRadius μ z ^ α) := sorry
+          C * (Real.exp (-p * φ z) * massRadius μ z ^ α) := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  have hμ : IsDoublingMeasure μ Cd := hφ.isDoublingMeasure hd
+  -- regularise
+  obtain ⟨Cd', K', C₁, _, -, hreg⟩ := theorem14_regular Cd
+  obtain ⟨hR, hcomp, -⟩ := hreg φ μ hφ hd
+  set φ₁ : ℂ → ℝ := fun z ↦ φ z + smoothingPot μ z with hφ₁def
+  set ν₁ := densityMeasure (smoothedDens μ) with hν₁def
+  have hν₁ : IsDoublingMeasure ν₁ Cd' := hR.doublingWeight.isDoublingMeasure hR.doublingWith
+  -- perturb
+  set β := (α + 2) / p with hβdef
+  obtain ⟨C₂, hC₂1, hC₂⟩ := lemma16_weight Cd' K' β (1 / 2) (by norm_num)
+  obtain ⟨ρ', w', -, hρ'0, hρ'comp, hψ, hw'⟩ := hC₂ _ _ hR
+  set ψ : ℂ → ℝ := fun z ↦ φ₁ z - β * Real.log (ρ' z) with hψdef
+  set ν := densityMeasure w' with hνdef
+  -- `ν` is comparable to `ν₁`, hence doubling
+  have h1 : ENNReal.ofReal (1 / 2) • ν₁ ≤ ν :=
+    smul_densityMeasure_le (by norm_num) fun z ↦ by have := (hw' z).1; norm_num at this ⊢; linarith
+  have h2 : ν ≤ ENNReal.ofReal (3 / 2) • ν₁ :=
+    densityMeasure_le_smul (by norm_num) fun z ↦ by have := (hw' z).2; norm_num at this ⊢; linarith
+  have hνd := isDoublingWith_of_comparable_measure hR.doublingWith (by norm_num) h1 h2
+  have hψw : IsDoublingWeight ψ ν :=
+    ⟨hψ, ⟨_, hνd⟩, ne_zero_of_smul_le hR.doublingWeight.ne_zero (by norm_num) h1⟩
+  have hν : IsDoublingMeasure ν _ := hψw.isDoublingMeasure hνd
+  -- radii
+  obtain ⟨C₃, hC₃1, hC₃⟩ := massRadius_comparison_of_comparable_measure Cd' (1 / 2) (3 / 2)
+    (by norm_num)
+  have hC₁1 := hcomp.one_le
+  set L' := C₁ * C₃ with hL'def
+  set L := C₁ * C₂ with hLdef
+  have hL'1 : 1 ≤ L' := one_le_mul_of_one_le_of_one_le hC₁1 hC₃1
+  have hrad : ∀ z, massRadius ν z ≤ L' * massRadius μ z ∧ massRadius μ z ≤ L' * massRadius ν z := by
+    intro z
+    obtain ⟨a1, a2⟩ := hC₃ ν₁ ν hν₁ h1 h2 z
+    have b1 := hcomp.massRadius_le z
+    have b2 := hcomp.le_massRadius z
+    have := massRadius_nonneg ν₁ z
+    constructor
+    · calc massRadius ν z ≤ C₃ * massRadius ν₁ z := a1
+        _ ≤ C₃ * (C₁ * massRadius μ z) := by gcongr
+        _ = L' * massRadius μ z := by ring
+    · calc massRadius μ z ≤ C₁ * massRadius ν₁ z := b2
+        _ ≤ C₁ * (C₃ * massRadius ν z) := by gcongr
+        _ = L' * massRadius ν z := by ring
+  have hρ' : ∀ z, ρ' z ≤ L * massRadius μ z ∧ massRadius μ z ≤ L * ρ' z := by
+    intro z
+    obtain ⟨a1, a2⟩ := hρ'comp z
+    have b1 := hcomp.massRadius_le z
+    have b2 := hcomp.le_massRadius z
+    constructor
+    · calc ρ' z ≤ C₂ * massRadius ν₁ z := a1
+        _ ≤ C₂ * (C₁ * massRadius μ z) := by gcongr
+        _ = L * massRadius μ z := by ring
+    · calc massRadius μ z ≤ C₁ * massRadius ν₁ z := b2
+        _ ≤ C₁ * (C₂ * ρ' z) := by gcongr
+        _ = L * ρ' z := by ring
+  -- the constant
+  set M := p * C₁ + |α + 2| * Real.log L + 2 * Real.log L' with hMdef
+  refine ⟨ψ, ν, max L' (Real.exp M), lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _)), hψw,
+    fun z ↦ ?_, fun z ↦ ?_⟩
+  · have hρμ := hμ.massRadius_pos z
+    have hC0 : 0 < max L' (Real.exp M) := lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _))
+    obtain ⟨r1, r2⟩ := hrad z
+    constructor
+    · rw [inv_mul_le_iff₀ hC0]
+      exact r2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg ν z))
+    · exact r1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg μ z))
+  · have hρμ := hμ.massRadius_pos z
+    have hρν := hν.massRadius_pos z
+    have hρ'z := hρ'0 z
+    -- logarithmic form
+    set X := -p * φ z + α * Real.log (massRadius μ z) with hXdef
+    set Y := -p * ψ z - 2 * Real.log (massRadius ν z) with hYdef
+    have eX : Real.exp (-p * φ z) * massRadius μ z ^ α = Real.exp X := by
+      rw [Real.rpow_def_of_pos hρμ, ← Real.exp_add, hXdef]
+      ring_nf
+    have eY : Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹ = Real.exp Y := by
+      rw [hYdef, sub_eq_add_neg, Real.exp_add, ← Real.rpow_natCast, Real.rpow_def_of_pos hρν,
+        ← Real.exp_neg]
+      congr 2
+      push_cast
+      ring
+    have hpβ : p * β = α + 2 := by rw [hβdef]; field_simp
+    have hYX : Y - X = p * (φ z - φ₁ z) + (α + 2) * (Real.log (ρ' z) - Real.log (massRadius μ z))
+        - 2 * (Real.log (massRadius ν z) - Real.log (massRadius μ z)) := by
+      rw [hYdef, hXdef, hψdef]
+      linear_combination Real.log (ρ' z) * hpβ
+    have hD : |Y - X| ≤ M := by
+      rw [hYX, hMdef]
+      have k1 : |φ z - φ₁ z| ≤ C₁ := hcomp.abs_sub_le z
+      have k2 := abs_log_sub_log_le hρ'z hρμ (hρ' z).1 (hρ' z).2
+      have k3 := abs_log_sub_log_le hρν hρμ (hrad z).1 (hrad z).2
+      calc |p * (φ z - φ₁ z) + (α + 2) * (Real.log (ρ' z) - Real.log (massRadius μ z))
+            - 2 * (Real.log (massRadius ν z) - Real.log (massRadius μ z))|
+          ≤ |p * (φ z - φ₁ z)| + |(α + 2) * (Real.log (ρ' z) - Real.log (massRadius μ z))|
+            + |2 * (Real.log (massRadius ν z) - Real.log (massRadius μ z))| :=
+            (abs_sub _ _).trans (add_le_add_left (abs_add_le _ _) _)
+        _ ≤ p * C₁ + |α + 2| * Real.log L + 2 * Real.log L' := by
+            rw [abs_mul, abs_mul, abs_mul, abs_of_pos hp0, abs_two]
+            gcongr
+    rw [eX, eY]
+    have hM : Real.exp M ≤ max L' (Real.exp M) := le_max_right _ _
+    have hE := Real.exp_pos X
+    obtain ⟨d1, d2⟩ := abs_le.1 hD
+    constructor
+    · calc (max L' (Real.exp M))⁻¹ * Real.exp X ≤ (Real.exp M)⁻¹ * Real.exp X := by
+            gcongr
+        _ = Real.exp (X - M) := by rw [Real.exp_sub]; field_simp
+        _ ≤ Real.exp Y := Real.exp_le_exp.2 (by linarith)
+    · calc Real.exp Y ≤ Real.exp (M + X) := Real.exp_le_exp.2 (by linarith)
+        _ = Real.exp M * Real.exp X := Real.exp_add _ _
+        _ ≤ max L' (Real.exp M) * Real.exp X := by gcongr
 
 /-- **The weighted space is a Fock space** (p. 863): with `ψ, ν` as in `weightedSpace`,
 `(∫ |f|^p e^{-pφ} ρ^α dm)^{1/p} ≃ ‖f‖_{F^p_ψ}` for every `f`. -/
