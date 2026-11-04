@@ -1120,6 +1120,196 @@ theorem beurlingSigma_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ 
         fun a ha ↦ by simp only [transOp, hf0 _ ha, zero_mul]⟩ (le_of_eq ?_)
     rw [hval]
 
+/-- Reindexing a locally uniformly convergent sequence along a strictly increasing map. -/
+private theorem tendstoLocallyUniformly_comp_strictMono {β : Type*} [UniformSpace β]
+    {F : ℕ → ℂ → β} {f : ℂ → β} (h : TendstoLocallyUniformly F f atTop) {ns : ℕ → ℕ}
+    (hns : StrictMono ns) : TendstoLocallyUniformly (fun k ↦ F (ns k)) f atTop :=
+  fun u hu x ↦ let ⟨t, ht, h'⟩ := h u hu x; ⟨t, ht, hns.tendsto_atTop.eventually h'⟩
+
+/-- **The weak-limit argument of Lemma 33** (blueprint §4.24, §4.26), for a sequence of sets:
+if the sets `Λs n` are uniformly `ρ`-separated, interpolating with a common constant `M` and at
+`ρ`-distance `≥ ε` from the points `b n`, then `σ(b n, Λs n)` does not tend to `0`. -/
+private theorem frequently_le_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞}
+    (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
+    {M : ℝ≥0} (b : ℕ → ℂ) (Λs : ℕ → Set ℂ)
+    (hsep : ∀ n, IsRhoSeparatedWith (densityMeasure w) δ (Λs n))
+    (hI : ∀ n, IsInterpolatingWith φ (densityMeasure w) p (Λs n) M)
+    (hfar : ∀ n, ∀ a ∈ Λs n, ε * massRadius (densityMeasure w) (b n) ≤ dist (b n) a) :
+    ∃ c : ℝ≥0, 0 < c ∧ ∃ᶠ n in atTop,
+      (c : ℝ≥0∞) ≤ beurlingSigma φ (densityMeasure w) p (b n) (Λs n) := by
+  classical
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hμ := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
+  obtain ⟨ns₁, H, φ', w', hns₁, hHd, hreg', hφlim, hwlim, -⟩ := lemma24 hφ b
+  obtain ⟨ns₂, Λ', hns₂, -, hΛlim⟩ := exists_subseq_tendstoCompactwise
+    (fun k ↦ tau (b (ns₁ k)) (massRadius (densityMeasure w) (b (ns₁ k))) ⁻¹' Λs (ns₁ k))
+  set ns : ℕ → ℕ := fun k ↦ ns₁ (ns₂ k) with hns_def
+  have hns : StrictMono ns := hns₁.comp hns₂
+  set ψ : ℕ → ℂ → ℝ := fun k ζ ↦
+    φ (tau (b (ns k)) (massRadius (densityMeasure w) (b (ns k))) ζ) - (H (ns₂ k) ζ).re with hψ
+  set ws : ℕ → ℂ → ℝ := fun k ↦
+    pullbackDensity w (b (ns k)) (massRadius (densityMeasure w) (b (ns k))) with hws
+  set Λt : ℕ → Set ℂ := fun k ↦
+    tau (b (ns k)) (massRadius (densityMeasure w) (b (ns k))) ⁻¹' Λs (ns k) with hΛt
+  have hreg : ∀ k, IsRegularWeight (ψ k) (ws k) Cd K := fun k ↦
+    hφ.transl (b (ns k)) (hHd (ns₂ k))
+  have hlim : TendstoWeak Λt ψ ws atTop Λ' φ' w' :=
+    ⟨hΛlim, tendstoLocallyUniformly_comp_strictMono hφlim hns₂,
+      tendstoLocallyUniformly_comp_strictMono hwlim hns₂⟩
+  have hsepT : ∀ k, IsRhoSeparatedWith (densityMeasure (ws k)) δ (Λt k) := fun k ↦
+    (isRhoSeparatedWith_transl_iff hφ (b (ns k)) δ (Λs (ns k))).2 (hsep _)
+  have hIT : ∀ k, IsInterpolatingWith (ψ k) (densityMeasure (ws k)) p (Λt k) M := fun k ↦
+    (isInterpolatingWith_transl_iff hφ (b (ns k)) (hHd (ns₂ k)) p (Λs (ns k)) M).2 (hI _)
+  have hI' : IsInterpolatingWith φ' (densityMeasure w') p Λ' M :=
+    isInterpolatingWith_of_tendstoWeak hp hreg hreg' hIT hlim
+  -- `0` is not in the limit set
+  have h0 : (0 : ℂ) ∉ Λ' := by
+    intro h0
+    obtain ⟨k, a, ha, hda⟩ := (hlim.sets.1 0 h0 ε hε).exists
+    have hs := hμ.massRadius_pos (b (ns k))
+    have h1 := hfar (ns k) _ ha
+    have hd := dist_tau (b (ns k)) hs 0 a
+    rw [tau_zero, dist_zero_left] at hd
+    rw [hd] at h1
+    rw [dist_zero_right] at hda
+    have := mul_lt_mul_of_pos_left hda hs
+    linarith
+  -- the function `f₀` of the limit space
+  have hins := isInterpolating_insert hreg'.doublingWeight hp hI'.isInterpolating 0
+  set E0 : ℝ := Real.exp (φ' 0) with hE0
+  have hE0pos : 0 < E0 := Real.exp_pos _
+  set v₀ : ℂ → ℂ := fun ζ ↦ if ζ = 0 then (E0 : ℂ) else 0 with hv₀
+  have hv₀n : seqNorm φ' p (insert 0 Λ') v₀ < ∞ := by
+    refine lt_of_le_of_lt (seqNorm_le_of_eq_zero hp (S := {0}) fun a _ ha ↦ ?_) ?_
+    · simp [v₀, Set.notMem_singleton_iff.1 ha]
+    · rw [seqNorm_singleton hp0]
+      exact ENNReal.ofReal_lt_top
+  obtain ⟨f₀, hf₀m, hf₀v⟩ := hins v₀ hv₀n
+  have hf₀0 : f₀ 0 = E0 := by rw [hf₀v 0 (mem_insert _ _)]; simp [v₀]
+  have hf₀Λ : seqNorm φ' p Λ' f₀ = 0 := (seqNorm_eq_zero_iff hp0).2 fun a ha ↦ by
+    rw [hf₀v a (mem_insert_of_mem _ ha)]
+    simp [v₀, show a ≠ 0 from fun h ↦ h0 (h ▸ ha)]
+  set N0 : ℝ := (fockNorm φ' (densityMeasure w') p f₀).toReal with hN0
+  have hN0nn : 0 ≤ N0 := ENNReal.toReal_nonneg
+  have hf₀n : fockNorm φ' (densityMeasure w') p f₀ = ENNReal.ofReal N0 :=
+    (ENNReal.ofReal_toReal hf₀m.2.ne).symm
+  -- constants
+  obtain ⟨Cev, hCev, hev⟩ := norm_le_fockNorm Cd
+  set η : ℝ := min (min (E0 / 2) 1) (1 / (8 * Cev * (M + 1))) with hη
+  have hη0 : 0 < η := by positivity
+  have hηE : η ≤ E0 / 2 := (min_le_left _ _).trans (min_le_left _ _)
+  have hη1 : η ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
+  have hηC : Cev * M * η ≤ 1 / 8 := by
+    have h1 : η ≤ 1 / (8 * Cev * (M + 1)) := min_le_right _ _
+    have h2 : Cev * M * η ≤ Cev * (M + 1) * η := by gcongr; linarith
+    have h3 : Cev * (M + 1) * η ≤ Cev * (M + 1) * (1 / (8 * Cev * (M + 1))) := by gcongr
+    have h4 : Cev * (M + 1) * (1 / (8 * Cev * (M + 1))) = 1 / 8 := by field_simp
+    linarith
+  set B : ℝ := N0 + 1 + M with hB
+  have hBpos : 0 < B := by positivity
+  set c : ℝ≥0 := (1 / (8 * B)).toNNReal with hc
+  have hc0 : 0 < c := Real.toNNReal_pos.2 (by positivity)
+  refine ⟨c, hc0, ?_⟩
+  -- eventually in `k`
+  have hψ0 : Tendsto (fun k ↦ ψ k 0) atTop (𝓝 (φ' 0)) :=
+    tendsto_apply_of_tendstoLocallyUniformly hlim.weight 0
+  have hψev : ∀ᶠ k in atTop, ψ k 0 < φ' 0 + Real.log 2 :=
+    (tendsto_order.1 hψ0).2 _ (by linarith [Real.log_pos one_lt_two])
+  have happrox := exists_approx_of_tendstoWeak hp hreg hreg' hδ hsepT hlim hf₀m hη0 0
+  have hk : ∀ᶠ k in atTop, (c : ℝ≥0∞) ≤ beurlingSigma (ψ k) (densityMeasure (ws k)) p 0 (Λt k) := by
+    filter_upwards [hψev, happrox] with k hψk hG
+    obtain ⟨G, hGm, -, hGn, hGs, hG0⟩ := hG
+    rw [hf₀Λ, zero_add] at hGs
+    obtain ⟨g, hgm, hgv, hgn⟩ := hIT k G (hGs.trans_lt ENNReal.ofReal_lt_top)
+    set h : ℂ → ℂ := fun ζ ↦ G ζ + (-1 : ℂ) * g ζ with hh
+    have hh0 : ∀ a ∈ Λt k, h a = 0 := fun a ha ↦ by simp [h, hgv a ha]
+    have hgn' : fockNorm (ψ k) (densityMeasure (ws k)) p g ≤ ENNReal.ofReal (M * η) := by
+      calc fockNorm (ψ k) (densityMeasure (ws k)) p g
+          ≤ M * seqNorm (ψ k) p (Λt k) G := hgn
+        _ ≤ M * ENNReal.ofReal η := by gcongr
+        _ = ENNReal.ofReal (M * η) := by
+            rw [ENNReal.ofReal_mul (NNReal.coe_nonneg M), ENNReal.ofReal_coe_nnreal]
+    have hMη : (M : ℝ) * η ≤ M := mul_le_of_le_one_right (NNReal.coe_nonneg M) hη1
+    have hhn : fockNorm (ψ k) (densityMeasure (ws k)) p h ≤ ENNReal.ofReal B := by
+      calc fockNorm (ψ k) (densityMeasure (ws k)) p h
+          ≤ fockNorm (ψ k) (densityMeasure (ws k)) p G +
+            fockNorm (ψ k) (densityMeasure (ws k)) p (fun ζ ↦ (-1 : ℂ) * g ζ) :=
+            fockNorm_add_le _ hp _ _
+        _ = fockNorm (ψ k) (densityMeasure (ws k)) p G +
+            fockNorm (ψ k) (densityMeasure (ws k)) p g := by
+            rw [fockNorm_const_mul]
+            simp
+        _ ≤ (ENNReal.ofReal N0 + ENNReal.ofReal η) + ENNReal.ofReal (M * η) := by
+            gcongr
+            rwa [hf₀n] at hGn
+        _ ≤ ENNReal.ofReal B := by
+            rw [← ENNReal.ofReal_add hN0nn hη0.le, ← ENNReal.ofReal_add (by positivity)
+              (by positivity)]
+            apply ENNReal.ofReal_le_ofReal
+            rw [hB]
+            linarith
+    have hgz := hev (ψ k) (densityMeasure (ws k)) (hreg k).doublingWeight (hreg k).doublingWith
+      p hp g hgm.1 0
+    have hgz' : ‖g 0‖ * Real.exp (-ψ k 0) ≤ Cev * (M * η) := by
+      have h1 := hgz.trans (mul_le_mul_right hgn' _)
+      rw [← ENNReal.ofReal_mul hCev.le] at h1
+      exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h1
+    have hG0' : E0 - η ≤ ‖G 0‖ := by
+      have h1 := hG0 0 (by simp)
+      rw [hf₀0, norm_sub_rev] at h1
+      have h2 := norm_sub_norm_le (E0 : ℂ) (G 0)
+      rw [Complex.norm_real, Real.norm_of_nonneg hE0pos.le] at h2
+      linarith
+    have hexp : 1 / (2 * E0) ≤ Real.exp (-ψ k 0) := by
+      have h1 : Real.exp (-(φ' 0 + Real.log 2)) ≤ Real.exp (-ψ k 0) :=
+        Real.exp_le_exp.2 (by linarith)
+      have h2 : Real.exp (-(φ' 0 + Real.log 2)) = 1 / (2 * E0) := by
+        rw [neg_add, Real.exp_add, Real.exp_neg, Real.exp_neg, Real.exp_log two_pos, hE0]
+        field_simp
+      linarith
+    have hval : 1 / 8 ≤ ‖h 0‖ * Real.exp (-ψ k 0) := by
+      have h1 : ‖G 0‖ - ‖g 0‖ ≤ ‖h 0‖ := by
+        have := norm_sub_norm_le (G 0) (g 0)
+        simpa [h, sub_eq_add_neg] using this
+      have he := Real.exp_pos (-ψ k 0)
+      have h2 : E0 / 2 * (1 / (2 * E0)) = 1 / 4 := by field_simp; ring
+      have h3 : E0 / 2 * (1 / (2 * E0)) ≤ (E0 - η) * Real.exp (-ψ k 0) :=
+        mul_le_mul (by linarith) hexp (by positivity) (by linarith)
+      have h4 : (‖G 0‖ - ‖g 0‖) * Real.exp (-ψ k 0) ≤ ‖h 0‖ * Real.exp (-ψ k 0) :=
+        mul_le_mul_of_nonneg_right h1 he.le
+      have h5 : (E0 - η) * Real.exp (-ψ k 0) ≤ ‖G 0‖ * Real.exp (-ψ k 0) :=
+        mul_le_mul_of_nonneg_right hG0' he.le
+      have h6 : Cev * (M * η) ≤ 1 / 8 := by linarith
+      nlinarith
+    set d : ℂ := ((1 / B : ℝ) : ℂ) with hd
+    have hdn : ‖d‖ₑ = ENNReal.ofReal (1 / B) := by
+      rw [hd, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    have hcm : fockNorm (ψ k) (densityMeasure (ws k)) p (fun ζ ↦ d * h ζ) ≤ 1 := by
+      rw [fockNorm_const_mul, hdn]
+      calc ENNReal.ofReal (1 / B) * fockNorm (ψ k) (densityMeasure (ws k)) p h
+          ≤ ENNReal.ofReal (1 / B) * ENNReal.ofReal B := by gcongr
+        _ = 1 := by
+            rw [← ENNReal.ofReal_mul (by positivity), one_div_mul_cancel hBpos.ne',
+              ENNReal.ofReal_one]
+    have hdiff : Differentiable ℂ h := hGm.1.add (hgm.1.const_mul _)
+    simp only [beurlingSigma]
+    refine le_trans ?_ (le_iSup₂_of_le (fun ζ ↦ d * h ζ)
+      ⟨⟨hdiff.const_mul d, hcm.trans_lt ENNReal.one_lt_top⟩, hcm,
+        fun a ha ↦ by simp [hh0 a ha]⟩ le_rfl)
+    show ENNReal.ofReal (1 / (8 * B)) ≤ _
+    apply ENNReal.ofReal_le_ofReal
+    rw [norm_mul, hd, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_assoc]
+    calc 1 / (8 * B) = 1 / B * (1 / 8) := by field_simp
+      _ ≤ 1 / B * (‖h 0‖ * Real.exp (-ψ k 0)) := by gcongr
+  have hk' : ∀ᶠ k in atTop, (c : ℝ≥0∞) ≤
+      beurlingSigma φ (densityMeasure w) p (b (ns k)) (Λs (ns k)) := by
+    filter_upwards [hk] with k hk
+    have := beurlingSigma_transl hφ (b (ns k)) (hHd (ns₂ k)) p 0 (Λs (ns k))
+    rw [tau_zero] at this
+    rw [← this]
+    exact hk
+  exact hns.tendsto_atTop.frequently hk'.frequently
+
 /-- The lower bound for `σ` in the proof of Lemma 33 (p. 896): `σ(z, Λ) ≥ A > 0` whenever
 `|z - λ| ≥ ε ρ(z)` for all `λ ∈ Λ` (the paper's `d_φ(z, Λ) ≥ ε`). -/
 theorem lemma33_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
