@@ -298,6 +298,38 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
           rw [hc]
           field_simp
 
+/-- `‖v|Λ‖ ≤ |v(a)| e^{-φ(a)}` for a datum vanishing on `Λ ∖ {a}` (`p ≠ 0`). -/
+theorem seqNorm_le_of_eq_zero_of_ne {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ : Set ℂ} {v : ℂ → ℂ}
+    {a : ℂ} (hv : ∀ z ∈ Λ, z ≠ a → v z = 0) :
+    seqNorm φ p Λ v ≤ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) := by
+  unfold seqNorm
+  split_ifs with htop
+  · refine iSup₂_le fun z hz ↦ ?_
+    by_cases hza : z = a
+    · rw [hza]
+    · rw [hv z hz hza, norm_zero, zero_mul, ENNReal.ofReal_zero]
+      exact bot_le
+  · have hq : 0 < p.toReal := ENNReal.toReal_pos hp htop
+    set c := ENNReal.ofReal (‖v a‖ * Real.exp (-φ a))
+    have hle : ∑' z : Λ, ENNReal.ofReal (‖v z‖ * Real.exp (-φ z)) ^ p.toReal ≤ c ^ p.toReal := by
+      by_cases ha : a ∈ Λ
+      · rw [tsum_eq_single ⟨a, ha⟩ fun b hb ↦ ?_]
+        have hba : (b : ℂ) ≠ a := fun h ↦ hb (Subtype.ext h)
+        rw [hv b b.2 hba, norm_zero, zero_mul, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_pos hq]
+      · have : ∀ b : Λ, ENNReal.ofReal (‖v b‖ * Real.exp (-φ b)) ^ p.toReal = 0 := fun b ↦ by
+          have hba : (b : ℂ) ≠ a := fun h ↦ ha (h ▸ b.2)
+          rw [hv b b.2 hba, norm_zero, zero_mul, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_pos hq]
+        rw [tsum_congr this, tsum_zero]
+        exact bot_le
+    calc (∑' z : Λ, ENNReal.ofReal (‖v z‖ * Real.exp (-φ z)) ^ p.toReal) ^ (1 / p.toReal)
+        ≤ (c ^ p.toReal) ^ (1 / p.toReal) := by gcongr
+      _ = c := by rw [← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one]
+
+/-- `dslope f b` of an entire `f` is entire. -/
+theorem differentiable_dslope {f : ℂ → ℂ} (hf : Differentiable ℂ f) (b : ℂ) :
+    Differentiable ℂ (dslope f b) :=
+  differentiableOn_univ.1 ((differentiableOn_dslope univ_mem).2 hf.differentiableOn)
+
 end SampIntAux
 
 end MMO

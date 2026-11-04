@@ -68,11 +68,6 @@ theorem IsSampling.isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ} {p : �
     rwa [hseq, mul_zero, nonpos_iff_eq_zero] at this
   exact SampIntAux.eq_zero_of_fockNorm_eq_zero hφ hp0 hf.1.continuous h0
 
-/-- An interpolating uniqueness set is sampling (paper, p. 896: "otherwise `Λ` would also be
-sampling"): the interpolant of `f|Λ` is `f` itself. -/
-theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ}
-    {p : ℝ≥0∞} {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p)
-    (hI : IsInterpolating φ μ p Λ) (hU : IsUniquenessSet φ μ p Λ) : IsSampling φ μ p Λ := sorry
 
 /-! ## Lemma 27 -/
 
@@ -80,12 +75,152 @@ theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ 
 `δ`-separated, `δ = δ(Cd, p, M)`. -/
 theorem lemma27a_uniform (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) (M : ℝ≥0) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ := sorry
+      ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ := by
+  obtain ⟨C₁, hC₁, h19⟩ := lemma19c Cd (1 / 2) 1 one_pos (by norm_num)
+  set B : ℝ := max 1 (C₁ * M) with hB
+  have hB1 : 1 ≤ B := le_max_left _ _
+  have hCB : C₁ * M ≤ B := le_max_right _ _
+  refine ⟨1 / (4 * B), by positivity, fun φ μ hφ hd Λ hI ↦ ?_⟩
+  have hμ := hφ.isDoublingMeasure hd
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hφc := SampIntAux.continuous_of_isDoublingWeight hφ
+  have hexp : Continuous fun z ↦ (Real.exp (-φ z) : ℂ) :=
+    continuous_ofReal.comp (Real.continuous_exp.comp hφc.neg)
+  have key : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → 1 / (4 * B) * massRadius μ a ≤ dist a b := by
+    intro a ha b hb hab
+    have hρ := hμ.massRadius_pos a
+    by_contra hlt
+    rw [not_le] at hlt
+    have h4B : 1 / (4 * B) ≤ 1 / 4 := by gcongr; linarith
+    have hab4 : dist a b < massRadius μ a / 4 := by nlinarith
+    have hd0 : 0 < dist a b := dist_pos.2 hab
+    set v : ℂ → ℂ := fun z ↦ if z = a then (Real.exp (φ a) : ℂ) else 0 with hv
+    have hva : v a = Real.exp (φ a) := by simp [hv]
+    have hvs : seqNorm φ p Λ v ≤ 1 := by
+      refine (SampIntAux.seqNorm_le_of_eq_zero_of_ne hp0 (a := a)
+        fun z _ hz ↦ by simp [hv, hz]).trans ?_
+      rw [hva, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add,
+        add_neg_cancel, Real.exp_zero, ENNReal.ofReal_one]
+    obtain ⟨f, hf, hfi, hfb⟩ := hI v (hvs.trans_lt ENNReal.one_lt_top)
+    have hfa : f a = Real.exp (φ a) := by rw [hfi a ha, hva]
+    have hfb0 : f b = 0 := by rw [hfi b hb]; simp [hv, Ne.symm hab]
+    have hg := SampIntAux.differentiable_dslope hf.1 b
+    have hga : dslope f b a = f a / (a - b) := by
+      rw [dslope_of_ne _ hab, slope_def_field, hfb0, sub_zero]
+    have h1 := h19 φ μ hφ hd p hp (dslope f b) a hg.differentiableOn
+    have hlhs : ‖dslope f b a‖ * Real.exp (-φ a) = 1 / dist a b := by
+      rw [hga, hfa, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+        ← dist_eq_norm, div_mul_eq_mul_div, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    set ann := rhoBall μ a 1 \ rhoBall μ a (1 / 2) with hann_def
+    have hann : ∀ z ∈ ann, ‖dslope f b z * (Real.exp (-φ z) : ℂ)‖ ≤
+        4 / massRadius μ a * ‖f z * (Real.exp (-φ z) : ℂ)‖ := by
+      intro z hz
+      have hz2 : massRadius μ a / 2 ≤ dist z a := by
+        have := hz.2
+        simp only [rhoBall, mem_ball, not_lt] at this
+        linarith
+      have hzb : massRadius μ a / 4 < dist z b := by
+        have := dist_triangle z b a
+        rw [dist_comm b a] at this
+        linarith
+      have hzb' : z ≠ b := fun h ↦ by rw [h, dist_self] at hzb; linarith
+      rw [dslope_of_ne _ hzb', slope_def_field, hfb0, sub_zero, norm_mul, norm_mul, norm_div,
+        ← dist_eq_norm]
+      have hle : ‖f z‖ / dist z b ≤ 4 / massRadius μ a * ‖f z‖ := by
+        rw [div_le_iff₀ (by linarith)]
+        calc ‖f z‖ = 4 / massRadius μ a * ‖f z‖ * (massRadius μ a / 4) := by field_simp
+          _ ≤ 4 / massRadius μ a * ‖f z‖ * dist z b := by gcongr
+      calc ‖f z‖ / dist z b * ‖(Real.exp (-φ z) : ℂ)‖
+          ≤ 4 / massRadius μ a * ‖f z‖ * ‖(Real.exp (-φ z) : ℂ)‖ := by gcongr
+        _ = _ := by ring
+    have h2 : eLpNorm (fun w ↦ dslope f b w * (Real.exp (-φ w) : ℂ)) p
+        ((sigmaMeasure μ).restrict ann) ≤
+        ENNReal.ofReal (4 / massRadius μ a) * fockNorm φ μ p f := by
+      refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+        (hg.continuous.mul hexp).aestronglyMeasurable
+        (ae_restrict_of_forall_mem (isOpen_ball.measurableSet.diff isOpen_ball.measurableSet)
+          hann) p).trans ?_
+      gcongr
+      exact SampIntAux.eLpNorm_restrict_le_fockNorm hφc μ p hf.1.continuous ann
+    have h3 : fockNorm φ μ p f ≤ M := (hfb.trans (by gcongr)).trans_eq (mul_one _)
+    have h4 : ENNReal.ofReal (1 / dist a b) ≤
+        ENNReal.ofReal (C₁ * (4 / massRadius μ a) * M) := by
+      rw [← hlhs]
+      refine h1.trans ?_
+      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), mul_assoc,
+        ENNReal.ofReal_coe_nnreal]
+      gcongr
+      exact h2.trans (by gcongr)
+    rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h4
+    have h5 : 1 ≤ C₁ * M * 4 * (dist a b / massRadius μ a) := by
+      have := mul_le_mul_of_nonneg_right h4 (show 0 ≤ dist a b by positivity)
+      rw [one_div_mul_cancel hd0.ne'] at this
+      calc (1 : ℝ) ≤ C₁ * (4 / massRadius μ a) * M * dist a b := this
+        _ = C₁ * M * 4 * (dist a b / massRadius μ a) := by ring
+    have h6 : dist a b / massRadius μ a < 1 / (4 * B) := by
+      rw [div_lt_iff₀ hρ]; linarith
+    have h7 : C₁ * M * 4 * (dist a b / massRadius μ a) ≤ B * 4 * (dist a b / massRadius μ a) := by
+      gcongr
+    have h8 : B * 4 * (dist a b / massRadius μ a) < 1 := by
+      calc B * 4 * (dist a b / massRadius μ a) < B * 4 * (1 / (4 * B)) := by gcongr
+        _ = 1 := by field_simp
+    linarith
+  intro a ha b hb hab
+  rw [mul_max_of_nonneg _ _ (by positivity)]
+  exact max_le (key a ha b hb hab) (by rw [dist_comm]; exact key b hb a ha (Ne.symm hab))
 
 /-- **Lemma 27(a)** (p. 891): interpolating sequences are `ρ`-separated. -/
 theorem lemma27a {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
-    IsRhoSeparated μ Λ := sorry
+    IsRhoSeparated μ Λ := by
+  obtain ⟨M, hM⟩ := IsInterpolating.exists_isInterpolatingWith hφ hp h
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨δ, hδ, hsep⟩ := lemma27a_uniform Cd p hp M
+  exact ⟨δ, hδ, hsep φ μ hφ hd Λ hM⟩
+
+/-- An interpolating uniqueness set is sampling (paper, p. 896: "otherwise `Λ` would also be
+sampling"): the interpolant of `f|Λ` is `f` itself. -/
+theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ}
+    {p : ℝ≥0∞} {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p)
+    (hI : IsInterpolating φ μ p Λ) (hU : IsUniquenessSet φ μ p Λ) : IsSampling φ μ p Λ := by
+  obtain ⟨δ, hδ, hsep⟩ := lemma27a hφ hp hI
+  obtain ⟨M, hM⟩ := IsInterpolating.exists_isInterpolatingWith hφ hp hI
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨CB, hCB, hbes⟩ := bessel Cd δ hδ
+  set C : ℝ≥0 := max (max M CB.toNNReal) 1 with hC
+  have hC1 : 1 ≤ C := le_max_right _ _
+  have hC0 : 0 < C := lt_of_lt_of_le one_pos hC1
+  have hMC : (M : ℝ≥0∞) ≤ C := by exact_mod_cast le_trans (le_max_left _ _) (le_max_left _ _)
+  have hBC : ENNReal.ofReal CB ≤ C := by
+    rw [ENNReal.ofReal]
+    exact_mod_cast le_trans (le_max_right _ _) (le_max_left _ _)
+  refine ⟨C, hC0, fun f hf ↦ ?_⟩
+  have hs := hbes φ μ hφ hd Λ hsep p hp f hf.1
+  have hsfin : seqNorm φ p Λ f < ∞ :=
+    hs.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.2)
+  obtain ⟨g, hg, hgi, hgb⟩ := hM f hsfin
+  have hfg : f = g := by
+    have hdiff : MemFock φ μ p (fun z ↦ f z + (-1 : ℂ) * g z) := by
+      refine ⟨hf.1.add ((differentiable_const _).mul hg.1), ?_⟩
+      refine (fockNorm_add_le μ hp _ _).trans_lt (ENNReal.add_lt_top.2 ⟨hf.2, ?_⟩)
+      rw [fockNorm_const_mul]
+      simpa using hg.2
+    have h0 := hU _ hdiff fun a ha ↦ by rw [hgi a ha]; ring
+    funext z
+    have := congrFun h0 z
+    simp only [Pi.zero_apply] at this
+    linear_combination this
+  refine ⟨fun _ ↦ ?_, ?_⟩
+  · have hCne : (C : ℝ≥0∞) ≠ 0 := by exact_mod_cast hC0.ne'
+    calc (C : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ (C : ℝ≥0∞)⁻¹ * (C * fockNorm φ μ p f) := by
+          gcongr
+          exact hs.trans (by gcongr)
+      _ = fockNorm φ μ p f := by
+          rw [← mul_assoc, ENNReal.inv_mul_cancel hCne ENNReal.coe_ne_top, one_mul]
+  · calc fockNorm φ μ p f = fockNorm φ μ p g := by rw [← hfg]
+      _ ≤ M * seqNorm φ p Λ f := hgb
+      _ ≤ C * seqNorm φ p Λ f := by gcongr
+
 
 /-- The counting bound in the proof of **Lemma 27(c)**: for `p < ∞`, a sampling sequence has at
 most `N` points in every disc `D^r(z)`, for some `r > 0`. -/
