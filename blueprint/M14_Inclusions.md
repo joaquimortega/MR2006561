@@ -943,6 +943,27 @@ in `IsSampling.isUniquenessSet_top`; everything else is used in proofs only.
 | — | `IsSampling.isUniquenessSet` (M13) | used in `IsSampling.isUniquenessSet_top` |
 | `theorem18`, `remark6` (M09) | unchanged | `theorem18` gives `∃ C : ℝ` without sign (handled by `max(C₁₈, 1)`) |
 
+**Exact desired forms of the two pending statements M14 uses** (type-checked against `main` with `sorry`, scratch file;
+with the first one, `exists_isNet` is `⟨_, ⟨⟨g, C, R, δ, hC, hδ, hg, rfl⟩, hcount⟩⟩`):
+```lean
+-- M09 (Multiplier.lean): the multiplier of Theorem 17 with the θ-form of the counting bound of Lemma 37
+theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
+    ∃ (g : ℂ → ℂ) (C R δ : ℝ), 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g ∧
+      ∀ θ : ℝ, 0 < θ → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, t₀ ≤ t → ∀ z : ℂ,
+        criticalDensity * μ (rhoBall μ z ((1 - θ) * t)) ≤ (countRho μ {w | g w = 0} z t : ℝ≥0∞) ∧
+          (countRho μ {w | g w = 0} z t : ℝ≥0∞) ≤
+            criticalDensity * μ (rhoBall μ z ((1 + θ) * t))
+-- M04 (Corona.lean): Lemma 11, scale-invariant ratio form (review rv5 finding 3)
+theorem lemma11_ratio (Cd : ℝ≥0) :
+    ∀ η : ℝ, 0 < η → ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      ∀ (z : ℂ) (r s : ℝ), 0 < r → s ≤ (1 + θ) * r →
+        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r)
+```
+A variant of `lemma11_ratio` valid only for `r ≥ R₀` also suffices (§4.7.1). The other pending names
+(`bessel_inequality`, `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`,
+`isRhoSeparated_iff_of_comparable`, `lowerDensity_smul`/`upperDensity_smul`) are used in proofs only, in the forms of
+M19 §3 and review rv4 m4; each has a derivation from `main` in this document or in M15/M16.
+
 **Remaining mismatches / pending upstream changes.** None blocks M14: every pending name has a derivation from `main`
 given above.
 1. M04 `lemma11_ratio`, M07 `bessel_inequality`, M08 `exists_isRegularWeight_comparable` / `isSampling_iff_of_comparable`
