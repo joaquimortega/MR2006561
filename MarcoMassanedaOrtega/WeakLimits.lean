@@ -577,7 +577,7 @@ private theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ �
   constructor <;> linarith
 
 /-- `∫ χ d(w dm) = ∫ χ w` for a continuous nonnegative density. -/
-private theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
+private theorem integral_densityMeasure_of_continuous {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
     (χ : ℂ → ℝ) : ∫ z, χ z ∂(densityMeasure w) = ∫ z, χ z * w z := by
   rw [densityMeasure, integral_withDensity_eq_integral_toReal_smul
     (f := fun z ↦ ENNReal.ofReal (w z)) (ENNReal.measurable_ofReal.comp hw.measurable)
@@ -692,13 +692,13 @@ theorem isRegularWeight_of_tendsto {φs ws : ι → ℂ → ℝ} {φ' w' : ℂ �
     have hχc : Continuous χ := hχ.continuous
     have e : ∀ i, ∫ z, φs i z * Laplacian.laplacian χ z = ∫ z, ws i z * χ z := fun i ↦ by
       rw [(hreg i).doublingWeight.weight.laplacian_eq χ hχ hc (subset_univ _),
-        integral_densityMeasure (hreg i).continuous (hwi0 i)]
+        integral_densityMeasure_of_continuous (hreg i).continuous (hwi0 i)]
       simp_rw [mul_comm (χ _)]
     have t1 := tendsto_integral_mul_of_tendstoLocallyUniformly hφ hφic hφc hΔc hΔs
     have t2 := tendsto_integral_mul_of_tendstoLocallyUniformly hw (fun i ↦ (hreg i).continuous)
       hwc hχc hc
     simp_rw [e] at t1
-    rw [tendsto_nhds_unique t1 t2, integral_densityMeasure hwc hw0]
+    rw [tendsto_nhds_unique t1 t2, integral_densityMeasure_of_continuous hwc hw0]
     simp_rw [mul_comm (χ _)]
   refine ⟨⟨hweight, ⟨Cd, hdbl⟩, hne⟩, hdbl, hwc, hK1, fun z ↦ ?_, fun z ↦ ?_, fun z ζ hzζ ↦ ?_⟩
   · have hρz := hd'.massRadius_pos z

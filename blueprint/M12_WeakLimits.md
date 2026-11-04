@@ -783,7 +783,7 @@ private theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ �
   …
 
 /-- `∫ χ d(w dm) = ∫ χ w` for a continuous nonnegative density. -/
-private theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
+private theorem integral_densityMeasure_of_continuous {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
     (χ : ℂ → ℝ) : ∫ z, χ z ∂(densityMeasure w) = ∫ z, χ z * w z := by
   …
 
@@ -1070,7 +1070,7 @@ The file was not split.
 `TendstoLocallyUniformly.tendsto_apply` (pointwise consequence), `densityMeasure_le_add_of_le`,
 `tendsto_densityMeasure_of_tendstoUniformlyOn`, `tendsto_densityMeasure_ball` (masses of discs converge; no
 measurability of the densities), `tendsto_massRadius_of_tendstoLocallyUniformly` (pointwise `ρ_i → ρ'`),
-`integral_densityMeasure`, `tendsto_integral_mul_of_tendstoLocallyUniformly` (ε-estimate, valid for an arbitrary
+`integral_densityMeasure_of_continuous`, `tendsto_integral_mul_of_tendstoLocallyUniformly` (ε-estimate, valid for an arbitrary
 filter: dominated convergence would need a countably generated filter), `finite_inter_closedBall_of_isRhoSeparatedWith`
 (via M03 `countRho_le`), `encard_inter_closedBall_le_of_tendsto` and `le_encard_inter_closedBall_of_tendsto` (the two
 counting inequalities of Lemma 26, for an arbitrary nontrivial filter), `tendsto_ofReal_one_add`.
