@@ -201,19 +201,40 @@ def OC.smoothedDensity (σ : Measure ℂ) (s : ℂ → ℝ) (x : ℂ) : ℝ≥0�
 structure OC.IsLocalPotData (Ω : Set ℂ) (σ : Measure ℂ) (s : ℂ → ℝ) : Prop  -- isOpen, measurable s, 0 < s on Ω,
   -- s bounded, ball ζ (s ζ) ⊆ Ω, σ Ωᶜ = 0, SFinite σ, no atoms, local finiteness, uniform smallness of
   -- ∫_{ball z δ} (1 + log(1/|z−ζ|)) dσ on compacts
-theorem OC.integral_localPot_mul_laplacian (h : IsLocalPotData Ω σ s) {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ)
+theorem OC.IsLocalPotData.integral_localPot_mul_laplacian (h : IsLocalPotData Ω σ s) {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ)
     (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ Ω) :
     ∫ z, localPot σ s z * Laplacian.laplacian χ z =
       ∫ z, χ z ∂(volume.withDensity (smoothedDensity σ s)) - ∫ z, χ z ∂σ          -- Δ V = σ̃ − σ
-theorem OC.continuousOn_localPot (h : IsLocalPotData Ω σ s) : ContinuousOn (localPot σ s) Ω
+theorem OC.IsLocalPotData.continuousOn_localPot (h : IsLocalPotData Ω σ s) : ContinuousOn (localPot σ s) Ω
 theorem OC.exists_localPot_le : ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ (Ω : Set ℂ) (σ : Measure ℂ) (s : ℂ → ℝ),
     IsLocalPotData Ω σ s → ∀ z : ℂ, ENNReal.ofReal (localPot σ s z) ≤
       ∫⁻ ζ in {ζ | dist z ζ < s ζ}, ENNReal.ofReal ((4 * Real.pi)⁻¹ * (Real.log (s ζ ^ 2 / ‖z - ζ‖ ^ 2) + C₀)) ∂σ
 ```
-(`bumpPot s ≥ 0`, `= 0` off `ball 0 s`, `Δ bumpPot = bumpKernel − δ₀`.) For a doubling `μ` the hypothesis `logSmall`
-follows from Lemma 5(a) (M03). Global kernels: `OC.kPlane` (the kernel `log|z−ζ| − Re(log ζ + z/ζ + z²/2ζ²)` cut
-off at `|ζ| ≥ 1`, with `OC.abs_kPlane_le : |kPlane z ζ| ≤ (3π)⁻¹ (‖z‖/‖ζ‖)³` for `2‖z‖ ≤ ‖ζ‖`, `1 ≤ ‖ζ‖`) — of the
-type used in §3.4 (kernel `κ`, M11), but with Taylor degree fixed at 2.
+(`bumpPot s ≥ 0`, `= 0` off `ball 0 s`, `Δ bumpPot = bumpKernel − δ₀`.) The first two lemmas live in namespace
+`OC.IsLocalPotData`, so dot notation `h.integral_localPot_mul_laplacian`, `h.continuousOn_localPot` works;
+`OC.exists_localPot_le` is in `OC`. For a doubling `μ` (with `Ω = univ`) the field `logSmall`
+(`∫_{B(z,δ)} (1 + log(1/|z−ζ|)) dσ ≤ η` for `z ∈ K`, `δ` small) needs two ingredients:
+1. Lemma 5(a) (M03, `lemma5a` at radius `δ`): since `log(1/|z−ζ|) = log(2δ/|z−ζ|) + log(1/(2δ))`, for `δ ≤ 1/2`,
+   `∫_{B(z,δ)} (1 + log(1/|z−ζ|)) dμ ≤ μ(B(z,δ)) (1 + C_{5a} + log(1/(2δ)))`;
+2. `μ(B(z,δ)) log(1/δ) → 0` uniformly for `z ∈ K`: `ρ` is continuous and positive (`continuous_massRadius`,
+   `massRadius_pos`), so `ρ_K := min_K ρ > 0`, and for `δ ≤ ρ_K` the small-scale half of `measure_rhoBall_bounds`
+   (M02) gives `μ(B(z,δ)) = μ(D^{δ/ρ(z)}(z)) ≤ A (δ/ρ_K)^γ`.
+
+**Global kernels** (`Potential/GlobalKernels.lean`; documentation in OC, not used there):
+```lean
+def OC.kPlane (z ζ : ℂ) : ℝ :=
+  (4 * Real.pi)⁻¹ * Real.log (‖z - ζ‖ ^ 2) -
+    (2 * Real.pi)⁻¹ * (if 1 ≤ ‖ζ‖ then
+      Real.log ‖ζ‖ - (z / ζ).re - (z ^ 2 / (2 * ζ ^ 2)).re else 0)
+theorem OC.abs_kPlane_le {z ζ : ℂ} (hζ : 1 ≤ ‖ζ‖) (hzζ : 2 * ‖z‖ ≤ ‖ζ‖) :
+    |kPlane z ζ| ≤ (3 * Real.pi)⁻¹ * (‖z‖ / ‖ζ‖) ^ 3
+```
+That is, for `|ζ| ≥ 1`, `kPlane z ζ = (2π)⁻¹ (log|z−ζ| − log|ζ| + Re(z/ζ) + Re(z²/2ζ²))` (and `(2π)⁻¹ log|z−ζ|` for
+`|ζ| < 1`): the kernel `(2π)⁻¹ log|z−ζ|` minus its Taylor polynomial of degree 2 in `z` at `0`, since
+`log|z−ζ| = log|ζ| + Re log(1 − z/ζ) = log|ζ| − Re(z/ζ) − Re(z²/2ζ²) − …`; the Taylor terms cancel, whence the cubic
+decay of `abs_kPlane_le`. Note the factor `1/2π` and the **signs** `+ Re(z/ζ) + Re(z²/2ζ²)`: the paper's kernel `κ`
+(p. 886) has the opposite signs, which do not cancel the Taylor terms (sign error B7 of `fixed/SOURCE_DIFFERENCES.md`).
+This is the type of kernel used in §3.4 (kernel `κ`, M11), with the Taylor degree fixed at 2.
 
 ## 6. Holomorphic functions with prescribed modulus (`LogModulus.lean`, `LogModulusWeak.lean`)
 
@@ -286,9 +307,23 @@ Copied from OCS (`OrtegaCerdaSeip/Bernstein/NormalFamily.lean`, commit `3ac0194`
 `tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz` (pointwise limits + local equi-Lipschitz bounds ⇒ locally uniform
 limits, via a finite `δ`-net), which is also the core of Arzelà–Ascoli. Subsequences are extracted with the compact-open
 topology on `C(ℂ, E)` (first countable, `ContinuousMap.tendsto_iff_tendstoLocallyUniformly`,
-`MapClusterPt.tendsto_subseq`). Statements: see §11 below. Typical uses: weak limits of functions in `F^p_φ` (M07,
+`MapClusterPt.tendsto_subseq`). Statements: see §13 below. Typical uses: weak limits of functions in `F^p_φ` (M07,
 M12, M13: Montel with the bound `M(z) = C e^{φ(z)}`, continuous since φ is), and limits of the densities of translated
 regular weights (M12, Lemma 24: Arzelà–Ascoli for `w_{x_n}`, equi-Lipschitz on compacts by the regular class).
+
+**Locally bounded Montel** (added after review rv1, finding 9). With varying weights (`|f_n| ≤ C e^{φ_n}`,
+`φ_n → φ*` locally uniformly) there is no single continuous majorant, only bounds uniform in `n` on each compact set.
+`exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded` (open `U`, hypothesis
+`∀ K ⊆ U, IsCompact K → ∃ B, ∀ i, ∀ z ∈ K, ‖F i z‖ ≤ B`) is proved like the majorant version: pointwise limits use the
+bound on the compact `{z}` (an ultrafilter on the compact `D̄(0,B)` converges); the Cauchy estimates use the bound on
+the compact `D̄(x, 2r) ⊆ U` (derivative `≤ B/r` on `D(x, r)`, hence `B/r`-Lipschitz there); then
+`tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz` and `TendstoLocallyUniformlyOn.differentiableOn`. The sequential
+form `exists_subseq_tendstoLocallyUniformly_of_locallyBounded` (entire functions, bounds on compact sets) extracts a
+subsequence as above, and `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (bounds on the discs
+`D̄(0, R)`, the hypothesis form of M07's `exists_subseq_tendstoLocallyUniformly_of_bounded`) follows because a compact
+set lies in some `D̄(0, R)` (`Bornology.IsBounded.subset_closedBall`). M07's statement and M12's piecewise-linear
+majorant can be replaced by these at reconciliation (M07's copy has the same hypotheses; the name differs because
+both files are imported by the library root).
 
 **Mathlib's Arzelà–Ascoli** (`Mathlib/Topology/UniformSpace/Ascoli.lean`: `ArzelaAscoli.compactSpace_of_isClosedEmbedding`,
 `ArzelaAscoli.isCompact_closure_of_isClosedEmbedding`, `ArzelaAscoli.isCompact_of_equicontinuous`;
@@ -382,7 +417,9 @@ interpolation in Theorem C (M10). For a doubling measure `ν = μ`, `SFinite` fo
   ```
   plus the meromorphic version `MeromorphicOn.circleAverage_log_norm` and `AnalyticOnNhd.circleAverage_log_norm_of_ne_zero`.
   Here `divisor f U : Function.locallyFinsuppWithin U ℤ` (`MeromorphicOn.divisor`), `divisor f U u` is the order of the
-  zero at `u` (for analytic `f`, `AnalyticOnNhd.divisor_apply`), and `circleAverage g c R = (2π)⁻¹ ∫_0^{2π} g(c + Re^{iθ})`.
+  zero at `u` (for analytic `f`, `MeromorphicOn.AnalyticOnNhd.divisor_apply (hf : AnalyticOnNhd 𝕜 f U) (hz : z ∈ U) :
+  divisor f U z = (ENat.map Nat.cast (analyticOrderAt f z)).untop₀`), and
+  `circleAverage g c R = (2π)⁻¹ ∫_0^{2π} g(c + Re^{iθ})`.
   `sum_divisor_le` is the counting bound "`#zeros in D(c,r) ≤ log(M/|f(c)|)/log(R/r)`" (Theorem 17's counting, M09;
   §5 and Theorem 39, M15–M16). The paper's form `∫_0^{R} n(t)/t dt = circleAverage log|f| − log|f(c)|` is
   obtained from the first formula via `∑ᶠ u, ord_u · log(R/|c−u|)`; the conversion to an integral of the counting
@@ -455,6 +492,37 @@ theorem exists_subseq_tendstoLocallyUniformly_of_differentiable {F : ℕ → ℂ
       TendstoLocallyUniformly (fun n ↦ F (φ n)) f atTop := by
   …
 
+/-- **Montel, locally bounded form, ultrafilter version**: a family of holomorphic functions on
+the open set `U` that is uniformly bounded on every compact subset of `U` converges locally
+uniformly on `U` along any ultrafilter, to a holomorphic function.  (No continuous majorant is
+needed: this is the form used for weak limits with varying weights, `|f_n| ≤ C e^{φ_n}`.) -/
+theorem exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded {ι : Type*}
+    (𝒰 : Ultrafilter ι) {U : Set ℂ} (hU : IsOpen U) {F : ι → ℂ → ℂ}
+    (hF : ∀ i, DifferentiableOn ℂ (F i) U)
+    (hbd : ∀ K ⊆ U, IsCompact K → ∃ B : ℝ, ∀ i, ∀ z ∈ K, ‖F i z‖ ≤ B) :
+    ∃ H : ℂ → ℂ, DifferentiableOn ℂ H U ∧ TendstoLocallyUniformlyOn F H (𝒰 : Filter ι) U := by
+  …
+
+/-- **Montel, locally bounded form, sequences of entire functions**: a sequence of entire
+functions that is uniformly bounded on every compact set has a subsequence converging locally
+uniformly on `ℂ` to an entire function. -/
+theorem exists_subseq_tendstoLocallyUniformly_of_locallyBounded {F : ℕ → ℂ → ℂ}
+    (hF : ∀ n, Differentiable ℂ (F n))
+    (hbd : ∀ K : Set ℂ, IsCompact K → ∃ B : ℝ, ∀ n, ∀ z ∈ K, ‖F n z‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
+      TendstoLocallyUniformly (fun n ↦ F (φ n)) f atTop := by
+  …
+
+/-- **Montel, sequential form with bounds on discs** (convenience version, the hypothesis form of
+M07): a sequence of entire functions that is uniformly bounded on every disc `D̄(0, R)` has a
+subsequence converging locally uniformly on `ℂ` to an entire function. -/
+theorem exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall {F : ℕ → ℂ → ℂ}
+    (hF : ∀ n, Differentiable ℂ (F n))
+    (hbd : ∀ R : ℝ, ∃ B : ℝ, ∀ n, ∀ z ∈ closedBall (0 : ℂ) R, ‖F n z‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
+      TendstoLocallyUniformly (fun n ↦ F (φ n)) f atTop := by
+  …
+
 /-! ## Arzelà–Ascoli -/
 
 /-- **Arzelà–Ascoli, ultrafilter form.**  A pointwise bounded, locally equi-Lipschitz family of
@@ -501,3 +569,5 @@ end MMO
 - When a later module needs a vendored lemma for `MMO.IsSubharmonicWeight`, convert with
   `isSubharmonicWeight_iff_oc`; for `IsWeakDbarSol`, `dbar`, `massRadius` no conversion is needed.
 - No vendored file may be modified (VENDORED.md); new general-purpose lemmas go to `MarcoMassanedaOrtega/Foundations/`.
+- The locally bounded Montel lemmas (§8) have no `sorry` and every binder is used; `NormalFamily.lean` still builds
+  without warnings.

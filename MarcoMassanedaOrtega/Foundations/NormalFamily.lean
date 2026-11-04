@@ -11,7 +11,12 @@ See `blueprint/M01_Foundations.md`, §8.  All proofs in this file are complete. 
   Arzelà–Ascoli).
 * **Montel**: `exists_tendstoLocallyUniformlyOn_of_ultrafilter` (ultrafilter form, on an open
   set), `exists_holomorphic_clusterPt` (cluster point along any non-trivial filter),
-  `exists_subseq_tendstoLocallyUniformly_of_differentiable` (sequences of entire functions).
+  `exists_subseq_tendstoLocallyUniformly_of_differentiable` (sequences of entire functions), all
+  with a continuous majorant; and the **locally bounded** forms (uniform bounds on compact sets,
+  no majorant): `exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded` (ultrafilter
+  form, on an open set), `exists_subseq_tendstoLocallyUniformly_of_locallyBounded` (sequences of
+  entire functions) and `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (bounds on
+  the discs `D̄(0, R)`).
 * **Arzelà–Ascoli** for maps `ℂ → E` (`E` a proper normed group, e.g. `ℝ` or `ℂ`), pointwise
   bounded and locally equi-Lipschitz: `exists_tendstoLocallyUniformly_of_ultrafilter_of_lipschitz`
   (ultrafilter form) and `exists_subseq_tendstoLocallyUniformly_of_lipschitz` (sequences).
@@ -197,6 +202,88 @@ theorem exists_subseq_tendstoLocallyUniformly_of_differentiable {F : ℕ → ℂ
   obtain ⟨ψ, hψ, hψt⟩ := hcl.tendsto_subseq
   exact ⟨ψ, hψ, f, hfd', fun z ↦ hfM z (mem_univ z),
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hψt⟩
+
+/-- **Montel, locally bounded form, ultrafilter version**: a family of holomorphic functions on
+the open set `U` that is uniformly bounded on every compact subset of `U` converges locally
+uniformly on `U` along any ultrafilter, to a holomorphic function.  (No continuous majorant is
+needed: this is the form used for weak limits with varying weights, `|f_n| ≤ C e^{φ_n}`.) -/
+theorem exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded {ι : Type*}
+    (𝒰 : Ultrafilter ι) {U : Set ℂ} (hU : IsOpen U) {F : ι → ℂ → ℂ}
+    (hF : ∀ i, DifferentiableOn ℂ (F i) U)
+    (hbd : ∀ K ⊆ U, IsCompact K → ∃ B : ℝ, ∀ i, ∀ z ∈ K, ‖F i z‖ ≤ B) :
+    ∃ H : ℂ → ℂ, DifferentiableOn ℂ H U ∧ TendstoLocallyUniformlyOn F H (𝒰 : Filter ι) U := by
+  classical
+  -- pointwise limits along the ultrafilter (bound on the compact set `{z}`)
+  have hlim : ∀ z ∈ U, ∃ x : ℂ, Tendsto (fun i ↦ F i z) (𝒰 : Filter ι) (𝓝 x) := by
+    intro z hz
+    obtain ⟨B, hB⟩ := hbd {z} (singleton_subset_iff.2 hz) isCompact_singleton
+    obtain ⟨x, -, hle⟩ := (isCompact_closedBall (0 : ℂ) B).ultrafilter_le_nhds'
+      (Ultrafilter.map (fun i ↦ F i z) 𝒰)
+      (Ultrafilter.mem_map.2 (Filter.univ_mem' fun i ↦ by
+        simpa [mem_closedBall_zero_iff] using hB i z (mem_singleton z)))
+    exact ⟨x, hle⟩
+  choose! H hHt using hlim
+  -- local equi-Lipschitz bounds from the Cauchy estimates (bound on a compact disc in `U`)
+  have hlip : ∀ x ∈ U, ∃ r > 0, ∃ L : ℝ, ∀ i, ∀ y ∈ ball x r, ∀ y' ∈ ball x r,
+      dist (F i y) (F i y') ≤ L * dist y y' := by
+    intro x hx
+    obtain ⟨R, hR, hRU⟩ := Metric.isOpen_iff.1 hU x hx
+    set r := R / 3 with hrdef
+    have hr : 0 < r := by positivity
+    have hcl : closedBall x (2 * r) ⊆ U :=
+      (closedBall_subset_ball (by rw [hrdef]; linarith)).trans hRU
+    have hbr : ball x r ⊆ U := (ball_subset_ball (by rw [hrdef]; linarith)).trans hRU
+    obtain ⟨C, hC⟩ := hbd _ hcl (isCompact_closedBall x (2 * r))
+    have hderiv : ∀ i, ∀ y ∈ ball x r, ‖deriv (F i) y‖ ≤ C / r := by
+      intro i y hy
+      have hsub : closedBall y r ⊆ closedBall x (2 * r) := by
+        intro w hw
+        rw [mem_closedBall] at hw ⊢
+        rw [mem_ball] at hy
+        linarith [dist_triangle w y x]
+      exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr
+        ((hF i).diffContOnCl_ball (hsub.trans hcl))
+        (fun w hw ↦ hC i w (hsub (sphere_subset_closedBall hw)))
+    refine ⟨r, hr, C / r, fun i y hy y' hy' ↦ ?_⟩
+    rw [dist_eq_norm, dist_eq_norm]
+    exact (convex_ball x r).norm_image_sub_le_of_norm_deriv_le
+      (fun z hz ↦ (hF i).differentiableAt (hU.mem_nhds (hbr hz))) (hderiv i) hy' hy
+  have hTLU : TendstoLocallyUniformlyOn F H (𝒰 : Filter ι) U :=
+    tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz hU hHt hlip
+  exact ⟨H, hTLU.differentiableOn (Filter.Eventually.of_forall hF) hU, hTLU⟩
+
+/-- **Montel, locally bounded form, sequences of entire functions**: a sequence of entire
+functions that is uniformly bounded on every compact set has a subsequence converging locally
+uniformly on `ℂ` to an entire function. -/
+theorem exists_subseq_tendstoLocallyUniformly_of_locallyBounded {F : ℕ → ℂ → ℂ}
+    (hF : ∀ n, Differentiable ℂ (F n))
+    (hbd : ∀ K : Set ℂ, IsCompact K → ∃ B : ℝ, ∀ n, ∀ z ∈ K, ‖F n z‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
+      TendstoLocallyUniformly (fun n ↦ F (φ n)) f atTop := by
+  obtain ⟨𝒰, h𝒰⟩ := Ultrafilter.exists_le (atTop : Filter ℕ)
+  obtain ⟨f, hfd, hT⟩ := exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded 𝒰
+    isOpen_univ (fun n ↦ (hF n).differentiableOn) (fun K _ hK ↦ hbd K hK)
+  have hfd' : Differentiable ℂ f := differentiableOn_univ.1 hfd
+  let u : ℕ → C(ℂ, ℂ) := fun n ↦ ⟨F n, (hF n).continuous⟩
+  let f' : C(ℂ, ℂ) := ⟨f, hfd'.continuous⟩
+  have hu : Tendsto u (𝒰 : Filter ℕ) (𝓝 f') :=
+    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (tendstoLocallyUniformlyOn_univ.1 hT)
+  have hcl : MapClusterPt f' atTop u := (ClusterPt.of_le_nhds hu).mono (map_mono h𝒰)
+  obtain ⟨ψ, hψ, hψt⟩ := hcl.tendsto_subseq
+  exact ⟨ψ, hψ, f, hfd', ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hψt⟩
+
+/-- **Montel, sequential form with bounds on discs** (convenience version, the hypothesis form of
+M07): a sequence of entire functions that is uniformly bounded on every disc `D̄(0, R)` has a
+subsequence converging locally uniformly on `ℂ` to an entire function. -/
+theorem exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall {F : ℕ → ℂ → ℂ}
+    (hF : ∀ n, Differentiable ℂ (F n))
+    (hbd : ∀ R : ℝ, ∃ B : ℝ, ∀ n, ∀ z ∈ closedBall (0 : ℂ) R, ‖F n z‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
+      TendstoLocallyUniformly (fun n ↦ F (φ n)) f atTop := by
+  refine exists_subseq_tendstoLocallyUniformly_of_locallyBounded hF fun K hK ↦ ?_
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  obtain ⟨B, hB⟩ := hbd R
+  exact ⟨B, fun n z hz ↦ hB n z (hR hz)⟩
 
 /-! ## Arzelà–Ascoli -/
 
