@@ -12,6 +12,9 @@ Blueprint: `blueprint/M13_SampInt.md`.
 * Corollary 32 (deleting finitely many points of a sampling sequence).
 * Beurling's `σ^p_φ(z, Λ)` (`beurlingSigma`), its positivity, Beurling's insertion bound,
   Lemma 33 and a uniform version for adding a bounded number of separated points (used in §8).
+
+Auxiliary lemmas are `private`, in the namespace `MMO.NSI`; the record of the formal proof is
+`blueprint/M13_SampInt.md`, §8.2.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

@@ -912,6 +912,9 @@ Blueprint: `blueprint/M13_SampInt.md`.
 * Corollary 32 (deleting finitely many points of a sampling sequence).
 * Beurling's `σ^p_φ(z, Λ)` (`beurlingSigma`), its positivity, Beurling's insertion bound,
   Lemma 33 and a uniform version for adding a bounded number of separated points (used in §8).
+
+Auxiliary lemmas are `private`, in the namespace `MMO.NSI`; the record of the formal proof is
+`blueprint/M13_SampInt.md`, §8.2.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -920,6 +923,53 @@ open scoped ENNReal NNReal
 noncomputable section
 
 namespace MMO
+
+/-! ## Auxiliary lemmas -/
+
+/-- Factoring out the zero at `z` of an entire function that does not vanish identically:
+`f(ζ) = (ζ - z)^k q(ζ)` with `q` entire and `q(z) ≠ 0`. -/
+private theorem NSI.exists_eq_pow_mul_of_ne_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f) {w : ℂ}
+    (hw : f w ≠ 0) (z : ℂ) :
+    ∃ (k : ℕ) (q : ℂ → ℂ), Differentiable ℂ q ∧ q z ≠ 0 ∧ ∀ ζ, f ζ = (ζ - z) ^ k * q ζ := by
+  …
+
+/-- The quotient `q = f/(ζ - z)^k` of a function `f ∈ F^p_φ` is in `F^p_φ`. -/
+private theorem NSI.memFock_of_eq_pow_mul {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
+    (hφ : IsDoublingWeight φ μ) {f q : ℂ → ℂ} (hf : MemFock φ μ p f) (hq : Differentiable ℂ q)
+    {z : ℂ} {k : ℕ} (hfq : ∀ ζ, f ζ = (ζ - z) ^ k * q ζ) : MemFock φ μ p q := by
+  …
+
+/-- `‖v|Λ‖ ≤ ‖v|S‖` when `v` vanishes on `Λ ∖ S`. -/
+private theorem NSI.seqNorm_le_of_eq_zero {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ S : Set ℂ}
+    {v : ℂ → ℂ} (hv : ∀ a ∈ Λ, a ∉ S → v a = 0) : seqNorm φ p Λ v ≤ seqNorm φ p S v := by
+  …
+
+/-- The `ℓ^p_φ` norm on a singleton. -/
+private theorem NSI.seqNorm_singleton {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (a : ℂ) (v : ℂ → ℂ) :
+    seqNorm φ p {a} v = ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) := by
+  …
+
+/-- For continuous `f`, `fockNorm` is the `L^p(σ)` norm of `f e^{-φ}` for every `p`. -/
+private theorem NSI.fockNorm_eq_eLpNorm_of_continuous {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞) {f : ℂ → ℂ} (hf : Continuous f) :
+    fockNorm φ μ p f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p (sigmaMeasure μ) := by
+  …
+
+/-- Local `L^p(σ)` norms are bounded by `fockNorm`. -/
+private theorem NSI.eLpNorm_restrict_le_fockNorm {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞) {f : ℂ → ℂ} (hf : Continuous f) (U : Set ℂ) :
+    eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p ((sigmaMeasure μ).restrict U) ≤
+      fockNorm φ μ p f := by
+  …
+
+/-- Summing local bounds over the disjoint discs `D^{δ/2}(a)`, `a` in a `δ`-separated set. -/
+private theorem NSI.seqNorm_le_of_local {φ : ℂ → ℝ} {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {p : ℝ≥0∞} (hp : 1 ≤ p) {δ : ℝ} (hδ : 0 < δ) {S : Set ℂ}
+    (hS : IsRhoSeparatedWith μ δ S) {u G : ℂ → ℂ} (hG : Continuous G) {C : ℝ≥0∞}
+    (hloc : ∀ a ∈ S, ENNReal.ofReal (‖u a‖ * Real.exp (-φ a)) ≤
+      C * eLpNorm G p ((sigmaMeasure μ).restrict (rhoBall μ a (δ / 2)))) :
+    seqNorm φ p S u ≤ C * eLpNorm G p (sigmaMeasure μ) := by
+  …
 
 /-! ## Theorem 31 -/
 
@@ -930,7 +980,29 @@ theorem sum_massRadius_mul_div_sq_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : 
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ)
     (hI : IsInterpolating φ μ p Λ) :
     ∃ S : ℝ, ∀ b ∈ Λ, ∀ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ → b ∉ F →
-      ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S := sorry
+      ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S := by
+  …
+
+/-- One dyadic scale of the geometric half of Theorem 31 (blueprint §4.17, steps 2–3): the discs
+`D^r(a)`, `ρ(a) ≤ ρ(b)`, covering `D(c, t/2) ∖ D(w, t/4) ⊆ D(0, M)` lie at distance `≍ t` from
+`b` and contribute at least `3/(64 r²)` to the sum (15). -/
+private theorem NSI.geom_scale {μ : Measure ℂ} {r M ρs t : ℝ} {b w : ℂ} (T : Finset ℂ)
+    (hr : 0 < r) (hM : 0 < M) (hw : ‖w‖ < M) (hwb : dist w b < r * ρs) (hρs : 0 < ρs)
+    (ht1 : 16 * r * ρs ≤ t) (ht2 : t ≤ M)
+    (hcovT : ∀ z, ‖z‖ < M → ∃ a ∈ T, dist z a < r * massRadius μ a)
+    (hmax : ∀ a ∈ T, massRadius μ a ≤ ρs) :
+    3 / (64 * r ^ 2) ≤ ∑ a ∈ T.filter (fun a ↦ t / 8 < dist a b ∧ dist a b < 2 * t),
+      massRadius μ a * ρs / ‖a - b‖ ^ 2 := by
+  …
+
+/-- The geometric half of Theorem 31 for `r ≥ 1` and the covering in pointwise form. -/
+private theorem NSI.exists_sum_gt_aux {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (hΛ : IsRhoSeparatedWith μ δ Λ) {r : ℝ} (hr : 1 ≤ r)
+    (hcov : ∀ z, ∃ a ∈ Λ, dist z a < r * massRadius μ a) (S : ℝ) :
+    ∃ b ∈ Λ, ∃ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ ∧ b ∉ F ∧
+      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := by
+  …
 
 /-- **The geometric half of Theorem 31** (p. 895): if the discs `D^r(λ)` of a `ρ`-separated `Λ`
 cover `ℂ`, the partial sums of (15) are unbounded. -/
@@ -938,21 +1010,70 @@ theorem exists_sum_massRadius_mul_div_sq_gt {μ : Measure ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) {r : ℝ}
     (hcov : ⋃ a ∈ Λ, rhoBall μ a r = univ) (S : ℝ) :
     ∃ b ∈ Λ, ∃ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ ∧ b ∉ F ∧
-      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := sorry
+      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := by
+  …
 
 /-- **Theorem 31** (paper, p. 894).  There is no sequence that is both sampling and
 interpolating for `F^p_φ`, `p ∈ [1, ∞]`. -/
 theorem theorem31 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞)
     (hp : 1 ≤ p) (Λ : Set ℂ) :
-    ¬ (IsSampling φ μ p Λ ∧ IsInterpolating φ μ p Λ) := sorry
+    ¬ (IsSampling φ μ p Λ ∧ IsInterpolating φ μ p Λ) := by
+  …
 
 /-! ## Corollary 32 -/
+
+/-- `seqNorm` is monotone in the moduli of the values. -/
+private theorem NSI.seqNorm_le_of_norm_le {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {u v : ℂ → ℂ}
+    (h : ∀ a ∈ Λ, ‖u a‖ ≤ ‖v a‖) : seqNorm φ p Λ u ≤ seqNorm φ p Λ v := by
+  …
+
+/-- The zero function is in `F^p_φ`. -/
+private theorem NSI.memFock_zero (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) :
+    MemFock φ μ p (fun _ ↦ 0) := by
+  …
+
+/-- Finite sums of functions of `F^p_φ` are in `F^p_φ` (`1 ≤ p`). -/
+private theorem NSI.memFock_sum {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p) {ι : Type*}
+    (E : Finset ι) {f : ι → ℂ → ℂ} (hf : ∀ i ∈ E, MemFock φ μ p (f i)) :
+    MemFock φ μ p (fun ζ ↦ ∑ i ∈ E, f i ζ) := by
+  …
+
+/-- The zero set of an entire function that does not vanish identically is countable. -/
+private theorem NSI.countable_setOf_eq_zero {G : ℂ → ℂ} (hG : Differentiable ℂ G) {w : ℂ}
+    (hw : G w ≠ 0) : {z | G z = 0}.Countable := by
+  …
+
+/-- Locally uniform convergence implies pointwise convergence. -/
+private theorem NSI.tendsto_apply_of_tendstoLocallyUniformly {ι β : Type*} [UniformSpace β]
+    {l : Filter ι} {F : ι → ℂ → β} {f : ℂ → β} (h : TendstoLocallyUniformly F f l) (z : ℂ) :
+    Tendsto (fun i ↦ F i z) l (𝓝 (f z)) :=
+  (tendstoLocallyUniformlyOn_univ.2 h).tendsto_at (mem_univ z)
+
+/-- The constant sequence of weights converges locally uniformly. -/
+private theorem NSI.tendstoLocallyUniformly_const' (φ : ℂ → ℝ) :
+    TendstoLocallyUniformly (fun _ : ℕ ↦ φ) φ atTop :=
+  fun _ hu _ ↦ ⟨univ, univ_mem, Eventually.of_forall fun _ _ _ ↦ refl_mem_uniformity hu⟩
+
+/-- If `G ∈ F^p_φ` vanishes on `Λ ∖ {b}` and `G(b) ≠ 0`, every point of `Λ` has a function of
+`F^p_φ` that is `1` there and vanishes at the other points of `Λ` (blueprint §4.19). -/
+private theorem NSI.exists_delta_function {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
+    (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ} {b : ℂ} {G : ℂ → ℂ} (hG : MemFock φ μ p G)
+    (hGb : G b ≠ 0) (hG0 : ∀ a ∈ Λ, a ≠ b → G a = 0) {m : ℂ} (hm : m ∈ Λ) :
+    ∃ e : ℂ → ℂ, MemFock φ μ p e ∧ e m = 1 ∧ ∀ a ∈ Λ, a ≠ m → e a = 0 := by
+  …
+
+/-- Removing one point from a sampling sequence (the core of Corollary 32, blueprint §4.19). -/
+private theorem NSI.isSampling_diff_singleton {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ) (b : ℂ) :
+    IsSampling φ μ p (Λ \ {b}) := by
+  …
 
 /-- **Corollary 32** (p. 895): deleting finitely many points of a sampling sequence leaves a
 sampling sequence. -/
 theorem corollary32 {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ) {F : Set ℂ}
-    (hF : F.Finite) : IsSampling φ μ p (Λ \ F) := sorry
+    (hF : F.Finite) : IsSampling φ μ p (Λ \ F) := by
+  …
 
 /-! ## Beurling's `σ` and Lemma 33 -/
 
@@ -965,7 +1086,8 @@ def beurlingSigma (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (z : �
 /-- `σ^p_φ(z, Λ) > 0` for interpolating `Λ` and `z ∉ Λ` (p. 896; uses Theorem 31). -/
 theorem beurlingSigma_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hI : IsInterpolating φ μ p Λ) {z : ℂ}
-    (hz : z ∉ Λ) : 0 < beurlingSigma φ μ p z Λ := sorry
+    (hz : z ∉ Λ) : 0 < beurlingSigma φ μ p z Λ := by
+  …
 
 /-- **Beurling's insertion bound** ([Beu, Lemma 4, p. 353]; paper, proof of Lemma 33):
 `M(Λ ∪ {z}) ≤ M(Λ) + (1 + C₀ M(Λ)) / c` whenever `σ(z, Λ) > c > 0`, where `C₀` bounds the
@@ -976,13 +1098,15 @@ theorem beurling_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {
     (hC₀ : ∀ f : ℂ → ℂ, MemFock φ μ p f →
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ C₀ * fockNorm φ μ p f)
     (hc : 0 < c) (hσ : (c : ℝ≥0∞) < beurlingSigma φ μ p z Λ) :
-    IsInterpolatingWith φ μ p (insert z Λ) (M + (1 + C₀ * M) / c) := sorry
+    IsInterpolatingWith φ μ p (insert z Λ) (M + (1 + C₀ * M) / c) := by
+  …
 
 /-- **Lemma 33**, first part (p. 896), for general doubling weights.  (For `z ∈ Λ` there is
 nothing to prove, so the printed hypothesis `z ∉ Λ` is dropped.) -/
 theorem isInterpolating_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hI : IsInterpolating φ μ p Λ) (z : ℂ) :
-    IsInterpolating φ μ p (insert z Λ) := sorry
+    IsInterpolating φ μ p (insert z Λ) := by
+  …
 
 /-- Translation invariance of `σ` (Lemma 22(b) applied to the competitors), for the standard
 translate `τ_x = tau x (ρ(x))` (M11) and any entire `H`. -/
@@ -991,7 +1115,46 @@ theorem beurlingSigma_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ 
     beurlingSigma (fun ζ ↦ φ (tau x (massRadius (densityMeasure w) x) ζ) - (H ζ).re)
         (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p z
         (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) =
-      beurlingSigma φ (densityMeasure w) p (tau x (massRadius (densityMeasure w) x) z) Λ := sorry
+      beurlingSigma φ (densityMeasure w) p (tau x (massRadius (densityMeasure w) x) z) Λ := by
+  …
+
+/-- Reindexing a locally uniformly convergent sequence along a strictly increasing map. -/
+private theorem NSI.tendstoLocallyUniformly_comp_strictMono {β : Type*} [UniformSpace β]
+    {F : ℕ → ℂ → β} {f : ℂ → β} (h : TendstoLocallyUniformly F f atTop) {ns : ℕ → ℕ}
+    (hns : StrictMono ns) : TendstoLocallyUniformly (fun k ↦ F (ns k)) f atTop :=
+  fun u hu x ↦ let ⟨t, ht, h'⟩ := h u hu x; ⟨t, ht, hns.tendsto_atTop.eventually h'⟩
+
+/-- **The weak-limit argument of Lemma 33** (blueprint §4.24, §4.26), for a sequence of sets:
+if the sets `Λs n` are uniformly `ρ`-separated, interpolating with a common constant `M` and at
+`ρ`-distance `≥ ε` from the points `b n`, then `σ(b n, Λs n)` does not tend to `0`. -/
+private theorem NSI.frequently_le_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞}
+    (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
+    {M : ℝ≥0} (b : ℕ → ℂ) (Λs : ℕ → Set ℂ)
+    (hsep : ∀ n, IsRhoSeparatedWith (densityMeasure w) δ (Λs n))
+    (hI : ∀ n, IsInterpolatingWith φ (densityMeasure w) p (Λs n) M)
+    (hfar : ∀ n, ∀ a ∈ Λs n, ε * massRadius (densityMeasure w) (b n) ≤ dist (b n) a) :
+    ∃ c : ℝ≥0, 0 < c ∧ ∃ᶠ n in atTop,
+      (c : ℝ≥0∞) ≤ beurlingSigma φ (densityMeasure w) p (b n) (Λs n) := by
+  …
+
+/-- Eventually `1/(n+1) < c`. -/
+private theorem NSI.eventually_toNNReal_one_div_lt {c : ℝ≥0} (hc : 0 < c) :
+    ∀ᶠ n : ℕ in atTop, (((1 / ((n : ℝ) + 1)).toNNReal : ℝ≥0) : ℝ≥0∞) < c := by
+  …
+
+/-- `IsInterpolatingWith` is monotone in the constant. -/
+private theorem NSI.interpolatingWith_mono {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
+    {Λ : Set ℂ} {M M' : ℝ≥0} (h : IsInterpolatingWith φ μ p Λ M) (hMM : M ≤ M') :
+    IsInterpolatingWith φ μ p Λ M' := fun v hv ↦
+  let ⟨f, hf, hfv, hfn⟩ := h v hv
+  ⟨f, hf, hfv, hfn.trans (by gcongr)⟩
+
+/-- A point `x` with `ε ρ(x) ≤ |x - y|` is `ε/(1+ε)`-separated from `y` in the sense of
+`IsRhoSeparatedWith` (1-Lipschitz property of `ρ`). -/
+private theorem NSI.mul_max_massRadius_le {μ : Measure ℂ} {ε : ℝ} (hε : 0 < ε) {x y : ℂ}
+    (h : ε * massRadius μ x ≤ dist x y) :
+    ε / (1 + ε) * max (massRadius μ x) (massRadius μ y) ≤ dist x y := by
+  …
 
 /-- The lower bound for `σ` in the proof of Lemma 33 (p. 896): `σ(z, Λ) ≥ A > 0` whenever
 `|z - λ| ≥ ε ρ(z)` for all `λ ∈ Λ` (the paper's `d_φ(z, Λ) ≥ ε`). -/
@@ -999,7 +1162,8 @@ theorem lemma33_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p :
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) {ε : ℝ} (hε : 0 < ε) :
     ∃ A : ℝ≥0, 0 < A ∧ ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
-      (A : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p z Λ := sorry
+      (A : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p z Λ := by
+  …
 
 /-- **Lemma 33** (p. 896).  Adding a point to an interpolating sequence gives an interpolating
 sequence, and at `ρ`-distance `≥ ε` the interpolation constant grows at most by a constant
@@ -1010,7 +1174,8 @@ theorem lemma33 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {
     (∀ z ∉ Λ, IsInterpolating φ (densityMeasure w) p (insert z Λ)) ∧
       ∀ ε : ℝ, 0 < ε → ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
         ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
-          IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M)) := sorry
+          IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M)) := by
+  …
 
 /-- **Lemma 33, uniform version for finite sets** (needed in the proof of Lemma 45, p. 909):
 adding at most `N` points, `ε`-separated from each other and from `Λ`
@@ -1023,7 +1188,8 @@ theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ�
     ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
       ∀ F : Finset ℂ, F.card ≤ N →
         (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
-        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M)) := sorry
+        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M)) := by
+  …
 
 end MMO
 ```
@@ -1108,3 +1274,79 @@ end MMO
   `∑_k vol(E_{t_k})/t_k²`, comparing each `E_{t_k}` with the discs `D^r(a)` that meet it.
 - §4.6: the colouring is a `def` by well-founded recursion on `e a`; the bound `c(a) < N` comes from
   `Nat.find_min'`-style reasoning (`0, …, c(a)−1 ∈ U(a)`) and `Finset.card_le_card`.
+
+### 8.2 Implementation record: `NoSampInt.lean` (worktree `im-nosampint`, 2026-11-04)
+
+`NoSampInt.lean` is fully proved (no `sorry`). `#print axioms`: `exists_sum_massRadius_mul_div_sq_gt`,
+`beurling_insert`, `beurlingSigma_transl` depend only on `propext`, `Classical.choice`, `Quot.sound`; the other eight
+theorems (`sum_massRadius_mul_div_sq_le`, `theorem31`, `corollary32`, `beurlingSigma_pos`, `isInterpolating_insert`,
+`lemma33_beurlingSigma`, `lemma33`, `lemma33_uniform`) in addition on `sorryAx`, coming only from the upstream
+`SampInt.lean` (proved in parallel): `lemma27a`, `lemma27d`, `IsInterpolating.exists_isInterpolatingWith`,
+`IsInterpolatingWith.isInterpolating`, `isSampling_of_isInterpolating_of_isUniquenessSet`,
+`exists_approx_of_tendstoWeak`, `isInterpolatingWith_of_tendstoWeak`. No frozen statement was changed.
+
+**Unused hypothesis of a frozen statement.** `beurling_insert`: `hφ : Continuous φ` (design decision 8) is no longer
+used, since M07's `fockNorm_add_le` lost its continuity hypotheses (approved change, NOTEBOOK I-03). It is left in place
+(linter warning "unused variable `hφ`"), for central removal.
+
+**Auxiliary lemmas** (all `private`, in the namespace `MMO.NSI` to avoid clashes with helpers of `SampInt.lean`).
+- Zeros: `exists_eq_pow_mul_of_ne_zero` (`f = (ζ − z)^k q` globally, `q` entire, `q(z) ≠ 0`, from
+  `AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff` and the identity theorem, glued by an `if`),
+  `memFock_of_eq_pow_mul` (`q ∈ F^p` by `MemFock.of_norm_le` with `R = |z| + 1`), `countable_setOf_eq_zero` (zero
+  set of an entire `G ≢ 0`: `eqOn_zero_or_eventually_ne_zero_of_preconnected`, then
+  `IsCompact.finite_sdiff_of_mem_codiscreteWithin` on the discs `D̄(0, n)`).
+- Norms: `seqNorm_le_of_eq_zero` (`‖v|Λ‖ ≤ ‖v|S‖` if `v = 0` on `Λ ∖ S`), `seqNorm_singleton`,
+  `seqNorm_le_of_norm_le`, `fockNorm_eq_eLpNorm_of_continuous`, `eLpNorm_restrict_le_fockNorm`, `memFock_zero`,
+  `memFock_sum`, `interpolatingWith_mono`, and `seqNorm_le_of_local`: for a `δ`-separated `S` and local bounds
+  `F(a) ≤ C‖G‖_{L^p(σ|D^{δ/2}(a))}`, `‖F|S‖_{ℓ^p} ≤ C‖G‖_{L^p(σ)}` (sum over the disjoint discs with
+  `IsRhoSeparatedWith.tsum_setLIntegral_le`; sup for `p = ∞`).
+- Convergence: `tendsto_apply_of_tendstoLocallyUniformly`, `tendstoLocallyUniformly_const'`,
+  `tendstoLocallyUniformly_comp_strictMono`, `eventually_toNNReal_one_div_lt`.
+- Geometry: `geom_scale`, `exists_sum_gt_aux`, `mul_max_massRadius_le` (`ερ(x) ≤ |x − y|` ⇒
+  `ε/(1+ε)·max(ρ(x), ρ(y)) ≤ |x − y|`).
+- Proof steps: `exists_delta_function`, `isSampling_diff_singleton` (Corollary 32), `frequently_le_beurlingSigma`
+  (Lemma 33).
+
+**Deviations from §4.**
+- **§4.16.** `F_E(ζ) = (ζ − b)∑_{a∈E} c_a dslope g a ζ` as planned. Membership in `F^p`: `MemFock.of_norm_le` with
+  `R = 1 + 2(|b| + ∑_{a∈E}|a|)`, `C = 3∑|c_a|` (termwise `|ζ − b||dslope g a ζ| ≤ 3|g(ζ)|`). Step 4 is
+  `seqNorm_le_of_local` with `lemma20_radius Cd (δ/2)`; step 5 uses `lemma20` and local `≤` global norm.
+  `F_E'(b) = h(b)` from `HasDerivAt.mul`, and `c_a dslope g a b = ρ(a)/|a − b|²` from `Complex.conj_mul'`.
+  `S = C₂₀ C_s C₂₀(δ/2) M` as in the blueprint.
+- **§4.17 (no integrals).** Reduction to `r ≥ 1` (`max r 1`) and to the covering in pointwise form. The quantity `L(M)`
+  is replaced by one area comparison per scale (`geom_scale`): for `16rρ* ≤ t ≤ M`, with the centre
+  `c = (1 − t/(2M)) w` (no case distinction: `D(c, t/2) ⊆ D(0, M) ∩ D(w, t)` because `|w| < M`), the set
+  `D(c, t/2) ∖ D(w, t/4)` (area `≥ 3πt²/16`) is covered by the discs `D^r(a)`, `a ∈ A_M`, and these satisfy
+  `t/8 < |a − b| < 2t`; hence `∑_{t/8<|a−b|<2t} ρ(a)ρ*/|a − b|² ≥ 3/(64 r²)`. The scales `t_k = 16^k·16rρ*`,
+  `k ≤ K = ⌈64r²S/3⌉`, give disjoint ranges `(t_k/8, 2t_k)`; `M = max(1, (16^{K+1} r B')^{1/(1−β)})`,
+  `B' = A r^γ (C₀ + ρ(0) + 1)` (`corollary3`, `remark1_five`). `A_M` is finite by `countRho_le` on `D̄(0, R'ρ(0))`;
+  `b` maximises `ρ` on it (`Finset.exists_max_image`).
+- **§4.19.** One construction for every `m ∈ Λ₀`, including `λ₀`: factor `f₀(ζ) = (ζ − λ₀)G(ζ)` at `m`
+  (`exists_delta_function`; the order is `≥ 1` because `f₀(m) = 0`, and `|q| ≤ 3|G|` for `|ζ| ≥ 1 + 2(|λ₀| + |m|)`).
+  Non-sampling of `Λ₁` is used with the constants `C_s + n + 1` (the lower inequality holds automatically), and the
+  normalised `g_n` satisfy, in real form, `|g_n| e^{−φ} ≤ 1/(n+1)` on `Λ₁` and `1 ≤ C_s(1/(n+1) + |g_n(λ₀)|e^{−φ(λ₀)})`.
+  The exhaustion uses `Set.Countable.exists_eq_range` (an enumeration with repetitions) and
+  `E_j = enum '' [0, j)`; the limit interpolates `v` because the values at a fixed point are eventually constant.
+  The induction over the finite set is `Set.Finite.induction_on` with `Λ ∖ insert a s = (Λ ∖ s) ∖ {a}`.
+- **§4.20.** The competitor is `q/(‖q‖ + 1)` (no case `‖q‖ = 0`).
+- **§4.24 and the claim of §4.26: one lemma.** `frequently_le_beurlingSigma` treats a *sequence of sets* `Λs n`
+  (uniformly `δ`-separated, interpolating with a common `M`, at distance `≥ ερ(b_n)` from `b_n`) and concludes
+  `∃ c > 0, ∃ᶠ n, c ≤ σ(b_n, Λs n)`. Weights: `lemma24` along `b_n`; sets: `exists_subseq_tendstoCompactwise` along
+  that subsequence (instead of `corollary25` plus `TendstoCompactwise.union`; finiteness of `F*` is never needed).
+  A single `η = min(e^{φ'(0)}/2, 1, 1/(8C_ev(M+1)))` replaces the sequence `η_j`: for all large `k` (also
+  `ψ_k(0) < φ'(0) + log 2`), `h = G − g` gives `σ_{ψ_k}(0, Λ_k) ≥ 1/(8B)`, `B = ‖f₀‖ + 1 + M`, and
+  `beurlingSigma_transl` (with `tau_zero`) transfers it to `σ(b_{n_k}, Λs n_k)`. `lemma33_beurlingSigma` is the case
+  `Λs n = Λ`; the claim of §4.26 is the case `Λs n = Λ ∪ (F_n ∖ {b_n})`, separated with `δ'' = min(δ, ε/(1+ε))`.
+- **§4.25–4.26 constants.** `lemma33`: `C = 1 + (1 + C₀)/A`; `lemma33_uniform`: `C_0 = 1` (case `N = 0`),
+  `C_{N+1} = max(1, C_N(1 + C₀/c) + 1/c)`, with `C₀ = C_ev` (`norm_le_fockNorm`) in both.
+
+**[NOTEBOOK] candidates.**
+- **(S), p. 895, end of the proof of Theorem 31.** Printed: "`∫_{D(0,M) ∖ D(λ*_M, r₀ρ(λ*_M))} dm(z)/(1+|z − λ*_M|²)`
+  `≳ log(M/ρ(λ*_M))`", compared with the sum (15). No integral is needed: on each dyadic scale `t` (ratio 16) the
+  discs `D^r(λ)` covering a disc of radius `t/2` inside `D(0, M)`, at distance `≍ t` from `λ*`, have
+  `∑ρ(λ)² ≳ t²`, hence contribute `≳ 1/r²` to `∑ρ(λ)ρ(λ*)/|λ − λ*|²`; the number of scales is
+  `≳ log(M/ρ(λ*))` (§8.2, `geom_scale`).
+- **(S), p. 896, Corollary 32.** The functions `g_λ` can be produced by one formula for all `λ ∈ Λ`, including the
+  deleted point `λ₀`: `f(z)(z − λ₀)/(z − λ)^k`, `k` the order of the zero at `λ` (`k ≥ 1` always).
+- **(S), p. 897, proof of Lemma 33.** The contradiction argument needs one approximant (one `η`), not a sequence; and
+  the same argument with variable sets gives the uniform version needed in Lemma 45 (S-30).
