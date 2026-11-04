@@ -721,7 +721,93 @@ theorem exists_subseq_tendsto_of_isRegularWeight (Cd : ℝ≥0) (K a b : ℝ) (h
       TendstoLocallyUniformly (fun k z ↦ φs (ns k) z - (H k z).re) φ' atTop ∧
       TendstoLocallyUniformly (fun k ↦ ws (ns k)) w' atTop ∧
       TendstoLocallyUniformly (fun k ↦ massRadius (densityMeasure (ws (ns k))))
-        (massRadius (densityMeasure w')) atTop := sorry
+        (massRadius (densityMeasure w')) atTop := by
+  have hd : ∀ n, IsDoublingMeasure (densityMeasure (ws n)) Cd := fun n ↦
+    (hreg n).doublingWeight.isDoublingMeasure (hreg n).doublingWith
+  have hwpos : ∀ n z, 0 ≤ ws n z := fun n z ↦
+    le_trans (by have := (hd n).massRadius_pos z; have := (hreg n).one_le; positivity)
+      ((hreg n).le_density z)
+  -- 1. uniform growth bound
+  obtain ⟨ag, -, hgrowth⟩ := exists_density_growth Cd
+  obtain ⟨B, -, hwB⟩ := hgrowth K a⁻¹ (inv_pos.2 ha)
+  have hbound : ∀ n z, |ws n z| ≤ B * (1 + ‖z‖) ^ ag := fun n z ↦ by
+    rw [abs_of_nonneg (hwpos n z)]
+    exact hwB (φs n) (ws n) (hreg n) (by rw [inv_inv]; exact (hρ n).1) z
+  -- 2. uniform lower bound for `ρ_n` on discs
+  obtain ⟨A, δ, η, hA, -, -, hη, hcomp⟩ := massRadius_comparison Cd
+  have hρlow : ∀ n z (R : ℝ), ‖z‖ ≤ R →
+      a / (A * (1 + R / a) ^ η) ≤ massRadius (densityMeasure (ws n)) z := fun n z R hzR ↦ by
+    have hR : 0 ≤ R := (norm_nonneg z).trans hzR
+    have h0 := (hρ n).1
+    have hρ0 : 0 < massRadius (densityMeasure (ws n)) 0 := ha.trans_le h0
+    have h1 := ((hcomp _ (hd n) 0 z).2)
+    have hq : qdist (densityMeasure (ws n)) 0 z ≤ R / a := by
+      rw [qdist, dist_zero_left]
+      calc ‖z‖ / massRadius (densityMeasure (ws n)) 0 ≤ ‖z‖ / a :=
+            div_le_div_of_nonneg_left (norm_nonneg z) ha h0
+        _ ≤ R / a := div_le_div_of_nonneg_right hzR ha.le
+    have hq0 : 0 ≤ qdist (densityMeasure (ws n)) 0 z := div_nonneg dist_nonneg hρ0.le
+    have h2 : (1 + qdist (densityMeasure (ws n)) 0 z) ^ η ≤ (1 + R / a) ^ η :=
+      Real.rpow_le_rpow (by linarith) (by linarith) hη.le
+    rw [div_le_iff₀ (by positivity)]
+    calc a ≤ massRadius (densityMeasure (ws n)) 0 := h0
+      _ ≤ A * massRadius (densityMeasure (ws n)) z *
+            (1 + qdist (densityMeasure (ws n)) 0 z) ^ η := h1
+      _ ≤ A * massRadius (densityMeasure (ws n)) z * (1 + R / a) ^ η :=
+          mul_le_mul_of_nonneg_left h2
+            (mul_nonneg (by linarith) (massRadius_nonneg _ _))
+      _ = massRadius (densityMeasure (ws n)) z * (A * (1 + R / a) ^ η) := by ring
+  -- 3. Arzelà–Ascoli for the densities (locally equi-Lipschitz, at scale `ρ`)
+  obtain ⟨ns, hns, w', hw'c, hwT⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitz
+    (F := ws) (fun z ↦ ⟨B * (1 + ‖z‖) ^ ag, fun n ↦ by rw [Real.norm_eq_abs]; exact hbound n z⟩)
+    (fun x ↦ by
+      set c := a / (A * (1 + (‖x‖ + 1) / a) ^ η) with hc
+      have hc0 : 0 < c := by positivity
+      refine ⟨min (c / 2) 1, lt_min (half_pos hc0) one_pos, K / c ^ 3, fun n y hy y' hy' ↦ ?_⟩
+      rw [mem_ball] at hy hy'
+      have hyR : ‖y‖ ≤ ‖x‖ + 1 := by
+        have := norm_le_norm_add_norm_sub' y x
+        rw [← dist_eq_norm] at this
+        linarith [min_le_right (c / 2) 1]
+      have hρy := hρlow n y _ hyR
+      have hyy' : dist y y' ≤ massRadius (densityMeasure (ws n)) y := by
+        have := dist_triangle_right y y' x
+        linarith [min_le_left (c / 2) 1]
+      rw [Real.dist_eq]
+      calc |ws n y - ws n y'| ≤ K * dist y y' / massRadius (densityMeasure (ws n)) y ^ 3 :=
+            (hreg n).lipschitz y y' hyy'
+        _ ≤ K * dist y y' / c ^ 3 :=
+            div_le_div_of_nonneg_left
+              (mul_nonneg (zero_le_one.trans (hreg n).one_le) dist_nonneg) (by positivity)
+              (pow_le_pow_left₀ hc0.le hρy 3)
+        _ = K / c ^ 3 * dist y y' := by ring)
+  have hw'pt := TendstoLocallyUniformly.tendsto_apply hwT
+  have hw'0 : ∀ z, 0 ≤ w' z := fun z ↦ ge_of_tendsto' (hw'pt z) fun k ↦ hwpos _ z
+  have hw'B : ∀ z, |w' z| ≤ B * (1 + ‖z‖) ^ ag := fun z ↦
+    le_of_tendsto' (hw'pt z).abs fun k ↦ hbound _ z
+  -- 4. potentials
+  obtain ⟨q, hq⟩ := exists_nat_gt (ag + 1)
+  set ψ : ℕ → ℂ → ℝ := fun k ↦ potK q (ws (ns k)) with hψdef
+  have hψ : ∀ k, IsSubharmonicWeight univ (ψ k) (densityMeasure (ws (ns k))) := fun k ↦
+    isSubharmonicWeight_potK (hreg _).continuous (hbound _) hq (hwpos _)
+  have hψT : TendstoLocallyUniformly ψ (potK q w') atTop :=
+    tendstoLocallyUniformly_potK (fun k ↦ (hreg _).continuous) (fun k ↦ hbound _) hq hwT
+  -- 5. harmonic corrections
+  have hharm : ∀ k, ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ ∀ z, (H z).re = φs (ns k) z - ψ k z :=
+    fun k ↦ exists_differentiable_re_eq (OC.IsSubharmonicWeight.harmonicOnNhd_sub isOpen_univ
+      (isSubharmonicWeight_iff_oc.1 (hreg (ns k)).doublingWeight.weight)
+      (isSubharmonicWeight_iff_oc.1 (hψ k)))
+  choose H hHd hHre using hharm
+  have hφeq : (fun k z ↦ φs (ns k) z - (H k z).re) = ψ := by
+    funext k z
+    rw [hHre, sub_sub_cancel]
+  -- 6. regularity of the limit and convergence of `ρ`
+  have hreg' : IsRegularWeight (potK q w') w' Cd K :=
+    isRegularWeight_of_tendsto (fun k ↦ (hreg (ns k)).of_isSubharmonicWeight (hψ k))
+      (b := b) (Eventually.of_forall fun k ↦ (hρ _).2) hψT hwT
+  refine ⟨ns, H, potK q w', w', hns, hHd, hreg', by rw [hφeq]; exact hψT, hwT, ?_⟩
+  exact tendstoLocallyUniformly_massRadius (fun k ↦ hd (ns k))
+    (hreg'.doublingWeight.isDoublingMeasure hreg'.doublingWith) hwT
 
 /-- **Lemma 24** (p. 888) for the translates of one regular weight. -/
 theorem lemma24 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
@@ -737,7 +823,13 @@ theorem lemma24 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
       TendstoLocallyUniformly
         (fun k ↦ massRadius (densityMeasure
           (pullbackDensity w (x (ns k)) (massRadius (densityMeasure w) (x (ns k))))))
-        (massRadius (densityMeasure w')) atTop := sorry
+        (massRadius (densityMeasure w')) atTop := by
+  have hμ := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
+  exact exists_subseq_tendsto_of_isRegularWeight Cd K 1 1 one_pos
+    (fun n z ↦ φ (tau (x n) (massRadius (densityMeasure w) (x n)) z))
+    (fun n ↦ pullbackDensity w (x n) (massRadius (densityMeasure w) (x n)))
+    (fun n ↦ hφ.comp_tau (x n) (hμ.massRadius_pos (x n)))
+    (fun n ↦ by rw [massRadius_translDensity_zero hφ (x n)]; exact ⟨le_rfl, le_rfl⟩)
 
 /-- **Corollary 25** (p. 890): for a `ρ`-separated `Λ` and any sequence `z_n`, a subsequence of
 the translates converges weakly to a triple `(Λ', φ', w')` with `(φ', w')` regular with the same
@@ -750,7 +842,21 @@ theorem corollary25 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K δ : ℝ} (hφ : IsRe
       TendstoWeak (fun k ↦ tau (z (ns k)) (massRadius (densityMeasure w) (z (ns k))) ⁻¹' Λ)
         (fun k ζ ↦ φ (tau (z (ns k)) (massRadius (densityMeasure w) (z (ns k))) ζ) - (H k ζ).re)
         (fun k ↦ pullbackDensity w (z (ns k)) (massRadius (densityMeasure w) (z (ns k)))) atTop
-        Λ' φ' w' := sorry
+        Λ' φ' w' := by
+  obtain ⟨ns₁, H, φ', w', hns₁, hH, hreg', hφT, hwT, -⟩ := lemma24 hφ z
+  obtain ⟨ns₂, Λ', hns₂, -, hΛT⟩ := exists_subseq_tendstoCompactwise
+    (fun k ↦ tau (z (ns₁ k)) (massRadius (densityMeasure w) (z (ns₁ k))) ⁻¹' Λ)
+  have hW : TendstoWeak
+      (fun k ↦ tau (z (ns₁ (ns₂ k))) (massRadius (densityMeasure w) (z (ns₁ (ns₂ k)))) ⁻¹' Λ)
+      (fun k ζ ↦ φ (tau (z (ns₁ (ns₂ k))) (massRadius (densityMeasure w) (z (ns₁ (ns₂ k)))) ζ) -
+        (H (ns₂ k) ζ).re)
+      (fun k ↦ pullbackDensity w (z (ns₁ (ns₂ k)))
+        (massRadius (densityMeasure w) (z (ns₁ (ns₂ k))))) atTop Λ' φ' w' :=
+    ⟨hΛT, TendstoLocallyUniformly.reindex hφT hns₂.tendsto_atTop,
+      TendstoLocallyUniformly.reindex hwT hns₂.tendsto_atTop⟩
+  refine ⟨ns₁ ∘ ns₂, H ∘ ns₂, φ', w', Λ', hns₁.comp hns₂, fun k ↦ hH _, hreg', ?_, hW⟩
+  exact isRhoSeparatedWith_of_tendstoWeak (fun k ↦ hφ.transl _ (hH (ns₂ k))) hreg'
+    (fun k ↦ (isRhoSeparatedWith_transl_iff hφ _ δ Λ).2 hΛ) hW
 
 /-! ## Properties of `W(Λ, φ)` -/
 
