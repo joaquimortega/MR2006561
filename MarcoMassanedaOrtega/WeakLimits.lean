@@ -38,7 +38,7 @@ variable {ι : Type*}
 
 /-- Reindexing a locally uniform convergence along `k` with `Tendsto k l' l` (Mathlib's
 `TendstoLocallyUniformly.comp` composes in the space variable). -/
-theorem TendstoLocallyUniformly.reindex {α β : Type*} [TopologicalSpace α] [UniformSpace β]
+private theorem TendstoLocallyUniformly.reindex {α β : Type*} [TopologicalSpace α] [UniformSpace β]
     {ι' : Type*} {F : ι → α → β} {f : α → β} {l : Filter ι} (h : TendstoLocallyUniformly F f l)
     {k : ι' → ι} {l' : Filter ι'} (hk : Tendsto k l' l) :
     TendstoLocallyUniformly (F ∘ k) f l' := fun u hu x ↦
@@ -46,7 +46,7 @@ theorem TendstoLocallyUniformly.reindex {α β : Type*} [TopologicalSpace α] [U
   ⟨t, ht, hk.eventually h'⟩
 
 /-- Pointwise convergence from locally uniform convergence. -/
-theorem TendstoLocallyUniformly.tendsto_apply {α β : Type*} [TopologicalSpace α]
+private theorem TendstoLocallyUniformly.tendsto_apply {α β : Type*} [TopologicalSpace α]
     [UniformSpace β] {F : ι → α → β} {f : α → β} {l : Filter ι}
     (h : TendstoLocallyUniformly F f l) (z : α) : Tendsto (fun i ↦ F i z) l (𝓝 (f z)) :=
   (h.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ z)
@@ -65,8 +65,86 @@ def TendstoCompactwise (Λs : ι → Set ℂ) (l : Filter ι) (Λ' : Set ℂ) : 
 `(Q_j ∩ K) ∪ ∂K → (Q ∩ K) ∪ ∂K` in the Hausdorff distance (the paper's "Fréchet distance"). -/
 theorem definition6_iff (Λs : ι → Set ℂ) (l : Filter ι) (Λ' : Set ℂ) :
     TendstoCompactwise Λs l Λ' ↔ ∀ K : Set ℂ, IsCompact K →
-      Tendsto (fun i ↦ hausdorffDist (Λs i ∩ K ∪ frontier K) (Λ' ∩ K ∪ frontier K)) l (𝓝 0) :=
-  sorry
+      Tendsto (fun i ↦ hausdorffDist (Λs i ∩ K ∪ frontier K) (Λ' ∩ K ∪ frontier K)) l (𝓝 0) := by
+  constructor
+  · intro h K hK
+    have hKu : K ≠ univ := fun hK' ↦ noncompact_univ ℂ (hK' ▸ hK)
+    -- segment fact: a point of `K` is within `dist y y'` of `∂K` if `y' ∉ K`
+    have hseg : ∀ y ∈ K, ∀ y' ∉ K, ∃ u ∈ frontier K, dist y u ≤ dist y y' := fun y hy y' hy' ↦ by
+      obtain ⟨u, hu, hdu⟩ := exists_mem_frontier_infDist_compl_eq_dist hy hKu
+      exact ⟨u, hu, hdu ▸ infDist_le_dist_of_mem hy'⟩
+    obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨t, htK, htfin, hcov⟩ :=
+      finite_approx_of_totallyBounded (hK.totallyBounded.subset inter_subset_right) (ε / 4)
+        (by positivity)
+    filter_upwards [h.2 R (ε / 2) (half_pos hε),
+      (Filter.eventually_all_finite htfin).2 fun y hy ↦ h.1 y (htK hy).1 (ε / 4) (by positivity)]
+      with i h1 h2
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg hausdorffDist_nonneg]
+    refine lt_of_le_of_lt (hausdorffDist_le_of_infDist (half_pos hε).le (fun x hx ↦ ?_)
+      (fun x hx ↦ ?_)) (half_lt_self hε)
+    · rcases hx with ⟨hxΛ, hxK⟩ | hx
+      · obtain ⟨z, hz, hxz⟩ := h1 x hxΛ (mem_closedBall_zero_iff.1 (hR hxK))
+        by_cases hzK : z ∈ K
+        · exact (infDist_le_dist_of_mem (mem_union_left _ (mem_inter hz hzK))).trans hxz.le
+        · obtain ⟨u, hu, hxu⟩ := hseg x hxK z hzK
+          exact (infDist_le_dist_of_mem (mem_union_right _ hu)).trans (hxu.trans hxz.le)
+      · exact (infDist_zero_of_mem (mem_union_right _ hx)).le.trans (half_pos hε).le
+    · rcases hx with ⟨hxΛ, hxK⟩ | hx
+      · obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcov ⟨hxΛ, hxK⟩)
+        obtain ⟨a, ha, had⟩ := h2 y hy
+        have hxa : dist x a < ε / 2 := by
+          rw [mem_ball] at hxy
+          linarith [dist_triangle_right x a y]
+        by_cases haK : a ∈ K
+        · exact (infDist_le_dist_of_mem (mem_union_left _ (mem_inter ha haK))).trans hxa.le
+        · obtain ⟨u, hu, hxu⟩ := hseg x hxK a haK
+          exact (infDist_le_dist_of_mem (mem_union_right _ hu)).trans (hxu.trans hxa.le)
+      · exact (infDist_zero_of_mem (mem_union_right _ hx)).le.trans (half_pos hε).le
+  · intro h
+    -- the sets attached to a closed disc are nonempty and bounded
+    have hfin : ∀ (c : ℂ) (ρ : ℝ), 0 ≤ ρ → ∀ i, hausdorffEDist
+        (Λs i ∩ closedBall c ρ ∪ frontier (closedBall c ρ))
+        (Λ' ∩ closedBall c ρ ∪ frontier (closedBall c ρ)) ≠ ⊤ := fun c ρ hρ i ↦ by
+      have hne : (frontier (closedBall c ρ)).Nonempty := by
+        rw [frontier_closedBall']; exact NormedSpace.sphere_nonempty.2 hρ
+      have hsub : ∀ T : Set ℂ, T ∩ closedBall c ρ ∪ frontier (closedBall c ρ) ⊆
+          closedBall c ρ := fun T ↦
+        union_subset inter_subset_right (frontier_subset_closure.trans
+          isClosed_closedBall.closure_subset)
+      exact hausdorffEDist_ne_top_of_nonempty_of_bounded (hne.mono subset_union_right)
+        (hne.mono subset_union_right) (isBounded_closedBall.subset (hsub _))
+        (isBounded_closedBall.subset (hsub _))
+    refine ⟨fun z hz ε hε ↦ ?_, fun R ε hε ↦ ?_⟩
+    · have hT := (Metric.tendsto_nhds.1 (h _ (isCompact_closedBall z (ε / 2)))) (ε / 4)
+        (by positivity)
+      filter_upwards [hT] with i hi
+      rw [Real.dist_eq, sub_zero, abs_of_nonneg hausdorffDist_nonneg] at hi
+      obtain ⟨y, hy, hzy⟩ := exists_dist_lt_of_hausdorffDist_lt'
+        (mem_union_left _ (mem_inter hz (mem_closedBall_self (by positivity)))) hi
+        (hfin z _ (by positivity) i)
+      rcases hy with ⟨hyΛ, -⟩ | hy
+      · exact ⟨y, hyΛ, by linarith⟩
+      · rw [frontier_closedBall', mem_sphere] at hy
+        linarith
+    · set R' := max R 0 with hR'
+      have hT := (Metric.tendsto_nhds.1 (h _ (isCompact_closedBall (0 : ℂ) (R' + 1))))
+        (min ε 1) (lt_min hε one_pos)
+      filter_upwards [hT] with i hi a ha haR
+      rw [Real.dist_eq, sub_zero, abs_of_nonneg hausdorffDist_nonneg] at hi
+      have haK : a ∈ closedBall (0 : ℂ) (R' + 1) :=
+        mem_closedBall_zero_iff.2 (by linarith [le_max_left R 0])
+      obtain ⟨y, hy, hay⟩ := exists_dist_lt_of_hausdorffDist_lt
+        (mem_union_left _ (mem_inter ha haK)) hi
+        (hfin 0 _ (by positivity) i)
+      rcases hy with ⟨hyΛ, -⟩ | hy
+      · exact ⟨y, hyΛ, hay.trans_le (min_le_left _ _)⟩
+      · rw [frontier_closedBall', mem_sphere_zero_iff_norm] at hy
+        have h1 := norm_le_norm_add_norm_sub' y a
+        rw [← dist_eq_norm, dist_comm] at h1
+        linarith [min_le_right ε 1, le_max_left R 0]
 
 theorem TendstoCompactwise.comp {ι' : Type*} {Λs : ι → Set ℂ} {l : Filter ι} {Λ' : Set ℂ}
     (h : TendstoCompactwise Λs l Λ') {k : ι' → ι} {l' : Filter ι'} (hk : Tendsto k l' l) :
@@ -125,7 +203,8 @@ theorem exists_subseq_tendstoCompactwise (Λs : ℕ → Set ℂ) :
     have hne : (Λs n).Nonempty := ⟨a, ha⟩
     simp only [hd, hne, ↓reduceIte, infDist_zero_of_mem ha, min_eq_right zero_le_one]
   obtain ⟨ns, hns, D, hDc, hT⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitz_closedBall
-    (F := d) (fun _ ↦ ⟨1, fun n z _ ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (hd0 n z)]; exact hd1 n z⟩)
+    (F := d)
+    (fun _ ↦ ⟨1, fun n z _ ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (hd0 n z)]; exact hd1 n z⟩)
     (fun _ ↦ ⟨1, fun n y _ y' _ ↦ by rw [Real.dist_eq, one_mul]; exact hdlip n y y'⟩)
   refine ⟨ns, D ⁻¹' {0}, hns, isClosed_singleton.preimage hDc, ?_, ?_⟩
   · -- (W1)
@@ -426,8 +505,8 @@ theorem isInterpolatingWith_transl_iff {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : 
 
 /-- Comparison of the masses of a set for two densities with `w₁ ≤ w₂ + θ` on it (no
 measurability of the densities is needed). -/
-theorem densityMeasure_le_add_of_le {w₁ w₂ : ℂ → ℝ} {S : Set ℂ} (hS : MeasurableSet S) {θ : ℝ}
-    (h : ∀ z ∈ S, w₁ z ≤ w₂ z + θ) :
+private theorem densityMeasure_le_add_of_le {w₁ w₂ : ℂ → ℝ} {S : Set ℂ} (hS : MeasurableSet S)
+    {θ : ℝ} (h : ∀ z ∈ S, w₁ z ≤ w₂ z + θ) :
     densityMeasure w₁ S ≤ densityMeasure w₂ S + ENNReal.ofReal θ * volume S := by
   rw [densityMeasure, densityMeasure, withDensity_apply _ hS, withDensity_apply _ hS,
     ← setLIntegral_const, ← lintegral_add_right _ measurable_const]
@@ -435,7 +514,7 @@ theorem densityMeasure_le_add_of_le {w₁ w₂ : ℂ → ℝ} {S : Set ℂ} (hS 
     (ENNReal.ofReal_le_ofReal (h z hz)).trans ENNReal.ofReal_add_le
 
 /-- Masses of a set of finite volume converge when the densities converge uniformly on it. -/
-theorem tendsto_densityMeasure_of_tendstoUniformlyOn {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ}
+private theorem tendsto_densityMeasure_of_tendstoUniformlyOn {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ}
     {l : Filter ι} {S : Set ℂ} (hS : MeasurableSet S) (hSv : volume S ≠ ∞)
     (hS' : densityMeasure w' S ≠ ∞) (hw : TendstoUniformlyOn ws w' l S) :
     Tendsto (fun i ↦ densityMeasure (ws i) S) l (𝓝 (densityMeasure w' S)) := by
@@ -459,7 +538,7 @@ theorem tendsto_densityMeasure_of_tendstoUniformlyOn {ws : ι → ℂ → ℝ} {
   · exact (densityMeasure_le_add_of_le hS h1).trans (add_le_add_right hθε _)
 
 /-- Masses of discs converge when the densities converge locally uniformly. -/
-theorem tendsto_densityMeasure_ball {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ} {l : Filter ι}
+private theorem tendsto_densityMeasure_ball {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ} {l : Filter ι}
     (hw : TendstoLocallyUniformly ws w' l) (z : ℂ) (r : ℝ)
     (h' : densityMeasure w' (ball z r) ≠ ∞) :
     Tendsto (fun i ↦ densityMeasure (ws i) (ball z r)) l (𝓝 (densityMeasure w' (ball z r))) :=
@@ -468,7 +547,7 @@ theorem tendsto_densityMeasure_ball {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ}
       ball_subset_closedBall)
 
 /-- Pointwise convergence of the mass radii (paper, proof of Lemma 24). -/
-theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ}
+private theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ → ℝ} {w' : ℂ → ℝ}
     {l : Filter ι} {Cd Cd' : ℝ≥0} (hd : ∀ i, IsDoublingMeasure (densityMeasure (ws i)) Cd)
     (hd' : IsDoublingMeasure (densityMeasure w') Cd') (hw : TendstoLocallyUniformly ws w' l)
     (z : ℂ) :
@@ -498,7 +577,7 @@ theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ → ℝ} 
   constructor <;> linarith
 
 /-- `∫ χ d(w dm) = ∫ χ w` for a continuous nonnegative density. -/
-theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
+private theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
     (χ : ℂ → ℝ) : ∫ z, χ z ∂(densityMeasure w) = ∫ z, χ z * w z := by
   rw [densityMeasure, integral_withDensity_eq_integral_toReal_smul
     (f := fun z ↦ ENNReal.ofReal (w z)) (ENNReal.measurable_ofReal.comp hw.measurable)
@@ -509,7 +588,7 @@ theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀
 
 /-- Integrals against a continuous function with compact support converge under locally uniform
 convergence (for an arbitrary filter: no dominated convergence). -/
-theorem tendsto_integral_mul_of_tendstoLocallyUniformly {F : ι → ℂ → ℝ} {f : ℂ → ℝ}
+private theorem tendsto_integral_mul_of_tendstoLocallyUniformly {F : ι → ℂ → ℝ} {f : ℂ → ℝ}
     {l : Filter ι} (hF : TendstoLocallyUniformly F f l) (hFc : ∀ i, Continuous (F i))
     (hfc : Continuous f) {g : ℂ → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) :
     Tendsto (fun i ↦ ∫ z, F i z * g z) l (𝓝 (∫ z, f z * g z)) := by
@@ -901,7 +980,7 @@ theorem IsWeakLimit.isWeakLimitSet {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ
 
 /-- A `ρ`-separated set (constant `δ > 0`, doubling measure) has finitely many points in every
 disc `D̄(z, rρ(z))` (M03 `countRho_le`). -/
-theorem finite_inter_closedBall_of_isRhoSeparatedWith {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ}
+private theorem finite_inter_closedBall_of_isRhoSeparatedWith {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ}
     (hδ : 0 < δ) (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ)
     (z : ℂ) (r : ℝ) : (Λ ∩ closedBall z (r * massRadius μ z)).Finite := by
   obtain ⟨C, s, -, -, hcnt⟩ := countRho_le Cd δ hδ
@@ -914,7 +993,7 @@ theorem finite_inter_closedBall_of_isRhoSeparatedWith {μ : Measure ℂ} {Cd : �
 /-- **Upper counting inequality** (proof of Lemma 26(a)): if `Λs i ⇀ Λ'`, the densities converge
 and `#(Λs i ∩ D̄_i^{r+1}(z)) / μ_i(D_i^{r+1}(z)) ≤ S` for all `i`, then
 `#(Λ' ∩ D̄_*^r(z)) ≤ S μ'(D_*^{r+2}(z))`. -/
-theorem encard_inter_closedBall_le_of_tendsto {Λs : ι → Set ℂ} {ws : ι → ℂ → ℝ}
+private theorem encard_inter_closedBall_le_of_tendsto {Λs : ι → Set ℂ} {ws : ι → ℂ → ℝ}
     {l : Filter ι} [l.NeBot] {Λ' : Set ℂ} {w' : ℂ → ℝ} {Cd : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
     (hd : ∀ i, IsDoublingMeasure (densityMeasure (ws i)) Cd)
     (hd' : IsDoublingMeasure (densityMeasure w') Cd)
@@ -987,7 +1066,7 @@ theorem encard_inter_closedBall_le_of_tendsto {Λs : ι → Set ℂ} {ws : ι �
 /-- **Lower counting inequality** (proof of Lemma 26(b)): if `Λs i ⇀ Λ'` (uniformly
 `ρ`-separated), the densities converge and `I ≤ #(Λs i ∩ D̄_i^{r-1}(z)) / μ_i(D_i^{r-1}(z))` for
 all `i`, then `I μ'(D_*^{r-2}(z)) ≤ #(Λ' ∩ D̄_*^r(z))`. -/
-theorem le_encard_inter_closedBall_of_tendsto {Λs : ι → Set ℂ} {ws : ι → ℂ → ℝ}
+private theorem le_encard_inter_closedBall_of_tendsto {Λs : ι → Set ℂ} {ws : ι → ℂ → ℝ}
     {l : Filter ι} [l.NeBot] {Λ' : Set ℂ} {w' : ℂ → ℝ} {Cd : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
     (hd : ∀ i, IsDoublingMeasure (densityMeasure (ws i)) Cd)
     (hd' : IsDoublingMeasure (densityMeasure w') Cd)
@@ -1073,7 +1152,7 @@ theorem le_encard_inter_closedBall_of_tendsto {Λs : ι → Set ℂ} {ws : ι �
     (hd'.measure_ball_lt_top _ _).ne)
     (Or.inl (hd'.measure_ball_pos z (mul_pos (by linarith) hρz)).ne')) hev
 
-theorem tendsto_ofReal_one_add :
+private theorem tendsto_ofReal_one_add :
     Tendsto (fun η : ℝ ↦ ENNReal.ofReal (1 + η)) (𝓝[>] 0) (𝓝 1) := by
   have hc : Continuous fun η : ℝ ↦ ENNReal.ofReal (1 + η) :=
     ENNReal.continuous_ofReal.comp (continuous_const.add continuous_id)
@@ -1288,7 +1367,8 @@ theorem exists_subseq_tendsto_of_fockNorm_le {φs ws : ℕ → ℂ → ℝ} {φ'
   have hd' := hreg'.doublingWeight.isDoublingMeasure hreg'.doublingWith
   have hρ := tendstoLocallyUniformly_massRadius hd hd' hw
   obtain ⟨ns, g, hns, hg, hT, hle⟩ := exists_subseq_tendsto_fock Cd hp
-    (fun n ↦ (hreg n).doublingWeight) (fun n ↦ (hreg n).doublingWith) hφ (TendstoLocallyUniformly.tendsto_apply hρ)
+    (fun n ↦ (hreg n).doublingWeight) (fun n ↦ (hreg n).doublingWith) hφ
+    (TendstoLocallyUniformly.tendsto_apply hρ)
     (fun n ↦ (hf n).1) (M := C.toNNReal) fun n ↦ by rw [ENNReal.coe_toNNReal hC]; exact hfC n
   refine ⟨ns, g, hns, ⟨hg, hle.trans_lt ?_⟩, hT, hle⟩
   exact (liminf_le_of_frequently_le' (Frequently.of_forall hfC)).trans_lt hC.lt_top
