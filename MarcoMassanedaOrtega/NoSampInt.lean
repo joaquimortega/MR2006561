@@ -72,6 +72,84 @@ private theorem memFock_of_eq_pow_mul {φ : ℂ → ℝ} {μ : Measure ℂ} {p :
   rw [hfq ζ, norm_mul, norm_pow, one_mul]
   exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ h1)
 
+/-- `‖v|Λ‖ ≤ ‖v|S‖` when `v` vanishes on `Λ ∖ S`. -/
+private theorem seqNorm_le_of_eq_zero {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ S : Set ℂ}
+    {v : ℂ → ℂ} (hv : ∀ a ∈ Λ, a ∉ S → v a = 0) : seqNorm φ p Λ v ≤ seqNorm φ p S v := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  calc seqNorm φ p Λ v ≤ seqNorm φ p (S ∪ Λ \ S) v :=
+        seqNorm_mono (fun a ha ↦ by
+          by_cases h : a ∈ S
+          · exact Or.inl h
+          · exact Or.inr ⟨ha, h⟩) v
+    _ ≤ seqNorm φ p S v + seqNorm φ p (Λ \ S) v := seqNorm_union_le hp _ _ v
+    _ = seqNorm φ p S v := by
+        rw [(seqNorm_eq_zero_iff (Λ := Λ \ S) hp0).2 fun a ha ↦ hv a ha.1 ha.2, add_zero]
+
+/-- The `ℓ^p_φ` norm on a singleton. -/
+private theorem seqNorm_singleton {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (a : ℂ) (v : ℂ → ℂ) :
+    seqNorm φ p {a} v = ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) := by
+  rw [seqNorm]
+  split_ifs with hpt
+  · exact iSup_singleton
+  · have hq : p.toReal ≠ 0 := (ENNReal.toReal_pos hp hpt).ne'
+    rw [tsum_singleton (f := fun a ↦ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal),
+      one_div, ENNReal.rpow_rpow_inv hq]
+
+/-- For continuous `f`, `fockNorm` is the `L^p(σ)` norm of `f e^{-φ}` for every `p`. -/
+private theorem fockNorm_eq_eLpNorm_of_continuous {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞) {f : ℂ → ℂ} (hf : Continuous f) :
+    fockNorm φ μ p f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p (sigmaMeasure μ) := by
+  by_cases hpt : p = ∞
+  · subst hpt
+    exact fockNorm_top_eq_eLpNorm hφ hf
+  · exact fockNorm_of_ne_top hpt
+
+/-- Local `L^p(σ)` norms are bounded by `fockNorm`. -/
+private theorem eLpNorm_restrict_le_fockNorm {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞) {f : ℂ → ℂ} (hf : Continuous f) (U : Set ℂ) :
+    eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p ((sigmaMeasure μ).restrict U) ≤
+      fockNorm φ μ p f := by
+  rw [fockNorm_eq_eLpNorm_of_continuous hφ p hf]
+  exact eLpNorm_mono_measure _ Measure.restrict_le_self
+
+/-- Summing local bounds over the disjoint discs `D^{δ/2}(a)`, `a` in a `δ`-separated set. -/
+private theorem seqNorm_le_of_local {φ : ℂ → ℝ} {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {p : ℝ≥0∞} (hp : 1 ≤ p) {δ : ℝ} (hδ : 0 < δ) {S : Set ℂ}
+    (hS : IsRhoSeparatedWith μ δ S) {u G : ℂ → ℂ} (hG : Continuous G) {C : ℝ≥0∞}
+    (hloc : ∀ a ∈ S, ENNReal.ofReal (‖u a‖ * Real.exp (-φ a)) ≤
+      C * eLpNorm G p ((sigmaMeasure μ).restrict (rhoBall μ a (δ / 2)))) :
+    seqNorm φ p S u ≤ C * eLpNorm G p (sigmaMeasure μ) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  rw [seqNorm]
+  split_ifs with hpt
+  · refine iSup₂_le fun a ha ↦ (hloc a ha).trans ?_
+    gcongr
+    exact Measure.restrict_le_self
+  · have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
+    have hN : ∀ ν : Measure ℂ, eLpNorm G p ν ^ p.toReal = ∫⁻ ζ, ‖G ζ‖ₑ ^ p.toReal ∂ν := by
+      intro ν
+      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hG.aestronglyMeasurable,
+        ← ENNReal.rpow_mul, one_div, inv_mul_cancel₀ hq.ne', ENNReal.rpow_one]
+    calc (∑' a : S, ENNReal.ofReal (‖u a‖ * Real.exp (-φ a)) ^ p.toReal) ^ (1 / p.toReal)
+        ≤ (∑' a : S, (C * eLpNorm G p ((sigmaMeasure μ).restrict
+            (rhoBall μ a (δ / 2)))) ^ p.toReal) ^ (1 / p.toReal) := by
+          gcongr with a
+          exact hloc a a.2
+      _ = (C ^ p.toReal * ∑' a : S, ∫⁻ ζ in rhoBall μ a (δ / 2), ‖G ζ‖ₑ ^ p.toReal
+            ∂(sigmaMeasure μ)) ^ (1 / p.toReal) := by
+          rw [← ENNReal.tsum_mul_left]
+          congr 1
+          refine tsum_congr fun a ↦ ?_
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, hN]
+      _ ≤ (C ^ p.toReal * ∫⁻ ζ, ‖G ζ‖ₑ ^ p.toReal ∂(sigmaMeasure μ)) ^ (1 / p.toReal) := by
+          gcongr
+          have := hS.tsum_setLIntegral_le hμ hδ (T := univ) (fun _ _ ↦ subset_univ _)
+            (sigmaMeasure μ) (fun ζ ↦ ‖G ζ‖ₑ ^ p.toReal)
+          rwa [setLIntegral_univ] at this
+      _ = C * eLpNorm G p (sigmaMeasure μ) := by
+          rw [← hN, ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+            ← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one, ENNReal.rpow_one]
+
 /-! ## Theorem 31 -/
 
 /-- **The key estimate (15)** (p. 894): if `Λ` is sampling and interpolating, then
@@ -81,7 +159,166 @@ theorem sum_massRadius_mul_div_sq_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : 
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ)
     (hI : IsInterpolating φ μ p Λ) :
     ∃ S : ℝ, ∀ b ∈ Λ, ∀ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ → b ∉ F →
-      ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S := sorry
+      ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S := by
+  classical
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨Cs, -, hCs⟩ := hS
+  obtain ⟨M, hM⟩ := IsInterpolating.exists_isInterpolatingWith hφ hp hI
+  obtain ⟨δ, hδ, hsep⟩ := lemma27a hφ hp hI
+  obtain ⟨C1, hC1, h20⟩ := lemma20 Cd
+  obtain ⟨C2, hC2, h20r⟩ := lemma20_radius Cd (δ / 2) (half_pos hδ)
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  refine ⟨C1 * Cs * C2 * M, fun b hb F hF hbF ↦ ?_⟩
+  -- the interpolating function `g` of the datum `1_{b}`
+  set v : ℂ → ℂ := fun ζ ↦ if ζ = b then 1 else 0 with hv_def
+  have hv : seqNorm φ p Λ v ≤ ENNReal.ofReal (Real.exp (-φ b)) := by
+    refine (seqNorm_le_of_eq_zero hp (S := {b}) fun a _ ha ↦ ?_).trans ?_
+    · simp [v, Set.notMem_singleton_iff.1 ha]
+    · rw [seqNorm_singleton hp0]
+      simp [v]
+  obtain ⟨g, hgm, hgv, hgn⟩ := hM v (hv.trans_lt ENNReal.ofReal_lt_top)
+  have hgb : g b = 1 := by rw [hgv b hb]; simp [v]
+  have hg0 : ∀ a ∈ Λ, a ≠ b → g a = 0 := fun a ha hab ↦ by rw [hgv a ha]; simp [v, hab]
+  have hgn' : fockNorm φ μ p g ≤ M * ENNReal.ofReal (Real.exp (-φ b)) :=
+    hgn.trans (by gcongr)
+  have hgc : Continuous g := hgm.1.continuous
+  have hFb : ∀ a ∈ F, a ≠ b := fun a ha hab ↦ hbF (hab ▸ ha)
+  have hFg : ∀ a ∈ F, g a = 0 := fun a ha ↦ hg0 a (hF ha) (hFb a ha)
+  -- the auxiliary function `F_E`
+  set c : ℂ → ℂ := fun a ↦ (massRadius μ a : ℂ) / (starRingEnd ℂ) (b - a) with hc
+  set h : ℂ → ℂ := fun ζ ↦ ∑ a ∈ F, c a * dslope g a ζ with hh_def
+  set FE : ℂ → ℂ := fun ζ ↦ (ζ - b) * h ζ with hFE_def
+  have hds : ∀ a, Differentiable ℂ (dslope g a) := fun a ↦
+    differentiableOn_univ.1 ((differentiableOn_dslope univ_mem).2 hgm.1.differentiableOn)
+  have hh : Differentiable ℂ h := by
+    intro ζ
+    simp only [h]
+    exact DifferentiableAt.fun_sum fun a _ ↦ ((hds a) ζ).const_mul (c a)
+  have hFE : Differentiable ℂ FE := ((differentiable_id.sub_const b)).mul hh
+  have hdsz : ∀ a ∈ F, ∀ ζ ∈ Λ, ζ ≠ a → ζ ≠ b → dslope g a ζ = 0 := by
+    intro a ha ζ hζ hζa hζb
+    rw [dslope_of_ne _ hζa, slope_def_field, hg0 ζ hζ hζb, hFg a ha, sub_zero, zero_div]
+  have hFEΛ : ∀ a' ∈ Λ, a' ∉ F → FE a' = 0 := by
+    intro a' ha' haF
+    by_cases hab : a' = b
+    · simp [FE, hab]
+    · simp only [FE, h]
+      rw [Finset.sum_eq_zero fun a ha ↦ by
+        rw [hdsz a ha a' ha' (fun h ↦ haF (h ▸ ha)) hab, mul_zero], mul_zero]
+  have hFEF : ∀ a ∈ F, ‖FE a‖ = massRadius μ a * ‖deriv g a‖ := by
+    intro a ha
+    have hab : a - b ≠ 0 := sub_ne_zero.2 (hFb a ha)
+    have hsum : h a = c a * deriv g a := by
+      simp only [h]
+      rw [Finset.sum_eq_single a (fun a'' ha'' hne ↦ by
+          rw [hdsz a'' ha'' a (hF ha) (Ne.symm hne) (hFb a ha), mul_zero])
+        (fun h ↦ (h ha).elim), dslope_same]
+    simp only [FE]
+    rw [hsum, hc]
+    simp only [norm_mul, norm_div, Complex.norm_real, Real.norm_eq_abs, Complex.norm_conj]
+    rw [abs_of_nonneg (massRadius_nonneg μ a), ← norm_neg (b - a), neg_sub]
+    field_simp
+  set R : ℝ := 1 + 2 * (‖b‖ + ∑ a ∈ F, ‖a‖) with hR
+  have hFEm : MemFock φ μ p FE := by
+    refine hgm.of_norm_le hφ hFE (R := R) (C := 3 * ∑ a ∈ F, ‖c a‖) fun ζ hζ ↦ ?_
+    have hterm : ∀ a ∈ F, ‖(ζ - b) * dslope g a ζ‖ ≤ 3 * ‖g ζ‖ := by
+      intro a ha
+      have haR : ‖a‖ ≤ ∑ a ∈ F, ‖a‖ := Finset.single_le_sum (fun a _ ↦ norm_nonneg a) ha
+      have hb0 := norm_nonneg b
+      have ha0 := norm_nonneg a
+      have hζ0 := norm_nonneg ζ
+      have hRζ : 1 + 2 * (‖b‖ + ∑ a ∈ F, ‖a‖) ≤ ‖ζ‖ := hζ
+      have hζa : ‖ζ‖ / 2 ≤ ‖ζ - a‖ := by
+        have := norm_sub_norm_le ζ a
+        linarith
+      have hζb : ‖ζ - b‖ ≤ 3 * ‖ζ - a‖ := by
+        have := norm_sub_le ζ b
+        linarith
+      have hne : ζ ≠ a := by
+        rintro rfl
+        linarith
+      have hpos : 0 < ‖ζ - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
+      rw [dslope_of_ne _ hne, slope_def_field, hFg a ha, sub_zero, norm_mul, norm_div,
+        mul_div_assoc', div_le_iff₀ hpos]
+      have := mul_le_mul_of_nonneg_right hζb (norm_nonneg (g ζ))
+      linarith
+    calc ‖FE ζ‖ = ‖∑ a ∈ F, c a * ((ζ - b) * dslope g a ζ)‖ := by
+          simp only [FE, h, Finset.mul_sum]
+          congr 1
+          exact Finset.sum_congr rfl fun a _ ↦ by ring
+      _ ≤ ∑ a ∈ F, ‖c a‖ * (3 * ‖g ζ‖) := by
+          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a ha ↦ ?_)
+          rw [norm_mul]
+          gcongr
+          exact hterm a ha
+      _ = 3 * (∑ a ∈ F, ‖c a‖) * ‖g ζ‖ := by
+          rw [← Finset.sum_mul]
+          ring
+  have hsep' : IsRhoSeparatedWith μ δ Λ := hsep
+  have hsepF : IsRhoSeparatedWith μ δ (↑F : Set ℂ) := hsep'.mono le_rfl hF
+  have hGc : Continuous fun z ↦ g z * (Real.exp (-φ z) : ℂ) := by fun_prop
+  have hstep4 : fockNorm φ μ p FE ≤
+      Cs * (ENNReal.ofReal C2 * (M * ENNReal.ofReal (Real.exp (-φ b)))) := by
+    calc fockNorm φ μ p FE ≤ Cs * seqNorm φ p Λ FE := (hCs FE hFEm).2
+      _ ≤ Cs * seqNorm φ p ↑F FE := by
+          gcongr
+          exact seqNorm_le_of_eq_zero hp fun a ha haF ↦ hFEΛ a ha haF
+      _ ≤ Cs * (ENNReal.ofReal C2 *
+            eLpNorm (fun z ↦ g z * (Real.exp (-φ z) : ℂ)) p (sigmaMeasure μ)) := by
+          gcongr
+          refine seqNorm_le_of_local hμ hp hδ hsepF hGc fun a ha ↦ ?_
+          rw [hFEF a ha]
+          have := h20r φ μ hφ hμ.doublingWith p hp g a hgm.1.differentiableOn (hFg a ha)
+          calc ENNReal.ofReal (massRadius μ a * ‖deriv g a‖ * Real.exp (-φ a))
+              = ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) := by ring_nf
+            _ ≤ _ := this
+      _ = Cs * (ENNReal.ofReal C2 * fockNorm φ μ p g) := by
+          rw [fockNorm_eq_eLpNorm_of_continuous hφ p hgc]
+      _ ≤ Cs * (ENNReal.ofReal C2 * (M * ENNReal.ofReal (Real.exp (-φ b)))) := by
+          gcongr
+  have hderiv : deriv FE b = h b := by
+    have h1 := ((hasDerivAt_id b).sub_const b).mul (hh b).hasDerivAt
+    have h2 : HasDerivAt FE (h b) b := by
+      convert h1 using 1
+      · rfl
+      · simp
+    exact h2.deriv
+  have hcb : ∀ a ∈ F, c a * dslope g a b = ((massRadius μ a / ‖a - b‖ ^ 2 : ℝ) : ℂ) := by
+    intro a ha
+    have hba : b - a ≠ 0 := sub_ne_zero.2 (Ne.symm (hFb a ha))
+    have hconj : (starRingEnd ℂ) (b - a) ≠ 0 := (map_ne_zero _).2 hba
+    rw [dslope_of_ne _ (Ne.symm (hFb a ha)), slope_def_field, hgb, hFg a ha, sub_zero, hc]
+    rw [← norm_neg (a - b), neg_sub]
+    push_cast
+    rw [← Complex.conj_mul' (b - a)]
+    field_simp
+  have hhb : h b = ((∑ a ∈ F, massRadius μ a / ‖a - b‖ ^ 2 : ℝ) : ℂ) := by
+    simp only [h]
+    rw [Finset.sum_congr rfl hcb]
+    push_cast
+    rfl
+  have hsum0 : 0 ≤ ∑ a ∈ F, massRadius μ a / ‖a - b‖ ^ 2 :=
+    Finset.sum_nonneg fun a _ ↦ div_nonneg (massRadius_nonneg μ a) (by positivity)
+  have h5 := h20 φ μ hφ hμ.doublingWith p hp FE b hFE.differentiableOn (by simp [FE])
+  have h5' := h5.trans (mul_le_mul_right (eLpNorm_restrict_le_fockNorm hφ p hFE.continuous _) _)
+  rw [hderiv, hhb, Complex.norm_real, Real.norm_of_nonneg hsum0] at h5'
+  have hfin := h5'.trans (mul_le_mul_right hstep4 _)
+  have hE := Real.exp_pos (-φ b)
+  have hrw : ENNReal.ofReal C1 * (Cs * (ENNReal.ofReal C2 * (M * ENNReal.ofReal (Real.exp (-φ b)))))
+      = ENNReal.ofReal (C1 * Cs * C2 * M * Real.exp (-φ b)) := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
+    ring
+  rw [hrw, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hfin
+  have hsum : ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 =
+      (∑ a ∈ F, massRadius μ a / ‖a - b‖ ^ 2) * massRadius μ b := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun a _ ↦ by ring
+  rw [hsum]
+  refine le_of_mul_le_mul_right ?_ hE
+  linarith
 
 /-- One dyadic scale of the geometric half of Theorem 31 (blueprint §4.17, steps 2–3): the discs
 `D^r(a)`, `ρ(a) ≤ ρ(b)`, covering `D(c, t/2) ∖ D(w, t/4) ⊆ D(0, M)` lie at distance `≍ t` from
@@ -359,7 +596,14 @@ theorem exists_sum_massRadius_mul_div_sq_gt {μ : Measure ℂ} {Cd : ℝ≥0}
 interpolating for `F^p_φ`, `p ∈ [1, ∞]`. -/
 theorem theorem31 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞)
     (hp : 1 ≤ p) (Λ : Set ℂ) :
-    ¬ (IsSampling φ μ p Λ ∧ IsInterpolating φ μ p Λ) := sorry
+    ¬ (IsSampling φ μ p Λ ∧ IsInterpolating φ μ p Λ) := by
+  rintro ⟨hS, hI⟩
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  have hsep := lemma27a hφ hp hI
+  obtain ⟨r, -, hcov⟩ := lemma27d hφ hp hS hsep
+  obtain ⟨S, hSle⟩ := sum_massRadius_mul_div_sq_le hφ hp hS hI
+  obtain ⟨b, hb, F, hF, hbF, hgt⟩ := exists_sum_massRadius_mul_div_sq_gt hμ hsep hcov S
+  exact absurd (hSle b hb F hF hbF) (not_le.2 hgt)
 
 /-! ## Corollary 32 -/
 
