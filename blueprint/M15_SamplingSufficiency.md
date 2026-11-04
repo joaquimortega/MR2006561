@@ -10,7 +10,8 @@ and for doubling weights (`sampling_of_lowerDensity_gt`); the uniqueness theorem
 `|f| ≤ M e^φ` (`sum_log_le_of_norm_le_mul_exp`); two layer-cake identities (`sum_log_eq_integral_card`,
 `lintegral_log_eq_lintegral_measure`).
 
-**Depends on** († = proposal for another module, see §7):
+**Depends on** (the mapping of the original requests is §7; "(rev.)" = announced by the coordinator for the current
+upstream revision round, not yet on `main`; §7 gives the `main` equivalent):
 - M00: `IsDoublingWeight`, `IsSubharmonicWeight`, `IsRegularWeight`, `densityMeasure`, `MemFock`, `fockNorm`,
   `IsSampling`, `IsRhoSeparated`, `densityQuot`, `lowerDensity`, `criticalDensity`, `massRadius`.
 - M01 (vendored `OC`, via `Bridge.lean` `isSubharmonicWeight_iff_oc`): `OC.harmonicOnNhd_of_weakHarmonic`
@@ -20,14 +21,17 @@ and for doubling weights (`sampling_of_lowerDensity_gt`); the uniqueness theorem
   `IsDoublingMeasure.measure_ball_lt_top`, `IsDoublingMeasure.measure_singleton`, `IsDoublingMeasure.measure_sphere`,
   `IsDoublingMeasure.sigmaFinite`.
 - M14: `theorem36c`.
-- M08: † `exists_isRegularWeight_comparable`, † `isSampling_iff_of_comparable`, † `isRhoSeparated_iff_of_comparable`.
-- M12: † `IsWeakLimit`, † `IsWeakLimit.isRegularWeight`, † `lemma26b`.
-- M13: † `lemma29`.
+- M08: `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`, `isRhoSeparated_iff_of_comparable` (all
+  rev.); on `main`: `theorem14_regular`, `remark5`, `IsComparableWeight.isSampling_iff`,
+  `isRhoSeparated_iff_of_massRadius_le`.
+- M12: `IsWeakLimit`, `IsWeakLimit.isRegularWeight`, `lemma26b` (all on `main`).
+- M13: `lemma29`, `IsUniquenessSet` (on `main`).
 - Companion project OCS (`../MR1682065`, commit `3ac0194`), to be copied with a provenance line (namespace `OCS → MMO`):
   `OCS.sum_log_div_le_circleAverage`, `OCS.one_le_divisor_of_eq_zero` (`OrtegaCerdaSeip/Necessity/Density.lean`),
   `OCS.finite_inter_closedBall_of_eq_zero` (`OrtegaCerdaSeip/Sampling/Sufficiency.lean`).
 - Mathlib (checked with `grep`): `AnalyticOnNhd.circleAverage_log_norm` (Jensen, `Analysis/Complex/JensenFormula.lean`),
-  `MeromorphicOn.divisor`, `AnalyticOnNhd.divisor_apply`, `MeromorphicOn.circleIntegrable_log_norm`,
+  `MeromorphicOn.divisor`, `MeromorphicOn.AnalyticOnNhd.divisor_apply` (declared inside `namespace MeromorphicOn`,
+  `Analysis/Meromorphic/Divisor.lean`; only needed if the OCS lemmas are re-proved), `MeromorphicOn.circleIntegrable_log_norm`,
   `circleAverage_log_norm_sub_const_eq_log_radius_add_posLog` (`Analysis/SpecialFunctions/Integrals/PosLog.lean`),
   `InnerProductSpace.HarmonicOnNhd.circleAverage_eq` (`Analysis/Complex/Harmonic/MeanValue.lean`),
   `Real.circleAverage_mono`, `Real.circleAverage_sub`, `Real.circleAverage_congr_codiscreteWithin`,
@@ -93,13 +97,15 @@ yields".)
    `Re P_q(z/ζ)` are harmonic polynomials vanishing at `0`, so they average to `0`; also `κ(0,ζ) = 0`, so `φ*(0) = 0`.
    (With the corrected kernel, B7: `P_q` is the Taylor polynomial of `log(1−x)`.) We prove the identity for every
    weight with continuous density instead (§4.1), which avoids M11's kernel.
+8. **[NOTEBOOK] p. 902–903 (typo; review rv2 F12).** "Applying Jensen's formula to `f` on `D_{φ*}(0)`" (print and TeX
+   l. 3207, `$D_{\phi^*}(0)$`): the integrals that follow run up to `rρ_{φ*}(0)`, so the disc is `D^r_{φ*}(0)`.
 
 ---
 
 ## 2. Design decisions
 
 1. **Riesz–Jensen for weights with continuous density** (`IsSubharmonicWeight univ φ (densityMeasure w)`, `w`
-   continuous). All weak limits of regular weights are of this form (`IsWeakLimit.isRegularWeight`†), and it avoids any
+   continuous). All weak limits of regular weights are of this form (`IsWeakLimit.isRegularWeight`, M12), and it avoids any
    reference to M11's kernel `κ`.
 2. **Uniqueness statement without weak limits.** `eq_zero_of_lowerDensity_gt` is a statement about one weight `(φ, w)`
    and one set `Λ`; it is applied to every weak limit `(φ*, w*, Λ*)` in the proof of the sufficiency theorem.
@@ -201,20 +207,28 @@ Suppose `f ≠ 0`; pick `c` with `f(c) ≠ 0`. Let `Cd` be a doubling constant o
 
 ### 4.5 Sufficiency, regular weights (`sampling_of_lowerDensity_gt_regular`)
 
-Let `μ = densityMeasure w`. For every weak limit (`IsWeakLimit φ w Λ φ* w* Λ*`†):
-- `IsRegularWeight φ* w* Cd K` (`IsWeakLimit.isRegularWeight`†), so `IsDoublingWeight φ* (densityMeasure w*)`
-  (field `doublingWeight`) and `Continuous w*` (field `continuous`);
-- `crit < lowerDensity (densityMeasure w*) Λ*` (`lemma26b`†, using `hsep`, `hΛ`);
-- hence (§4.4) every `f ∈ F^∞_{φ*}` vanishing on `Λ*` is `0`.
-`lemma29`† gives `ε > 0` with `Λ ∈ Samp F^∞_{(1+ε)φ}`; `theorem36c` (with `hφ.doublingWeight`, `hsep`) gives
-`Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`. ∎
+Let `μ = densityMeasure w`. For every weak limit `(Λ*, φ*, w*)` of `(Λ, φ, w)` (`hL`, M12's `IsWeakLimit`; `main` has
+the argument order `IsWeakLimit φ w Λ Λ* φ* w*`, the coordinator announced the switch to `IsWeakLimit φ w Λ φ* w* Λ*`;
+the proof does not depend on it):
+- `IsWeakLimit.isRegularWeight hφ hL : IsRegularWeight φ* w* Cd K`, so `IsDoublingWeight φ* (densityMeasure w*)` (field
+  `doublingWeight`) and `Continuous w*` (field `continuous`);
+- `crit < lowerDensity (densityMeasure w*) Λ*` (`lemma26b hφ hsep hL hΛ`, M12);
+- hence (§4.4) every `f ∈ F^∞_{φ*}` vanishing on `Λ*` is `0`, i.e. `IsUniquenessSet φ* (densityMeasure w*) ∞ Λ*` (M13;
+  this unfolds to the shape of `eq_zero_of_lowerDensity_gt`).
+`lemma29 hφ` (M13; no separation hypothesis) gives `ε > 0` with `Λ ∈ Samp F^∞_{(1+ε)φ}`; `theorem36c` (with
+`hφ.doublingWeight`, `hsep`) gives `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`. Type-checked against `main` (scratch file):
+`lemma29 hφ fun _ _ _ hL f hf hfΛ ↦ eq_zero_of_lowerDensity_gt (hL.isRegularWeight hφ).doublingWeight
+(hL.isRegularWeight hφ).continuous (lemma26b hφ hsep hL hΛ) hf hfΛ`, then `theorem36c hφ.doublingWeight hε hsep h hp`. ∎
 
 ### 4.6 Sufficiency, doubling weights (`sampling_of_lowerDensity_gt`)
 
-`exists_isRegularWeight_comparable`† gives a regular `(ψ, w)` with `|ψ − φ| ≤ C`, `ρ_ν ≃ ρ_μ` (`ν = densityMeasure w`)
-and `lowerDensity ν Λ = lowerDensity μ Λ`. Then `Λ` is `ρ_ν`-separated (`isRhoSeparated_iff_of_comparable`†),
-`crit < lowerDensity ν Λ`, §4.5 gives `Λ ∈ Samp F^p_ψ`, and `isSampling_iff_of_comparable`† transfers it to
-`F^p_φ`. ∎
+(With the announced M08 names: `exists_isRegularWeight_comparable` gives a regular `(ψ, w)` comparable to `(φ, μ)` with
+the same densities, then `isRhoSeparated_iff_of_comparable`, §4.5 and `isSampling_iff_of_comparable`.) With what is on
+`main`: let `hμ : IsDoublingMeasure μ Cd`; `theorem14_regular Cd` gives, for `(φ, μ)`, the regular weight
+`(ψ, w) := (φ + smoothingPot μ, smoothedDens μ)` with constants `(Cd', K)` and `hcomp : IsComparableWeight φ μ ψ ν C`
+(`ν := densityMeasure w`), and `remark5 hμ Λ` gives `lowerDensity ν Λ = lowerDensity μ Λ`. Then `Λ` is `ρ_ν`-separated
+(`(isRhoSeparated_iff_of_massRadius_le hcomp.massRadius_le hcomp.le_massRadius Λ).2 hsep`), `crit < lowerDensity ν Λ`,
+§4.5 gives `Λ ∈ Samp F^p_ψ`, and `(hcomp.isSampling_iff p Λ).1` transfers it to `F^p_φ`. ∎
 
 ---
 
@@ -316,7 +330,8 @@ end MMO
 
 ## 6. Implementation notes
 
-- **Imports.** `Inclusions.lean` (`theorem36c`), `Transfer.lean` (M08), `WeakLimits.lean` (M12), `SampInt.lean` (M13).
+- **Imports.** `Inclusions.lean` only: it imports (transitively) `Regularization.lean`/`Transfer.lean` (M08),
+  `WeakLimits.lean` (M12) and `SampInt.lean`/`NoSampInt.lean` (M13).
 - **`Real.circleAverage`** is `(2π)⁻¹ ∫_0^{2π} f(circleMap c R θ) dθ` (`Real.circleAverage_def`); for continuous `f` it is
   `CircleIntegrable` (`ContinuousOn.circleIntegrable'`).
 - **Copy from OCS** (`../MR1682065`, commit `3ac0194`): `one_le_divisor_of_eq_zero`, `sum_log_div_le_circleAverage`
@@ -336,14 +351,22 @@ end MMO
 
 ## 7. Interface: needed from other modules
 
-**M12.** `IsWeakLimit φ w Λ φ' w' Λ'` and `IsWeakLimit.isRegularWeight` (statement in M14 §7), and Lemma 26(b):
-```lean
-theorem lemma26b {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ}
-    (hsep : IsRhoSeparated (densityMeasure w) Λ)
-    (hΛ : criticalDensity < lowerDensity (densityMeasure w) Λ) {φ' w' : ℂ → ℝ} {Λ' : Set ℂ}
-    (h : IsWeakLimit φ w Λ φ' w' Λ') : criticalDensity < lowerDensity (densityMeasure w') Λ'
-```
-**M13.** `lemma29` (statement in M14 §7).
-**M08.** `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`, `isRhoSeparated_iff_of_comparable`
-(statements in M14 §7).
-**M14.** `theorem36c` (this project, `Inclusions.lean`).
+Revision rv2 (2026-11-04): mapping of the original requests to the upstream names on `main` ("rev." = announced for the
+current upstream revision round). No upstream object is used in an M15 *statement* beyond M00/`Basic.lean`.
+
+| Original request | Upstream now | Remark |
+|---|---|---|
+| `IsWeakLimit φ w Λ φ' w' Λ'` (M12) | `IsWeakLimit` (M12); `main`: order `φ w Λ Λ' φ' w'`; announced switch to `φ w Λ φ' w' Λ'` | proofs order-agnostic |
+| `IsWeakLimit.isRegularWeight` (M12) | same, `(hφ) (h)` | ✓ |
+| `lemma26b hφ hsep hΛ h` (M12) | `lemma26b hφ hΛsep h hD` (M12): the weak limit comes before the density hypothesis | review rv2 F10; §4.5 |
+| `lemma29` with `hsep` (M13) | `lemma29 hφ h` (no `hsep`; hypothesis `IsUniquenessSet φ' (densityMeasure w') ∞ Λ'`) | §4.5 |
+| `exists_isRegularWeight_comparable` (M08) | same name (rev.); `main`: `theorem14_regular` + `remark5` | §4.6 |
+| `isSampling_iff_of_comparable` (M08) | same name (rev.); `main`: `IsComparableWeight.isSampling_iff` | §4.6 |
+| `isRhoSeparated_iff_of_comparable` (M08) | same name (rev.); `main`: `isRhoSeparated_iff_of_massRadius_le` | §4.6 |
+| `theorem36c` (M14) | ✓ | |
+
+**Remaining mismatches / pending upstream changes.** (1) The announced M08 names (not blocking: §4.6 is written with
+`main`). (2) M12's announced `IsWeakLimit` argument order; `lemma26b`/`lemma29` follow it upstream, no M15 change.
+(3) Downstream, M19 asks for `sampling_sufficiency (hφ : IsRegularWeight …) (hsep) (hD) (p) (hp)` (explicit `p`); M15
+provides `sampling_of_lowerDensity_gt_regular … {p} (hp)` and the more general `sampling_of_lowerDensity_gt` (doubling
+weights). M19 should call one of these (review rv2 F11, rv3); no alias is added here.
