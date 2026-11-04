@@ -499,6 +499,74 @@ theorem lemma12 (Cd : ℝ≥0) :
 
 /-! ## The one-dimensional decay lemma and annular decay (quantitative Lemma 11) -/
 
+/-- Iterated doubling at a nonnegative centre, for a measure on `ℝ` doubling at centres `x ≥ 0`. -/
+theorem measure_ball_two_pow_le_of_doubling_nonneg {ν : Measure ℝ} {K : ℝ≥0}
+    (hd : ∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r))
+    {x : ℝ} (hx : 0 ≤ x) {r : ℝ} (hr : 0 < r) (k : ℕ) :
+    ν (ball x (2 ^ k * r)) ≤ (K : ℝ≥0∞) ^ k * ν (ball x r) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc ν (ball x (2 ^ (k + 1) * r)) = ν (ball x (2 * (2 ^ k * r))) := by ring_nf
+      _ ≤ K * ν (ball x (2 ^ k * r)) := hd x _ hx (by positivity)
+      _ ≤ K * ((K : ℝ≥0∞) ^ k * ν (ball x r)) := by gcongr
+      _ = (K : ℝ≥0∞) ^ (k + 1) * ν (ball x r) := by rw [pow_succ]; ring
+
+/-- One step of the one-dimensional decay (blueprint §3.4):
+`ν(I^h(R)) ≤ (1 - K⁻³) ν(I^{2h}(R))`, because `I^{h/2}(R - 3h/2)` is disjoint from `I^h(R)`,
+lies in `I^{2h}(R)` and carries at least `K⁻³ ν(I^{2h}(R))` (three doublings at
+`R - 3h/2 ≥ 0`). -/
+theorem interval_decay_step {ν : Measure ℝ} {K : ℝ≥0} (hK : 1 ≤ K)
+    (hfin : ∀ x r : ℝ, ν (ball x r) < ∞)
+    (hd : ∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r))
+    {R h : ℝ} (hh : 0 < h) (hhR : 3 * h ≤ 2 * R) :
+    ν (ball R h) ≤ ENNReal.ofReal (1 - ((K : ℝ) ^ 3)⁻¹) * ν (ball R (2 * h)) := by
+  set x₀ := R - 3 * h / 2 with hx₀def
+  have hx₀ : 0 ≤ x₀ := by linarith
+  have hdisj : Disjoint (ball R h) (ball x₀ (h / 2)) := by
+    rw [Set.disjoint_left]
+    intro a ha hb
+    rw [mem_ball, Real.dist_eq, abs_lt] at ha hb
+    linarith
+  have hsub1 : ball R h ∪ ball x₀ (h / 2) ⊆ ball R (2 * h) := by
+    intro a ha
+    rw [mem_ball, Real.dist_eq, abs_lt]
+    rcases ha with ha | ha <;> rw [mem_ball, Real.dist_eq, abs_lt] at ha <;>
+      constructor <;> linarith
+  have hsub2 : ball R (2 * h) ⊆ ball x₀ (2 ^ 3 * (h / 2)) := by
+    intro a ha
+    rw [mem_ball, Real.dist_eq, abs_lt] at ha ⊢
+    constructor <;> linarith
+  have hdoub : ν (ball R (2 * h)) ≤ (K : ℝ≥0∞) ^ 3 * ν (ball x₀ (h / 2)) :=
+    (measure_mono hsub2).trans
+      (measure_ball_two_pow_le_of_doubling_nonneg hd hx₀ (by positivity) 3)
+  have hunion : ν (ball R h) + ν (ball x₀ (h / 2)) ≤ ν (ball R (2 * h)) := by
+    rw [← measure_union hdisj measurableSet_ball]
+    exact measure_mono hsub1
+  have ha : ν (ball R h) ≠ ∞ := (hfin _ _).ne
+  have hb : ν (ball x₀ (h / 2)) ≠ ∞ := (hfin _ _).ne
+  have hC : ν (ball R (2 * h)) ≠ ∞ := (hfin _ _).ne
+  have hunion' : (ν (ball R h)).toReal + (ν (ball x₀ (h / 2))).toReal ≤
+      (ν (ball R (2 * h))).toReal := by
+    rw [← ENNReal.toReal_add ha hb]
+    exact ENNReal.toReal_mono hC hunion
+  have hdoub' : (ν (ball R (2 * h))).toReal ≤ (K : ℝ) ^ 3 * (ν (ball x₀ (h / 2))).toReal := by
+    have := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hb) hdoub
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal] at this
+  have hK1 : (1 : ℝ) ≤ K := hK
+  have hK3 : 1 ≤ (K : ℝ) ^ 3 := one_le_pow₀ hK1
+  have hκ : ((K : ℝ) ^ 3)⁻¹ * (ν (ball R (2 * h))).toReal ≤ (ν (ball x₀ (h / 2))).toReal := by
+    rw [inv_mul_le_iff₀ (by linarith)]
+    exact hdoub'
+  have key : (ν (ball R h)).toReal ≤ (1 - ((K : ℝ) ^ 3)⁻¹) * (ν (ball R (2 * h))).toReal := by
+    nlinarith
+  have hκ1 : 0 ≤ 1 - ((K : ℝ) ^ 3)⁻¹ := sub_nonneg.2 (inv_le_one_of_one_le₀ hK3)
+  calc ν (ball R h) = ENNReal.ofReal (ν (ball R h)).toReal := (ENNReal.ofReal_toReal ha).symm
+    _ ≤ ENNReal.ofReal ((1 - ((K : ℝ) ^ 3)⁻¹) * (ν (ball R (2 * h))).toReal) :=
+        ENNReal.ofReal_le_ofReal key
+    _ = ENNReal.ofReal (1 - ((K : ℝ) ^ 3)⁻¹) * ν (ball R (2 * h)) := by
+        rw [ENNReal.ofReal_mul hκ1, ENNReal.ofReal_toReal hC]
+
 /-- **Decay of intervals for measures on `ℝ` doubling at centres `x ≥ 0`** (the "version of
 Lemma 1 for doubling measures in `ℝ⁺`" used in the proof of Lemma 11):
 `ν((R - h, R + h)) ≤ A (h/R)^γ ν((0, R))` for `0 < h ≤ R`, with `A, γ` depending only on the
@@ -507,7 +575,88 @@ theorem interval_decay (K : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ ν : Measure ℝ, (∀ x r : ℝ, ν (ball x r) < ∞) →
       (∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r)) →
       ∀ R h : ℝ, 0 < R → 0 < h → h ≤ R →
-        ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := sorry
+        ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+  set K' : ℝ≥0 := max K 1 with hK'def
+  have hK' : 1 ≤ K' := le_max_right _ _
+  have hK'r : (1 : ℝ) ≤ K' := hK'
+  set γ : ℝ := ((K' : ℝ) ^ 3)⁻¹ with hγdef
+  have hγ : 0 < γ := by positivity
+  set A : ℝ := (K' : ℝ) ^ 2 * 8 ^ γ with hAdef
+  refine ⟨A, γ, by positivity, hγ, ?_⟩
+  intro ν hfin hd R h hR hh hhR
+  have hd' : ∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K' * ν (ball x r) := by
+    intro x r hx hr
+    refine (hd x r hx hr).trans ?_
+    gcongr
+    exact le_max_left _ _
+  have hIoo : Ioo 0 R = ball (R / 2) (R / 2) := by
+    rw [Real.ball_eq_Ioo]
+    congr 1 <;> ring
+  -- `θ = 2^{-γ} ≥ 1 - γ = 1 - K'⁻³`
+  have hθ : 1 - γ ≤ (2 : ℝ) ^ (-γ) := by
+    rw [Real.rpow_def_of_pos two_pos]
+    have h1 := Real.add_one_le_exp (Real.log 2 * -γ)
+    have h2 : Real.log 2 < 1 := by
+      have := Real.log_two_lt_d9
+      linarith
+    have h3 : 0 < Real.log 2 := Real.log_pos one_lt_two
+    nlinarith
+  -- large `h`: two doublings at the centre `R/2`
+  have hlarge : ∀ h : ℝ, 0 < h → h ≤ R → R ≤ 8 * h →
+      ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+    intro h hh hhR h8
+    have hsub : ball R h ⊆ ball (R / 2) (2 ^ 2 * (R / 2)) := by
+      intro a ha
+      rw [mem_ball, Real.dist_eq, abs_lt] at ha ⊢
+      constructor <;> linarith
+    have h8' : (1 : ℝ) ≤ 8 ^ γ * (h / R) ^ γ := by
+      rw [← Real.mul_rpow (by norm_num) (by positivity)]
+      refine Real.one_le_rpow ?_ hγ.le
+      rw [mul_div_assoc', le_div_iff₀ hR]
+      linarith
+    calc ν (ball R h) ≤ ν (ball (R / 2) (2 ^ 2 * (R / 2))) := measure_mono hsub
+      _ ≤ (K' : ℝ≥0∞) ^ 2 * ν (ball (R / 2) (R / 2)) :=
+          measure_ball_two_pow_le_of_doubling_nonneg hd' (by positivity) (by positivity) 2
+      _ = ENNReal.ofReal ((K' : ℝ) ^ 2) * ν (Ioo 0 R) := by
+          rw [hIoo, ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_coe_nnreal]
+      _ ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+          gcongr
+          rw [hAdef, mul_assoc]
+          exact le_mul_of_one_le_right (by positivity) h8'
+  -- small `h`: induction on the number of halvings
+  have hind : ∀ n : ℕ, ∀ h : ℝ, 0 < h → h ≤ R → R ≤ 2 ^ n * (8 * h) →
+      ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+    intro n
+    induction n with
+    | zero =>
+      intro h hh hhR hn
+      rw [pow_zero, one_mul] at hn
+      exact hlarge h hh hhR hn
+    | succ n ih =>
+      intro h hh hhR hn
+      by_cases h8 : R ≤ 8 * h
+      · exact hlarge h hh hhR h8
+      push Not at h8
+      have hstep := interval_decay_step hK' hfin hd' hh (by linarith : 3 * h ≤ 2 * R)
+      have hn' : R ≤ 2 ^ n * (8 * (2 * h)) := by
+        rw [pow_succ] at hn
+        linarith
+      have h2 := ih (2 * h) (by positivity) (by linarith) hn'
+      calc ν (ball R h) ≤ ENNReal.ofReal (1 - γ) * ν (ball R (2 * h)) := hstep
+        _ ≤ ENNReal.ofReal ((2 : ℝ) ^ (-γ)) *
+              (ENNReal.ofReal (A * (2 * h / R) ^ γ) * ν (Ioo 0 R)) := by
+            gcongr
+        _ = ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+            rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+            congr 2
+            rw [mul_div_assoc, Real.mul_rpow (by norm_num) (by positivity),
+              Real.rpow_neg (by norm_num)]
+            have : (0 : ℝ) < 2 ^ γ := by positivity
+            field_simp
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (R / (8 * h)) (by norm_num : (1 : ℝ) < 2)
+  refine hind n h hh hhR ?_
+  rw [div_lt_iff₀ (by positivity)] at hn
+  exact hn.le
 
 /-- **Annular decay for gauge balls** (quantitative Lemma 11 / Remark 4): for `0 ≤ h ≤ R`, the
 gauge annuli of width `h` at the outer and inner side of `B_N(z, R)` carry at most
