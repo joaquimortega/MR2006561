@@ -1,6 +1,7 @@
 import MarcoMassanedaOrtega.SampInt.Lemma27b
 import MarcoMassanedaOrtega.SampInt.Cutoff
 import MarcoMassanedaOrtega.SampInt.Interp
+import MarcoMassanedaOrtega.SampInt.Lemma29
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -621,20 +622,37 @@ theorem exists_isWeakLimit_not_isUniquenessSet {φ w : ℂ → ℝ} {Cd : ℝ≥
     (hns : ∀ n : ℕ, ¬ IsSamplingWith (fun z ↦ (1 + ε n) * φ z)
       (ENNReal.ofReal (1 + ε n) • densityMeasure w) ∞ Λ ((n : ℝ≥0) + 1)) :
     ∃ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' ∧
-      ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
+      ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ' :=
+  SampIntAux.exists_isWeakLimit_not_isUniquenessSet_aux hφ ε hε hns
 
 /-- **Lemma 29** (p. 894). -/
 theorem lemma29 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ}
     (h : ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' →
       IsUniquenessSet φ' (densityMeasure w') ∞ Λ') :
     ∃ ε : ℝ, 0 < ε ∧
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
-  sorry
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ := by
+  by_contra hcon
+  push Not at hcon
+  obtain ⟨φ', w', Λ', hL, hU⟩ := exists_isWeakLimit_not_isUniquenessSet hφ
+    (fun n ↦ 1 / ((n : ℝ) + 1)) tendsto_one_div_add_atTop_nhds_zero_nat
+    fun n hS ↦ hcon _ (by positivity) ⟨(n : ℝ≥0) + 1, by positivity, hS⟩
+  exact hU (h φ' w' Λ' hL)
 
 /-- **Corollary 30** (p. 894). -/
 theorem corollary30 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ) :
     IsSampling φ (densityMeasure w) ∞ Λ ↔ ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ),
-      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
+      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := by
+  constructor
+  · intro hS φ' w' Λ' hL
+    exact IsSampling.isUniquenessSet (hL.isRegularWeight hφ).doublingWeight
+      (proposition28a hφ le_top hsep hS hL)
+  · intro h
+    by_contra hnS
+    have e1 : (fun z ↦ (1 + (0 : ℝ)) * φ z) = φ := by funext z; simp
+    have e2 : ENNReal.ofReal (1 + 0) • densityMeasure w = densityMeasure w := by simp
+    obtain ⟨φ', w', Λ', hL, hU⟩ := exists_isWeakLimit_not_isUniquenessSet hφ (fun _ ↦ 0)
+      tendsto_const_nhds fun n hS ↦ hnS ⟨(n : ℝ≥0) + 1, by positivity, by rwa [e1, e2] at hS⟩
+    exact hU (h φ' w' Λ' hL)
 
 end MMO

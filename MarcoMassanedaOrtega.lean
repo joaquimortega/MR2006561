@@ -35,5 +35,6 @@ import MarcoMassanedaOrtega.SampInt.Lemma27b
 import MarcoMassanedaOrtega.SampInt.Cutoff
 import MarcoMassanedaOrtega.SampInt.Limits
 import MarcoMassanedaOrtega.SampInt.Interp
+import MarcoMassanedaOrtega.SampInt.Lemma29
 import MarcoMassanedaOrtega.SampInt
 import MarcoMassanedaOrtega.NoSampInt
