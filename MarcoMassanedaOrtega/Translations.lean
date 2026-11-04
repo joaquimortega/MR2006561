@@ -275,30 +275,200 @@ theorem IsDoublingWeight.comp_tau {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsD
 (blueprint M00 §3.2), for every scale `s > 0`. -/
 theorem IsRegularWeight.comp_tau {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (h : IsRegularWeight φ w Cd K) (x : ℂ) {s : ℝ} (hs : 0 < s) :
-    IsRegularWeight (fun z ↦ φ (tau x s z)) (pullbackDensity w x s) Cd K := sorry
+    IsRegularWeight (fun z ↦ φ (tau x s z)) (pullbackDensity w x s) Cd K := by
+  have hμ : IsDoublingMeasure (densityMeasure w) Cd :=
+    h.doublingWeight.isDoublingMeasure h.doublingWith
+  have hρ : ∀ z, massRadius (densityMeasure (pullbackDensity w x s)) z =
+      massRadius (densityMeasure w) (tau x s z) / s := fun z ↦ by
+    rw [← pullback_densityMeasure w x hs, massRadius_pullback _ x hs]
+  refine ⟨?_, ?_, continuous_const.mul (h.continuous.comp (continuous_tau x s)), h.one_le,
+    fun z ↦ ?_, fun z ↦ ?_, fun z ζ hz ↦ ?_⟩
+  · rw [← pullback_densityMeasure w x hs]; exact h.doublingWeight.comp_tau x hs
+  · rw [← pullback_densityMeasure w x hs]; exact h.doublingWith.pullback x hs
+  · rw [hρ, pullbackDensity, div_pow, div_div_eq_mul_div, mul_comm, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left (h.le_density _) (sq_nonneg s)
+  · rw [hρ, pullbackDensity, div_pow, div_div_eq_mul_div, mul_comm K, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left (h.density_le _) (sq_nonneg s)
+  · rw [hρ] at hz ⊢
+    have hρz := hμ.massRadius_pos (tau x s z)
+    have h1 : dist (tau x s z) (tau x s ζ) ≤ massRadius (densityMeasure w) (tau x s z) := by
+      rw [dist_tau x hs]; rwa [le_div_iff₀ hs, mul_comm] at hz
+    have h2 := h.lipschitz _ _ h1
+    rw [dist_tau x hs] at h2
+    simp only [pullbackDensity]
+    rw [← mul_sub, abs_mul, abs_of_nonneg (sq_nonneg s)]
+    calc s ^ 2 * |w (tau x s z) - w (tau x s ζ)|
+        ≤ s ^ 2 * (K * (s * dist z ζ) / massRadius (densityMeasure w) (tau x s z) ^ 3) :=
+          mul_le_mul_of_nonneg_left h2 (sq_nonneg s)
+      _ = K * dist z ζ / (massRadius (densityMeasure w) (tau x s z) / s) ^ 3 := by
+          field_simp
 
 /-- The regular class only depends on the density: any weight with Laplacian `w dm` is regular. -/
 theorem IsRegularWeight.of_isSubharmonicWeight {φ ψ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (h : IsRegularWeight φ w Cd K) (hψ : IsSubharmonicWeight univ ψ (densityMeasure w)) :
-    IsRegularWeight ψ w Cd K := sorry
+    IsRegularWeight ψ w Cd K :=
+  ⟨⟨hψ, h.doublingWeight.doubling, h.doublingWeight.ne_zero⟩, h.doublingWith, h.continuous,
+    h.one_le, h.le_density, h.density_le, h.lipschitz⟩
+
+/-- The measure with density `c w` is `c` times the measure with density `w` (`c ≥ 0`; no
+measurability of `w` needed). -/
+theorem densityMeasure_const_mul (w : ℂ → ℝ) {c : ℝ} (hc : 0 ≤ c) :
+    densityMeasure (fun z ↦ c * w z) = ENNReal.ofReal c • densityMeasure w := by
+  unfold densityMeasure
+  rw [← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  congr 1
+  funext z
+  simp [ENNReal.ofReal_mul hc]
+
+/-- Uniform comparison of `ρ_{cμ}` and `ρ_μ` for `c ∈ [c₀⁻¹, c₀]` (from
+`massRadius_smul_comparison` at `c₀` and `c₀⁻¹`, and monotonicity of `ρ` in the measure). -/
+theorem exists_massRadius_smul_uniform (Cd : ℝ≥0) (c₀ : ℝ) (hc₀ : 1 ≤ c₀) :
+    ∃ B : ℝ, 1 ≤ B ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ c : ℝ, c₀⁻¹ ≤ c → c ≤ c₀ →
+      ∀ z, massRadius μ z ≤ B * massRadius (ENNReal.ofReal c • μ) z ∧
+        massRadius (ENNReal.ofReal c • μ) z ≤ B * massRadius μ z := by
+  have hc₀pos : 0 < c₀ := by linarith
+  obtain ⟨A₁, hA₁, hA₁'⟩ := massRadius_smul_comparison Cd c₀ hc₀pos
+  obtain ⟨A₂, hA₂, hA₂'⟩ := massRadius_smul_comparison Cd c₀⁻¹ (inv_pos.2 hc₀pos)
+  refine ⟨max A₁ A₂, hA₁.trans (le_max_left _ _), fun μ hμ c hc1 hc2 z ↦ ?_⟩
+  have hc0 : 0 < c := lt_of_lt_of_le (inv_pos.2 hc₀pos) hc1
+  have hsm : ∀ {d : ℝ}, 0 < d → IsDoublingMeasure (ENNReal.ofReal d • μ) Cd := fun hd ↦
+    hμ.smul (ENNReal.ofReal_pos.2 hd).ne' ENNReal.ofReal_ne_top
+  have hex : ∀ {d : ℝ}, 0 < d → ∃ r : ℝ, 0 < r ∧ 1 ≤ (ENNReal.ofReal d • μ) (ball z r) :=
+    fun hd ↦ ⟨_, (hsm hd).massRadius_pos z, ((hsm hd).measure_ball_massRadius z).ge⟩
+  have hle : ∀ {a b : ℝ}, a ≤ b → ENNReal.ofReal a • μ ≤ ENNReal.ofReal b • μ := fun hab ↦
+    IsOrderedSMul.smul_le_smul_right _ _ (ENNReal.ofReal_le_ofReal hab) μ
+  -- `ρ_{c₀} ≤ ρ_c ≤ ρ_{c₀⁻¹}`
+  have h1 : massRadius (ENNReal.ofReal c₀ • μ) z ≤ massRadius (ENNReal.ofReal c • μ) z :=
+    massRadius_antitone_measure (hle hc2) (hex hc0)
+  have h2 : massRadius (ENNReal.ofReal c • μ) z ≤ massRadius (ENNReal.ofReal c₀⁻¹ • μ) z :=
+    massRadius_antitone_measure (hle hc1) (hex (inv_pos.2 hc₀pos))
+  have hA₁z := (hA₁' μ hμ z).1
+  have hA₂z := (hA₂' μ hμ z).2
+  have hρ := hμ.massRadius_pos z
+  have hρc := (hsm hc0).massRadius_pos z
+  constructor
+  · have : massRadius μ z ≤ A₁ * massRadius (ENNReal.ofReal c₀ • μ) z := by
+      rwa [inv_mul_le_iff₀ (by linarith)] at hA₁z
+    calc massRadius μ z ≤ A₁ * massRadius (ENNReal.ofReal c • μ) z :=
+          this.trans (mul_le_mul_of_nonneg_left h1 (by linarith))
+      _ ≤ max A₁ A₂ * massRadius (ENNReal.ofReal c • μ) z :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) hρc.le
+  · calc massRadius (ENNReal.ofReal c • μ) z ≤ A₂ * massRadius μ z := h2.trans hA₂z
+      _ ≤ max A₁ A₂ * massRadius μ z := mul_le_mul_of_nonneg_right (le_max_right _ _) hρ.le
 
 /-- **Multiples of regular weights** (the weights `(1 + ε) φ` of §4): uniformly for
 `c ∈ [c₀⁻¹, c₀]`, `c φ` is regular with density `c w`, the same doubling constant and a constant
 `K'` depending only on `Cd, K, c₀`. -/
 theorem exists_isRegularWeight_const_mul (Cd : ℝ≥0) (K c₀ : ℝ) (hc₀ : 1 ≤ c₀) :
     ∃ K' : ℝ, ∀ (φ w : ℂ → ℝ) (c : ℝ), c₀⁻¹ ≤ c → c ≤ c₀ → IsRegularWeight φ w Cd K →
-      IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
-
-/-- The measure with density `c w` is `c` times the measure with density `w` (`c ≥ 0`; no
-measurability of `w` needed). -/
-theorem densityMeasure_const_mul (w : ℂ → ℝ) {c : ℝ} (hc : 0 ≤ c) :
-    densityMeasure (fun z ↦ c * w z) = ENNReal.ofReal c • densityMeasure w := sorry
+      IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := by
+  have hc₀pos : 0 < c₀ := by linarith
+  obtain ⟨B, hB1, hB⟩ := exists_massRadius_smul_uniform Cd c₀ hc₀
+  obtain ⟨A₃, γ₃, hA₃, hγ₃, hA₃'⟩ := corollary3 Cd
+  set L := A₃ * B ^ γ₃ with hL
+  set K' := max 1 (max (c₀ * K * B ^ 2) (c₀ * K * (1 + L ^ 2) * B ^ 3)) with hK'
+  refine ⟨K', fun φ w c hc1 hc2 h ↦ ?_⟩
+  have hc0 : 0 < c := lt_of_lt_of_le (inv_pos.2 hc₀pos) hc1
+  have hK : 0 < K := lt_of_lt_of_le one_pos h.one_le
+  have hK'1 : 1 ≤ K' := le_max_left _ _
+  have hK'2 : c₀ * K * B ^ 2 ≤ K' := (le_max_left _ _).trans (le_max_right _ _)
+  have hK'3 : c₀ * K * (1 + L ^ 2) * B ^ 3 ≤ K' := (le_max_right _ _).trans (le_max_right _ _)
+  have hμ := h.doublingWeight.isDoublingMeasure h.doublingWith
+  have hdm := densityMeasure_const_mul w hc0.le
+  have hμc : IsDoublingMeasure (ENNReal.ofReal c • densityMeasure w) Cd :=
+    hμ.smul (ENNReal.ofReal_pos.2 hc0).ne' ENNReal.ofReal_ne_top
+  have hρ : ∀ z, 0 < massRadius (densityMeasure w) z := hμ.massRadius_pos
+  have hρc : ∀ z, 0 < massRadius (densityMeasure fun z ↦ c * w z) z := by
+    rw [hdm]; exact hμc.massRadius_pos
+  have hcomp : ∀ z, massRadius (densityMeasure w) z ≤
+      B * massRadius (densityMeasure fun z ↦ c * w z) z ∧
+      massRadius (densityMeasure fun z ↦ c * w z) z ≤ B * massRadius (densityMeasure w) z := by
+    rw [hdm]; exact hB _ hμ c hc1 hc2
+  have hw0 : ∀ z, 0 ≤ w z := fun z ↦
+    (div_nonneg (inv_nonneg.2 hK.le) (sq_nonneg _)).trans (h.le_density z)
+  refine ⟨?_, ?_, continuous_const.mul h.continuous, hK'1, fun z ↦ ?_, fun z ↦ ?_,
+    fun z ζ hzζ ↦ ?_⟩
+  · rw [hdm]; exact h.doublingWeight.const_mul hc0
+  · rw [hdm]; exact isDoublingWith_smul h.doublingWith _
+  · -- lower bound
+    set a := massRadius (densityMeasure w) z
+    set b := massRadius (densityMeasure fun z ↦ c * w z) z
+    have ha := hρ z
+    have hb := hρc z
+    have hab : a ≤ B * b := (hcomp z).1
+    have hpos : 0 < c₀ * K * B ^ 2 := by positivity
+    calc K'⁻¹ / b ^ 2 ≤ (c₀ * K * B ^ 2)⁻¹ / b ^ 2 :=
+          div_le_div_of_nonneg_right (inv_anti₀ hpos hK'2) (sq_nonneg b)
+      _ = c₀⁻¹ * (K⁻¹ / (B * b) ^ 2) := by field_simp
+      _ ≤ c₀⁻¹ * (K⁻¹ / a ^ 2) := by
+          refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left (by positivity)
+            (by positivity) (pow_le_pow_left₀ ha.le hab 2)) (by positivity)
+      _ ≤ c * w z := mul_le_mul hc1 (h.le_density z) (by positivity) hc0.le
+  · -- upper bound
+    set a := massRadius (densityMeasure w) z
+    set b := massRadius (densityMeasure fun z ↦ c * w z) z
+    have ha := hρ z
+    have hb := hρc z
+    have hba : b ≤ B * a := (hcomp z).2
+    calc c * w z ≤ c₀ * (K / a ^ 2) := mul_le_mul hc2 (h.density_le z) (hw0 z) hc₀pos.le
+      _ = c₀ * K * B ^ 2 / (B * a) ^ 2 := by field_simp
+      _ ≤ c₀ * K * B ^ 2 / b ^ 2 :=
+          div_le_div_of_nonneg_left (by positivity) (by positivity) (pow_le_pow_left₀ hb.le hba 2)
+      _ ≤ K' / b ^ 2 := div_le_div_of_nonneg_right hK'2 (sq_nonneg b)
+  · -- Lipschitz bound (no chaining needed: for `ρ(z) < |z - ζ| ≤ Bρ(z)` use `w ≲ ρ⁻²`)
+    set a := massRadius (densityMeasure w) z
+    set b := massRadius (densityMeasure fun z ↦ c * w z) z
+    have ha := hρ z
+    have hb := hρc z
+    have hba : b ≤ B * a := (hcomp z).2
+    have hdist : dist z ζ ≤ B * a := hzζ.trans hba
+    have hL0 : 0 ≤ L := by positivity
+    have key : |w z - w ζ| ≤ K * (1 + L ^ 2) * dist z ζ / a ^ 3 := by
+      by_cases hd : dist z ζ ≤ a
+      · calc |w z - w ζ| ≤ K * dist z ζ / a ^ 3 := h.lipschitz z ζ hd
+          _ ≤ K * (1 + L ^ 2) * dist z ζ / a ^ 3 := by
+            refine div_le_div_of_nonneg_right ?_ (by positivity)
+            have : K ≤ K * (1 + L ^ 2) := le_mul_of_one_le_right hK.le (by nlinarith)
+            exact mul_le_mul_of_nonneg_right this dist_nonneg
+      · replace hd := not_le.1 hd
+        have hζ := hρ ζ
+        have hc3 := (hA₃' _ hμ z ζ B hB1 hdist).2
+        have hz' : a ≤ L * massRadius (densityMeasure w) ζ := by rwa [div_le_iff₀ hζ] at hc3
+        calc |w z - w ζ| ≤ w z + w ζ := by
+              rw [abs_le]; constructor <;> linarith [hw0 z, hw0 ζ]
+          _ ≤ K / a ^ 2 + K / massRadius (densityMeasure w) ζ ^ 2 :=
+              add_le_add (h.density_le z) (h.density_le ζ)
+          _ ≤ K / a ^ 2 + K * L ^ 2 / a ^ 2 := by
+              refine add_le_add le_rfl ?_
+              rw [div_le_div_iff₀ (by positivity) (by positivity)]
+              have : a ^ 2 ≤ (L * massRadius (densityMeasure w) ζ) ^ 2 :=
+                pow_le_pow_left₀ ha.le hz' 2
+              nlinarith
+          _ = K * (1 + L ^ 2) * a / a ^ 3 := by field_simp
+          _ ≤ K * (1 + L ^ 2) * dist z ζ / a ^ 3 := by
+              refine div_le_div_of_nonneg_right ?_ (by positivity)
+              exact mul_le_mul_of_nonneg_left hd.le (by positivity)
+    calc |c * w z - c * w ζ| = c * |w z - w ζ| := by rw [← mul_sub, abs_mul, abs_of_pos hc0]
+      _ ≤ c₀ * (K * (1 + L ^ 2) * dist z ζ / a ^ 3) :=
+          mul_le_mul hc2 key (abs_nonneg _) hc₀pos.le
+      _ = c₀ * K * (1 + L ^ 2) * B ^ 3 * dist z ζ / (B * a) ^ 3 := by field_simp
+      _ ≤ c₀ * K * (1 + L ^ 2) * B ^ 3 * dist z ζ / b ^ 3 :=
+          div_le_div_of_nonneg_left (by positivity) (by positivity) (pow_le_pow_left₀ hb.le hba 3)
+      _ ≤ K' * dist z ζ / b ^ 3 :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hK'3 dist_nonneg)
+            (by positivity)
 
 /-- A positive multiple of a regular weight is regular (same `Cd`, a constant `K'` depending on
 `c`; see `exists_isRegularWeight_const_mul` for the uniform version). -/
 theorem IsRegularWeight.const_mul {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) {c : ℝ} (hc : 0 < c) :
-    ∃ K' : ℝ, IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
+    ∃ K' : ℝ, IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := by
+  have h1 : 1 ≤ max c c⁻¹ := by
+    rcases le_total 1 c with hc1 | hc1
+    · exact hc1.trans (le_max_left _ _)
+    · exact ((one_le_inv₀ hc).2 hc1).trans (le_max_right _ _)
+  obtain ⟨K', hK'⟩ := exists_isRegularWeight_const_mul Cd K (max c c⁻¹) h1
+  exact ⟨K', hK' φ w c (inv_le_of_inv_le₀ hc (le_max_right _ _)) (le_max_left _ _) hφ⟩
 
 /-- **Uniform polynomial growth** of the densities of normalised regular weights (p. 886,
 "`Δψ(z) ≲ |z|^{2η}`"): the exponent depends only on `Cd`, the constant on `Cd, K` and the
@@ -306,7 +476,48 @@ normalisation `ρ(0) ≥ C₀⁻¹`. -/
 theorem exists_density_growth (Cd : ℝ≥0) :
     ∃ a : ℝ, 0 ≤ a ∧ ∀ (K C₀ : ℝ), 0 < C₀ → ∃ B : ℝ, 0 < B ∧ ∀ φ w : ℂ → ℝ,
       IsRegularWeight φ w Cd K → C₀⁻¹ ≤ massRadius (densityMeasure w) 0 →
-        ∀ z, w z ≤ B * (1 + ‖z‖) ^ a := sorry
+        ∀ z, w z ≤ B * (1 + ‖z‖) ^ a := by
+  obtain ⟨A, δ, η, hA, -, -, hη, hcomp⟩ := massRadius_comparison Cd
+  refine ⟨2 * η, by positivity, fun K C₀ hC₀ ↦ ?_⟩
+  set M := max 1 C₀ with hM
+  have hM1 : 1 ≤ M := le_max_left _ _
+  refine ⟨max 1 (K * A ^ 2 * C₀ ^ 2 * M ^ (2 * η)), lt_of_lt_of_le one_pos (le_max_left _ _),
+    fun φ w h h0 z ↦ ?_⟩
+  have hK : 0 < K := lt_of_lt_of_le one_pos h.one_le
+  have hμ := h.doublingWeight.isDoublingMeasure h.doublingWith
+  have hρz := hμ.massRadius_pos z
+  have hρ0 := hμ.massRadius_pos 0
+  have h1 := (hcomp _ hμ 0 z).2
+  have hq : 1 + qdist (densityMeasure w) 0 z ≤ M * (1 + ‖z‖) := by
+    rw [qdist, dist_zero_left]
+    have hC : 1 ≤ C₀ * massRadius (densityMeasure w) 0 := by
+      rwa [inv_le_iff_one_le_mul₀ hC₀, mul_comm] at h0
+    have : ‖z‖ / massRadius (densityMeasure w) 0 ≤ C₀ * ‖z‖ := by
+      rw [div_le_iff₀ hρ0]; nlinarith [norm_nonneg z]
+    nlinarith [le_max_left 1 C₀, le_max_right 1 C₀, norm_nonneg z]
+  have hq0 : 0 ≤ qdist (densityMeasure w) 0 z := div_nonneg dist_nonneg hρ0.le
+  have h2 : (1 + qdist (densityMeasure w) 0 z) ^ η ≤ M ^ η * (1 + ‖z‖) ^ η := by
+    rw [← Real.mul_rpow (by positivity) (by positivity)]
+    exact Real.rpow_le_rpow (by positivity) hq hη.le
+  have h3 : (massRadius (densityMeasure w) z)⁻¹ ≤ A * C₀ * (M ^ η * (1 + ‖z‖) ^ η) := by
+    rw [inv_le_iff_one_le_mul₀ hρz]
+    have hC : 1 ≤ C₀ * massRadius (densityMeasure w) 0 := by
+      rwa [inv_le_iff_one_le_mul₀ hC₀, mul_comm] at h0
+    calc (1 : ℝ) ≤ C₀ * massRadius (densityMeasure w) 0 := hC
+      _ ≤ C₀ * (A * massRadius (densityMeasure w) z * (M ^ η * (1 + ‖z‖) ^ η)) := by
+          refine mul_le_mul_of_nonneg_left (h1.trans ?_) hC₀.le
+          exact mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ = A * C₀ * (M ^ η * (1 + ‖z‖) ^ η) * massRadius (densityMeasure w) z := by ring
+  calc w z ≤ K / massRadius (densityMeasure w) z ^ 2 := h.density_le z
+    _ = K * ((massRadius (densityMeasure w) z)⁻¹) ^ 2 := by ring
+    _ ≤ K * (A * C₀ * (M ^ η * (1 + ‖z‖) ^ η)) ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h3 2) hK.le
+    _ = K * A ^ 2 * C₀ ^ 2 * M ^ (2 * η) * (1 + ‖z‖) ^ (2 * η) := by
+        rw [mul_comm 2 η, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
+          Real.rpow_mul_natCast (by positivity), Real.rpow_mul_natCast (by positivity)]
+        ring
+    _ ≤ max 1 (K * A ^ 2 * C₀ ^ 2 * M ^ (2 * η)) * (1 + ‖z‖) ^ (2 * η) :=
+        mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
 
 /-! ## The kernel `κ` and the operator `K` (p. 886) -/
 
