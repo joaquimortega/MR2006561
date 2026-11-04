@@ -28,6 +28,104 @@ namespace MMO
 
 /-! ## The Riesz–Jensen formula -/
 
+/-- `s ↦ g(s) log|z - s|` is integrable for continuous compactly supported `g`. -/
+private lemma integrable_mul_log_norm_sub {g : ℂ → ℝ} (hg : Continuous g)
+    (hgs : HasCompactSupport g) (z : ℂ) :
+    Integrable (fun s ↦ g s * Real.log ‖z - s‖) := by
+  refine ((OC.locallyIntegrable_log_norm_sub z).integrable_smul_left_of_hasCompactSupport hg
+    hgs).congr (Eventually.of_forall fun s ↦ ?_)
+  simp only [smul_eq_mul, norm_sub_rev]
+
+/-- The logarithmic potential `z ↦ ∫ g(s) log|z - s| dm(s)` of a continuous compactly supported
+density is continuous (a convolution with the locally integrable `log|·|`). -/
+private lemma continuous_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g) :
+    Continuous (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) := by
+  have hloc : LocallyIntegrable (fun t : ℂ ↦ Real.log ‖t‖) volume := by
+    simpa using OC.locallyIntegrable_log_norm_sub 0
+  have h := hgs.continuous_convolution_left (ContinuousLinearMap.lsmul ℝ ℝ) hg hloc
+    (μ := volume)
+  convert h using 1
+  ext z
+  simp only [convolution, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+
+/-- `Δ (∫ g(s) log|z - s| dm(s)) = 2π g` weakly. -/
+private lemma integral_logPot_mul_laplacian {g : ℂ → ℝ} (hg : Continuous g)
+    (hgs : HasCompactSupport g) (hg0 : ∀ s, 0 ≤ g s) (ψ : ℂ → ℝ)
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψs : HasCompactSupport ψ) :
+    ∫ z, (∫ s, g s * Real.log ‖z - s‖) * Laplacian.laplacian ψ z =
+      2 * Real.pi * ∫ s, g s * ψ s := by
+  set ν : Measure ℂ := volume.withDensity fun s ↦ ENNReal.ofReal (g s) with hν
+  have hconv : ∀ F : ℂ → ℝ, ∫ s, F s ∂ν = ∫ s, g s * F s := by
+    intro F
+    rw [hν, integral_withDensity_eq_integral_toReal_smul hg.measurable.ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+    congr 1
+    ext s
+    rw [ENNReal.toReal_ofReal (hg0 s), smul_eq_mul]
+  have : IsFiniteMeasure ν :=
+    isFiniteMeasure_withDensity_ofReal (hg.integrable_of_hasCompactSupport hgs).2
+  have hνL : ν (tsupport g)ᶜ = 0 := by
+    rw [hν, withDensity_apply _ (isClosed_tsupport g).measurableSet.compl]
+    refine (setLIntegral_congr_fun (isClosed_tsupport g).measurableSet.compl
+      fun s hs ↦ ?_).trans lintegral_zero
+    simp [image_eq_zero_of_notMem_tsupport hs]
+  have h := OC.integral_logPotential_mul_laplacian ν hgs.isCompact hνL ψ hψ hψs
+  simp_rw [hconv] at h
+  exact h
+
+/-- Fubini on the circle: the circle average of the potential is the potential of the circle
+averages of `log|· - s|`. -/
+private lemma circleAverage_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : HasCompactSupport g)
+    (c : ℂ) (R : ℝ) :
+    Real.circleAverage (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) c R =
+      ∫ s, g s * Real.circleAverage (fun z ↦ Real.log ‖z - s‖) c R := by
+  set F : ℝ × ℂ → ℝ := fun p ↦ g p.2 * Real.log ‖circleMap c R p.1 - p.2‖ with hF
+  have hFm : Measurable F :=
+    (hg.measurable.comp measurable_snd).mul (Real.measurable_log.comp
+      (((continuous_circleMap c R).measurable.comp measurable_fst).sub measurable_snd).norm)
+  obtain ⟨G, hG⟩ := hg.bounded_above_of_compact_support hgs
+  obtain ⟨Ml, hMl⟩ := OC.integrableOn_log_norm_sub_uniform hgs.isCompact
+    (isCompact_sphere c |R|)
+  have hnorm : ∀ θ, ∫ s, ‖F (θ, s)‖ ≤ G * Ml := by
+    intro θ
+    have ha := circleMap_mem_sphere' c R θ
+    have hsub : ∫ s, ‖F (θ, s)‖ = ∫ s in tsupport g, ‖F (θ, s)‖ := by
+      rw [← integral_indicator (isClosed_tsupport g).measurableSet]
+      congr 1
+      ext s
+      by_cases hs : s ∈ tsupport g
+      · rw [indicator_of_mem hs]
+      · rw [indicator_of_notMem hs]
+        simp [hF, image_eq_zero_of_notMem_tsupport hs]
+    rw [hsub]
+    have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+    calc ∫ s in tsupport g, ‖F (θ, s)‖
+        ≤ ∫ s in tsupport g, G * |Real.log ‖s - circleMap c R θ‖| := by
+          refine setIntegral_mono_on
+            (integrable_mul_log_norm_sub hg hgs (circleMap c R θ)).norm.integrableOn
+            ((hMl _ ha).1.abs.const_mul G) (isClosed_tsupport g).measurableSet fun s _ ↦ ?_
+          rw [hF, norm_mul, Real.norm_eq_abs, norm_sub_rev (circleMap c R θ)]
+          exact mul_le_mul_of_nonneg_right (hG s) (abs_nonneg _)
+      _ = G * ∫ s in tsupport g, |Real.log ‖s - circleMap c R θ‖| := integral_const_mul _ _
+      _ ≤ G * Ml := mul_le_mul_of_nonneg_left (hMl _ ha).2 hG0
+  have hint : Integrable F ((volume.restrict (Ioc 0 (2 * Real.pi))).prod volume) := by
+    rw [integrable_prod_iff hFm.aestronglyMeasurable]
+    refine ⟨Eventually.of_forall fun θ ↦ integrable_mul_log_norm_sub hg hgs (circleMap c R θ),
+      ?_⟩
+    refine Integrable.mono' (integrable_const (G * Ml))
+      hFm.aestronglyMeasurable.norm.integral_prod_right' (Eventually.of_forall fun θ ↦ ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+    exact hnorm θ
+  rw [Real.circleAverage_def, intervalIntegral.integral_of_le Real.two_pi_pos.le]
+  have hswap := integral_integral_swap (f := fun θ s ↦ F (θ, s)) hint
+  simp only [hF] at hswap
+  rw [hswap, smul_eq_mul, ← integral_const_mul]
+  congr 1
+  ext s
+  rw [Real.circleAverage_def, intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    integral_const_mul, smul_eq_mul]
+  ring
+
 /-- **Riesz–Jensen formula** (the "Green's identity" of p. 903) for a weight whose Laplacian has a
 continuous density `w`:
 `(1/2π) ∫_0^{2π} φ(c + R e^{iθ}) dθ - φ(c) = (1/2π) ∫_{D(c,R)} log(R/|c - ζ|) w(ζ) dm(ζ)`. -/
@@ -35,7 +133,105 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
     (hφ : IsSubharmonicWeight univ φ (densityMeasure w)) (hw : Continuous w) (c : ℂ) {R : ℝ}
     (hR : 0 < R) :
     Real.circleAverage φ c R - φ c =
-      (2 * Real.pi)⁻¹ * ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂(densityMeasure w) := sorry
+      (2 * Real.pi)⁻¹ * ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂(densityMeasure w) := by
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.continuousOn
+  /- the cut-off and the local potential -/
+  let χ : ContDiffBump c := ⟨2 * R, 3 * R, by positivity, by linarith⟩
+  set g : ℂ → ℝ := fun s ↦ χ s * max (w s) 0 with hg
+  have hgc : Continuous g := χ.continuous.mul (hw.max continuous_const)
+  have hgs : HasCompactSupport g := χ.hasCompactSupport.mul_right
+  have hg0 : ∀ s, 0 ≤ g s := fun s ↦ mul_nonneg χ.nonneg (le_max_right _ _)
+  have hχ1 : ∀ s ∈ ball c (2 * R), χ s = 1 := fun s hs ↦
+    χ.one_of_mem_closedBall (ball_subset_closedBall hs)
+  set P : ℂ → ℝ := fun z ↦ ∫ s, g s * Real.log ‖z - s‖ with hP
+  set V : ℂ → ℝ := fun z ↦ (2 * Real.pi)⁻¹ * P z with hV
+  have hPc : Continuous P := continuous_logPot hgc hgs
+  have hVc : Continuous V := continuous_const.mul hPc
+  /- integrals against `μ = w⁺ dm` -/
+  have hμint : ∀ F : ℂ → ℝ, ∫ s, F s ∂(densityMeasure w) = ∫ s, max (w s) 0 * F s := by
+    intro F
+    rw [densityMeasure, integral_withDensity_eq_integral_toReal_smul
+      hw.measurable.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+    refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
+    simp only [ENNReal.toReal_ofReal', smul_eq_mul]
+  /- `φ - V` is harmonic on `D(c, 2R)` (Weyl's lemma) -/
+  have hharm : InnerProductSpace.HarmonicOnNhd (φ - V) (ball c (2 * R)) := by
+    refine OC.harmonicOnNhd_of_weakHarmonic isOpen_ball (hφc.sub hVc).continuousOn
+      fun ψ hψ hψs hψU ↦ ?_
+    have hΔ := OC.continuous_laplacian (hψ.of_le (WithTop.coe_le_coe.2 le_top))
+    have hΔs := OC.hasCompactSupport_laplacian hψs
+    have h1 : Integrable (fun z ↦ φ z * Laplacian.laplacian ψ z) :=
+      (hφc.mul hΔ).integrable_of_hasCompactSupport hΔs.mul_left
+    have h2 : Integrable (fun z ↦ V z * Laplacian.laplacian ψ z) :=
+      (hVc.mul hΔ).integrable_of_hasCompactSupport hΔs.mul_left
+    have h3 : ∫ z, V z * Laplacian.laplacian ψ z = ∫ s, g s * ψ s := by
+      simp only [hV, mul_assoc]
+      rw [integral_const_mul, integral_logPot_mul_laplacian hgc hgs hg0 ψ hψ hψs]
+      field_simp
+    simp only [Pi.sub_apply, sub_mul]
+    rw [integral_sub h1 h2, hφ.laplacian_eq ψ hψ hψs (subset_univ _), hμint, h3, sub_eq_zero]
+    congr 1
+    ext s
+    by_cases hs : ψ s = 0
+    · simp [hs]
+    · show max (w s) 0 * ψ s = χ s * max (w s) 0 * ψ s
+      rw [hχ1 s (hψU (subset_tsupport ψ hs))]
+      ring
+  /- the mean value property -/
+  have hmean : Real.circleAverage (φ - V) c R = (φ - V) c := by
+    refine (hharm.mono ?_).circleAverage_eq
+    rw [abs_of_pos hR]
+    exact closedBall_subset_ball (by linarith)
+  rw [Real.circleAverage_sub hφc.continuousOn.circleIntegrable'
+    hVc.continuousOn.circleIntegrable', Pi.sub_apply] at hmean
+  /- the circle average of `V` -/
+  set A : ℂ → ℝ := fun s ↦ Real.log R + Real.posLog (R⁻¹ * ‖c - s‖) with hA
+  have hAc : Continuous A :=
+    continuous_const.add (Real.continuous_posLog.comp (continuous_const.mul
+      (continuous_const.sub continuous_id).norm))
+  have hcircV : Real.circleAverage V c R = (2 * Real.pi)⁻¹ * ∫ s, g s * A s := by
+    show Real.circleAverage (fun z ↦ (2 * Real.pi)⁻¹ • P z) c R = _
+    rw [Real.circleAverage_fun_smul (f := P), smul_eq_mul, hP, circleAverage_logPot hgc hgs]
+    congr 2
+    ext s
+    rw [circleAverage_log_norm_sub_const_eq_log_radius_add_posLog hR.ne']
+  have hdiff : Real.circleAverage V c R - V c =
+      (2 * Real.pi)⁻¹ * ∫ s, g s * (A s - Real.log ‖c - s‖) := by
+    rw [hcircV]
+    show (2 * Real.pi)⁻¹ * (∫ s, g s * A s) - (2 * Real.pi)⁻¹ * ∫ s, g s * Real.log ‖c - s‖ = _
+    rw [← mul_sub]
+    congr 1
+    simp only [mul_sub]
+    exact (integral_sub ((hgc.mul hAc).integrable_of_hasCompactSupport hgs.mul_right)
+      (integrable_mul_log_norm_sub hgc hgs c)).symm
+  /- identification of the integrand -/
+  have hne : ∀ᵐ s ∂(volume : Measure ℂ), s ≠ c :=
+    measure_eq_zero_iff_ae_notMem.1 (measure_singleton c)
+  have hkey : ∫ s, g s * (A s - Real.log ‖c - s‖) =
+      ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂(densityMeasure w) := by
+    rw [← integral_indicator measurableSet_ball, hμint]
+    refine integral_congr_ae ?_
+    filter_upwards [hne] with s hs
+    have hd : 0 < ‖c - s‖ := norm_pos_iff.2 (sub_ne_zero.2 hs.symm)
+    by_cases hsb : s ∈ ball c R
+    · have hsR : ‖c - s‖ < R := by rwa [mem_ball, dist_comm, dist_eq_norm] at hsb
+      have hgs' : g s = max (w s) 0 := by
+        simp only [hg, hχ1 s (ball_subset_ball (by linarith) hsb), one_mul]
+      have hpl : Real.posLog (R⁻¹ * ‖c - s‖) = 0 := (Real.posLog_eq_zero_iff _).2 (by
+        rw [abs_of_nonneg (by positivity), inv_mul_le_iff₀ hR, mul_one]; exact hsR.le)
+      rw [indicator_of_mem hsb, hgs']
+      simp only [hA, hpl, add_zero]
+      rw [dist_eq_norm, Real.log_div hR.ne' hd.ne']
+    · have hsR : R ≤ ‖c - s‖ := by rwa [mem_ball, dist_comm, dist_eq_norm, not_lt] at hsb
+      have hpl : Real.posLog (R⁻¹ * ‖c - s‖) = Real.log (R⁻¹ * ‖c - s‖) :=
+        Real.posLog_eq_log (by
+          rw [abs_of_nonneg (by positivity), le_inv_mul_iff₀ hR, mul_one]; exact hsR)
+      rw [indicator_of_notMem hsb, mul_zero]
+      simp only [hA, hpl]
+      rw [Real.log_mul (inv_ne_zero hR.ne') hd.ne', Real.log_inv]
+      ring
+  rw [← hkey, ← hdiff]
+  linarith
 
 /-! ## Jensen's inequality and layer cakes
 
