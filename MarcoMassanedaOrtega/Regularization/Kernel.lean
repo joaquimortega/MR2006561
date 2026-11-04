@@ -112,7 +112,7 @@ end Translates
 theorem bumpKernel_eq_comp {t : ℝ} (ht : 0 < t) :
     OC.bumpKernel t = fun y ↦ (t ^ 2)⁻¹ * OC.bumpKernel 1 ((t⁻¹ : ℝ) • y) := by
   funext y
-  have h := OC.kernel_scale (a := 1 / 4) (b := 1) (by norm_num) (by norm_num) ht y
+  have h := OC.kernel_scale (a := 1 / 4) (b := 1) (by norm_num) ht y
   have e1 : t ^ 2 * (1 / 4) = t ^ 2 / 4 := by ring
   have e2 : (t : ℝ) ^ 2 * 1 = t ^ 2 := by ring
   rw [e1, e2] at h
@@ -140,7 +140,7 @@ theorem iteratedFDeriv_bumpKernel_eq_zero {t : ℝ} (ht : 0 < t) (j : ℕ) {y : 
 theorem exists_norm_iteratedFDeriv_bumpKernel_le (j : ℕ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ t : ℝ, 0 < t → ∀ y : ℂ,
       ‖iteratedFDeriv ℝ j (OC.bumpKernel t) y‖ ≤ M / t ^ (j + 2) := by
-  have h1 := OC.contDiff_bumpKernel (s := 1) one_pos
+  have h1 := OC.contDiff_bumpKernel 1
   obtain ⟨M, hM⟩ := ((OC.hasCompactSupport_bumpKernel one_pos).iteratedFDeriv (𝕜 := ℝ) j).exists_bound_of_continuous
     (h1.continuous_iteratedFDeriv (by exact_mod_cast le_top))
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)

@@ -209,8 +209,7 @@ Proof by induction: initially `H/W ∈ [1/2, 1] ⊆ [1/2, 6/5]` (the first step 
 
 ### 3.2 The fine partition and Theorem 8
 
-Apply `OC.exists_rect_partition` with `ν := μ`, `P := fun _ _ _ _ ↦ True` (trivially hereditary), `hfin` from bounded
-rectangles, and
+Apply `OC.exists_rect_partition` with `ν := μ`, `P := fun _ _ _ _ ↦ True` (trivially hereditary), and
 - `C₀ := ⌈(Cd : ℝ)^5⌉₊`. *Check of `hC₀`:* for a rectangle of ratio `≤ 3`, `OC.rect_inner_outer` (with `L = 3`) gives
   `p, r > 0` with `ball p r ⊆ midThird` and `rect ⊆ ball p (18 r)`; five doublings give
   `μ(rect) ≤ μ(ball p (32 r)) ≤ Cd⁵ μ(ball p r) ≤ Cd⁵ μ(midThird)`. So `μ(midThird) ≤ 1` forces `μ(rect) ≤ Cd⁵ ≤ C₀`;
