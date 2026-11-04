@@ -5,6 +5,7 @@ import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Doubling.Basic
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Metric
+import MarcoMassanedaOrtega.Inclusions.Estimates
 import MarcoMassanedaOrtega.Inclusions
 import MarcoMassanedaOrtega.Nets
 import MarcoMassanedaOrtega.SamplingSufficiency
