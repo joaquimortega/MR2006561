@@ -9,20 +9,26 @@ Also the uses of translations of `(1+ε)φ` in Lemma 29 (p. 894) and Theorem 36(
 **Statements covered.** Scaled translations `tau`, `tauInv`, the pull-back measure `pullback` and
 density `pullbackDensity`; identity (11) `massRadius_pullback` (every measure, every scale);
 invariance of doubling, weights and the regular class (`IsRegularWeight.comp_tau`, same `Cd, K`);
-multiples `exists_isRegularWeight_const_mul`; uniform growth `exists_density_growth`; the kernel
+multiples `exists_isRegularWeight_const_mul`, `IsRegularWeight.const_mul`, `densityMeasure_const_mul`
+(the last two in the forms requested by M17–M19, rv4 m4); uniform growth `exists_density_growth`; the kernel
 `kappa`, the operator `potK` and its properties (`abs_kappa_le`, `integrable_kappa_mul`,
 `continuous_potK`, `integral_potK_mul_laplacian`, `isSubharmonicWeight_potK`, `potK_const_mul`,
 `tendstoLocallyUniformly_potK`); `translatedWeight`, `lemma22a`, `kernelDegree`, `kernelDegree_spec`,
 `stdTranslatedWeight`; `exists_differentiable_re_eq` (`H_x`); `transOp`, `transOpInv`, `lemma22b`,
 `lemma22b_memFock`, `seqNorm_transOp`; `lemma23a_with`, `lemma23a`,
 `isFiniteUnionRhoSeparated_pullback_iff`, `lemma23b_sampling_with`, `lemma23b_sampling`,
-`lemma23b_interpolating_with`, `lemma23b_interpolating`, `densityQuot_pullback`, `lemma23c`.
+`lemma23b_interpolating_with`, `lemma23b_interpolating`, `densityQuot_pullback`, `lemma23c`. The
+`_with` versions are stated with the shared predicates `IsSamplingWith`, `IsInterpolatingWith` of
+`Basic.lean` (constants in `ℝ≥0`), as M12/M13 use them (rv4 m2, rv7 F4).
 
 **Depends on.**
 - **M02** (core API): `IsDoublingMeasure.{massRadius_pos, measure_ball_pos, measure_closedBall_lt_top,
   smul}`, `massRadius_comparison`, `corollary3`, `massRadius_smul_comparison`.
 - **M03** (core API): `IsRhoSeparatedWith`, `isRhoSeparated_iff`.
-- **M08** (`Transfer.lean`): `massRadius_antitone_measure` (in `exists_isRegularWeight_const_mul`).
+- **M02** (`Doubling/Basic.lean`, generic facts): `massRadius_antitone_measure` (in
+  `exists_isRegularWeight_const_mul`), `massRadius_nonneg`.
+- **M00** (`Basic.lean`): `IsSamplingWith`, `IsInterpolatingWith` (in `lemma23b_*_with`).
+- Nothing from M08 (`Translations.lean` imports only `Integrals` and `Bridge`).
 - **Vendored OC** (`Potential/Fundamental.lean`, `Potential/Weyl.lean`; all proved):
   `OC.integral_log_norm_sub_mul_laplacian` (`∫ log|z − ζ| Δχ(z) dm(z) = 2πχ(ζ)` for `χ ∈ C²_c`),
   `OC.integral_mul_laplacian_eq_zero_of_harmonicOnNhd`, `OC.integrableOn_log_norm_sub_uniform`,
@@ -39,7 +45,9 @@ multiples `exists_isRegularWeight_const_mul`; uniform growth `exists_density_gro
   `MeasurableEmbedding.eLpNorm_map_measure`, `Homeomorph.toMeasurableEquiv`, `Real.sInf_smul_of_nonneg`,
   `iteratedFDeriv_comp_sub`, `ContinuousLinearMap.iteratedFDeriv_comp_right`,
   `laplacian_eq_iteratedFDeriv_complexPlane`, `Measure.integral_comp_smul`, `Equiv.tsum_eq`,
-  `withDensity_smul'`.
+  `withDensity_smul'`, `ENNReal.ofReal_mul`, `TendstoLocallyUniformly.continuous` (hypothesis
+  `∃ᶠ n in p, Continuous (F n)`), `TendstoLocallyUniformly.tendsto_at`, `le_of_tendsto'`,
+  `Filter.Frequently.of_forall`, `inv_le_of_inv_le₀`, `one_le_inv₀`.
 
 **Used by.**
 - **M12** (weak limits, Lemma 24, Corollary 25, Lemma 26): `stdTranslatedWeight`, `kernelDegree`,
@@ -50,6 +58,7 @@ multiples `exists_isRegularWeight_const_mul`; uniform growth `exists_density_gro
   `seqNorm_transOp`, `lemma23a(_with)`, `lemma23b_*`, `exists_differentiable_re_eq`,
   `translatedWeight_const_mul`, `pullback_smul`.
 - **M14** (Theorem 36(b)), **M15–M18** (translation arguments), **M19** (indirectly).
+- **M17, M18, M19**: `IsRegularWeight.const_mul`, `densityMeasure_const_mul` (the weights `(1 ± ε)φ`).
 
 ---
 
@@ -217,8 +226,14 @@ By `pullback_densityMeasure` and `massRadius_pullback`, `ρ'(z) = ρ(τz)/s`.
 **`IsRegularWeight.of_isSubharmonicWeight`.** Replace the first field by
 `⟨hψ, h.doublingWeight.doubling, h.doublingWeight.ne_zero⟩`; the others only involve `w`.
 
+**`densityMeasure_const_mul`** (`c ≥ 0`, any `w`). Unfold `densityMeasure`. Pointwise
+`ofReal(c w(z)) = ofReal c · ofReal(w z)` (`ENNReal.ofReal_mul hc`), i.e. the density of the left side
+is `ofReal c • (ofReal ∘ w)` (`funext`); then `withDensity_smul' (ofReal c) _ ENNReal.ofReal_ne_top`
+(no measurability needed). (Checked in Lean: `rw [← withDensity_smul' _ _ ENNReal.ofReal_ne_top]`,
+`congr 1; funext z; simp [ENNReal.ofReal_mul hc]`.)
+
 **`exists_isRegularWeight_const_mul`.** Let `μ = densityMeasure w`, `c ∈ [c₀⁻¹, c₀]` (so `c > 0`),
-`μ_c = densityMeasure (c w) = ofReal c • μ` (`ENNReal.ofReal_mul`, `withDensity_smul'`), `ρ_c = massRadius μ_c`.
+`μ_c = densityMeasure (c w) = ofReal c • μ` (`densityMeasure_const_mul`), `ρ_c = massRadius μ_c`.
 Let `A₊ = A(c₀)`, `A₋ = A(c₀⁻¹)` (`massRadius_smul_comparison`), `B = max(A₊, A₋)`.
 - *Uniform comparison:* `μ_{c₀⁻¹} ≤ μ_c ≤ μ_{c₀}`, so (`massRadius_antitone_measure`; nonemptiness from
   the doubling of `μ_{c₀⁻¹}`) `ρ_{c₀} ≤ ρ_c ≤ ρ_{c₀⁻¹}`, hence `B⁻¹ρ ≤ ρ_c ≤ Bρ`.
@@ -233,6 +248,13 @@ Let `A₊ = A(c₀)`, `A₋ = A(c₀⁻¹)` (`massRadius_smul_comparison`), `B =
   lengths add up to `|z − ζ|`): `|w(z) − w(ζ)| ≤ KL³|z − ζ|ρ(z)⁻³ ≤ KL³B³|z − ζ| ρ_c(z)⁻³`, and
   `|cw(z) − cw(ζ)| ≤ c₀KL³B³ |z − ζ|ρ_c(z)⁻³`.
 - `K' = max(1, c₀KB², c₀KL³B³)`, depending only on `Cd, K, c₀`.
+
+**`IsRegularWeight.const_mul`** (`c > 0`). Put `c₀ = max(c, c⁻¹)`. Then `1 ≤ c₀` (if `1 ≤ c`, then
+`1 ≤ c ≤ c₀`; otherwise `c ≤ 1` and `1 ≤ c⁻¹ ≤ c₀`, `one_le_inv₀`), `c ≤ c₀` (`le_max_left`) and
+`c₀⁻¹ ≤ c` (from `c⁻¹ ≤ c₀`, `inv_le_of_inv_le₀ hc`). Take `K'` from
+`exists_isRegularWeight_const_mul Cd K c₀` and apply it to `(φ, w, c)`. (Checked in Lean.) The
+constant `K'` depends on `c`, as the existential after `c` allows; for a whole family
+`c ∈ [c₀⁻¹, c₀]` use `exists_isRegularWeight_const_mul` directly.
 
 **`exists_density_growth`.** `a = 2η`. Given `K, C₀ > 0` and a regular `(φ, w)` with
 `ρ(0) ≥ C₀⁻¹`: by `massRadius_comparison` (second inequality with `z = 0`, `ζ = z`),
@@ -289,7 +311,15 @@ Hence `∫ K[f]Δχ = ∫ χ f`.
 
 **`potK_const_mul`.** `funext`; `κ (c f) = c (κ f)` and `integral_const_mul` (unconditional).
 
-**`tendstoLocallyUniformly_potK`.** By `tendstoLocallyUniformly_iff_forall_isCompact` it suffices to
+**`tendstoLocallyUniformly_potK`.** *The limit is admissible* (this is why the scaffold has no
+hypotheses on `f`, rv4 m5). If `l = ⊥`, every `TendstoLocallyUniformly … ⊥` holds trivially
+(`∀ᶠ i in ⊥, _` is `True`), and the conclusion is of this form. Otherwise `l` is `NeBot`; then
+`f` is continuous (`TendstoLocallyUniformly.continuous hlim (Frequently.of_forall hF)`), and for every
+`ζ`, `F_i(ζ) → f(ζ)` along `l` (`TendstoLocallyUniformly.tendsto_at`), so
+`|f(ζ)| ≤ B(1 + |ζ|)^a` (`le_of_tendsto'` with `continuous_abs`, the bound holding for every `i`). So
+from now on `f` is continuous with `|f| ≤ B(1+|ζ|)^a`, and the bounds of §4.3 apply to `F_i` and `f`.
+
+By `tendstoLocallyUniformly_iff_forall_isCompact` it suffices to
 treat a compact `Z ⊆ D̄(0, R₀)` and `ε > 0`. Choose `R ≥ max(1, 2R₀)` with
 `∫_{|ζ|>R} 2B (2R₀)^{q+1}2^{|a|}(1 + |ζ|)^{a−q−1} dm ≤ ε/2` (tail of an integrable function). Then for
 `z ∈ Z`: `|K[F_i](z) − K[f](z)| ≤ ∫_{|ζ| ≤ R} |κ(z,ζ)| |F_i − f|(ζ) + ∫_{|ζ| > R} |κ(z,ζ)| 2B(1+|ζ|)^a
@@ -353,11 +383,15 @@ holomorphy when `H` is entire. The norms agree by `lemma22b`.
 **`isFiniteUnionRhoSeparated_pullback_iff`.** `τ⁻¹(⋃ Λ_i) = ⋃ τ⁻¹(Λ_i)`; conversely, from
 `τ⁻¹Λ = ⋃ Λ'_i` put `Λ_i = τ '' Λ'_i`, so `Λ = ⋃ Λ_i` and `τ⁻¹Λ_i = Λ'_i`; apply `lemma23a` to each.
 
-**`lemma23b_sampling_with`.** (⇐) Given `g ∈ F^p_ψ(ν)`, put `f = transOpInv g`; then `Tf = g`,
-`f ∈ F^p_φ(μ)` (`lemma22b_memFock`), and the four quantities agree (`lemma22b`, `seqNorm_transOp`).
-(⇒) Given `f ∈ F^p_φ`, apply the hypothesis to `g = Tf`. **`lemma23b_sampling`.** Take the same `C`.
+**`lemma23b_sampling_with`.** Unfold `IsSamplingWith` (`Basic.lean`): both sides are
+"`∀ f ∈ F^p`, (`p ≠ ∞ → C⁻¹‖f|Λ‖ ≤ ‖f‖`) ∧ `‖f‖ ≤ C‖f|Λ‖`". (⇐) Given `g ∈ F^p_ψ(ν)`, put
+`f = transOpInv g`; then `Tf = g`, `f ∈ F^p_φ(μ)` (`lemma22b_memFock`), and the four quantities agree
+(`lemma22b`, `seqNorm_transOp`). (⇒) Given `f ∈ F^p_φ`, apply the hypothesis to `g = Tf`.
+**`lemma23b_sampling`.** `IsSampling φ μ p Λ ↔ ∃ C, 0 < C ∧ IsSamplingWith φ μ p Λ C` (unfold);
+take the same `C`.
 
-**`lemma23b_interpolating_with`.** (⇒) Let `‖v‖_{ℓ^p_φ(Λ)} < ∞`; `v' = T v` has
+**`lemma23b_interpolating_with`.** Unfold `IsInterpolatingWith` (`Basic.lean`; `M : ℝ≥0`, coerced
+to `ℝ≥0∞` in the norm bound). (⇒) Let `‖v‖_{ℓ^p_φ(Λ)} < ∞`; `v' = T v` has
 `‖v'‖_{ℓ^p_ψ(τ⁻¹Λ)} = ‖v‖ < ∞`; take `g` from the hypothesis and `f = transOpInv g`. For `a ∈ Λ`,
 `tauInv a ∈ τ⁻¹Λ` and `f(a) = g(tauInv a) e^{H(tauInv a)} = v(a) e^{−H(tauInv a)} e^{H(tauInv a)} = v(a)`;
 `‖f‖ = ‖g‖ ≤ M‖v'‖ = M‖v‖`. (⇐) symmetric, with `u = transOpInv v` and `g = Tf`.
@@ -374,8 +408,12 @@ holomorphy when `H` is entire. The norms agree by `lemma22b`.
 
 ## 5. Interface
 
-**Needed from other modules:** only the core API (M02, M03) and `massRadius_antitone_measure`
-(M08, `Transfer.lean`, written by the same agent).
+**Needed from other modules** (all in `main`, names as in the files): the core API of M02
+(`Doubling/Basic.lean`: `IsDoublingMeasure.{massRadius_pos, measure_ball_pos, measure_closedBall_lt_top,
+smul}`, `massRadius_comparison`, `corollary3`, `massRadius_smul_comparison`, and the generic
+`massRadius_antitone_measure`, `massRadius_nonneg`), M03 (`IsRhoSeparatedWith`, `isRhoSeparated_iff`),
+`Basic.lean` (`IsSamplingWith`, `IsInterpolatingWith`, `IsRegularWeight`, `densityMeasure`) and the
+vendored OC potentials listed in the header. Nothing from M08.
 
 **Provided to M12–M18 (intended uses).**
 - The standard translated weight of a regular `(φ, w)` at `x` is `stdTranslatedWeight Cd w x`, with
@@ -388,11 +426,18 @@ holomorphy when `H` is entire. The norms agree by `lemma22b`.
   constants `(Cd, K')`, `K'` from `exists_isRegularWeight_const_mul Cd K 2` for `ε ≤ 1`;
   `ρ(0) ∈ [A(2)⁻¹, 1]`. Translation operator `transOp x (ρ(x)) ((1+ε) • H_x)`; `lemma22b` and
   `lemma23*` apply verbatim with `μ ↦ ofReal(1+ε) • μ`.
+- Scaling (M17–M19): `IsRegularWeight.const_mul` (`c > 0`, constant depending on `c`) and
+  `densityMeasure_const_mul` (`densityMeasure (c w) = ofReal c • densityMeasure w`, `c ≥ 0`).
+- Sampling/interpolation constants (M12, M13): `lemma23b_sampling_with`,
+  `lemma23b_interpolating_with` are stated with `IsSamplingWith`/`IsInterpolatingWith`; with the
+  standard scale, `pullback (densityMeasure w) x (ρ x) = densityMeasure (pullbackDensity w x (ρ x))`
+  (`pullback_densityMeasure`, needs `0 < ρ(x)`) converts them to the density form.
 - Weak limits (Lemma 24): with `q = kernelDegree Cd`, `a` from `exists_density_growth Cd` and the
   normalisation `ρ(0) ≥ C₀⁻¹`, all densities satisfy `w'(ζ) ≤ B(1+|ζ|)^a`; if the densities converge
   locally uniformly (Arzelà–Ascoli: uniform bounds and the Lipschitz condition of the regular class),
   then the weights converge locally uniformly by `tendstoLocallyUniformly_potK` (subtract the value at
-  `0`).
+  `0`); only the continuity and the uniform bound of the approximating densities are required, the
+  limit density inherits them.
 
 ## 6. Lean statements (verbatim copy of the scaffold)
 
@@ -507,6 +552,17 @@ theorem exists_isRegularWeight_const_mul (Cd : ℝ≥0) (K c₀ : ℝ) (hc₀ : 
     ∃ K' : ℝ, ∀ (φ w : ℂ → ℝ) (c : ℝ), c₀⁻¹ ≤ c → c ≤ c₀ → IsRegularWeight φ w Cd K →
       IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
 
+/-- The measure with density `c w` is `c` times the measure with density `w` (`c ≥ 0`; no
+measurability of `w` needed). -/
+theorem densityMeasure_const_mul (w : ℂ → ℝ) {c : ℝ} (hc : 0 ≤ c) :
+    densityMeasure (fun z ↦ c * w z) = ENNReal.ofReal c • densityMeasure w := sorry
+
+/-- A positive multiple of a regular weight is regular (same `Cd`, a constant `K'` depending on
+`c`; see `exists_isRegularWeight_const_mul` for the uniform version). -/
+theorem IsRegularWeight.const_mul {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) {c : ℝ} (hc : 0 < c) :
+    ∃ K' : ℝ, IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
+
 /-- **Uniform polynomial growth** of the densities of normalised regular weights (p. 886,
 "`Δψ(z) ≲ |z|^{2η}`"): the exponent depends only on `Cd`, the constant on `Cd, K` and the
 normalisation `ρ(0) ≥ C₀⁻¹`. -/
@@ -558,10 +614,11 @@ theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
     potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := sorry
 
 /-- **Continuity of `K`** (used in Lemma 24, M12): locally uniform convergence of the densities,
-with a uniform growth bound, gives locally uniform convergence of the potentials. -/
+with a uniform growth bound, gives locally uniform convergence of the potentials.  (The limit `f`
+is then continuous with the same growth bound, unless `l = ⊥`, where the claim is trivial.) -/
 theorem tendstoLocallyUniformly_potK {ι : Type*} {l : Filter ι} {q : ℕ} {F : ι → ℂ → ℝ}
-    {f : ℂ → ℝ} {a B : ℝ} (hF : ∀ i, Continuous (F i)) (hf : Continuous f)
-    (hFB : ∀ i ζ, |F i ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a)
+    {f : ℂ → ℝ} {a B : ℝ} (hF : ∀ i, Continuous (F i))
+    (hFB : ∀ i ζ, |F i ζ| ≤ B * (1 + ‖ζ‖) ^ a)
     (hq : a + 1 < q) (hlim : TendstoLocallyUniformly F f l) :
     TendstoLocallyUniformly (fun i ↦ potK q (F i)) (potK q f) l := sorry
 
@@ -669,12 +726,7 @@ theorem isFiniteUnionRhoSeparated_pullback_iff (μ : Measure ℂ) (x : ℂ) {s :
 theorem lemma23b_sampling_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (Λ : Set ℂ) (C : ℝ≥0) :
-    (∀ g : ℂ → ℂ, MemFock ψ (pullback μ x s) p g →
-      (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm ψ p (tau x s ⁻¹' Λ) g ≤ fockNorm ψ (pullback μ x s) p g) ∧
-        fockNorm ψ (pullback μ x s) p g ≤ C * seqNorm ψ p (tau x s ⁻¹' Λ) g) ↔
-    (∀ f : ℂ → ℂ, MemFock φ μ p f →
-      (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ fockNorm φ μ p f) ∧
-        fockNorm φ μ p f ≤ C * seqNorm φ p Λ f) := sorry
+    IsSamplingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) C ↔ IsSamplingWith φ μ p Λ C := sorry
 
 theorem lemma23b_sampling {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
@@ -684,12 +736,9 @@ theorem lemma23b_sampling {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s 
 /-- **Lemma 23(b), interpolation, with the same constant `M`** (p. 888). -/
 theorem lemma23b_interpolating_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
-    (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0∞) :
-    (∀ v : ℂ → ℂ, seqNorm ψ p (tau x s ⁻¹' Λ) v < ∞ → ∃ g : ℂ → ℂ,
-      MemFock ψ (pullback μ x s) p g ∧ (∀ a ∈ tau x s ⁻¹' Λ, g a = v a) ∧
-        fockNorm ψ (pullback μ x s) p g ≤ M * seqNorm ψ p (tau x s ⁻¹' Λ) v) ↔
-    (∀ v : ℂ → ℂ, seqNorm φ p Λ v < ∞ → ∃ f : ℂ → ℂ,
-      MemFock φ μ p f ∧ (∀ a ∈ Λ, f a = v a) ∧ fockNorm φ μ p f ≤ M * seqNorm φ p Λ v) := sorry
+    (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0) :
+    IsInterpolatingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) M ↔
+      IsInterpolatingWith φ μ p Λ M := sorry
 
 theorem lemma23b_interpolating {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
@@ -734,5 +783,7 @@ end MMO
 - **`kernelDegree`** is `Classical.choose (lemma22a Cd)`. It must stay a `def` (not `irreducible`)
   so that `kernelDegree_spec` is `Classical.choose_spec` instantiated at `le_rfl`.
 - **Lemma 23(b) with constants.** The `_with` versions are the content; the plain versions follow by
-  `exists` bookkeeping. The interpolation constant `M(Λ)` of p. 864 (closed graph theorem) is M13's;
+  `exists` bookkeeping for sampling (`IsSampling φ μ p Λ` unfolds to
+  `∃ C, 0 < C ∧ IsSamplingWith φ μ p Λ C`); `lemma23b_interpolating` is proved directly by the same
+  argument without the norm bound (no closed-graph constant is needed in M11). The interpolation constant `M(Λ)` of p. 864 (closed graph theorem) is M13's;
   `lemma23b_interpolating_with` shows that whatever constant works for `Λ` works for `Λ_x`.

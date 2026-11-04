@@ -108,6 +108,17 @@ theorem exists_isRegularWeight_const_mul (Cd : ℝ≥0) (K c₀ : ℝ) (hc₀ : 
     ∃ K' : ℝ, ∀ (φ w : ℂ → ℝ) (c : ℝ), c₀⁻¹ ≤ c → c ≤ c₀ → IsRegularWeight φ w Cd K →
       IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
 
+/-- The measure with density `c w` is `c` times the measure with density `w` (`c ≥ 0`; no
+measurability of `w` needed). -/
+theorem densityMeasure_const_mul (w : ℂ → ℝ) {c : ℝ} (hc : 0 ≤ c) :
+    densityMeasure (fun z ↦ c * w z) = ENNReal.ofReal c • densityMeasure w := sorry
+
+/-- A positive multiple of a regular weight is regular (same `Cd`, a constant `K'` depending on
+`c`; see `exists_isRegularWeight_const_mul` for the uniform version). -/
+theorem IsRegularWeight.const_mul {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) {c : ℝ} (hc : 0 < c) :
+    ∃ K' : ℝ, IsRegularWeight (fun z ↦ c * φ z) (fun z ↦ c * w z) Cd K' := sorry
+
 /-- **Uniform polynomial growth** of the densities of normalised regular weights (p. 886,
 "`Δψ(z) ≲ |z|^{2η}`"): the exponent depends only on `Cd`, the constant on `Cd, K` and the
 normalisation `ρ(0) ≥ C₀⁻¹`. -/
@@ -159,10 +170,11 @@ theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
     potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := sorry
 
 /-- **Continuity of `K`** (used in Lemma 24, M12): locally uniform convergence of the densities,
-with a uniform growth bound, gives locally uniform convergence of the potentials. -/
+with a uniform growth bound, gives locally uniform convergence of the potentials.  (The limit `f`
+is then continuous with the same growth bound, unless `l = ⊥`, where the claim is trivial.) -/
 theorem tendstoLocallyUniformly_potK {ι : Type*} {l : Filter ι} {q : ℕ} {F : ι → ℂ → ℝ}
-    {f : ℂ → ℝ} {a B : ℝ} (hF : ∀ i, Continuous (F i)) (hf : Continuous f)
-    (hFB : ∀ i ζ, |F i ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a)
+    {f : ℂ → ℝ} {a B : ℝ} (hF : ∀ i, Continuous (F i))
+    (hFB : ∀ i ζ, |F i ζ| ≤ B * (1 + ‖ζ‖) ^ a)
     (hq : a + 1 < q) (hlim : TendstoLocallyUniformly F f l) :
     TendstoLocallyUniformly (fun i ↦ potK q (F i)) (potK q f) l := sorry
 
@@ -270,12 +282,7 @@ theorem isFiniteUnionRhoSeparated_pullback_iff (μ : Measure ℂ) (x : ℂ) {s :
 theorem lemma23b_sampling_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
     (p : ℝ≥0∞) (Λ : Set ℂ) (C : ℝ≥0) :
-    (∀ g : ℂ → ℂ, MemFock ψ (pullback μ x s) p g →
-      (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm ψ p (tau x s ⁻¹' Λ) g ≤ fockNorm ψ (pullback μ x s) p g) ∧
-        fockNorm ψ (pullback μ x s) p g ≤ C * seqNorm ψ p (tau x s ⁻¹' Λ) g) ↔
-    (∀ f : ℂ → ℂ, MemFock φ μ p f →
-      (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ fockNorm φ μ p f) ∧
-        fockNorm φ μ p f ≤ C * seqNorm φ p Λ f) := sorry
+    IsSamplingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) C ↔ IsSamplingWith φ μ p Λ C := sorry
 
 theorem lemma23b_sampling {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
@@ -285,12 +292,9 @@ theorem lemma23b_sampling {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s 
 /-- **Lemma 23(b), interpolation, with the same constant `M`** (p. 888). -/
 theorem lemma23b_interpolating_with {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
-    (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0∞) :
-    (∀ v : ℂ → ℂ, seqNorm ψ p (tau x s ⁻¹' Λ) v < ∞ → ∃ g : ℂ → ℂ,
-      MemFock ψ (pullback μ x s) p g ∧ (∀ a ∈ tau x s ⁻¹' Λ, g a = v a) ∧
-        fockNorm ψ (pullback μ x s) p g ≤ M * seqNorm ψ p (tau x s ⁻¹' Λ) v) ↔
-    (∀ v : ℂ → ℂ, seqNorm φ p Λ v < ∞ → ∃ f : ℂ → ℂ,
-      MemFock φ μ p f ∧ (∀ a ∈ Λ, f a = v a) ∧ fockNorm φ μ p f ≤ M * seqNorm φ p Λ v) := sorry
+    (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0) :
+    IsInterpolatingWith ψ (pullback μ x s) p (tau x s ⁻¹' Λ) M ↔
+      IsInterpolatingWith φ μ p Λ M := sorry
 
 theorem lemma23b_interpolating {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)

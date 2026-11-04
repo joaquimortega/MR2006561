@@ -11,7 +11,8 @@
 
 **Depends on.**
 - **M02** (core API): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingWeight.isDoublingMeasure`,
-  `IsDoublingMeasure.{smul, massRadius_pos, measure_ball_massRadius}`, `measure_rhoBall_bounds`.
+  `IsDoublingMeasure.{smul, massRadius_pos, measure_ball_massRadius}`, `measure_rhoBall_bounds`,
+  `continuous_massRadius_any` (measurability of the densities in §3.4), `massRadius_nonneg`.
 - **M08**: `theorem14_regular` (the regularised weight `φ̃ = φ + V`, `Δφ̃ = w̃ dm`, regular, comparable to
   `φ`), `smoothedDens_bounds`, `smoothedDens_deriv_bounds`, `contDiff_smoothedDens`,
   `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`,
@@ -22,7 +23,9 @@
   `Real.rpow_def_of_pos`, `Real.rpow_add`, `Real.rpow_le_rpow`, `Real.rpow_neg`, `Real.exp_le_exp`,
   `laplacian_eq_iteratedFDeriv_complexPlane`, `withDensity_mono`, `withDensity_smul'`,
   `integral_withDensity_eq_integral_toReal_smul`, `eLpNorm_eq_lintegral_rpow_enorm_toReal`,
-  `lintegral_withDensity_eq_lintegral_mul`, `ENNReal.rpow_le_rpow`.
+  `lintegral_withDensity_eq_lintegral_mul_non_measurable` (the integrand `f` is arbitrary),
+  `lintegral_mono`, `ENNReal.rpow_le_rpow`, `ENNReal.mul_rpow_of_nonneg`, `Real.measurable_rpow_const`
+  (or `Measurable.pow_const`), `Measurable.ennreal_ofReal`.
 
 **Used by.** Nothing downstream (P3 is a corollary). `lemma16`/`lemma16_weight` could be used by
 M14/M16/M18 if they need `(1 ± ε)φ`-type perturbations with `ρ`-weights.
@@ -180,15 +183,25 @@ Fix `φ, μ, α`, `p ≥ 1`; `β = (α + 2)/p` (`p ≠ 0`).
    `C = max(C₁C₃, e^{pC₁} L^{|α+2|} L'^2) ≥ 1`, which also gives the radius comparison of the statement.
 
 ### 3.4 `weightedSpace_fockNorm`
-Take `ψ, ν, C` from `weightedSpace` and `C' = max(C, 1)`. With `p' = ofReal p` (`≠ 0, ∞`,
-`p'.toReal = p`):
-`fockNorm ψ ν p' f = (∫⁻ (‖f‖e^{−ψ})^p (ρ_ν²)⁻¹ dm)^{1/p}` and
-`eLpNorm (f e^{−φ}) p' (ρ_μ^α dm) = (∫⁻ (‖f‖e^{−φ})^p ρ_μ^α dm)^{1/p}`
-(`eLpNorm_eq_lintegral_rpow_enorm_toReal`, `lintegral_withDensity_eq_lintegral_mul`; the densities are
-continuous hence measurable). Pointwise
-`(‖f‖e^{−ψ})^p (ρ_ν²)⁻¹ = ‖f‖^p e^{−pψ}(ρ_ν²)⁻¹ ≤ C ‖f‖^p e^{−pφ}ρ_μ^α`, and conversely. Integrate and
-take `1/p` powers (`ENNReal.rpow_le_rpow`, `ENNReal.mul_rpow_of_nonneg`): the constant is
-`C^{1/p} ≤ C'` (`C' ≥ 1`, `p ≥ 1`).
+Take `ψ, ν, C` from `weightedSpace` and `C' = max(C, 1)`. Let `f : ℂ → ℂ` be **arbitrary** (not
+necessarily measurable: the statement quantifies over all `f`). With `p' = ofReal p` (`p' ≠ 0, ∞`
+since `p ≥ 1`, `p'.toReal = p`), `fockNorm ψ ν p' f = eLpNorm (f e^{−ψ}) p' σ_ν` (`p' ≠ ∞`), and:
+1. *Unfolding.* `eLpNorm g p' m = (∫⁻ ‖g‖ₑ^p dm)^{1/p}` (`eLpNorm_eq_lintegral_rpow_enorm_toReal`,
+   valid for every `g`, measurable or not).
+2. *Densities.* `σ_ν = volume.withDensity d_ν`, `d_ν(z) = ofReal((ρ_ν(z)²)⁻¹)`, and the target measure
+   is `volume.withDensity d_α`, `d_α(z) = ofReal(ρ_μ(z)^α)`. Both densities are measurable
+   (`continuous_massRadius_any`, then `pow`/`Real.measurable_rpow_const`, `inv`, `Measurable.ennreal_ofReal`)
+   and finite everywhere (`ENNReal.ofReal_lt_top`). Hence, for every `G : ℂ → ℝ≥0∞`,
+   `∫⁻ G d(volume.withDensity d) = ∫⁻ d · G dm` by
+   `lintegral_withDensity_eq_lintegral_mul_non_measurable volume hd (ae_of_all _ hfin) G`, which needs
+   no measurability of `G` (rv4 m6; `lintegral_withDensity_eq_lintegral_mul` would need `G` measurable).
+3. *Pointwise.* `‖f e^{−ψ}‖ₑ^p d_ν = ofReal(‖f‖^p e^{−pψ}(ρ_ν²)⁻¹)` and
+   `‖f e^{−φ}‖ₑ^p d_α = ofReal(‖f‖^p e^{−pφ}ρ_μ^α)` (`ENNReal.ofReal_rpow_of_nonneg`,
+   `ENNReal.ofReal_mul`, `Real.mul_rpow`, `Real.exp` of a product); by `weightedSpace`,
+   `‖f‖^p e^{−pψ}(ρ_ν²)⁻¹ ≤ C ‖f‖^p e^{−pφ}ρ_μ^α` and conversely.
+4. *Integrate and take `1/p` powers.* `lintegral_mono` (no measurability needed),
+   `lintegral_const_mul'` (`ofReal C ≠ ∞`; no measurability), `ENNReal.rpow_le_rpow` (`1/p ≥ 0`),
+   `ENNReal.mul_rpow_of_nonneg`: the constant is `C^{1/p} ≤ C'` (`C' ≥ 1`, `1/p ≤ 1`).
 
 **Truth of `weightedSpace`.** The statement in `comparator/statements.lean` is true as written: the
 construction above proves it for every `α ∈ ℝ` and every real `p ≥ 1` (the hypothesis `p ≥ 1` is
@@ -196,9 +209,16 @@ used through `p > 0`; `p ≠ 0` is needed to define `β`, and for `p = 0` the st
 in general, since it would force `ρ_ν⁻² ≃ ρ_μ^α`).
 
 ## 4. Interface: needed from other modules
-Only M02 (core API) and M08 (same agent): `theorem14_regular`, `smoothedDens`, `contDiff_smoothedDens`,
-`smoothedDens_bounds`, `smoothedDens_deriv_bounds`, `massRadius_comparison_of_comparable_measure`,
-`isDoublingWith_of_comparable_measure`, `IsComparableWeight`.
+All in `main`, names as in the files.
+- **M02** (`Doubling/Basic.lean`): the core API listed in the header, `continuous_massRadius_any`,
+  `massRadius_nonneg`.
+- **M08** (`Regularization.lean`, `Transfer.lean`, same agent): `theorem14_regular` (its conjuncts, in
+  order: `IsRegularWeight`, `IsComparableWeight`, `ContDiff w`, `ContDiff ψ`, `‖Dw‖` bound, sandwich),
+  `smoothedDens`, `contDiff_smoothedDens`, `smoothedDens_nonneg`, `smoothedDens_bounds`,
+  `smoothedDens_deriv_bounds`, `massRadius_comparison_of_comparable_measure`,
+  `isDoublingWith_of_comparable_measure`, `IsComparableWeight`.
+- **Vendored OC**: `OC.integral_mul_laplacian_of_contDiffOn`, `OC.IsSubharmonicWeight.integrable_mul`,
+  `OC.continuous_laplacian`.
 
 ## 5. Lean statements (verbatim copy of the scaffold)
 

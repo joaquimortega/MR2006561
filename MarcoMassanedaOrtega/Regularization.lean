@@ -14,7 +14,8 @@ density supported in `D(0, s)` and `s(ζ) ∈ (ρ(ζ)/4, ρ(ζ)/2]` is a *dyadic
 `ψ = φ + V` with `V(z) = ∫ G_{s(ζ)}(z - ζ) dμ(ζ)` (`OC.localPot`) satisfies `Δψ = ν`, and
 `0 ≤ V ≤ C` by Lemma 5(a).  No moment cancellation, no partition and no far field are needed.
 Since `s` takes locally finitely many values, the density of `ν` is locally a finite sum of
-convolutions of finite measures with smooth compactly supported kernels, hence `C^∞`.
+convolutions of finite measures with smooth compactly supported kernels, hence `C^∞`; and `ψ` is
+then `C^∞` by Weyl's lemma (`contDiff_of_isSubharmonicWeight`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -46,6 +47,8 @@ theorem measurable_smoothingRadius (hμ : IsDoublingMeasure μ Cd) :
     Measurable (smoothingRadius μ) := sorry
 
 /-! ## The smoothed density -/
+
+theorem smoothedDens_nonneg (x : ℂ) : 0 ≤ smoothedDens μ x := sorry
 
 theorem contDiff_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
     ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := sorry
@@ -113,11 +116,44 @@ theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharm
     IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) :=
   sorry
 
+/-! ## Smoothness of `ψ = φ + V`
+
+Locally `ψ` is the logarithmic potential of a smooth compactly supported cut-off of `w` plus a
+harmonic function (Weyl's lemma). -/
+
+/-- The logarithmic potential `(2π)⁻¹ ∫ g(ζ) log |z - ζ| dm(ζ)` of a function `g`.  For `g`
+continuous with compact support, `Δ (densityLogPot g) = g` (`integral_densityLogPot_mul_laplacian`). -/
+def densityLogPot (g : ℂ → ℝ) (z : ℂ) : ℝ :=
+  (2 * Real.pi)⁻¹ * ∫ ζ, g ζ * Real.log ‖z - ζ‖
+
+/-- The logarithmic potential of a smooth compactly supported function is smooth: it is
+`(2π)⁻¹ (g ⋆ log |·|)`, the convolution of `g` with a locally integrable function. -/
+theorem contDiff_densityLogPot {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hc : HasCompactSupport g) : ContDiff ℝ (⊤ : ℕ∞) (densityLogPot g) := sorry
+
+/-- `Δ (densityLogPot g) = g` in the sense of distributions, for `g ≥ 0` continuous with compact
+support. -/
+theorem integral_densityLogPot_mul_laplacian {g : ℂ → ℝ} (hg : Continuous g)
+    (hc : HasCompactSupport g) (hg0 : ∀ z, 0 ≤ g z) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχc : HasCompactSupport χ) :
+    ∫ z, densityLogPot g z * Laplacian.laplacian χ z = ∫ z, χ z * g z := sorry
+
+/-- **Elliptic regularity for weights**: a weight whose Laplacian has a nonnegative `C^∞` density
+is `C^∞`.  (`0 ≤ w` is needed: `densityMeasure w` only sees `max w 0`.) -/
+theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
+    (hψ : IsSubharmonicWeight univ ψ (densityMeasure w)) (hw : ContDiff ℝ (⊤ : ℕ∞) w)
+    (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := sorry
+
+/-- The regularised weight `ψ = φ + V` is `C^∞`. -/
+theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
+    (hμ : IsDoublingMeasure μ Cd) : ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ φ z + smoothingPot μ z) :=
+  sorry
+
 /-! ## Theorem 14 and Remark 5 -/
 
 /-- **Theorem 14, uniform regular-class form**: `ψ = φ + V` is a regular weight whose constants
 `Cd', K` depend only on `Cd`; `(φ, μ)` and `(ψ, w dm)` are comparable with a constant `C(Cd)`;
-`w ∈ C^∞`, `|∇w| ≲ ρ_μ⁻³`; and `w dm` is asymptotically equal to `μ` on large discs. -/
+`w, ψ ∈ C^∞`, `|∇w| ≲ ρ_μ⁻³`; and `w dm` is asymptotically equal to `μ` on large discs. -/
 theorem theorem14_regular (Cd : ℝ≥0) :
     ∃ (Cd' : ℝ≥0) (K C : ℝ) (ε : ℝ → ℝ), Tendsto (fun s ↦ ε s / s) atTop (𝓝 0) ∧
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -125,6 +161,7 @@ theorem theorem14_regular (Cd : ℝ≥0) :
         IsComparableWeight φ μ (fun z ↦ φ z + smoothingPot μ z)
           (densityMeasure (smoothedDens μ)) C ∧
         ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) ∧
+        ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ φ z + smoothingPot μ z) ∧
         (∀ z, ‖fderiv ℝ (smoothedDens μ) z‖ ≤ C / massRadius μ z ^ 3) ∧
         ∀ (z : ℂ) (s : ℝ), 0 < s →
           μ (rhoBall μ z (s - ε s)) ≤ densityMeasure (smoothedDens μ) (rhoBall μ z s) ∧
@@ -148,5 +185,27 @@ theorem theorem14 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       (∀ z, ‖fderiv ℝ w z‖ ≤ C / massRadius μ z ^ 3) ∧
       ∀ Λ : Set ℂ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ :=
   sorry
+
+/-! ## Corollaries in the forms used downstream (M14, M15, M19) -/
+
+/-- A regular weight comparable to a doubling weight, with the same densities (M14, M15). -/
+theorem exists_isRegularWeight_comparable {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
+    ∃ (ψ w : ℂ → ℝ) (Cd : ℝ≥0) (K C : ℝ), IsRegularWeight ψ w Cd K ∧ 0 < C ∧
+      (∀ z, |ψ z - φ z| ≤ C) ∧
+      (∀ z, C⁻¹ * massRadius μ z ≤ massRadius (densityMeasure w) z ∧
+        massRadius (densityMeasure w) z ≤ C * massRadius μ z) ∧
+      ∀ Λ : Set ℂ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
+
+/-- **Regularisation and transfer** (Theorem 14 and Remark 5, M19): a regular weight with the same
+interpolating and sampling sequences (every `p`), the same `ρ`-separated sequences and the same
+densities. -/
+theorem exists_regularWeight_transfer (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
+    ∃ (ψ w : ℂ → ℝ) (Cd : ℝ≥0) (K : ℝ), IsRegularWeight ψ w Cd K ∧
+      (∀ p Λ, IsInterpolating φ μ p Λ ↔ IsInterpolating ψ (densityMeasure w) p Λ) ∧
+      (∀ p Λ, IsSampling φ μ p Λ ↔ IsSampling ψ (densityMeasure w) p Λ) ∧
+      (∀ Λ, IsRhoSeparated μ Λ ↔ IsRhoSeparated (densityMeasure w) Λ) ∧
+      ∀ Λ, upperDensity (densityMeasure w) Λ = upperDensity μ Λ ∧
+        lowerDensity (densityMeasure w) Λ = lowerDensity μ Λ := sorry
 
 end MMO
