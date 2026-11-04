@@ -113,12 +113,98 @@ classification:
 
 status:
   scope: >-
-    The whole article except the Appendix (an alternative proof of Theorem 18) and the
-    motivating examples of the introduction. STATUS TO BE COMPLETED AT THE END OF THE RUN.
-  sorry_count: 92
+    The whole article except the Appendix (an alternative proof of Theorem 18 via Hörmander's theorem) and the
+    motivating examples of the introduction (Paley–Wiener theorems for convex sets, which are not claims of the paper).
+      - Proved: Theorems A, B, C, 8, 14 (including ψ ∈ C^∞), 17, 18, 31, 35, 36, 39, 41, 43, 44; Lemmas 1–7, 9–13,
+        15, 16, 19 (a), (c) (with an oscillation estimate replacing the gradient bound (b)), 20–30, 32–34, 37, 38,
+        40, 42; Corollaries 3, 7, 10, 25, 30, 32; Remarks 1–6; the description of the weighted spaces of §2.3.
+      - Proved in corrected form: Lemma 4(b) (exponent 1/δ instead of 2−δ; the printed bound is false), Lemma 9
+        (ε(s) = c r s^{1−γ²}), Lemmas 45–46 (the printed uniformity in ε is false; repaired proof), the normalisation
+        of the weighted spaces in the introduction.
+      - 29,200 lines in MarcoMassanedaOrtega/ (47 files) plus 13,500 lines vendored from the companion project
+        MR1949832 (OrtegaCerdaMultipliers/); no sorry, no axiom, no native_decide; warning-free build.
+  sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
-  main_results: []
+  main_results:
+    - declaration: "MMO.theoremA"
+      file: "MarcoMassanedaOrtega/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theoremA_top"
+      file: "MarcoMassanedaOrtega/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theoremB"
+      file: "MarcoMassanedaOrtega/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theoremC"
+      file: "MarcoMassanedaOrtega/TheoremC.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theoremC_uniform"
+      file: "MarcoMassanedaOrtega/TheoremC.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theorem31"
+      file: "MarcoMassanedaOrtega/NoSampInt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theorem14"
+      file: "MarcoMassanedaOrtega/Regularization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theorem17"
+      file: "MarcoMassanedaOrtega/Multiplier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theorem18"
+      file: "MarcoMassanedaOrtega/Peak.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.remark6"
+      file: "MarcoMassanedaOrtega/Peak.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theorem35"
+      file: "MarcoMassanedaOrtega/Inclusions.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.theorem36"
+      file: "MarcoMassanedaOrtega/Inclusions.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MMO.weightedSpace"
+      file: "MarcoMassanedaOrtega/WeightedSpaces.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
 
 automation:
   methods:
@@ -126,7 +212,7 @@ automation:
       models: ["claude-opus-5-5"]
       framework: "Claude Code"
       tool_setup: >-
-        A coordinating Claude Code session delegated work to background subagents (about 50 in
+        A coordinating Claude Code session delegated work to background subagents (about 60 in
         total, at most 7 at a time), each with shell access to Lean/Lake and the Mathlib sources.
         Blueprint writers, independent referees, revisers, a reconciliation auditor, module
         implementers, a source-comparison agent and a notebook compiler were separate agents.
@@ -134,7 +220,7 @@ automation:
         coordinator merged after building and running scripts/check_statements.py (freeze
         check against the tag scaffold-reviewed). Verification: `lake comparator` (bwrap sandbox).
       cost:
-        wall_time: "TO BE COMPLETED"
+        wall_time: "about 2.5 days elapsed (2026-11-02 16:30 to 2026-11-04 23:15 CET), including several pauses for usage limits and overnight; roughly 20 hours of active agent time"
         hardware: "API-only models; local workstation (16 cores, 31 GB RAM) for Lean builds"
       prompting_notes: >-
         The user asked for a blueprint/scaffold separated in modules with detailed proofs, Lean
@@ -142,10 +228,42 @@ automation:
         warnings fixed (not suppressed); comparator; formalization.yaml; a notebook of errata;
         and a corrected TeX version (with a red-marked variant) kept out of the repository.
   spend_usd: "not tracked (subscription usage)"
-  notes: "TO BE COMPLETED"
+  notes: >-
+    Process. 7 blueprint agents wrote the module docs and a compiling scaffold against a coordinator-written core API;
+    a separate agent compared the TeX preprint with the printed PDF page by page (52 errors found in both versions);
+    7 independent referees reviewed the modules against the page images (no false statement found; the major
+    findings were interface gaps); 7 revisers and a reconciliation auditor fixed them; the statements were frozen
+    (tag scaffold-reviewed, scripts/check_statements.py); 22 implementation agents proved the modules in parallel
+    worktrees; a lint agent removed every warning by correcting the code.
+
+    Statement changes after the freeze (all approved and listed in scripts/check_statements.py, NOTEBOOK I-01–I-04):
+    seven transfer lemmas and Lemma 22(b) were false as frozen because a non-measurable function has infinite
+    eLpNorm in Mathlib (measurability hypotheses added; the paper's weights are continuous and its H is entire);
+    two unused hypotheses were removed. No main statement changed after the freeze.
 
 fidelity:
-  divergences: "TO BE COMPLETED"
+  divergences: >-
+    1. Weights are pairs (φ, μ): φ continuous with Δφ = μ in the sense of distributions (IsSubharmonicWeight,
+       IsDoublingWeight). The paper's subharmonic weights with doubling Laplacian are automatically continuous
+       ([Chr91, Lemma 2.8]); the implication "subharmonic ⇒ continuous" is not formalized (Mathlib has no Riesz
+       decomposition).
+    2. Sequences are sets Λ ⊆ ℂ (the paper only uses distinct points).
+    3. The path metric d_φ is not used in the statements: |z−ζ|/ρ(z) replaces it (equivalent for every statement of
+       the paper by Lemma 4). Lemma 4 itself is formalized, with d_φ an infimum over polygonal paths.
+    4. Theorem C: one solution u for all p ∈ [1, ∞] at once (the construction is linear); a uniform version
+       (constant depending only on the doubling constant) and a version in L^p(σ), σ = ρ⁻²dm, which the paper uses
+       in Proposition 28 without stating it.
+    5. Theorem 17 and Theorem 18 are stated with |z−ζ|/ρ in place of d_φ (equivalent by Lemma 4(a) given the
+       ρ-density of the zero set, resp. by Lemma 4 for statements quantified over all m).
+    6. Lemma 21 is formalized in the form of Remark 6 (size of point evaluations, all p ∈ [1, ∞]); for p = 2 this is
+       K_φ(z, z) ≃ e^{2φ(z)}.
+    7. §§3.4–8 are proved for "regular" weights (Δφ = w dm, w continuous, w ≃ ρ⁻², locally Lipschitz at scale ρ),
+       a class stable under scaled translations and weak limits; Theorems A and B for general weights follow by
+       Theorem 14 and the transfer lemmas (Remark 5).
+    8. Proof-level changes: Theorem C by the Schur test (instead of Marcinkiewicz interpolation); Theorem 14 by
+       smoothing μ at scale ρ (no discretisation); Lemma 40 by a dimension argument (no frames or traces, no (1−ε)
+       loss); Theorem 36(c) without duality; Lemma 42 without change of variables; Lemma 19(b) (gradient) replaced
+       by a Hölder oscillation estimate; Theorem 8 by a strip construction; Lemmas 45–46 repaired.
 
 review:
   status: "agent-reviewed"
@@ -153,4 +271,9 @@ review:
     - "Independent Claude agents (seven referees, one per group of modules, against the page images): reviews/rv1–rv7"
     - "Independent Claude agent (reconciliation audit of interfaces and statements): reviews/rv8"
     - "Independent Claude agents (page-by-page comparison of the TeX preprint with the printed version)"
-  notes: "TO BE COMPLETED"
+  notes: >-
+    Full referee reports are in reviews/ (rv1–rv8). They found no false statement in the scaffold; the major findings
+    were interface gaps between modules (the σ-version of Theorem C, a uniform form of Lemma 33, the order of
+    constants in Theorem 41), all fixed before the freeze. The errata of the paper are in NOTEBOOK.md, each with its
+    confirmation status; a corrected version of the paper (and a version with the changes in red) was produced
+    locally and is not part of the repository.

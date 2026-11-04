@@ -38,12 +38,13 @@ Before writing a proof from scratch, **search these projects** (`grep -rn` over 
 6. `comparator` check of the main results against the self-contained `MMOChallenge.lean`.
 7. `formalization.yaml`, `NOTEBOOK.md`, corrected TeX in `fixed/` (gitignored).
 
-**Status (2026-11-04):** blueprint and scaffold of all modules M01–M21 complete; `lake build MarcoMassanedaOrtega` succeeds
-with 402 declarations using `sorry` (all other proofs, e.g. `Foundations/NormalFamily.lean` and the three Jensen lemmas
-copied into `SamplingSufficiency.lean`, are complete). Review rounds rv1–rv7 (`reviews/`) and the revisions after them are
-merged; the final reconciliation rv8 (`reviews/rv8_reconciliation.md`) checked every cross-module reference, the
-doc ↔ scaffold copies (`scripts/sync_blueprint_statements.py --check`) and the main statements
-(`comparator/statements.lean` ↔ scaffold, character-identical). Next step: freeze (step 4).
+**Status (2026-11-04): complete.** All modules M01–M21 are proved: 47 Lean files (29,200 lines) plus the vendored
+`OrtegaCerdaMultipliers/` subset, with no `sorry`, `axiom` or `native_decide`, and a warning-free build (no linter
+suppressed). The 13 main statements depend only on `propext`, `Classical.choice`, `Quot.sound` and are accepted by
+`lake comparator` against `MMOChallenge.lean` (`comparator/README.md`, `comparator/last_run.log`). The statements
+were frozen at the tag `scaffold-reviewed` after the reviews `reviews/rv1`–`rv8`; the only changes since are the
+approved ones listed in `scripts/check_statements.py` (NOTEBOOK I-01–I-04). Where a formal proof deviates from the
+blueprint, the module doc records it in its implementation-notes section.
 
 ## 1. What is formalized
 
