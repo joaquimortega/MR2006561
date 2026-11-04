@@ -38,14 +38,6 @@ namespace MMO
 
 /-! ## `seqNorm` and sampling: elementary facts -/
 
-/-- `‖v|Λ‖_{ℓ^p_φ}` is monotone in the set. -/
-theorem seqNorm_mono {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
-    seqNorm φ p Λ v ≤ seqNorm φ p Λ' v := sorry
-
-/-- `‖v|Λ‖_{ℓ^p_φ}` is subadditive over finite unions (`p ≥ 1`). -/
-theorem seqNorm_iUnion_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {n : ℕ} (Λs : Fin n → Set ℂ)
-    (v : ℂ → ℂ) : seqNorm φ p (⋃ i, Λs i) v ≤ ∑ i, seqNorm φ p (Λs i) v := sorry
-
 /-- A sequence containing a sampling sequence and satisfying the Bessel (Carleson) inequality is
 sampling. -/
 theorem IsSampling.of_subset {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}

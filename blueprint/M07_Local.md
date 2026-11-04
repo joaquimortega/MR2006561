@@ -11,7 +11,7 @@ Lemma 29, Theorem 31, Corollary 32, Lemma 33, Theorems 35, 36, Lemma 38.
 | Lean | Paper | Kind |
 |---|---|---|
 | `fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm` | — | basic API of `fockNorm` |
-| `seqNorm_le_of_subset`, `seqNorm_union_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul` | — | basic API of `seqNorm` |
+| `seqNorm_mono`, `seqNorm_union_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul` | — | basic API of `seqNorm` |
 | `localPotential` (def), `abs_localPotential_sub_le`, `abs_localPotential_sub_le_rpow`, `continuous_localPotential`, `integral_localPotential_mul_laplacian` | proof of Lemma 13 | local log-potential |
 | `lemma13_decomposition`, `lemma13`, `lemma13_holomorphic` | Lemma 13 | uniform |
 | `norm_mul_exp_le_of_sphere` | Lemma 13 + maximum principle | uniform (used in §8) |
@@ -114,7 +114,7 @@ favour of the M07 statements; the last column says how to convert:
 | `seqNorm_le_fockNorm_of_isRhoSeparated` (first M14, M16 form) | `bessel_inequality` | M14, M16 switched to `bessel_inequality` (rev2); `ofReal C ↔ ↑B` |
 | `bessel_inequality` (M14, M16, M19) | same name and form (M19's) | — |
 | `norm_mul_exp_le_of_sphere` (M18), `lemma20_radius`, `MemFock.of_norm_le`, `fockNorm_top_eq_eLpNorm` (M13) | same names and forms | — |
-| `seqNorm` facts (M13 §3) | `seqNorm_le_of_subset`, `seqNorm_union_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul` | `seqNorm_mono`, `seqNorm_iUnion_le` already exist in `Main.lean` (M19); they cannot be redeclared here (name clash in the library root); the coordinator may move them to `Local.lean` |
+| `seqNorm` facts (M13 §3) | `seqNorm_mono`, `seqNorm_union_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul` | `seqNorm_mono`, `seqNorm_iUnion_le` already exist in `Main.lean` (M19); they cannot be redeclared here (name clash in the library root); the coordinator may move them to `Local.lean` |
 
 ---
 
@@ -298,7 +298,7 @@ in this Mathlib `eLpNorm` is `∞` on non-AEStronglyMeasurable functions).
 Write `x_a := ofReal(‖v a‖e^{−φ(a)})` and `t := p.toReal`. `seqNorm φ p Λ v = ⨆_{a∈Λ} x_a` if `p = ∞`, and
 `(∑'_{a:Λ} x_a^t)^{1/t}` otherwise.
 
-**`seqNorm_le_of_subset`** (every `p`). `p = ∞`: `biSup_mono`. `p < ∞`: `∑'_{a:Λ} x_a^t ≤ ∑'_{a:Λ'} x_a^t`
+**`seqNorm_mono`** (every `p`). `p = ∞`: `biSup_mono`. `p < ∞`: `∑'_{a:Λ} x_a^t ≤ ∑'_{a:Λ'} x_a^t`
 (`ENNReal.tsum_mono_subtype`) and `y ↦ y^{1/t}` is monotone (`ENNReal.rpow_le_rpow`, `1/t ≥ 0`; for `p = 0`, `t = 0`
 and both sides are `1`).
 
@@ -694,7 +694,7 @@ theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsD
     {f : ℂ → ℂ} (hf : Continuous f) :
     fockNorm φ μ ∞ f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) ∞ (sigmaMeasure μ) := sorry
 
-theorem seqNorm_le_of_subset {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
+theorem seqNorm_mono {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
     seqNorm φ p Λ v ≤ seqNorm φ p Λ' v := sorry
 
 theorem seqNorm_union_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ Λ' : Set ℂ) (v : ℂ → ℂ) :
@@ -899,9 +899,9 @@ source, or proposed. No provisional file is needed: no statement of M07 mentions
 
 **Ownership of the `seqNorm` API.** `seqNorm_mono` (monotone in the set) and `seqNorm_iUnion_le` (finite unions) are
 stated in `Main.lean` (M19). Since `MarcoMassanedaOrtega.lean` imports every module, a second declaration with the same
-name here would break the build, so M07 provides the non-clashing `seqNorm_le_of_subset` (same statement as
+name here would break the build, so M07 provides the non-clashing `seqNorm_mono` (same statement as
 `seqNorm_mono`) and the binary `seqNorm_union_le`. Suggested reconciliation: move M19's two lemmas into `Local.lean`
-(upstream of M13, which needs them) and delete `seqNorm_le_of_subset`.
+(upstream of M13, which needs them) and delete `seqNorm_mono`.
 
 ---
 

@@ -21,7 +21,7 @@ Blueprint: `blueprint/M07_Local.md`.
   (`memFock_complete`), Fatou and normal families (`fockNorm_le_liminf`,
   `exists_subseq_tendsto_fock`).
 * Basic API of `fockNorm` (`fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm`) and
-  of `seqNorm` (`seqNorm_le_of_subset`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
+  of `seqNorm` (`seqNorm_mono`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
   `seqNorm_eq_zero_iff`, `seqNorm_const_mul`).
 
 Every quantitative statement is uniform: the constants depend only on the doubling constant
@@ -57,9 +57,13 @@ theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsD
 
 (`seqNorm_mono` and `seqNorm_iUnion_le` are in `Main.lean`, M19.) -/
 
-/-- `‖v|Λ‖_{ℓ^p_φ}` is monotone in the set (every `p`). -/
-theorem seqNorm_le_of_subset {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
+/-- `‖v|Λ‖_{ℓ^p_φ}` is monotone in the set. -/
+theorem seqNorm_mono {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
     seqNorm φ p Λ v ≤ seqNorm φ p Λ' v := sorry
+
+/-- `‖v|Λ‖_{ℓ^p_φ}` is subadditive over finite unions (`p ≥ 1`). -/
+theorem seqNorm_iUnion_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {n : ℕ} (Λs : Fin n → Set ℂ)
+    (v : ℂ → ℂ) : seqNorm φ p (⋃ i, Λs i) v ≤ ∑ i, seqNorm φ p (Λs i) v := sorry
 
 /-- `‖v|Λ ∪ Λ'‖_{ℓ^p_φ} ≤ ‖v|Λ‖_{ℓ^p_φ} + ‖v|Λ'‖_{ℓ^p_φ}` (`1 ≤ p`). -/
 theorem seqNorm_union_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ Λ' : Set ℂ) (v : ℂ → ℂ) :
