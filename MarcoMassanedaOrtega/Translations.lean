@@ -761,8 +761,190 @@ theorem integrable_kappa_mul {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Conti
     Integrable (fun ζ ↦ kappa q z ζ * f ζ) :=
   ((exists_integral_abs_kappa_mul_le hf hfB hq ‖z‖).choose_spec z le_rfl).1
 
+/-- The part of `κ_q(z, ζ)` that is regular on the diagonal:
+`κ_q(z, ζ) = (2π)⁻¹ log|z - ζ| + kappaReg q z ζ` for `ζ ≠ z` (`kappa_eq_log_add`). -/
+def kappaReg (q : ℕ) (z ζ : ℂ) : ℝ :=
+  (2 * Real.pi)⁻¹ *
+    (if 1 ≤ ‖ζ‖ then -Real.log ‖ζ‖ - (logTaylor (q + 1) (-(z / ζ))).re else 0)
+
+theorem kappa_eq_log_add (q : ℕ) {z ζ : ℂ} (h : ζ ≠ z) :
+    kappa q z ζ = (2 * Real.pi)⁻¹ * Real.log ‖z - ζ‖ + kappaReg q z ζ := by
+  unfold kappa kappaReg
+  split_ifs with h1
+  · have hζ0 : ζ ≠ 0 := by rintro rfl; norm_num at h1
+    have h2 : 1 - z / ζ = (ζ - z) / ζ := by field_simp
+    rw [h2, norm_div, Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 h))
+      (norm_ne_zero_iff.2 hζ0), norm_sub_rev]
+    ring
+  · ring
+
+theorem continuous_kappaReg_left (q : ℕ) (ζ : ℂ) : Continuous fun z ↦ kappaReg q z ζ := by
+  unfold kappaReg
+  split_ifs
+  · exact continuous_const.mul (continuous_const.sub (Complex.continuous_re.comp
+      ((continuous_logTaylor _).comp (continuous_id.div_const _).neg)))
+  · exact continuous_const
+
+theorem measurable_kappaReg_left (q : ℕ) (z : ℂ) : Measurable (kappaReg q z) := by
+  unfold kappaReg
+  refine Measurable.const_mul (Measurable.ite (measurableSet_le measurable_const measurable_norm)
+    ?_ measurable_const) _
+  exact (Real.measurable_log.comp measurable_norm).neg.sub (Complex.measurable_re.comp
+    ((continuous_logTaylor _).measurable.comp (measurable_const.div measurable_id).neg))
+
+theorem abs_kappaReg_le (q : ℕ) {R₀ R : ℝ} {z ζ : ℂ} (hz : ‖z‖ ≤ R₀) (hζ : ‖ζ‖ ≤ R) :
+    |kappaReg q z ζ| ≤ (2 * Real.pi)⁻¹ * (R + (q + 1) * (1 + R₀) ^ (q + 1)) := by
+  have hπ : 0 < (2 * Real.pi)⁻¹ := by positivity
+  have hR₀ : 0 ≤ R₀ := (norm_nonneg z).trans hz
+  have hR : 0 ≤ R := (norm_nonneg ζ).trans hζ
+  rw [kappaReg, abs_mul, abs_of_pos hπ]
+  refine mul_le_mul_of_nonneg_left ?_ hπ.le
+  split_ifs with h1
+  · have hζn : 0 < ‖ζ‖ := by linarith
+    have hlogζ : |Real.log ‖ζ‖| ≤ R := by
+      rw [abs_of_nonneg (Real.log_nonneg h1)]
+      exact (Real.log_le_sub_one_of_pos hζn).trans (by linarith)
+    have hw : ‖-(z / ζ)‖ ≤ R₀ := by
+      rw [norm_neg, norm_div]; exact (div_le_self (norm_nonneg _) h1).trans hz
+    have hP : |(logTaylor (q + 1) (-(z / ζ))).re| ≤ ((q : ℝ) + 1) * (1 + R₀) ^ (q + 1) := by
+      refine (Complex.abs_re_le_norm _).trans ((norm_logTaylor_le _ _).trans ?_)
+      push_cast
+      gcongr
+    calc |-Real.log ‖ζ‖ - (logTaylor (q + 1) (-(z / ζ))).re|
+        ≤ |-Real.log ‖ζ‖| + |(logTaylor (q + 1) (-(z / ζ))).re| := abs_sub _ _
+      _ ≤ _ := by rw [abs_neg]; linarith
+  · rw [abs_zero]; positivity
+
+/-- `z ↦ κ_q(z, ζ)` is continuous at `z₀` when `|ζ| > max(1, |z₀|)`. -/
+theorem continuousAt_kappa_far (q : ℕ) {z₀ ζ : ℂ} (hζ1 : 1 ≤ ‖ζ‖) (hζ : ‖z₀‖ < ‖ζ‖) :
+    ContinuousAt (fun z ↦ kappa q z ζ) z₀ := by
+  have hζ0 : ζ ≠ 0 := by rintro rfl; norm_num at hζ1
+  have hne : ‖1 - z₀ / ζ‖ ≠ 0 := by
+    rw [norm_ne_zero_iff, sub_ne_zero]
+    intro h
+    have : ‖z₀ / ζ‖ = 1 := by rw [← h, norm_one]
+    rw [norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.2 hζ0)] at this
+    linarith
+  simp only [kappa, ite_eq_left hζ1]
+  refine continuousAt_const.mul (ContinuousAt.sub ?_ ?_)
+  · exact ((continuous_const.sub (continuous_id.div_const ζ)).norm.continuousAt).log hne
+  · exact (Complex.continuous_re.comp ((continuous_logTaylor _).comp
+      (continuous_id.div_const ζ).neg)).continuousAt
+
 theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
-    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) : Continuous (potK q f) := sorry
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) : Continuous (potK q f) := by
+  rw [continuous_iff_continuousAt]
+  intro z₀
+  set R₀ : ℝ := ‖z₀‖ + 1 with hR₀def
+  have hR₀ : 0 ≤ R₀ := by positivity
+  set R : ℝ := max 1 (2 * R₀) with hRdef
+  have hR1 : 1 ≤ R := le_max_left _ _
+  have hR2 : 2 * R₀ ≤ R := le_max_right _ _
+  -- a smooth cut-off `χ = 1` on `D̄(0, R)`, supported in `D(0, 2R)`
+  let c : ContDiffBump (0 : ℂ) := ⟨R, 2 * R, by linarith, by linarith⟩
+  set χ : ℂ → ℝ := ⇑c with hχ
+  have hχc : Continuous χ := c.continuous
+  have hχ1 : ∀ ζ, ‖ζ‖ ≤ R → χ ζ = 1 := fun ζ h ↦ c.one_of_mem_closedBall (by simpa using h)
+  have hχ0 : ∀ ζ, 0 ≤ χ ζ := fun ζ ↦ c.nonneg
+  have hχle : ∀ ζ, χ ζ ≤ 1 := fun ζ ↦ c.le_one
+  have hχs : HasCompactSupport χ := c.hasCompactSupport
+  have hχsupp : ∀ ζ, ¬ ‖ζ‖ ≤ 2 * R → χ ζ = 0 := fun ζ h ↦ by
+    have : ζ ∉ Function.support χ := by
+      rw [hχ, c.support_eq]
+      simp only [mem_ball, dist_zero_right, not_lt]
+      exact (not_le.1 h).le
+    simpa using this
+  set g : ℂ → ℝ := fun ζ ↦ χ ζ * f ζ with hg
+  have hgc : Continuous g := hχc.mul hf
+  have hgs : HasCompactSupport g := hχs.mul_right
+  have hgi : Integrable g := hgc.integrable_of_hasCompactSupport hgs
+  have hnear : ∀ z ∈ ball z₀ 1, ‖z‖ ≤ R₀ := fun z hz ↦ by
+    rw [mem_ball_iff_norm] at hz
+    have := norm_le_insert' z z₀
+    linarith [norm_sub_norm_le z z₀]
+  set C₂ : ℝ := (2 * Real.pi)⁻¹ * (2 * R + (q + 1) * (1 + R₀) ^ (q + 1)) with hC₂
+  set G : ℂ → ℝ := fun ζ ↦ (2 * R₀) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) with hG
+  have hGi : Integrable G := (integrable_one_add_norm_rpow hq).const_mul _
+  have hbd2 : ∀ z, ‖z‖ ≤ R₀ → ∀ ζ, |kappaReg q z ζ * g ζ| ≤ C₂ * |g ζ| := fun z hz ζ ↦ by
+    rw [abs_mul]
+    by_cases hζ : ‖ζ‖ ≤ 2 * R
+    · exact mul_le_mul_of_nonneg_right (abs_kappaReg_le q hz hζ) (abs_nonneg _)
+    · simp [hg, hχsupp ζ hζ]
+  have hbd3 : ∀ z, ‖z‖ ≤ R₀ → ∀ ζ, |kappa q z ζ * ((1 - χ ζ) * f ζ)| ≤ G ζ := fun z hz ζ ↦ by
+    by_cases hζ : ‖ζ‖ ≤ R
+    · rw [hχ1 ζ hζ, sub_self, zero_mul, mul_zero, abs_zero]
+      positivity [nonneg_of_growth hfB]
+    · have hζ' := (not_le.1 hζ).le
+      rw [mul_left_comm, abs_mul, abs_of_nonneg (by linarith [hχle ζ])]
+      calc (1 - χ ζ) * |kappa q z ζ * f ζ| ≤ 1 * |kappa q z ζ * f ζ| :=
+            mul_le_mul_of_nonneg_right (by linarith [hχ0 ζ]) (abs_nonneg _)
+        _ ≤ G ζ := by
+            rw [one_mul]; exact abs_kappa_mul_le_far q hR₀ hfB hz (by linarith) (by linarith)
+  have hm2 : ∀ z, AEStronglyMeasurable (fun ζ ↦ kappaReg q z ζ * g ζ) := fun z ↦
+    ((measurable_kappaReg_left q z).mul hgc.measurable).aestronglyMeasurable
+  have hm3 : ∀ z, AEStronglyMeasurable (fun ζ ↦ kappa q z ζ * ((1 - χ ζ) * f ζ)) := fun z ↦
+    ((measurable_kappa_left q z).mul ((measurable_const.sub hχc.measurable).mul
+      hf.measurable)).aestronglyMeasurable
+  -- the three pieces
+  have hP1 : Continuous fun z ↦ ∫ ζ, g ζ * Real.log ‖z - ζ‖ := by
+    have hlog : LocallyIntegrable (fun u : ℂ ↦ Real.log ‖u‖) := by
+      simpa using OC.locallyIntegrable_log_norm_sub (0 : ℂ)
+    have := hgs.continuous_convolution_left (ContinuousLinearMap.mul ℝ ℝ) hgc (μ := volume) hlog
+    convert this using 1
+    funext z
+    simp [convolution_def]
+  have hP2 : ContinuousAt (fun z ↦ ∫ ζ, kappaReg q z ζ * g ζ) z₀ := by
+    refine continuousAt_of_dominated (bound := fun ζ ↦ C₂ * |g ζ|)
+      (Eventually.of_forall hm2) ?_ (hgi.abs.const_mul _)
+      (Eventually.of_forall fun ζ ↦ ((continuous_kappaReg_left q ζ).mul
+        continuous_const).continuousAt)
+    filter_upwards [ball_mem_nhds z₀ one_pos] with z hz
+    exact Eventually.of_forall fun ζ ↦ by rw [Real.norm_eq_abs]; exact hbd2 z (hnear z hz) ζ
+  have hP3 : ContinuousAt (fun z ↦ ∫ ζ, kappa q z ζ * ((1 - χ ζ) * f ζ)) z₀ := by
+    refine continuousAt_of_dominated (bound := G) (Eventually.of_forall hm3) ?_ hGi
+      (Eventually.of_forall fun ζ ↦ ?_)
+    · filter_upwards [ball_mem_nhds z₀ one_pos] with z hz
+      exact Eventually.of_forall fun ζ ↦ by rw [Real.norm_eq_abs]; exact hbd3 z (hnear z hz) ζ
+    · by_cases hζ : ‖ζ‖ ≤ R
+      · simp only [hχ1 ζ hζ, sub_self, zero_mul, mul_zero]
+        exact continuousAt_const
+      · have hζ' := not_le.1 hζ
+        exact (continuousAt_kappa_far q (by linarith) (by linarith)).mul continuousAt_const
+  -- the decomposition near `z₀`
+  have hdecomp : ∀ z, ‖z‖ ≤ R₀ → potK q f z = (2 * Real.pi)⁻¹ *
+      (∫ ζ, g ζ * Real.log ‖z - ζ‖) + (∫ ζ, kappaReg q z ζ * g ζ) +
+        ∫ ζ, kappa q z ζ * ((1 - χ ζ) * f ζ) := by
+    intro z hz
+    have hI2 : Integrable fun ζ ↦ kappaReg q z ζ * g ζ :=
+      (hgi.abs.const_mul C₂).mono' (hm2 z) (Eventually.of_forall fun ζ ↦ by
+        rw [Real.norm_eq_abs]; exact hbd2 z hz ζ)
+    have hI3 : Integrable fun ζ ↦ kappa q z ζ * ((1 - χ ζ) * f ζ) :=
+      hGi.mono' (hm3 z) (Eventually.of_forall fun ζ ↦ by
+        rw [Real.norm_eq_abs]; exact hbd3 z hz ζ)
+    have hIlog : Integrable fun ζ ↦ g ζ * Real.log ‖z - ζ‖ := by
+      have := (OC.locallyIntegrable_log_norm_sub z).integrable_smul_right_of_hasCompactSupport
+        hgc hgs
+      refine this.congr (Eventually.of_forall fun ζ ↦ ?_)
+      simp only [smul_eq_mul, norm_sub_rev ζ z, mul_comm]
+    have hae : (fun ζ ↦ kappa q z ζ * g ζ) =ᵐ[volume]
+        fun ζ ↦ (2 * Real.pi)⁻¹ * (g ζ * Real.log ‖z - ζ‖) + kappaReg q z ζ * g ζ := by
+      filter_upwards [Measure.ae_ne volume z] with ζ hζ
+      rw [kappa_eq_log_add q hζ]
+      ring
+    have hI1 : Integrable fun ζ ↦ kappa q z ζ * g ζ :=
+      ((hIlog.const_mul _).add hI2).congr hae.symm
+    calc potK q f z = ∫ ζ, (kappa q z ζ * g ζ + kappa q z ζ * ((1 - χ ζ) * f ζ)) := by
+          rw [potK]; congr 1; funext ζ; simp only [hg]; ring
+      _ = (∫ ζ, kappa q z ζ * g ζ) + ∫ ζ, kappa q z ζ * ((1 - χ ζ) * f ζ) :=
+          integral_add hI1 hI3
+      _ = _ := by
+          rw [integral_congr_ae hae, integral_add (hIlog.const_mul _) hI2, integral_const_mul]
+  have hcont : ContinuousAt (fun z ↦ (2 * Real.pi)⁻¹ * (∫ ζ, g ζ * Real.log ‖z - ζ‖) +
+      (∫ ζ, kappaReg q z ζ * g ζ) + ∫ ζ, kappa q z ζ * ((1 - χ ζ) * f ζ)) z₀ :=
+    ((continuousAt_const.mul hP1.continuousAt).add hP2).add hP3
+  refine hcont.congr ?_
+  filter_upwards [ball_mem_nhds z₀ one_pos] with z hz
+  exact (hdecomp z (hnear z hz)).symm
 
 /-- **`ΔK[f] = f`** in the sense of distributions (p. 887, "This operator solves the Poisson
 equation"). -/
