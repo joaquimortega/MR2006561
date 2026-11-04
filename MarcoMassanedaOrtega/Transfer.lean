@@ -13,10 +13,10 @@ The last section restates these facts in the forms used by M14–M19.
 
 **Measurability.** The `F^p` part (`p < ∞`) needs `φ` and `ψ` measurable: `eLpNorm` is `∞` for a
 function that is not `AEStronglyMeasurable`, and `f e^{-ψ}` need not be when `ψ` is an arbitrary
-function with `|φ - ψ| ≤ C`.  The proved forms are the `*_of_measurable` lemmas; the scaffold forms
-without measurability (`fockNorm_le`, `exists_fockNorm_le`, `memFock_iff`, `isSampling_iff`,
-`isInterpolating_iff`, `isSampling_iff_of_comparable`, `isInterpolating_iff_of_comparable`) are
-false and keep their `sorry` (blueprint M08, §7).
+function with `|φ - ψ| ≤ C`.  The comparison lemmas (`fockNorm_le`, `exists_fockNorm_le`,
+`memFock_iff`, `isSampling_iff`, `isInterpolating_iff`, `isSampling_iff_of_comparable`,
+`isInterpolating_iff_of_comparable`) therefore assume `Measurable φ`, `Measurable ψ`; this was an
+approved change of the frozen statements (NOTEBOOK I-01, blueprint M08 §7.1).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

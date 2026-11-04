@@ -2122,5 +2122,14 @@ For the corrected version, which starts from the TeX, the following changes shou
 
 ## Log of issues found during the Lean implementation
 
-Empty for now: the project is at the scaffold stage. Issues found while proving the statements will be logged here
-as I-entries, as in the companion projects.
+Issues found while proving the statements are logged here as I-entries, as in the companion projects. They concern
+the formalization, not the paper, unless stated otherwise.
+
+### I-01 (D) — Transfer between comparable weights needs measurable weights
+Found while implementing M08 (`Transfer.lean`). Seven frozen statements (`IsComparableWeight.{fockNorm_le,
+exists_fockNorm_le, memFock_iff, isSampling_iff, isInterpolating_iff}`, `isSampling_iff_of_comparable`,
+`isInterpolating_iff_of_comparable`) were false as frozen: `|φ − ψ| ≤ C` does not make `ψ` measurable, and in Mathlib
+`eLpNorm` of a non-`AEStronglyMeasurable` function is `∞`. Counterexample: `φ = |z|²`, `ψ = φ + 1_V` with `V` not
+Lebesgue measurable, `μ = ν = volume`, `C = 1`; then `F^p_ψ = {0}` for `p < ∞`. Approved change: the seven lemmas
+assume `Measurable φ`, `Measurable ψ` (`scripts/check_statements.py`, APPROVED). Every weight of the paper is
+continuous (`IsDoublingWeight` includes continuity), so nothing downstream is affected. No change to the paper.
