@@ -237,7 +237,7 @@ Resolved; signatures as in the scaffold files.
 - **OC** (vendored): uses `OC.integral_mul_laplacian_of_contDiffOn`, `OC.IsSubharmonicWeight.integrable_mul`,
   `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian` (§3.2).
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/WeightedSpaces.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/WeightedSpaces.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Regularization
@@ -261,13 +261,49 @@ noncomputable section
 
 namespace MMO
 
+/-! ## The Laplacian of `log w` -/
+
+/-- `D²(log w)(v, v) = D²w(v, v)/w - (Dw(v))²/w²` for a positive `C²` function `w`. -/
+private theorem iteratedFDeriv_two_log_apply {w : ℂ → ℝ} (hw : ContDiff ℝ 2 w)
+    (hpos : ∀ x, 0 < w x) (z v : ℂ) :
+    iteratedFDeriv ℝ 2 (fun x ↦ Real.log (w x)) z ![v, v] =
+      iteratedFDeriv ℝ 2 w z ![v, v] / w z - (fderiv ℝ w z v) ^ 2 / w z ^ 2 := by
+  …
+
+/-- `|Δ log w| ≤ 2(‖D²w‖/w + ‖Dw‖²/w²)` for a positive `C²` function `w`. -/
+private theorem abs_laplacian_log_le {w : ℂ → ℝ} (hw : ContDiff ℝ 2 w) (hpos : ∀ x, 0 < w x)
+    (z : ℂ) :
+    |Laplacian.laplacian (fun x ↦ Real.log (w x)) z| ≤
+      2 * (‖iteratedFDeriv ℝ 2 w z‖ / w z + ‖fderiv ℝ w z‖ ^ 2 / w z ^ 2) := by
+  …
+
+/-! ## Lemma 16 -/
+
+/-- `ρ'^2 = w⁻¹` for `ρ' = exp(-½ log w)`. -/
+private theorem exp_neg_half_log_sq {x : ℝ} (hx : 0 < x) :
+    Real.exp (-(1 / 2) * Real.log x) ^ 2 = x⁻¹ := by
+  …
+
 /-- **Lemma 16** (p. 879): for every `ε > 0` there is a smooth `ρ' ≃ ρ_μ` with
 `|Δ log ρ'| ≤ ε/ρ_μ²`; the comparison constant depends only on `Cd` and `ε`. -/
 theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∃ ρ' : ℂ → ℝ,
       ContDiff ℝ (⊤ : ℕ∞) ρ' ∧ (∀ z, 0 < ρ' z) ∧
       (∀ z, ρ' z ≤ C * massRadius μ z ∧ massRadius μ z ≤ C * ρ' z) ∧
-      ∀ z, |Laplacian.laplacian (fun ζ ↦ Real.log (ρ' ζ)) z| ≤ ε / massRadius μ z ^ 2 := sorry
+      ∀ z, |Laplacian.laplacian (fun ζ ↦ Real.log (ρ' ζ)) z| ≤ ε / massRadius μ z ^ 2 := by
+  …
+
+/-! ## The claim after Lemma 16 -/
+
+/-- `w' ≤ a w` pointwise gives `w' dm ≤ a (w dm)`. -/
+private theorem densityMeasure_le_smul {w w' : ℂ → ℝ} {a : ℝ} (ha : 0 ≤ a)
+    (h : ∀ z, w' z ≤ a * w z) : densityMeasure w' ≤ ENNReal.ofReal a • densityMeasure w := by
+  …
+
+/-- `a w ≤ w'` pointwise gives `a (w dm) ≤ w' dm`. -/
+private theorem smul_densityMeasure_le {w w' : ℂ → ℝ} {a : ℝ} (ha : 0 ≤ a)
+    (h : ∀ z, a * w z ≤ w' z) : ENNReal.ofReal a • densityMeasure w ≤ densityMeasure w' := by
+  …
 
 /-- **The claim after Lemma 16** (p. 879), corrected (NOTEBOOK, B33): for a regular weight `φ`
 (density `w`) and any `β ∈ ℝ`, `ε > 0`, there is a smooth `ρ' ≃ ρ` such that `φ - β log ρ'` is a
@@ -279,7 +315,20 @@ theorem lemma16_weight (Cd : ℝ≥0) (K β ε : ℝ) (hε : 0 < ε) :
       (∀ z, ρ' z ≤ C * massRadius (densityMeasure w) z ∧
         massRadius (densityMeasure w) z ≤ C * ρ' z) ∧
       IsSubharmonicWeight univ (fun z ↦ φ z - β * Real.log (ρ' z)) (densityMeasure w') ∧
-      ∀ z, (1 - ε) * w z ≤ w' z ∧ w' z ≤ (1 + ε) * w z := sorry
+      ∀ z, (1 - ε) * w z ≤ w' z ∧ w' z ≤ (1 + ε) * w z := by
+  …
+
+/-! ## Generalised weighted spaces -/
+
+/-- `a ≤ L b` and `b ≤ L a` give `|log a - log b| ≤ log L`. -/
+private theorem abs_log_sub_log_le {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (h1 : a ≤ L * b)
+    (h2 : b ≤ L * a) : |Real.log a - Real.log b| ≤ Real.log L := by
+  …
+
+/-- A measure squeezed between two positive multiples of a nonzero measure is nonzero. -/
+private theorem ne_zero_of_smul_le {μ ν : Measure ℂ} (hμ : μ ≠ 0) {a : ℝ} (ha : 0 < a)
+    (h : ENNReal.ofReal a • μ ≤ ν) : ν ≠ 0 := by
+  …
 
 /-- **§2.3, generalized weighted spaces** (paper, pp. 863 and 879, with the normalisation
 corrected, NOTEBOOK): for `α ∈ ℝ` and `1 ≤ p < ∞` there is a weight `ψ` with doubling Laplacian
@@ -292,7 +341,25 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
       ∀ z, C⁻¹ * (Real.exp (-p * φ z) * massRadius μ z ^ α) ≤
           Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹ ∧
         Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹ ≤
-          C * (Real.exp (-p * φ z) * massRadius μ z ^ α) := sorry
+          C * (Real.exp (-p * φ z) * massRadius μ z ^ α) := by
+  …
+
+/-- Comparison of weighted `L^p` norms (for arbitrary `g₁, g₂`, measurable or not): if the
+densities are positive and measurable, `‖g₁‖^p d₁ ≤ C ‖g₂‖^p d₂` pointwise and `g₁` is
+`AEStronglyMeasurable` whenever `g₂` is, then `‖g₁‖_{L^p(d₁ dm)} ≤ C^{1/p} ‖g₂‖_{L^p(d₂ dm)}`. -/
+private theorem eLpNorm_withDensity_le {p : ℝ} (hp : 0 < p) {g₁ g₂ : ℂ → ℂ} {d₁ d₂ : ℂ → ℝ}
+    (hd₁ : Measurable d₁) (hd₂ : Measurable d₂) (hd₂0 : ∀ z, 0 < d₂ z)
+    (hmeas : AEStronglyMeasurable g₂ volume → AEStronglyMeasurable g₁ volume) {C : ℝ}
+    (hC : 0 < C) (h : ∀ z, ‖g₁ z‖ ^ p * d₁ z ≤ C * (‖g₂ z‖ ^ p * d₂ z)) :
+    eLpNorm g₁ (ENNReal.ofReal p) (volume.withDensity fun z ↦ ENNReal.ofReal (d₁ z)) ≤
+      ENNReal.ofReal C ^ (1 / p) *
+        eLpNorm g₂ (ENNReal.ofReal p) (volume.withDensity fun z ↦ ENNReal.ofReal (d₂ z)) := by
+  …
+
+/-- `‖f e^{-ψ}‖^p = ‖f‖^p e^{-pψ}`. -/
+private theorem norm_mul_exp_rpow (f : ℂ) (x p : ℝ) :
+    ‖f * (Real.exp (-x) : ℂ)‖ ^ p = ‖f‖ ^ p * Real.exp (-p * x) := by
+  …
 
 /-- **The weighted space is a Fock space** (p. 863): with `ψ, ν` as in `weightedSpace`,
 `(∫ |f|^p e^{-pφ} ρ^α dm)^{1/p} ≃ ‖f‖_{F^p_ψ}` for every `f`. -/
@@ -306,7 +373,8 @@ theorem weightedSpace_fockNorm (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDo
             (volume.withDensity fun z ↦ ENNReal.ofReal (massRadius μ z ^ α)) ∧
         eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) (ENNReal.ofReal p)
             (volume.withDensity fun z ↦ ENNReal.ofReal (massRadius μ z ^ α)) ≤
-          ENNReal.ofReal C * fockNorm ψ ν (ENNReal.ofReal p) f := sorry
+          ENNReal.ofReal C * fockNorm ψ ν (ENNReal.ofReal p) f := by
+  …
 
 end MMO
 ```
@@ -322,3 +390,50 @@ end MMO
   `p β = α + 2`: `Real.rpow_def_of_pos`, `Real.exp_add`, `field_simp` for `p * ((α+2)/p) = α + 2`.
 - `(massRadius ν z ^ 2)⁻¹` is a natural power; convert with `Real.rpow_natCast` and `Real.rpow_neg`
   to combine with `massRadius μ z ^ α` (real power).
+
+### 6.1 Formal proof (branch `impl/im-weighted`)
+
+All four statements are proved (`#print axioms`: `propext`, `Classical.choice`, `Quot.sound` only; every
+upstream declaration used is already proved). `weightedSpace` is character-identical to
+`comparator/statements.lean`. No frozen statement has an unused hypothesis (`hε` and `hp` are used; `K` is
+consumed by `IsRegularWeight`). The file builds without warnings.
+
+**Auxiliary lemmas added** (all `private`, in `WeightedSpaces.lean`):
+- `iteratedFDeriv_two_log_apply`: `D²(log w)(v,v) = D²w(v,v)/w − (Dw(v))²/w²` for `w ∈ C²`, `w > 0`
+  (`iteratedFDeriv_two_apply`, `fderiv (log ∘ w) = w⁻¹ • Dw` by `HasFDerivAt.log`, then
+  `HasFDerivAt.fun_smul` of `hasDerivAt_inv ∘ w` and `D(Dw)`).
+- `abs_laplacian_log_le`: `|Δ log w| ≤ 2(‖D²w‖/w + ‖Dw‖²/w²)`
+  (`InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`, `le_opNorm` with `‖1‖ = ‖I‖ = 1`).
+- `exp_neg_half_log_sq`: `exp(−½ log x)² = x⁻¹`.
+- `densityMeasure_le_smul`, `smul_densityMeasure_le`: `w' ≤ a w` (resp. `a w ≤ w'`) pointwise gives
+  `w' dm ≤ a(w dm)` (resp. `a(w dm) ≤ w' dm`) (`withDensity_mono`, `withDensity_smul'`).
+- `abs_log_sub_log_le`: `a ≤ Lb`, `b ≤ La` ⟹ `|log a − log b| ≤ log L`.
+- `ne_zero_of_smul_le`: `a μ ≤ ν`, `a > 0`, `μ ≠ 0` ⟹ `ν ≠ 0`.
+- `eLpNorm_withDensity_le`: for **arbitrary** `g₁, g₂ : ℂ → ℂ`, measurable densities `d₁, d₂` with `d₂ > 0`,
+  `‖g₁‖^p d₁ ≤ C‖g₂‖^p d₂` pointwise and "`g₂` AESM ⟹ `g₁` AESM" (w.r.t. `volume`):
+  `‖g₁‖_{L^p(d₁dm)} ≤ C^{1/p}‖g₂‖_{L^p(d₂dm)}`.
+- `norm_mul_exp_rpow`: `‖f e^{−x}‖^p = ‖f‖^p e^{−px}`.
+
+**Deviations from §3.**
+- `lemma16` (§3.1): `ρ' = exp(−½ log w_r)` (`= w_r^{−1/2}`; smoothness by `Real.contDiff_exp`,
+  `ContDiff.log`, no `ContDiff.rpow`), and `log ρ' = (−½) • log ∘ w_r` definitionally after `Real.log_exp`, so
+  `InnerProductSpace.laplacian_smul` applies. The scale is `T = max(1, C₁/ε)`, `r = 2A T^{1/γ}`; the lower bound
+  `ρ_r ≥ Tρ` comes without a case analysis on `t = ρ_r/ρ`: by the upper bound of `measure_rhoBall_bounds`
+  (`T ≥ 1`, so the `max` is `T^{1/γ}`), `μ_r(D(z, Tρ(z))) ≤ r⁻¹ · A T^{1/γ} = 1/2 < 1`, hence `Tρ < ρ_r`
+  (`measure_ball_lt_one_iff`). Then `C₁ρ_r⁻² ≤ (C₁/T²)ρ⁻² ≤ ερ⁻²`. The upper bound `ρ_r ≤ A'ρ` is
+  `massRadius_smul_comparison Cd r⁻¹` (instead of `(A r)^{1/γ}`), and `C = K A'` (using `K^{1/2} ≤ K`).
+- `lemma16_weight` (§3.2): as written; the integrability of `log ρ'·Δχ`, `χw`, `χΔ log ρ'` is "continuous
+  with compact support"; `finite_of_compact` through `densityMeasure w' ≤ (1+ε)(densityMeasure w)`.
+- `weightedSpace` (§3.3): step 5 is done in logarithmic form, which avoids the sign split on `α + 2`:
+  with `X = −pφ + α log ρ_μ` and `Y = −pψ − 2 log ρ_ν`,
+  `Y − X = p(φ − φ̃) + (α+2)(log ρ' − log ρ_μ) − 2(log ρ_ν − log ρ_μ)` (from `pβ = α + 2`), so
+  `|Y − X| ≤ M := pC₁ + |α+2| log(C₁C₂) + 2 log(C₁C₃)` and `C = max(C₁C₃, e^M)`.
+- `weightedSpace_fockNorm` (§3.4): **the claim of step 1 is wrong in this Mathlib**:
+  `eLpNorm_eq_lintegral_rpow_enorm_toReal` needs `AEStronglyMeasurable` (otherwise `eLpNorm = ∞`). The proof
+  splits on the measurability of `f e^{−φ}` (resp. `f e^{−ψ}`) w.r.t. `volume`: the two are AESM together
+  (factor `e^{φ−ψ}`, continuous and nonvanishing); in the AESM case they are AESM for `d dm`
+  (`withDensity_absolutelyContinuous`) and the blueprint argument applies (`lintegral_withDensity_eq_lintegral_mul_non_measurable`); otherwise the
+  right-hand side `eLpNorm` is `∞` for `d₂ dm` (`withDensity_absolutelyContinuous'`, `d₂ > 0`), and `C > 0`.
+  `C' = max(C, 1)` and `C^{1/p} ≤ C'`.
+
+No new mistake of the paper was found beyond §1.1.
