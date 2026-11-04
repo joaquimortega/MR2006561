@@ -11,7 +11,7 @@ Blueprint: `blueprint/M13_SampInt.md`.
   partial sums) and the geometric contradiction (`exists_sum_massRadius_mul_div_sq_gt`).
 * Corollary 32 (deleting finitely many points of a sampling sequence).
 * Beurling's `σ^p_φ(z, Λ)` (`beurlingSigma`), its positivity, Beurling's insertion bound,
-  Lemma 33 and a uniform version for adding a bounded number of clustered points (used in §8).
+  Lemma 33 and a uniform version for adding a bounded number of separated points (used in §8).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -69,9 +69,10 @@ theorem beurlingSigma_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
 
 /-- **Beurling's insertion bound** ([Beu, Lemma 4, p. 353]; paper, proof of Lemma 33):
 `M(Λ ∪ {z}) ≤ M(Λ) + (1 + C₀ M(Λ)) / c` whenever `σ(z, Λ) > c > 0`, where `C₀` bounds the
-point evaluation at `z` (`C₀ = 1` for `p = ∞`; the paper's `(1 + 2M)/σ` is the case `C₀ = 1`). -/
+point evaluation at `z` (`C₀ = 1` for `p = ∞`; the paper's `(1 + 2M)/σ` is the case `C₀ = 1`).
+(`hφ` makes the triangle inequality `fockNorm_add_le` of M07 available.) -/
 theorem beurling_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ} {M C₀ c : ℝ≥0}
-    {z : ℂ} (hp : 1 ≤ p) (hM : IsInterpolatingWith φ μ p Λ M)
+    {z : ℂ} (hφ : Continuous φ) (hp : 1 ≤ p) (hM : IsInterpolatingWith φ μ p Λ M)
     (hC₀ : ∀ f : ℂ → ℂ, MemFock φ μ p f →
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ C₀ * fockNorm φ μ p f)
     (hc : 0 < c) (hσ : (c : ℝ≥0∞) < beurlingSigma φ μ p z Λ) :
@@ -83,12 +84,14 @@ theorem isInterpolating_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hI : IsInterpolating φ μ p Λ) (z : ℂ) :
     IsInterpolating φ μ p (insert z Λ) := sorry
 
-/-- Translation invariance of `σ` (Lemma 22(b) applied to the competitors). -/
+/-- Translation invariance of `σ` (Lemma 22(b) applied to the competitors), for the standard
+translate `τ_x = tau x (ρ(x))` (M11) and any entire `H`. -/
 theorem beurlingSigma_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     (x : ℂ) {H : ℂ → ℂ} (hH : Differentiable ℂ H) (p : ℝ≥0∞) (z : ℂ) (Λ : Set ℂ) :
-    beurlingSigma (fun ζ ↦ φ (scaledTransl (densityMeasure w) x ζ) - (H ζ).re)
-        (densityMeasure (translDensity w x)) p z (translSet (densityMeasure w) x Λ) =
-      beurlingSigma φ (densityMeasure w) p (scaledTransl (densityMeasure w) x z) Λ := sorry
+    beurlingSigma (fun ζ ↦ φ (tau x (massRadius (densityMeasure w) x) ζ) - (H ζ).re)
+        (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p z
+        (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) =
+      beurlingSigma φ (densityMeasure w) p (tau x (massRadius (densityMeasure w) x) z) Λ := sorry
 
 /-- The lower bound for `σ` in the proof of Lemma 33 (p. 896): `σ(z, Λ) ≥ A > 0` whenever
 `|z - λ| ≥ ε ρ(z)` for all `λ ∈ Λ` (the paper's `d_φ(z, Λ) ≥ ε`). -/
@@ -109,15 +112,16 @@ theorem lemma33 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {
         ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
           IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M)) := sorry
 
-/-- **Lemma 33, uniform version for clusters** (needed in the proof of Lemma 45, p. 909): adding
-at most `N` points, all within `ρ(z₀)/ε` of a centre `z₀` and `ε`-separated from each other and
-from `Λ`, multiplies the interpolation constant by at most `C(N, ε)`. -/
+/-- **Lemma 33, uniform version for finite sets** (needed in the proof of Lemma 45, p. 909):
+adding at most `N` points, `ε`-separated from each other and from `Λ`
+(`ε ρ(b) ≤ |a - b|`), gives an interpolating sequence with constant `C (1 + M)`, where
+`C = C(N, ε, Λ)` does not depend on the added points nor on the interpolation constant `M` of `Λ`.
+(No bound on the diameter of the added set is needed.) -/
 theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
-      ∀ (z₀ : ℂ) (F : Finset ℂ), F.card ≤ N →
-        (∀ b ∈ F, dist b z₀ ≤ massRadius (densityMeasure w) z₀ / ε) →
+      ∀ F : Finset ℂ, F.card ≤ N →
         (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
         IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M)) := sorry
 
