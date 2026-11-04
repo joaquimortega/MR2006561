@@ -753,20 +753,104 @@ def densityLogPot (g : ℂ → ℝ) (z : ℂ) : ℝ :=
 /-- The logarithmic potential of a smooth compactly supported function is smooth: it is
 `(2π)⁻¹ (g ⋆ log |·|)`, the convolution of `g` with a locally integrable function. -/
 theorem contDiff_densityLogPot {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
-    (hc : HasCompactSupport g) : ContDiff ℝ (⊤ : ℕ∞) (densityLogPot g) := sorry
+    (hc : HasCompactSupport g) : ContDiff ℝ (⊤ : ℕ∞) (densityLogPot g) := by
+  have hL : LocallyIntegrable (fun x : ℂ ↦ Real.log ‖x‖) := by
+    simpa using OC.locallyIntegrable_log_norm_sub 0
+  have e : densityLogPot g = fun z ↦ (2 * Real.pi)⁻¹ *
+      convolution g (fun x : ℂ ↦ Real.log ‖x‖) (ContinuousLinearMap.lsmul ℝ ℝ) volume z := by
+    funext z
+    simp [densityLogPot, convolution_def]
+  rw [e]
+  exact contDiff_const.mul (hc.contDiff_convolution_left _ hg hL)
+
+/-- `∫ f d(w dm) = ∫ f w dm` for a measurable `w ≥ 0`. -/
+theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Measurable w) (hw0 : ∀ z, 0 ≤ w z)
+    (f : ℂ → ℝ) : ∫ z, f z ∂(densityMeasure w) = ∫ z, f z * w z := by
+  have e : densityMeasure w = volume.withDensity (fun z ↦ ((w z).toNNReal : ℝ≥0∞)) := rfl
+  rw [e, integral_withDensity_eq_integral_smul hw.real_toNNReal]
+  congr 1
+  funext z
+  rw [NNReal.smul_def, Real.coe_toNNReal _ (hw0 z), smul_eq_mul, mul_comm]
 
 /-- `Δ (densityLogPot g) = g` in the sense of distributions, for `g ≥ 0` continuous with compact
 support. -/
 theorem integral_densityLogPot_mul_laplacian {g : ℂ → ℝ} (hg : Continuous g)
     (hc : HasCompactSupport g) (hg0 : ∀ z, 0 ≤ g z) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hχc : HasCompactSupport χ) :
-    ∫ z, densityLogPot g z * Laplacian.laplacian χ z = ∫ z, χ z * g z := sorry
+    ∫ z, densityLogPot g z * Laplacian.laplacian χ z = ∫ z, χ z * g z := by
+  set ν := densityMeasure g with hνdef
+  have hgi : Integrable g := hg.integrable_of_hasCompactSupport hc
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hgi.2
+  have hνS : ν (tsupport g)ᶜ = 0 := by
+    rw [hνdef, densityMeasure, withDensity_apply _ (isClosed_tsupport g).measurableSet.compl,
+      ← lintegral_zero (μ := volume.restrict (tsupport g)ᶜ)]
+    refine setLIntegral_congr_fun (isClosed_tsupport g).measurableSet.compl fun z hz ↦ ?_
+    simp [image_eq_zero_of_notMem_tsupport hz]
+  have h3 := OC.integral_logPotential_mul_laplacian ν hc hνS χ hχ hχc
+  have h4 : ∀ z, ∫ ζ, Real.log ‖z - ζ‖ ∂ν = ∫ ζ, g ζ * Real.log ‖z - ζ‖ := fun z ↦ by
+    rw [integral_densityMeasure hg.measurable hg0]
+    simp_rw [mul_comm]
+  have h5 : ∫ ζ, χ ζ ∂ν = ∫ ζ, χ ζ * g ζ := integral_densityMeasure hg.measurable hg0 χ
+  have hπ : (2 * Real.pi) ≠ 0 := by positivity
+  calc ∫ z, densityLogPot g z * Laplacian.laplacian χ z
+      = ∫ z, (2 * Real.pi)⁻¹ * ((∫ ζ, Real.log ‖z - ζ‖ ∂ν) * Laplacian.laplacian χ z) := by
+        congr 1
+        funext z
+        rw [densityLogPot, h4]
+        ring
+    _ = ∫ z, χ z * g z := by
+        rw [integral_const_mul, h3, h5, ← mul_assoc, inv_mul_cancel₀ hπ, one_mul]
 
 /-- **Elliptic regularity for weights**: a weight whose Laplacian has a nonnegative `C^∞` density
 is `C^∞`.  (`0 ≤ w` is needed: `densityMeasure w` only sees `max w 0`.) -/
 theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
     (hψ : IsSubharmonicWeight univ ψ (densityMeasure w)) (hw : ContDiff ℝ (⊤ : ℕ∞) w)
-    (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := sorry
+    (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := by
+  rw [contDiff_iff_contDiffAt]
+  intro z₀
+  set R := ‖z₀‖ + 1 with hRdef
+  have hR : 0 < R := by positivity
+  let b : ContDiffBump (0 : ℂ) := ⟨R, 2 * R, hR, by linarith⟩
+  set g : ℂ → ℝ := fun z ↦ b z * w z with hgdef
+  have hgc : ContDiff ℝ (⊤ : ℕ∞) g := b.contDiff.mul hw
+  have hgs : HasCompactSupport g := b.hasCompactSupport.mul_right
+  have hg0 : ∀ z, 0 ≤ g z := fun z ↦ mul_nonneg b.nonneg (hw0 z)
+  have hgB : ∀ z ∈ ball (0 : ℂ) R, g z = w z := fun z hz ↦ by
+    simp only [hgdef, b.one_of_mem_closedBall (ball_subset_closedBall hz), one_mul]
+  set u := densityLogPot g with hudef
+  have hu : ContDiff ℝ (⊤ : ℕ∞) u := contDiff_densityLogPot hgc hgs
+  have hψc : Continuous ψ := continuousOn_univ.mp hψ.continuousOn
+  have hweak : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      tsupport χ ⊆ ball 0 R → ∫ z, (ψ z - u z) * Laplacian.laplacian χ z = 0 := by
+    intro χ hχ hχc hχs
+    have hΔc := OC.continuous_laplacian (hχ.of_le (by simp))
+    have hΔs := OC.hasCompactSupport_laplacian hχc
+    have h1 : ∫ z, ψ z * Laplacian.laplacian χ z = ∫ z, χ z * w z := by
+      rw [hψ.laplacian_eq χ hχ hχc (subset_univ _),
+        integral_densityMeasure hw.continuous.measurable hw0]
+    have h2 : ∫ z, u z * Laplacian.laplacian χ z = ∫ z, χ z * g z :=
+      integral_densityLogPot_mul_laplacian hgc.continuous hgs hg0 hχ hχc
+    have h3 : ∫ z, χ z * g z = ∫ z, χ z * w z := by
+      congr 1
+      funext z
+      by_cases hz : z ∈ ball (0 : ℂ) R
+      · rw [hgB z hz]
+      · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hz (hχs h)), zero_mul, zero_mul]
+    have hi1 : Integrable (fun z ↦ ψ z * Laplacian.laplacian χ z) :=
+      (hψc.mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+    have hi2 : Integrable (fun z ↦ u z * Laplacian.laplacian χ z) :=
+      (hu.continuous.mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+    simp_rw [sub_mul]
+    rw [integral_sub hi1 hi2, h1, h2, h3, sub_self]
+  have hharm := OC.harmonicOnNhd_of_weakHarmonic isOpen_ball
+    (hψc.sub hu.continuous).continuousOn hweak
+  have hz₀ : z₀ ∈ ball (0 : ℂ) R := by
+    rw [mem_ball, dist_zero_right]
+    linarith
+  have h1 : ContDiffAt ℝ (⊤ : ℕ∞) (fun z ↦ ψ z - u z) z₀ :=
+    (HarmonicAt.analyticAt (hharm z₀ hz₀)).contDiffAt
+  have h2 := h1.add hu.contDiffAt
+  simpa using h2
 
 /-- The regularised weight `ψ = φ + V` is `C^∞`. -/
 theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
