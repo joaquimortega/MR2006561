@@ -141,8 +141,8 @@ theorem fockNorm_le_of_ne_top (h : IsComparableWeight φ μ ψ ν C) (hφ : Meas
   simp only [fockNorm, hp, ↓reduceIte]
   exact h.eLpNorm_le_of_measurable hφ hψ hp f
 
-/-- `fockNorm_le` under the (necessary) measurability of `φ` and `ψ`. -/
-theorem fockNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+/-- `fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+theorem fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℂ → ℂ) :
     fockNorm ψ ν p f ≤ ENNReal.ofReal (Real.exp C * C ^ 2) * fockNorm φ μ p f := by
   have hC2 : 1 ≤ ENNReal.ofReal (C ^ 2) := ENNReal.one_le_ofReal.mpr (one_le_pow₀ h.one_le)
@@ -162,17 +162,9 @@ theorem fockNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : 
         simpa using ENNReal.rpow_le_rpow_of_exponent_le hC2 ht
       _ = _ := by ring
 
-/-- `‖f‖_{F^p_ψ} ≤ e^C C² ‖f‖_{F^p_φ}` for `p ≥ 1`.
-**False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `fockNorm_le_of_measurable`. -/
-theorem fockNorm_le (h : IsComparableWeight φ μ ψ ν C) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℂ → ℂ) :
-    fockNorm ψ ν p f ≤ ENNReal.ofReal (Real.exp C * C ^ 2) * fockNorm φ μ p f := sorry
-
-/-- `exists_fockNorm_le` under the (necessary) measurability of `φ` and `ψ`.  For `p = 0` the
+/-- `exists_fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1).  For `p = 0` the
 constant is `1` (not `0`: `eLpNorm g 0 σ = ∞` if `g` is not `AEStronglyMeasurable`). -/
-theorem exists_fockNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+theorem exists_fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) :
     ∃ c : ℝ≥0, ∀ f : ℂ → ℂ, fockNorm ψ ν p f ≤ c * fockNorm φ μ p f := by
   by_cases hp : p = ∞
@@ -184,28 +176,13 @@ theorem exists_fockNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) 
       ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top), mul_assoc]
     exact h.fockNorm_le_of_ne_top hφ hψ hp f
 
-/-- For every `p` (with a `p`-dependent constant).
-**False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `exists_fockNorm_le_of_measurable`. -/
-theorem exists_fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) :
-    ∃ c : ℝ≥0, ∀ f : ℂ → ℂ, fockNorm ψ ν p f ≤ c * fockNorm φ μ p f := sorry
-
-/-- `memFock_iff` under the (necessary) measurability of `φ` and `ψ`. -/
-theorem memFock_iff_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+/-- `memFock_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+theorem memFock_iff (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) (f : ℂ → ℂ) : MemFock ψ ν p f ↔ MemFock φ μ p f := by
-  obtain ⟨c, hc⟩ := h.exists_fockNorm_le_of_measurable hφ hψ p
-  obtain ⟨c', hc'⟩ := h.symm.exists_fockNorm_le_of_measurable hψ hφ p
+  obtain ⟨c, hc⟩ := h.exists_fockNorm_le hφ hψ p
+  obtain ⟨c', hc'⟩ := h.symm.exists_fockNorm_le hψ hφ p
   exact ⟨fun hf ↦ ⟨hf.1, (hc' f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.2)⟩,
     fun hf ↦ ⟨hf.1, (hc f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.2)⟩⟩
-
-/-- **False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `memFock_iff_of_measurable`. -/
-theorem memFock_iff (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (f : ℂ → ℂ) :
-    MemFock ψ ν p f ↔ MemFock φ μ p f := sorry
 
 theorem seqNorm_le (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (Λ : Set ℂ) (v : ℂ → ℂ) :
     seqNorm ψ p Λ v ≤ ENNReal.ofReal (Real.exp C) * seqNorm φ p Λ v := by
@@ -237,15 +214,15 @@ theorem isSampling_of_isSampling_of_measurable (h : IsComparableWeight φ μ ψ 
     (hφ : Measurable φ) (hψ : Measurable ψ) {p : ℝ≥0∞} {Λ : Set ℂ}
     (hs : IsSampling φ μ p Λ) : IsSampling ψ ν p Λ := by
   obtain ⟨Cs, hCs, hs⟩ := hs
-  obtain ⟨c, hc⟩ := h.exists_fockNorm_le_of_measurable hφ hψ p
-  obtain ⟨c', hc'⟩ := h.symm.exists_fockNorm_le_of_measurable hψ hφ p
+  obtain ⟨c, hc⟩ := h.exists_fockNorm_le hφ hψ p
+  obtain ⟨c', hc'⟩ := h.symm.exists_fockNorm_le hψ hφ p
   set e : ℝ≥0 := Real.toNNReal (Real.exp C)
   have he : ∀ v, seqNorm ψ p Λ v ≤ e * seqNorm φ p Λ v := fun v ↦ h.seqNorm_le p Λ v
   have he' : ∀ v, seqNorm φ p Λ v ≤ e * seqNorm ψ p Λ v := fun v ↦ h.symm.seqNorm_le p Λ v
   set K : ℝ≥0 := max 1 (max (c * Cs * e) (e * Cs * c'))
   have hK0 : (K : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr (lt_max_of_lt_left one_pos).ne'
   refine ⟨K, lt_max_of_lt_left one_pos, fun f hf ↦ ?_⟩
-  obtain ⟨h1, h2⟩ := hs f ((h.memFock_iff_of_measurable hφ hψ p f).mp hf)
+  obtain ⟨h1, h2⟩ := hs f ((h.memFock_iff hφ hψ p f).mp hf)
   constructor
   · intro hp
     have h1' : seqNorm φ p Λ f ≤ Cs * fockNorm φ μ p f :=
@@ -264,18 +241,11 @@ theorem isSampling_of_isSampling_of_measurable (h : IsComparableWeight φ μ ψ 
       _ ≤ K * seqNorm ψ p Λ f := by
           gcongr; exact le_max_of_le_right (le_max_left _ _)
 
-/-- `isSampling_iff` under the (necessary) measurability of `φ` and `ψ`. -/
-theorem isSampling_iff_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+/-- `isSampling_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+theorem isSampling_iff (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling ψ ν p Λ ↔ IsSampling φ μ p Λ :=
   ⟨h.symm.isSampling_of_isSampling_of_measurable hψ hφ,
     h.isSampling_of_isSampling_of_measurable hφ hψ⟩
-
-/-- **False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `isSampling_iff_of_measurable`. -/
-theorem isSampling_iff (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (Λ : Set ℂ) :
-    IsSampling ψ ν p Λ ↔ IsSampling φ μ p Λ := sorry
 
 /-- Transfer of interpolation, one direction, under the measurability of `φ` and `ψ`. -/
 theorem isInterpolating_of_isInterpolating_of_measurable (h : IsComparableWeight φ μ ψ ν C)
@@ -284,21 +254,14 @@ theorem isInterpolating_of_isInterpolating_of_measurable (h : IsComparableWeight
   intro v hv
   obtain ⟨f, hf, hfv⟩ :=
     hi v ((h.symm.seqNorm_le p Λ v).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv))
-  exact ⟨f, (h.memFock_iff_of_measurable hφ hψ p f).mpr hf, hfv⟩
+  exact ⟨f, (h.memFock_iff hφ hψ p f).mpr hf, hfv⟩
 
-/-- `isInterpolating_iff` under the (necessary) measurability of `φ` and `ψ`. -/
-theorem isInterpolating_iff_of_measurable (h : IsComparableWeight φ μ ψ ν C)
+/-- `isInterpolating_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+theorem isInterpolating_iff (h : IsComparableWeight φ μ ψ ν C)
     (hφ : Measurable φ) (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsInterpolating ψ ν p Λ ↔ IsInterpolating φ μ p Λ :=
   ⟨h.symm.isInterpolating_of_isInterpolating_of_measurable hψ hφ,
     h.isInterpolating_of_isInterpolating_of_measurable hφ hψ⟩
-
-/-- **False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `isInterpolating_iff_of_measurable`. -/
-theorem isInterpolating_iff (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (Λ : Set ℂ) :
-    IsInterpolating ψ ν p Λ ↔ IsInterpolating φ μ p Λ := sorry
 
 end IsComparableWeight
 
@@ -670,42 +633,21 @@ theorem isComparableWeight_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ�
   le_massRadius z := ((inv_mul_le_iff₀ hC).mp (hρ z).1).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg μ₂ z))
 
-/-- `isSampling_iff_of_comparable` under the (necessary) measurability of `φ₁` and `φ₂`. -/
-theorem isSampling_iff_of_comparable_of_measurable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
+/-- `isSampling_iff_of_comparable` (the weights must be measurable; M08 §7.1). -/
+theorem isSampling_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
     (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
     (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
     (hm₁ : Measurable φ₁) (hm₂ : Measurable φ₂) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsSampling φ₁ μ₁ p Λ ↔ IsSampling φ₂ μ₂ p Λ :=
-  ((isComparableWeight_of_comparable hC hφ hρ).isSampling_iff_of_measurable hm₁ hm₂ p Λ).symm
+  ((isComparableWeight_of_comparable hC hφ hρ).isSampling_iff hm₁ hm₂ p Λ).symm
 
-/-- `isInterpolating_iff_of_comparable` under the (necessary) measurability of `φ₁` and `φ₂`. -/
-theorem isInterpolating_iff_of_comparable_of_measurable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ}
+/-- `isInterpolating_iff_of_comparable` (the weights must be measurable; M08 §7.1). -/
+theorem isInterpolating_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ}
     {C : ℝ} (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
     (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
     (hm₁ : Measurable φ₁) (hm₂ : Measurable φ₂) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsInterpolating φ₁ μ₁ p Λ ↔ IsInterpolating φ₂ μ₂ p Λ :=
-  ((isComparableWeight_of_comparable hC hφ hρ).isInterpolating_iff_of_measurable hm₁ hm₂ p
+  ((isComparableWeight_of_comparable hC hφ hρ).isInterpolating_iff hm₁ hm₂ p
     Λ).symm
-
-/-- Sampling for comparable weights `|φ₁ - φ₂| ≤ C`, `C⁻¹ ρ₁ ≤ ρ₂ ≤ C ρ₁` (no doubling needed;
-`C > 0` excludes the degenerate `ρ₂ ≡ 0`).
-**False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `isSampling_iff_of_comparable_of_measurable`. -/
-theorem isSampling_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ} (hC : 0 < C)
-    (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
-    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
-    (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling φ₁ μ₁ p Λ ↔ IsSampling φ₂ μ₂ p Λ := sorry
-
-/-- Interpolation for comparable weights (as `isSampling_iff_of_comparable`).
-**False as stated** (kept `sorry`, reported): without measurability of the weights,
-`eLpNorm` is `∞` for the non-`AEStronglyMeasurable` `f e^{-ψ}`; counterexample `φ = |z|²`,
-`ψ = φ + 1_V` with `V` not Lebesgue measurable, `μ = ν = volume`, `C = 1` (M08 doc §7).  The
-corrected form, with `Measurable` hypotheses, is `isInterpolating_iff_of_comparable_of_measurable`. -/
-theorem isInterpolating_iff_of_comparable {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {C : ℝ}
-    (hC : 0 < C) (hφ : ∀ z, |φ₁ z - φ₂ z| ≤ C)
-    (hρ : ∀ z, C⁻¹ * massRadius μ₁ z ≤ massRadius μ₂ z ∧ massRadius μ₂ z ≤ C * massRadius μ₁ z)
-    (p : ℝ≥0∞) (Λ : Set ℂ) : IsInterpolating φ₁ μ₁ p Λ ↔ IsInterpolating φ₂ μ₂ p Λ := sorry
 
 end MMO
