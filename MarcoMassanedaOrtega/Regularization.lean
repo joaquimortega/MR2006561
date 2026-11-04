@@ -216,8 +216,145 @@ theorem densityMeasure_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
   unfold densityMeasure
   simp_rw [ofReal_smoothedDens hμ]
 
+/-- `∫ f d(w dm) = ∫ f w dm` for a measurable `w ≥ 0`. -/
+theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Measurable w) (hw0 : ∀ z, 0 ≤ w z)
+    (f : ℂ → ℝ) : ∫ z, f z ∂(densityMeasure w) = ∫ z, f z * w z := by
+  have e : densityMeasure w = volume.withDensity (fun z ↦ ((w z).toNNReal : ℝ≥0∞)) := rfl
+  rw [e, integral_withDensity_eq_integral_smul hw.real_toNNReal]
+  congr 1
+  funext z
+  rw [NNReal.smul_def, Real.coe_toNNReal _ (hw0 z), smul_eq_mul, mul_comm]
+
+/-- The smooth piece `w_k(x) = ∫_{A_k} k_{2^{k-1}}(x - ζ) dμ(ζ)`. -/
+def pieceDens (μ : Measure ℂ) (k : ℤ) (x : ℂ) : ℝ :=
+  ∫ ζ, OC.bumpKernel ((2 : ℝ) ^ (k - 1)) (x - ζ) ∂(μ.restrict (dyadicPiece μ k))
+
+theorem pieceDens_nonneg (k : ℤ) (x : ℂ) : 0 ≤ pieceDens μ k x :=
+  integral_nonneg fun _ ↦ OC.bumpKernel_nonneg (zpow_pos two_pos _) _
+
+theorem contDiff_pieceDens (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    ContDiff ℝ (⊤ : ℕ∞) (pieceDens μ k) := by
+  have := hμ.isLocallyFiniteMeasure
+  exact contDiff_integral_comp_sub (OC.contDiff_bumpKernel (zpow_pos two_pos _))
+    (OC.hasCompactSupport_bumpKernel (zpow_pos two_pos _))
+
+theorem integrable_bumpKernel_comp_sub (hμ : IsDoublingMeasure μ Cd) {t : ℝ} (ht : 0 < t)
+    (A : Set ℂ) (x : ℂ) :
+    Integrable (fun ζ ↦ OC.bumpKernel t (x - ζ)) (μ.restrict A) := by
+  have := hμ.isLocallyFiniteMeasure
+  exact ((OC.contDiff_bumpKernel ht).continuous.comp
+    (continuous_const.sub continuous_id)).integrable_of_hasCompactSupport
+    ((OC.hasCompactSupport_bumpKernel ht).comp_homeomorph (Homeomorph.subLeft x))
+
+theorem eventually_mem_closedBall_norm_add_one (x₀ : ℂ) :
+    ∀ᶠ x in 𝓝 x₀, x ∈ closedBall (0 : ℂ) (‖x₀‖ + 1) := by
+  have hmem : x₀ ∈ ball (0 : ℂ) (‖x₀‖ + 1) := by
+    rw [mem_ball, dist_zero_right]
+    linarith
+  exact Filter.mem_of_superset (isOpen_ball.mem_nhds hmem) ball_subset_closedBall
+
+/-- Locally, `W = ∑_{k ∈ F} w_k`. -/
+theorem smoothedDensity_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
+    (hF : ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F) {x : ℂ} (hx : x ∈ closedBall (0 : ℂ) R) :
+    OC.smoothedDensity μ (smoothingRadius μ) x = ∑ k ∈ F, ENNReal.ofReal (pieceDens μ k x) := by
+  unfold OC.smoothedDensity
+  rw [lintegral_eq_sum_dyadicPiece hμ (F := F)]
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have ht : (0 : ℝ) < 2 ^ (k - 1) := zpow_pos two_pos _
+    rw [setLIntegral_congr_fun (measurableSet_dyadicPiece hμ k)
+      (g := fun ζ ↦ ENNReal.ofReal (OC.bumpKernel ((2 : ℝ) ^ (k - 1)) (x - ζ)))
+      (fun ζ hζ ↦ by simp only [smoothingRadius_eq_of_mem hζ]), pieceDens,
+      ofReal_integral_eq_lintegral_ofReal (integrable_bumpKernel_comp_sub hμ ht _ x)
+        (Eventually.of_forall fun _ ↦ OC.bumpKernel_nonneg ht _)]
+  · intro ζ hζ
+    refine hF x hx ζ ?_
+    by_contra h
+    apply hζ
+    rw [OC.bumpKernel_eq_zero (smoothingRadius_pos ζ) (by rw [← dist_eq_norm]; exact (not_le.1 h).le),
+      ENNReal.ofReal_zero]
+
+theorem smoothedDens_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
+    (hF : ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F) {x : ℂ} (hx : x ∈ closedBall (0 : ℂ) R) :
+    smoothedDens μ x = ∑ k ∈ F, pieceDens μ k x := by
+  rw [smoothedDens, smoothedDensity_eq_sum hμ hF hx,
+    ← ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ pieceDens_nonneg k x),
+    ENNReal.toReal_ofReal (Finset.sum_nonneg fun k _ ↦ pieceDens_nonneg k x)]
+
+theorem smoothedDens_eventuallyEq_sum (hμ : IsDoublingMeasure μ Cd) (x₀ : ℂ) :
+    ∃ F : Finset ℤ, smoothedDens μ =ᶠ[𝓝 x₀] fun x ↦ ∑ k ∈ F, pieceDens μ k x := by
+  obtain ⟨F, hF⟩ := exists_finset_smoothingIndex hμ (‖x₀‖ + 1)
+  exact ⟨F, (eventually_mem_closedBall_norm_add_one x₀).mono fun x hx ↦
+    smoothedDens_eq_sum hμ hF hx⟩
+
 theorem contDiff_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
-    ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := sorry
+    ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := by
+  rw [contDiff_iff_contDiffAt]
+  intro x₀
+  obtain ⟨F, hev⟩ := smoothedDens_eventuallyEq_sum hμ x₀
+  exact (ContDiff.sum fun k _ ↦ contDiff_pieceDens hμ k).contDiffAt.congr_of_eventuallyEq hev
+
+/-- `‖D^j w(x)‖ ≤ M_j 6^{j+2} ρ(x)^{-j-2}` from `‖D^j k_t‖ ≤ M_j t^{-j-2}`. -/
+theorem norm_iteratedFDeriv_smoothedDens_le (hμ : IsDoublingMeasure μ Cd) {j : ℕ} {M : ℝ}
+    (hM : 0 ≤ M) (hk : ∀ t : ℝ, 0 < t → ∀ y : ℂ,
+      ‖iteratedFDeriv ℝ j (OC.bumpKernel t) y‖ ≤ M / t ^ (j + 2)) (x : ℂ) :
+    ‖iteratedFDeriv ℝ j (smoothedDens μ) x‖ ≤ M * 6 ^ (j + 2) / massRadius μ x ^ (j + 2) := by
+  have := hμ.isLocallyFiniteMeasure
+  have hρ := hμ.massRadius_pos x
+  obtain ⟨F, hev⟩ := smoothedDens_eventuallyEq_sum hμ x
+  set c := M * 6 ^ (j + 2) / massRadius μ x ^ (j + 2) with hcdef
+  have hc0 : 0 ≤ c := by positivity
+  set B : ℂ → ℝ := (closedBall x (massRadius μ x)).indicator fun _ ↦ c with hBdef
+  have hBint : Integrable B μ :=
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const (hμ.measure_closedBall_lt_top x _).ne)
+  have hB0 : ∀ ζ, 0 ≤ B ζ := fun ζ ↦ indicator_nonneg (fun _ _ ↦ hc0) ζ
+  have hpt : ∀ k : ℤ, ∀ ζ ∈ dyadicPiece μ k,
+      ‖iteratedFDeriv ℝ j (OC.bumpKernel ((2 : ℝ) ^ (k - 1))) (x - ζ)‖ ≤ B ζ := by
+    intro k ζ hζ
+    rw [← smoothingRadius_eq_of_mem hζ]
+    have hs := smoothingRadius_pos (μ := μ) ζ
+    by_cases hd : dist x ζ ≤ smoothingRadius μ ζ
+    · obtain ⟨-, -, h3, h4⟩ := smoothingRadius_local hμ hd
+      rw [hBdef, indicator_of_mem (by rw [mem_closedBall, dist_comm]; linarith)]
+      refine (hk _ hs _).trans ?_
+      rw [hcdef, div_le_div_iff₀ (by positivity) (by positivity)]
+      have h5 : massRadius μ x ^ (j + 2) ≤ (6 * smoothingRadius μ ζ) ^ (j + 2) :=
+        pow_le_pow_left₀ hρ.le h3.le _
+      rw [mul_pow] at h5
+      calc M * massRadius μ x ^ (j + 2) ≤ M * (6 ^ (j + 2) * smoothingRadius μ ζ ^ (j + 2)) := by
+            gcongr
+        _ = M * 6 ^ (j + 2) * smoothingRadius μ ζ ^ (j + 2) := by ring
+    · rw [iteratedFDeriv_bumpKernel_eq_zero hs j (by rw [← dist_eq_norm]; exact not_le.1 hd),
+        norm_zero]
+      exact hB0 ζ
+  calc ‖iteratedFDeriv ℝ j (smoothedDens μ) x‖
+      = ‖∑ k ∈ F, iteratedFDeriv ℝ j (pieceDens μ k) x‖ := by
+        rw [(hev.iteratedFDeriv ℝ j).eq_of_nhds,
+          iteratedFDeriv_sum (fun k _ ↦ (contDiff_pieceDens hμ k).of_le (by simp)),
+          Finset.sum_apply]
+    _ ≤ ∑ k ∈ F, ‖iteratedFDeriv ℝ j (pieceDens μ k) x‖ := norm_sum_le _ _
+    _ ≤ ∑ k ∈ F, ∫ ζ in dyadicPiece μ k, B ζ ∂μ := by
+        refine Finset.sum_le_sum fun k _ ↦ ?_
+        have ht : (0 : ℝ) < 2 ^ (k - 1) := zpow_pos two_pos _
+        have e : pieceDens μ k = fun x ↦
+            ∫ ζ, OC.bumpKernel ((2 : ℝ) ^ (k - 1)) (x - ζ) ∂(μ.restrict (dyadicPiece μ k)) := rfl
+        rw [e]
+        refine (norm_iteratedFDeriv_integral_comp_sub_le j (OC.contDiff_bumpKernel ht)
+          (OC.hasCompactSupport_bumpKernel ht) x).trans ?_
+        refine setIntegral_mono_on ?_ hBint.integrableOn (measurableSet_dyadicPiece hμ k) (hpt k)
+        exact (((OC.contDiff_bumpKernel ht).continuous_iteratedFDeriv (by simp)).comp
+          (continuous_const.sub continuous_id)).norm.integrable_of_hasCompactSupport
+          (((OC.hasCompactSupport_bumpKernel ht).iteratedFDeriv j).comp_homeomorph
+            (Homeomorph.subLeft x)).norm
+    _ = ∫ ζ in ⋃ k ∈ F, dyadicPiece μ k, B ζ ∂μ :=
+        (integral_biUnion_finset F (fun k _ ↦ measurableSet_dyadicPiece hμ k)
+          (pairwiseDisjoint_dyadicPiece μ _) (fun k _ ↦ hBint.integrableOn)).symm
+    _ ≤ ∫ ζ, B ζ ∂μ := setIntegral_le_integral hBint (Eventually.of_forall hB0)
+    _ = c := by
+        rw [hBdef, integral_indicator_const _ measurableSet_closedBall, Measure.real,
+          hμ.measure_closedBall_massRadius, ENNReal.toReal_one, one_smul]
 
 /-- `W(x) ≥ (π ρ(x)²)⁻¹ μ(D(x, ρ(x)/10))`. -/
 theorem smoothedDensity_ge (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
@@ -293,7 +430,21 @@ is used for Lemma 16, M20). -/
 theorem smoothedDens_deriv_bounds (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ x : ℂ,
       ‖fderiv ℝ (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 3 ∧
-        ‖iteratedFDeriv ℝ 2 (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 4 := sorry
+        ‖iteratedFDeriv ℝ 2 (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 4 := by
+  obtain ⟨M₁, hM₁, h1⟩ := exists_norm_iteratedFDeriv_bumpKernel_le 1
+  obtain ⟨M₂, hM₂, h2⟩ := exists_norm_iteratedFDeriv_bumpKernel_le 2
+  refine ⟨216 * M₁ + 1296 * M₂ + 1, by positivity, fun μ hμ x ↦ ⟨?_, ?_⟩⟩
+  · have hρ := hμ.massRadius_pos x
+    rw [← norm_iteratedFDeriv_one]
+    refine (norm_iteratedFDeriv_smoothedDens_le hμ hM₁ h1 x).trans ?_
+    norm_num
+    gcongr
+    linarith
+  · have hρ := hμ.massRadius_pos x
+    refine (norm_iteratedFDeriv_smoothedDens_le hμ hM₂ h2 x).trans ?_
+    norm_num
+    gcongr
+    linarith
 
 /-- **Sandwich for discs**: `μ{ζ : D(ζ, s(ζ)) ⊆ D(a, t)} ≤ ν(D(a, t)) ≤ μ{ζ : D(ζ, s(ζ)) ∩ D(a, t) ≠ ∅}`,
 with the two sets written as (measurable) inequalities. -/
@@ -762,15 +913,6 @@ theorem contDiff_densityLogPot {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ�
     simp [densityLogPot, convolution_def]
   rw [e]
   exact contDiff_const.mul (hc.contDiff_convolution_left _ hg hL)
-
-/-- `∫ f d(w dm) = ∫ f w dm` for a measurable `w ≥ 0`. -/
-theorem integral_densityMeasure {w : ℂ → ℝ} (hw : Measurable w) (hw0 : ∀ z, 0 ≤ w z)
-    (f : ℂ → ℝ) : ∫ z, f z ∂(densityMeasure w) = ∫ z, f z * w z := by
-  have e : densityMeasure w = volume.withDensity (fun z ↦ ((w z).toNNReal : ℝ≥0∞)) := rfl
-  rw [e, integral_withDensity_eq_integral_smul hw.real_toNNReal]
-  congr 1
-  funext z
-  rw [NNReal.smul_def, Real.coe_toNNReal _ (hw0 z), smul_eq_mul, mul_comm]
 
 /-- `Δ (densityLogPot g) = g` in the sense of distributions, for `g ≥ 0` continuous with compact
 support. -/
