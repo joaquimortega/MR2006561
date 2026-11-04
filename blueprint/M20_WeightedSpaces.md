@@ -9,23 +9,28 @@
 `weightedSpace` (main statement, exact copy of `comparator/statements.lean`), `weightedSpace_fockNorm`
 (the weighted space is `F^p_ψ` with equivalent norms).
 
-**Depends on.**
-- **M02** (core API): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingWeight.isDoublingMeasure`,
-  `IsDoublingMeasure.{smul, massRadius_pos, measure_ball_massRadius}`, `measure_rhoBall_bounds`,
-  `continuous_massRadius_any` (measurability of the densities in §3.4), `massRadius_nonneg`.
-- **M08**: `theorem14_regular` (the regularised weight `φ̃ = φ + V`, `Δφ̃ = w̃ dm`, regular, comparable to
-  `φ`), `smoothedDens_bounds`, `smoothedDens_deriv_bounds`, `contDiff_smoothedDens`,
-  `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`,
-  `IsComparableWeight`.
-- **Vendored OC:** `OC.integral_mul_laplacian_of_contDiffOn` (`∫ U Δχ = ∫ ΔU χ` for `U ∈ C²`),
-  `OC.IsSubharmonicWeight.integrable_mul`, `OC.continuous_laplacian`.
+**Depends on** (resolved; every name checked against the scaffold statement).
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.isDoublingMeasure` (§3.2, §3.3),
+  `IsDoublingMeasure.{smul, measure_ball_massRadius}` (§3.1), `IsDoublingMeasure.massRadius_pos`
+  (§3.3), `measure_rhoBall_bounds` (§3.1), `continuous_massRadius_any` (§3.4, measurability of the
+  densities).
+- **M08** (`Regularization.lean`, `Transfer.lean`): uses `theorem14_regular` (§3.3: the regularised
+  weight `φ̃ = φ + V`, `Δφ̃ = w̃ dm`, regular, comparable to `φ`), `smoothedDens`,
+  `contDiff_smoothedDens`, `smoothedDens_bounds`, `smoothedDens_deriv_bounds` (§3.1),
+  `IsComparableWeight` (its fields, §3.3), `isDoublingWith_of_comparable_measure`,
+  `massRadius_comparison_of_comparable_measure` (§3.3).
+- **Bridge** (`Bridge.lean`): uses `isSubharmonicWeight_iff_oc` (§3.2, to apply
+  `OC.IsSubharmonicWeight.integrable_mul`).
+- **OC** (vendored): uses `OC.integral_mul_laplacian_of_contDiffOn` (`∫ U Δχ = ∫ ΔU χ` for `U ∈ C²`),
+  `OC.IsSubharmonicWeight.integrable_mul`, `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian`
+  (§3.2).
 - **Mathlib:** `ContDiff.rpow` (with constant exponent), `ContDiff.log`, `Real.log_rpow`,
   `Real.rpow_def_of_pos`, `Real.rpow_add`, `Real.rpow_le_rpow`, `Real.rpow_neg`, `Real.exp_le_exp`,
   `laplacian_eq_iteratedFDeriv_complexPlane`, `withDensity_mono`, `withDensity_smul'`,
   `integral_withDensity_eq_integral_toReal_smul`, `eLpNorm_eq_lintegral_rpow_enorm_toReal`,
   `lintegral_withDensity_eq_lintegral_mul_non_measurable` (the integrand `f` is arbitrary),
-  `lintegral_mono`, `ENNReal.rpow_le_rpow`, `ENNReal.mul_rpow_of_nonneg`, `Real.measurable_rpow_const`
-  (or `Measurable.pow_const`), `Measurable.ennreal_ofReal`.
+  `lintegral_mono`, `ENNReal.rpow_le_rpow`, `ENNReal.mul_rpow_of_nonneg`, `Measurable.pow_const`
+  (real exponents through the instance `Real.hasMeasurablePow`), `Measurable.ennreal_ofReal`.
 
 **Used by.** Nothing downstream (P3 is a corollary). `lemma16`/`lemma16_weight` could be used by
 M14/M16/M18 if they need `(1 ± ε)φ`-type perturbations with `ρ`-weights.
@@ -135,7 +140,8 @@ Given `μ` with `IsDoublingMeasure μ Cd`, put `μ_r = ofReal(r⁻¹) • μ` (d
    `Δg = D²g(1,1) + D²g(I,I)` (`laplacian_eq_iteratedFDeriv_complexPlane`),
    `|Δg| ≤ 2(‖D²w_r‖/w_r + ‖Dw_r‖²/w_r²) ≤ 2(C_Dρ_r⁻⁴ · Kρ_r² + C_D²ρ_r⁻⁶ · K²ρ_r⁴) = 2C₁ρ_r⁻²`.
    Hence `|Δ log ρ'| ≤ C₁ ρ_r⁻²`.
-4. **Comparison of `ρ_r` with `ρ`.** `μ_r(D(z, ρ_r(z))) = 1` gives `μ(D(z, ρ_r(z))) = r`. Let
+4. **Comparison of `ρ_r` with `ρ`.** `μ_r(D(z, ρ_r(z))) = 1` (`IsDoublingMeasure.measure_ball_massRadius`)
+   gives `μ(D(z, ρ_r(z))) = r`. Let
    `t = ρ_r(z)/ρ(z)`, so `μ(D^t(z)) = r ≥ 2A₄`. If `t ≤ 1`, `μ(D^t(z)) ≤ A₄ max(t^γ, t^{1/γ}) ≤ A₄ < r`;
    so `t > 1`, and `r ≤ A₄ t^{1/γ}`, `r ≥ A₄⁻¹ t^γ`. Hence `(r/A₄)^γ ρ ≤ ρ_r ≤ (A₄ r)^{1/γ} ρ`.
 5. By 3, 4 and the choice of `r`: `|Δ log ρ'| ≤ C₁ (r/A₄)^{−2γ} ρ⁻² ≤ ε ρ⁻²`.
@@ -143,23 +149,28 @@ Given `μ` with `IsDoublingMeasure μ Cd`, put `μ_r = ofReal(r⁻¹) • μ` (d
    `C = max(1, K^{1/2}(A₄r)^{1/γ}, K^{1/2}(r/A₄)^{−γ})` depends only on `Cd, ε`.
 
 ### 3.2 `lemma16_weight`
-Let `(φ, w)` be regular with constants `Cd, K` (so `K ≥ 1`), `ν₀ = densityMeasure w`,
-`ρ_w = massRadius ν₀`. Put `ε₁ = min(ε, 1/2)` and `ε' = ε₁/((1 + |β|)K)`. Apply `lemma16 Cd ε'` to `ν₀`
-(doubling with constant `Cd`): `ρ' ∈ C^∞`, `ρ' > 0`, `ρ' ≃ ρ_w` with the constant `C` of `lemma16`
-(depending on `Cd, K, β, ε`), `|Δ log ρ'| ≤ ε'ρ_w⁻²`. Put `w' = w − β Δ(log ρ')`.
-1. `|βΔ log ρ'| ≤ |β|ε'ρ_w⁻² ≤ |β|ε' K w ≤ ε₁ w` (regular: `w ≥ K⁻¹ρ_w⁻²`). Hence
+Put `K₁ = max(K, 1)`, `ε₁ = min(ε, 1/2)` and `ε' = ε₁/((1 + |β|)K₁) > 0` (the constant `C` must be
+chosen before `φ`; for a regular weight `K ≥ 1`, so `K₁ = K`), and take `C` from `lemma16 Cd ε'`
+(depending on `Cd, K, β, ε`). Let `(φ, w)` be regular with constants `Cd, K`, `ν₀ = densityMeasure w`,
+`ρ_w = massRadius ν₀`; `IsDoublingMeasure ν₀ Cd` (`IsDoublingWeight.isDoublingMeasure h.doublingWeight
+h.doublingWith`). `lemma16` applied to `ν₀` gives `ρ' ∈ C^∞`, `ρ' > 0`, `ρ' ≃ ρ_w` with constant `C`,
+and `|Δ log ρ'| ≤ ε'ρ_w⁻²`. Put `w' = w − β Δ(log ρ')`.
+1. `|βΔ log ρ'| ≤ |β|ε'ρ_w⁻² ≤ |β|ε' K w ≤ ε₁ w` (regular: `w ≥ K⁻¹ρ_w⁻²`; `K ≤ K₁`). Hence
    `(1 − ε)w ≤ (1 − ε₁)w ≤ w' ≤ (1 + ε₁)w ≤ (1 + ε)w`, and `w' ≥ w/2 > 0`.
 2. `IsSubharmonicWeight univ (φ − β log ρ') (densityMeasure w')`: continuity (`φ` continuous,
    `log ρ'` smooth); `densityMeasure w'` finite on compacts (`w'` continuous: `OC.continuous_laplacian`);
    carried trivially; for a test function `χ`:
    `∫ (φ − β log ρ')Δχ = ∫ χ dν₀ − β ∫ Δ(log ρ') χ` (`h.doublingWeight.weight.laplacian_eq` and
    `OC.integral_mul_laplacian_of_contDiffOn` with `Ω = univ`, `U = log ρ' ∈ C²`; integrability of
-   `φΔχ` by `OC.IsSubharmonicWeight.integrable_mul`) `= ∫ χ (w − βΔ log ρ') dm = ∫ χ d(densityMeasure w')`
+   `φΔχ` by `OC.IsSubharmonicWeight.integrable_mul` (through `isSubharmonicWeight_iff_oc`; `Δχ` is
+   continuous with compact support, `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian`), and
+   of `log ρ' · Δχ` because it is continuous with compact support)
+   `= ∫ χ (w − βΔ log ρ') dm = ∫ χ d(densityMeasure w')`
    (`w, w' ≥ 0`; `integral_withDensity_eq_integral_toReal_smul`).
 
 ### 3.3 `weightedSpace`
 Fix `φ, μ, α`, `p ≥ 1`; `β = (α + 2)/p` (`p ≠ 0`).
-1. *Regularise.* Obtain `Cd` with `IsDoublingWith μ Cd` (`hφ.doubling`) and apply
+1. *Regularise.* Obtain `Cd` and `hd : IsDoublingWith μ Cd` (`hφ.doubling`) and apply
    `theorem14_regular Cd`: `φ̃ = φ + V`, `w̃ = smoothedDens μ`, `ν̃ = densityMeasure w̃`, with
    `IsRegularWeight φ̃ w̃ Cd' K'` and `IsComparableWeight φ μ φ̃ ν̃ C₁`
    (`|φ − φ̃| ≤ C₁`, `ρ_ν̃ ≤ C₁ρ_μ`, `ρ_μ ≤ C₁ρ_ν̃`).
@@ -169,7 +180,9 @@ Fix `φ, μ, α`, `p ≥ 1`; `β = (α + 2)/p` (`p ≠ 0`).
 3. *`ν` is doubling.* `ofReal(1/2) • ν̃ ≤ ν ≤ ofReal(3/2) • ν̃` (`withDensity_mono`, `withDensity_smul'`),
    so `IsDoublingWith ν (Cd' · 3)` (`isDoublingWith_of_comparable_measure`); `ν ≠ 0` (`w' > 0`).
    Hence `IsDoublingWeight ψ ν`.
-4. *Radii.* `massRadius_comparison_of_comparable_measure Cd' (1/2) (3/2)` gives `C₃` with
+4. *Radii.* `ν̃` is doubling, `IsDoublingMeasure ν̃ Cd'` (`IsDoublingWeight.isDoublingMeasure` with
+   the fields `doublingWeight`, `doublingWith` of the regular class), so
+   `massRadius_comparison_of_comparable_measure Cd' (1/2) (3/2)` gives `C₃` with
    `ρ_ν ≤ C₃ρ_ν̃`, `ρ_ν̃ ≤ C₃ρ_ν`; so `ρ_ν ≤ C₃C₁ρ_μ`, `ρ_μ ≤ C₁C₃ρ_ν`, i.e.
    `(C₁C₃)⁻¹ρ_μ ≤ ρ_ν ≤ C₁C₃ρ_μ`. Also `ρ' ≤ C₂C₁ρ_μ`, `ρ_μ ≤ C₁C₂ρ'`.
 5. *Pointwise.* `e^{−pψ} = e^{−pφ̃} e^{pβ log ρ'} = e^{−pφ̃} ρ'^{α+2}` (`pβ = α + 2`,
@@ -178,7 +191,8 @@ Fix `φ, μ, α`, `p ≥ 1`; `β = (α + 2)/p` (`p ≠ 0`).
    `t ↦ t^{α+2}`, increasing or decreasing according to the sign of `α + 2`: `Real.rpow_le_rpow`,
    and `Real.rpow_neg` for negative exponents). With `L' = C₁C₃`:
    `L'^{−2}ρ_μ^{−2} ≤ ρ_ν^{−2} ≤ L'^2 ρ_μ^{−2}`. Multiply, and use `ρ_μ^{α+2}ρ_μ^{−2} = ρ_μ^α`
-   (`Real.rpow_add`, `ρ_μ > 0`; `(ρ²)⁻¹ = ρ^{(−2 : ℝ)}`):
+   (`Real.rpow_add`, `ρ_μ > 0` by `IsDoublingMeasure.massRadius_pos` for `hφ.isDoublingMeasure hd`;
+   `(ρ²)⁻¹ = ρ^{(−2 : ℝ)}`):
    `C⁻¹ e^{−pφ}ρ_μ^α ≤ e^{−pψ}(ρ_ν²)⁻¹ ≤ C e^{−pφ}ρ_μ^α` with
    `C = max(C₁C₃, e^{pC₁} L^{|α+2|} L'^2) ≥ 1`, which also gives the radius comparison of the statement.
 
@@ -190,11 +204,12 @@ since `p ≥ 1`, `p'.toReal = p`), `fockNorm ψ ν p' f = eLpNorm (f e^{−ψ}) 
    valid for every `g`, measurable or not).
 2. *Densities.* `σ_ν = volume.withDensity d_ν`, `d_ν(z) = ofReal((ρ_ν(z)²)⁻¹)`, and the target measure
    is `volume.withDensity d_α`, `d_α(z) = ofReal(ρ_μ(z)^α)`. Both densities are measurable
-   (`continuous_massRadius_any`, then `pow`/`Real.measurable_rpow_const`, `inv`, `Measurable.ennreal_ofReal`)
+   (`(continuous_massRadius_any μ).measurable`, then `Measurable.pow_const` for the natural power `2`
+   and the real power `α` (instance `Real.hasMeasurablePow`), `Measurable.inv`, `Measurable.ennreal_ofReal`)
    and finite everywhere (`ENNReal.ofReal_lt_top`). Hence, for every `G : ℂ → ℝ≥0∞`,
    `∫⁻ G d(volume.withDensity d) = ∫⁻ d · G dm` by
    `lintegral_withDensity_eq_lintegral_mul_non_measurable volume hd (ae_of_all _ hfin) G`, which needs
-   no measurability of `G` (rv4 m6; `lintegral_withDensity_eq_lintegral_mul` would need `G` measurable).
+   no measurability of `G` (`lintegral_withDensity_eq_lintegral_mul` would need `G` measurable).
 3. *Pointwise.* `‖f e^{−ψ}‖ₑ^p d_ν = ofReal(‖f‖^p e^{−pψ}(ρ_ν²)⁻¹)` and
    `‖f e^{−φ}‖ₑ^p d_α = ofReal(‖f‖^p e^{−pφ}ρ_μ^α)` (`ENNReal.ofReal_rpow_of_nonneg`,
    `ENNReal.ofReal_mul`, `Real.mul_rpow`, `Real.exp` of a product); by `weightedSpace`,
@@ -209,16 +224,18 @@ used through `p > 0`; `p ≠ 0` is needed to define `β`, and for `p = 0` the st
 in general, since it would force `ρ_ν⁻² ≃ ρ_μ^α`).
 
 ## 4. Interface: needed from other modules
-All in `main`, names as in the files.
-- **M02** (`Doubling/Basic.lean`): the core API listed in the header, `continuous_massRadius_any`,
-  `massRadius_nonneg`.
-- **M08** (`Regularization.lean`, `Transfer.lean`, same agent): `theorem14_regular` (its conjuncts, in
+Resolved; signatures as in the scaffold files.
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.isDoublingMeasure` (§3.2, §3.3),
+  `IsDoublingMeasure.{smul, measure_ball_massRadius, massRadius_pos}` (§3.1, §3.3),
+  `measure_rhoBall_bounds` (§3.1), `continuous_massRadius_any` (§3.4).
+- **M08** (`Regularization.lean`, `Transfer.lean`): uses `theorem14_regular` (§3.3; its conjuncts, in
   order: `IsRegularWeight`, `IsComparableWeight`, `ContDiff w`, `ContDiff ψ`, `‖Dw‖` bound, sandwich),
-  `smoothedDens`, `contDiff_smoothedDens`, `smoothedDens_nonneg`, `smoothedDens_bounds`,
-  `smoothedDens_deriv_bounds`, `massRadius_comparison_of_comparable_measure`,
-  `isDoublingWith_of_comparable_measure`, `IsComparableWeight`.
-- **Vendored OC**: `OC.integral_mul_laplacian_of_contDiffOn`, `OC.IsSubharmonicWeight.integrable_mul`,
-  `OC.continuous_laplacian`.
+  `smoothedDens`, `contDiff_smoothedDens`, `smoothedDens_bounds`, `smoothedDens_deriv_bounds` (§3.1),
+  `IsComparableWeight`, `isDoublingWith_of_comparable_measure`,
+  `massRadius_comparison_of_comparable_measure` (§3.3).
+- **Bridge** (`Bridge.lean`): uses `isSubharmonicWeight_iff_oc` (§3.2).
+- **OC** (vendored): uses `OC.integral_mul_laplacian_of_contDiffOn`, `OC.IsSubharmonicWeight.integrable_mul`,
+  `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian` (§3.2).
 
 ## 5. Lean statements (verbatim copy of the scaffold)
 

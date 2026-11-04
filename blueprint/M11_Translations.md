@@ -10,7 +10,7 @@ Also the uses of translations of `(1+ε)φ` in Lemma 29 (p. 894) and Theorem 36(
 density `pullbackDensity`; identity (11) `massRadius_pullback` (every measure, every scale);
 invariance of doubling, weights and the regular class (`IsRegularWeight.comp_tau`, same `Cd, K`);
 multiples `exists_isRegularWeight_const_mul`, `IsRegularWeight.const_mul`, `densityMeasure_const_mul`
-(the last two in the forms requested by M17–M19, rv4 m4); uniform growth `exists_density_growth`; the kernel
+(the last two in the forms used by M17, M18); uniform growth `exists_density_growth`; the kernel
 `kappa`, the operator `potK` and its properties (`abs_kappa_le`, `integrable_kappa_mul`,
 `continuous_potK`, `integral_potK_mul_laplacian`, `isSubharmonicWeight_potK`, `potK_const_mul`,
 `tendstoLocallyUniformly_potK`); `translatedWeight`, `lemma22a`, `kernelDegree`, `kernelDegree_spec`,
@@ -19,24 +19,28 @@ multiples `exists_isRegularWeight_const_mul`, `IsRegularWeight.const_mul`, `dens
 `isFiniteUnionRhoSeparated_pullback_iff`, `lemma23b_sampling_with`, `lemma23b_sampling`,
 `lemma23b_interpolating_with`, `lemma23b_interpolating`, `densityQuot_pullback`, `lemma23c`. The
 `_with` versions are stated with the shared predicates `IsSamplingWith`, `IsInterpolatingWith` of
-`Basic.lean` (constants in `ℝ≥0`), as M12/M13 use them (rv4 m2, rv7 F4).
+`Basic.lean` (constants in `ℝ≥0`), as M12/M13 use them.
 
-**Depends on.**
-- **M02** (core API): `IsDoublingMeasure.{massRadius_pos, measure_ball_pos, measure_closedBall_lt_top,
-  smul}`, `massRadius_comparison`, `corollary3`, `massRadius_smul_comparison`.
-- **M03** (core API): `IsRhoSeparatedWith`, `isRhoSeparated_iff`.
-- **M02** (`Doubling/Basic.lean`, generic facts): `massRadius_antitone_measure` (in
-  `exists_isRegularWeight_const_mul`), `massRadius_nonneg`.
-- **M00** (`Basic.lean`): `IsSamplingWith`, `IsInterpolatingWith` (in `lemma23b_*_with`).
+**Depends on** (resolved; every name checked against the scaffold statement).
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.isDoublingMeasure` (§4.2, §4.4: a regular
+  `(φ, w)` gives `IsDoublingMeasure (densityMeasure w) Cd` from the fields `doublingWeight`,
+  `doublingWith`), `IsDoublingMeasure.massRadius_pos` (§4.1, §4.2, §4.4), `IsDoublingMeasure.smul`,
+  `IsDoublingMeasure.measure_ball_massRadius` (§4.2, `exists_isRegularWeight_const_mul`: doubling of
+  `μ_{c₀⁻¹}` and the hypothesis `∃ r, 0 < r ∧ 1 ≤ μ_{c₀⁻¹}(ball z r)` of
+  `massRadius_antitone_measure`), `massRadius_antitone_measure`, `massRadius_smul_comparison`,
+  `corollary3` (§4.2), `massRadius_comparison` (§4.2, `exists_density_growth`).
+- **M03** (`Integrals.lean`): uses `IsRhoSeparatedWith`, `isRhoSeparated_iff` (§4.6).
+- **M00** (`Basic.lean`): uses `IsSamplingWith`, `IsInterpolatingWith` (§4.6, in
+  `lemma23b_sampling_with`, `lemma23b_interpolating_with`), `IsRegularWeight`, `densityMeasure`.
+- **Bridge** (`Bridge.lean`): uses `isSubharmonicWeight_iff_oc` (§4.4, to apply the `OC` lemmas).
 - Nothing from M08 (`Translations.lean` imports only `Integrals` and `Bridge`).
-- **Vendored OC** (`Potential/Fundamental.lean`, `Potential/Weyl.lean`; all proved):
+- **OC** (vendored, `Potential/Fundamental.lean`, `Potential/Weyl.lean`; all proved): uses
   `OC.integral_log_norm_sub_mul_laplacian` (`∫ log|z − ζ| Δχ(z) dm(z) = 2πχ(ζ)` for `χ ∈ C²_c`),
   `OC.integral_mul_laplacian_eq_zero_of_harmonicOnNhd`, `OC.integrableOn_log_norm_sub_uniform`,
   `OC.locallyIntegrable_log_norm_sub`, `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian`,
-  `OC.laplacian_eq_zero_of_notMem_tsupport`, `OC.IsSubharmonicWeight.harmonicOnNhd_sub`,
-  `OC.IsSubharmonicWeight.add_harmonic`, `OC.IsSubharmonicWeight.integrable_mul`; bridge
-  `MMO.isSubharmonicWeight_iff_oc`.
-- **Mathlib** (checked by `grep`): `Complex.logTaylor`, `Complex.norm_log_sub_logTaylor_le`,
+  `OC.laplacian_eq_zero_of_notMem_tsupport` (§4.3: near-field bounds, Fubini, `ΔK[f] = f`);
+  `OC.IsSubharmonicWeight.add_harmonic`, `OC.IsSubharmonicWeight.harmonicOnNhd_sub` (§4.4).
+- **Mathlib** (checked): `Complex.logTaylor`, `Complex.norm_log_sub_logTaylor_le`,
   `Complex.log_re`, `AnalyticAt.harmonicAt_re`, `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_univ_re_eq`,
   `integrable_one_add_norm` (`Analysis/SpecialFunctions/JapaneseBracket.lean`),
   `continuousAt_of_dominated`, `continuous_of_dominated`, `tendstoLocallyUniformly_iff_forall_isCompact`,
@@ -46,19 +50,23 @@ multiples `exists_isRegularWeight_const_mul`, `IsRegularWeight.const_mul`, `dens
   `iteratedFDeriv_comp_sub`, `ContinuousLinearMap.iteratedFDeriv_comp_right`,
   `laplacian_eq_iteratedFDeriv_complexPlane`, `Measure.integral_comp_smul`, `Equiv.tsum_eq`,
   `withDensity_smul'`, `ENNReal.ofReal_mul`, `TendstoLocallyUniformly.continuous` (hypothesis
-  `∃ᶠ n in p, Continuous (F n)`), `TendstoLocallyUniformly.tendsto_at`, `le_of_tendsto'`,
-  `Filter.Frequently.of_forall`, `inv_le_of_inv_le₀`, `one_le_inv₀`.
+  `∃ᶠ n in p, Continuous (F n)`), `TendstoLocallyUniformly.tendstoLocallyUniformlyOn`,
+  `TendstoLocallyUniformlyOn.tendsto_at`, `le_of_tendsto'`, `Filter.Frequently.of_forall`,
+  `inv_le_of_inv_le₀`, `one_le_inv₀`.
 
 **Used by.**
-- **M12** (weak limits, Lemma 24, Corollary 25, Lemma 26): `stdTranslatedWeight`, `kernelDegree`,
-  `kernelDegree_spec`, `pullbackDensity`, `IsRegularWeight.comp_tau`, `exists_isRegularWeight_const_mul`,
-  `exists_density_growth`, `tendstoLocallyUniformly_potK`, `massRadius_pullback`,
-  `massRadius_pullback_self_zero`, `pullback_densityMeasure`.
-- **M13** (Proposition 28, Lemma 29, Theorem 31, Lemma 33): `transOp`, `lemma22b`, `lemma22b_memFock`,
-  `seqNorm_transOp`, `lemma23a(_with)`, `lemma23b_*`, `exists_differentiable_re_eq`,
-  `translatedWeight_const_mul`, `pullback_smul`.
-- **M14** (Theorem 36(b)), **M15–M18** (translation arguments), **M19** (indirectly).
-- **M17, M18, M19**: `IsRegularWeight.const_mul`, `densityMeasure_const_mul` (the weights `(1 ± ε)φ`).
+- **M12** (weak limits, Lemma 24, Corollary 25, Lemma 26; and the translation wrappers of
+  `WeakLimits.lean` used by M13, `fockNorm_transl`, `isSamplingWith_transl_iff`, …): `tau`, `pullback`, `pullbackDensity`, `pullback_densityMeasure`,
+  `massRadius_pullback`, `massRadius_pullback_self_zero`, `IsRegularWeight.comp_tau`,
+  `IsRegularWeight.of_isSubharmonicWeight`, `exists_density_growth`, `kappa`, `potK`, `abs_kappa_le`,
+  `continuous_potK`, `isSubharmonicWeight_potK`, `tendstoLocallyUniformly_potK`,
+  `stdTranslatedWeight`, `exists_differentiable_re_eq`,
+  `transOp`, `lemma22b`, `lemma22b_memFock`, `seqNorm_transOp`, `lemma23a_with`,
+  `lemma23b_sampling_with`, `lemma23b_interpolating_with`, `densityQuot_pullback`.
+- **M13** (Proposition 28, Lemma 29, Theorem 31, Lemma 33): `tau`, `tau_tauInv`, `transOp`,
+  `transOpInv`, `transOp_transOpInv`, `pullbackDensity` (Lemmas 22(b), 23 through M12's wrappers).
+- **M17, M18**: `IsRegularWeight.const_mul`, `densityMeasure_const_mul` (the weights `(1 ± ε)φ`).
+- **M14–M16, M19**: indirectly, through M12 and M13.
 
 ---
 
@@ -107,7 +115,7 @@ interpolation and sampling constants remain the same"; (c) `D^±_{Δφ}(Λ) = D^
   with the same distributional Laplacian (this needs `ΔK[f] = f`, which in turn needs the growth
   bound and `q > 2η + 1`); Weyl's lemma then gives that the difference is harmonic
   (`OC.IsSubharmonicWeight.harmonicOnNhd_sub`). `H_x` exists because `ℂ` is simply connected
-  (Mathlib `exists_analyticOnNhd_univ_re_eq`).
+  (Mathlib `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_univ_re_eq`).
 - **[NOTEBOOK S] Lemma 22(b) and Lemma 23 hold for every scale.** The only property used is (11),
   and the pull-back identity `ρ_{μ_{x,s}}(z) = ρ_μ(x + sz)/s` holds for every `s > 0` and every
   measure (it is a rescaling of the defining infimum). Likewise the isometry holds for **any** weight
@@ -232,11 +240,17 @@ is `ofReal c • (ofReal ∘ w)` (`funext`); then `withDensity_smul' (ofReal c) 
 (no measurability needed). (Checked in Lean: `rw [← withDensity_smul' _ _ ENNReal.ofReal_ne_top]`,
 `congr 1; funext z; simp [ENNReal.ofReal_mul hc]`.)
 
-**`exists_isRegularWeight_const_mul`.** Let `μ = densityMeasure w`, `c ∈ [c₀⁻¹, c₀]` (so `c > 0`),
+**`exists_isRegularWeight_const_mul`.** Let `μ = densityMeasure w`; it is doubling,
+`IsDoublingMeasure μ Cd` (`IsDoublingWeight.isDoublingMeasure h.doublingWeight h.doublingWith`; this
+is how the M02 lemmas are applied to a regular weight here and in `exists_density_growth`,
+`lemma22a`). Let `c ∈ [c₀⁻¹, c₀]` (so `c > 0`),
 `μ_c = densityMeasure (c w) = ofReal c • μ` (`densityMeasure_const_mul`), `ρ_c = massRadius μ_c`.
 Let `A₊ = A(c₀)`, `A₋ = A(c₀⁻¹)` (`massRadius_smul_comparison`), `B = max(A₊, A₋)`.
-- *Uniform comparison:* `μ_{c₀⁻¹} ≤ μ_c ≤ μ_{c₀}`, so (`massRadius_antitone_measure`; nonemptiness from
-  the doubling of `μ_{c₀⁻¹}`) `ρ_{c₀} ≤ ρ_c ≤ ρ_{c₀⁻¹}`, hence `B⁻¹ρ ≤ ρ_c ≤ Bρ`.
+- *Uniform comparison:* `μ_{c₀⁻¹} ≤ μ_c ≤ μ_{c₀}`, so `ρ_{c₀} ≤ ρ_c ≤ ρ_{c₀⁻¹}`
+  (`massRadius_antitone_measure`; its hypothesis `∃ r, 0 < r ∧ 1 ≤ μ_{c₀⁻¹}(ball z r)`, and the same
+  for `μ_c ≥ μ_{c₀⁻¹}`, holds with `r = ρ_{c₀⁻¹}(z)` by `IsDoublingMeasure.massRadius_pos` and
+  `IsDoublingMeasure.measure_ball_massRadius` for `μ_{c₀⁻¹}`, doubling by `IsDoublingMeasure.smul`),
+  hence `B⁻¹ρ ≤ ρ_c ≤ Bρ`.
 - `doublingWeight`: `∫ cφ Δχ = c ∫ χ dμ = ∫ χ d(c • μ)` (`integral_smul_measure`); doubling with the
   same `Cd`; `μ_c ≠ 0`.
 - Bounds: `c w ≤ c₀ K ρ⁻² ≤ c₀ K B² ρ_c⁻²` and `c w ≥ c₀⁻¹ K⁻¹ ρ⁻² ≥ c₀⁻¹K⁻¹B⁻² ρ_c⁻²`.
@@ -312,10 +326,11 @@ Hence `∫ K[f]Δχ = ∫ χ f`.
 **`potK_const_mul`.** `funext`; `κ (c f) = c (κ f)` and `integral_const_mul` (unconditional).
 
 **`tendstoLocallyUniformly_potK`.** *The limit is admissible* (this is why the scaffold has no
-hypotheses on `f`, rv4 m5). If `l = ⊥`, every `TendstoLocallyUniformly … ⊥` holds trivially
+hypotheses on `f`). If `l = ⊥`, every `TendstoLocallyUniformly … ⊥` holds trivially
 (`∀ᶠ i in ⊥, _` is `True`), and the conclusion is of this form. Otherwise `l` is `NeBot`; then
 `f` is continuous (`TendstoLocallyUniformly.continuous hlim (Frequently.of_forall hF)`), and for every
-`ζ`, `F_i(ζ) → f(ζ)` along `l` (`TendstoLocallyUniformly.tendsto_at`), so
+`ζ`, `F_i(ζ) → f(ζ)` along `l` (`hlim.tendstoLocallyUniformlyOn.tendsto_at (mem_univ ζ)`:
+`TendstoLocallyUniformly.tendstoLocallyUniformlyOn`, `TendstoLocallyUniformlyOn.tendsto_at`), so
 `|f(ζ)| ≤ B(1 + |ζ|)^a` (`le_of_tendsto'` with `continuous_abs`, the bound holding for every `i`). So
 from now on `f` is continuous with `|f| ≤ B(1+|ζ|)^a`, and the bounds of §4.3 apply to `F_i` and `f`.
 
@@ -408,14 +423,20 @@ to `ℝ≥0∞` in the norm bound). (⇒) Let `‖v‖_{ℓ^p_φ(Λ)} < ∞`; `v
 
 ## 5. Interface
 
-**Needed from other modules** (all in `main`, names as in the files): the core API of M02
-(`Doubling/Basic.lean`: `IsDoublingMeasure.{massRadius_pos, measure_ball_pos, measure_closedBall_lt_top,
-smul}`, `massRadius_comparison`, `corollary3`, `massRadius_smul_comparison`, and the generic
-`massRadius_antitone_measure`, `massRadius_nonneg`), M03 (`IsRhoSeparatedWith`, `isRhoSeparated_iff`),
-`Basic.lean` (`IsSamplingWith`, `IsInterpolatingWith`, `IsRegularWeight`, `densityMeasure`) and the
-vendored OC potentials listed in the header. Nothing from M08.
+**Needed from other modules** (resolved; signatures as in the scaffold files).
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.isDoublingMeasure` (§4.2, §4.4),
+  `IsDoublingMeasure.massRadius_pos` (§4.1, §4.2, §4.4), `IsDoublingMeasure.{smul,
+  measure_ball_massRadius}` (§4.2),
+  `massRadius_antitone_measure`, `massRadius_smul_comparison`, `corollary3`, `massRadius_comparison`
+  (§4.2).
+- **M03** (`Integrals.lean`): uses `IsRhoSeparatedWith`, `isRhoSeparated_iff` (§4.6).
+- **M00** (`Basic.lean`): uses `IsSamplingWith`, `IsInterpolatingWith` (§4.6), `IsRegularWeight`,
+  `densityMeasure`.
+- **Bridge** (`Bridge.lean`): uses `isSubharmonicWeight_iff_oc` (§4.4).
+- **OC** (vendored): the potential-theory lemmas listed in the header (§4.3, §4.4).
+- Nothing from M08.
 
-**Provided to M12–M18 (intended uses).**
+**Provided to M12–M18.**
 - The standard translated weight of a regular `(φ, w)` at `x` is `stdTranslatedWeight Cd w x`, with
   density `pullbackDensity w x (massRadius (densityMeasure w) x)`, measure
   `pullback (densityMeasure w) x (massRadius (densityMeasure w) x)` (`pullback_densityMeasure`),
@@ -424,9 +445,11 @@ vendored OC potentials listed in the header. Nothing from M08.
 - For `(1 + ε)φ`: weight `fun z ↦ (1+ε) * stdTranslatedWeight Cd w x z`, density `(1+ε) w_x`,
   measure `ofReal(1+ε) • pullback …` (`pullback_smul`), harmonic part `(1+ε) H_x`; regular with
   constants `(Cd, K')`, `K'` from `exists_isRegularWeight_const_mul Cd K 2` for `ε ≤ 1`;
-  `ρ(0) ∈ [A(2)⁻¹, 1]`. Translation operator `transOp x (ρ(x)) ((1+ε) • H_x)`; `lemma22b` and
-  `lemma23*` apply verbatim with `μ ↦ ofReal(1+ε) • μ`.
-- Scaling (M17–M19): `IsRegularWeight.const_mul` (`c > 0`, constant depending on `c`) and
+  `ρ(0) ∈ [A(2)⁻¹, 1]`. Translation operator `transOp x (ρ(x)) ((1+ε) • H_x)`; `lemma22b`,
+  `lemma22b_memFock`, `seqNorm_transOp`, `lemma23a_with`, `lemma23a`, `lemma23b_sampling_with`,
+  `lemma23b_sampling`, `lemma23b_interpolating_with`, `lemma23b_interpolating` and `lemma23c` apply
+  verbatim with `μ ↦ ofReal(1+ε) • μ`.
+- Scaling (M17, M18): `IsRegularWeight.const_mul` (`c > 0`, constant depending on `c`) and
   `densityMeasure_const_mul` (`densityMeasure (c w) = ofReal c • densityMeasure w`, `c ≥ 0`).
 - Sampling/interpolation constants (M12, M13): `lemma23b_sampling_with`,
   `lemma23b_interpolating_with` are stated with `IsSamplingWith`/`IsInterpolatingWith`; with the
@@ -761,15 +784,16 @@ end MMO
 
 ## 7. Implementation notes
 
-- **Measurable equivalence.** Build `tauEquiv x s hs : ℂ ≃ₜ ℂ` (affine homeomorphism) once and use
+- **Measurable equivalence.** Build a private helper `tauEquiv x s hs : ℂ ≃ₜ ℂ` (affine homeomorphism;
+  to be written, not part of the scaffold) once and use
   `(tauEquiv …).toMeasurableEquiv`; `pullback μ x s = map (tauEquiv …).symm μ`. Most identities
   (`pullback_apply`, `pullback_ball`, `lemma22b`, `densityQuot_pullback`) are then rewriting with
   `MeasurableEquiv.map_apply` and the image/preimage of balls.
 - **Lebesgue scaling.** `volume` on `ℂ` is an additive Haar measure with `finrank ℝ ℂ = 2`
   (`Complex.finrank_real_complex`); `Measure.map_addHaar_smul` gives `map (s • ·) volume =
   ofReal |s²|⁻¹ • volume`, and `map (x + ·) volume = volume`.
-- **Chain rule for the Laplacian** (`comp_tau`): it is convenient to prove a small lemma
-  `laplacian_comp_tau : Δ(χ ∘ tau x s) z = s² Δχ (tau x s z)` from
+- **Chain rule for the Laplacian** (`comp_tau`): it is convenient to prove a small private lemma (to
+  be written, not part of the scaffold) `laplacian_comp_tau : Δ(χ ∘ tau x s) z = s² Δχ (tau x s z)` from
   `laplacian_eq_iteratedFDeriv_complexPlane`, `iteratedFDeriv_comp_add_left` and
   `ContinuousLinearMap.iteratedFDeriv_comp_right`, and apply it to `χ ∘ tauInv` (which is
   `χ ∘ tau (−x/s) (1/s)`).

@@ -5,21 +5,23 @@
 **Paper:** §6 "Necessary Conditions for Sampling", journal pp. 903–905 (PDF pp. 42–44), TeX l. 3235–3369.
 
 **Statements covered:** Lemma 40 in general form (`lemma40_general`, used in §6 and §8) and as printed (`lemma40`); the
-density comparison (`density_le_of_countRho_le`); Theorem 39 (`theorem39`), for every doubling weight.
+density comparison (`density_le_of_countRho_le`); Lemma 40 in density form (`lemma40_density`); Theorem 39
+(`theorem39`), for every doubling weight.
 
-**Depends on** (the mapping of the original requests is §7; "(rev.)" = announced by the coordinator for the current
-upstream revision round, not yet on `main`; §7 gives the `main` equivalent):
-- M00: `IsDoublingWeight`, `IsInterpolating`, `IsSampling`, `IsRhoSeparated`, `fockNorm`, `seqNorm`, `MemFock`,
-  `countRho`, `rhoClosedBall`, `qdist`, `densityQuot`, `lowerDensity`, `upperDensity`, `criticalDensity`.
-- M02: `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingMeasure.measure_ball_pos`,
-  `IsDoublingMeasure.measure_ball_lt_top`, `IsDoublingMeasure.smul`, `massRadius_comparison`,
-  `massRadius_smul_comparison`, `IsDoublingWeight.const_mul`, `IsDoublingWeight.isDoublingMeasure`.
-- M03: `lemma6`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.mono`, `countRho_le`.
-- M04: `lemma11` (limit form, on `main`).
-- M07: `bessel_inequality` (rev.); on `main` `bessel Cd δ`.
-- M08: `lowerDensity_smul` (rev.); on `main` `(density_smul hμ hc Λ).2`.
-- M13: `lemma27a` (Lemma 27(a)).
-- M14: `lemma34`, `exists_isNet`, `lemma37`, `lemma38`.
+**Depends on** (resolved list, grouped by provider; details in §7):
+- **M00** (`Defs.lean`, `Basic.lean`): `IsDoublingWeight`, `IsRegularWeight` (fields `doublingWeight`, `doublingWith`),
+  `IsDoublingMeasure` (field `measure_ball_lt_top`), `IsInterpolating`, `IsSampling`, `IsRhoSeparated`, `fockNorm`,
+  `seqNorm`, `MemFock`, `countRho`, `rhoClosedBall`, `qdist`, `densityQuot`, `lowerDensity`, `upperDensity`,
+  `criticalDensity`, `densityMeasure`.
+- **M02** (`Doubling/Basic.lean`): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingWeight.isDoublingMeasure`,
+  `IsDoublingWeight.const_mul`, `IsDoublingMeasure.smul`, `IsDoublingMeasure.measure_ball_pos`,
+  `massRadius_comparison`, `massRadius_smul_comparison`.
+- **M03** (`Integrals.lean`): `lemma6`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.mono`, `countRho_le`.
+- **M04** (`Corona.lean`): `lemma11` (limit form, §4.3).
+- **M07** (`Local.lean`): `bessel_inequality` (§4.1).
+- **M08** (`Transfer.lean`): `lowerDensity_smul` (§4.4).
+- **M13** (`SampInt.lean`): `lemma27a` (§4.1).
+- **M14** (`Inclusions.lean`, `Nets.lean`): `lemma34` (§4.1), `exists_isNet`, `lemma37`, `lemma38` (§4.4).
 - Mathlib (checked): `LinearMap.finrank_le_finrank_of_injective` (`LinearAlgebra/Dimension/StrongRankCondition.lean`),
   `Module.finrank_fintype_fun_eq_card` (`LinearAlgebra/Dimension/Constructions.lean`), `Finset.sum_mul_sq_le_sq_mul_sq`
   (Cauchy–Schwarz for finite sums), `ENNReal.tsum_le_tsum`, `Set.Finite.encard_eq_coe_toFinset_card`,
@@ -28,8 +30,8 @@ upstream revision round, not yet on `main`; §7 gives the `main` equivalent):
   `ENNReal.limsup_const_mul_of_ne_top`, `ENNReal.liminf_const_mul_of_ne_top`, `Real.rpow_le_rpow_of_exponent_le`,
   `ENNReal.le_of_forall_pos_le_add`, `ENNReal.div_le_of_le_mul`, `smul_smul`, `ENNReal.ofReal_mul`.
 
-**Used by:** M18 (Theorem 44: `lemma40_density`, requested form; alternatively `lemma40_general` with `ψ₁ = φ`,
-`ψ₂ = (1+ε)φ` and `density_le_of_countRho_le`), M19 (Theorem A, necessity: `theorem39` with Theorem 36).
+**Used by:** M18 (Theorem 44: `lemma40_general` with `ψ₁ = φ`, `ψ₂ = (1+ε)φ`, and `density_le_of_countRho_le`), M19
+(Theorem A, necessity: `theorem39` with Theorem 36). `lemma40` and `lemma40_density` have no consumer at present.
 
 ---
 
@@ -98,8 +100,8 @@ and `ϵ(t)` such that for `t > t₀`
 2. **The printed Lemma 40** (`lemma40`) is derived from it, with `E(t) = A(1+|t|)^{1−δ}` and `t₀ = 0`.
 3. **Densities from counting** (`density_le_of_countRho_le`): one lemma for both §6 and §8, with the explicit loss
    `A(1+t)^{1−δ}`, `δ > 0` (any `A ∈ ℝ`, any `δ > 0`; the proof first reduces to `A ≥ 0`, `δ ≤ 1/2`); it needs only
-   M04's limit form `lemma11` with `ε(r) = A'(1+r)^{1−δ'}`. For M18 the combination Lemma 40 + Lemma 11 is also stated
-   as `lemma40_density` (regular weights, the requested form).
+   M04's limit form `lemma11` with `ε(r) = A'(1+r)^{1−δ'}`. The combination Lemma 40 + Lemma 11 is also stated as
+   `lemma40_density` (regular weights).
 4. **Theorem 39 for doubling weights** (no regularity: Lemma 34, 37, 38 and Lemma 40 are proved for doubling weights),
    with `criticalDensity ≤ lowerDensity μ Λ` in `ℝ≥0∞`.
 
@@ -131,10 +133,9 @@ and `ϵ(t)` such that for `t > t₀`
    `g_i ∈ F²_{ψ₂}`, (a) `g_i(i') = δ_{ii'}`, (c) `|g_i(z)| ≤ C₃₄ e^{ψ₂(z) − ψ₂(i)}/(1 + (|z − i|/ρ₁(i))^m)`.
    Put `κ_i := e^{ψ₂(i)} g_i`: then `κ_i(i') = δ_{ii'} e^{ψ₂(i)}` and, by (E'),
    `|κ_i(s)| e^{−ψ₂(s)} ≤ K(s,i) := C₃₄ 2^m (1 + qdist ν₁ i s)^{-m}` (`qdist ν₁ i s = |i − s|/ρ₁(i)`).
-6. **Bessel** for `(ψ₂, ν₂)`, `p = 2`, `I` (`bessel_inequality`, M07 rev.; on `main` `bessel Cd₁ δ₀' hδ₀'` applied to
-   `ψ₂, ν₂`, the doubling weight of step 1, `IsDoublingWith ν₂ Cd₁` (`isDoublingWith_smul`), `I`, its
-   `IsRhoSeparatedWith ν₂ δ₀'`, `p = 2`, `F`, `F` entire): `C_B > 0` with
-   `Σ_{i∈I} |F(i)|² e^{−2ψ₂(i)} ≤ C_B² ‖F‖²_{F²_{ψ₂}}` for `F ∈ F²_{ψ₂}`.
+6. **Bessel** for `(ψ₂, ν₂)`, `p = 2`, `I`: `bessel_inequality (p := 2) h₂ (by norm_num) hI₂` (M07), with `h₂ : IsDoublingWeight ψ₂ ν₂`
+   (step 1) and `hI₂ : IsRhoSeparated ν₂ I` (step 3), gives `C_B : ℝ≥0` (possibly `0`; no positivity is needed below)
+   with `Σ_{i∈I} |F(i)|² e^{−2ψ₂(i)} ≤ C_B² ‖F‖²_{F²_{ψ₂}}` for `F ∈ F²_{ψ₂}` (`MemFock ψ₂ ν₂ 2 F`).
 7. **Sampling** of `S`: `L > 0` with `‖F‖_{F²_{ψ₂}} ≤ L ‖F|S‖_{ℓ²_{ψ₂}}` for `F ∈ F²_{ψ₂}`.
 8. **Radius comparison.** `massRadius_comparison Cd₁` gives `A₁, δ₁ ∈ (0,1)` with
    `ρ₁(ζ) ≤ A₁ ρ₁(z) (1 + qdist ν₁ z ζ)^{1−δ₁}`; the same for `ν₂` (constant `Cd₁`) gives `A₂, δ₂`. Put
@@ -189,9 +190,8 @@ hypothesis `δ < 1` is added. Put `δ' := min(δ, 1/2) ∈ (0, 1/2]` and `A' := 
 `[0, ∞)` (`A' ≥ 0`, `1 − δ' ≥ 1/2 > 0`), and `E(r)/r → 0` (`1 − δ' < 1`). (The first version used
 `A(1+t(s))^{1−δ} ≤ A⁺(1+s)^{1−δ}` for `t(s) ≤ s`, which fails for `δ > 1`, where the exponent is negative.)
 
-**Lemma 11.** Let `η > 0`. `lemma11 Cd E hE η hη` (M04, limit form, on `main`) gives `R₀ > 0` with, for all `z` and
-`r ≥ R₀`, (L1) `μ(D^{r+E(r)}(z)) ≤ (1+η) μ(D^r(z))` and (L2) `μ(D^r(z)) ≤ (1+η) μ(D^{r−E(r)}(z))`. (The announced
-`lemma11_ratio` of M04 would serve as well, with `r + E(r) ≤ (1+θ)r` for `r` large.) Write
+**Lemma 11.** Let `η > 0`. `lemma11 Cd E hE η hη` (M04, limit form) gives `R₀ > 0` with, for all `z` and
+`r ≥ R₀`, (L1) `μ(D^{r+E(r)}(z)) ≤ (1+η) μ(D^r(z))` and (L2) `μ(D^r(z)) ≤ (1+η) μ(D^{r−E(r)}(z))`. Write
 `Q_X(t,z) := densityQuot μ X t z = n_X(z,t)/μ(D^t(z))` (`0 < μ(D^t(z)) < ∞` for `t > 0`).
 - **Upper density.** For `t ≥ R₀` and all `z`, with `s(t) := t + E(t) ≥ t > 0`:
   `Q_I(t,z) ≤ n_S(z, s(t))/μ(D^t(z)) ≤ (1+η) n_S(z,s(t))/μ(D^{s(t)}(z)) = (1+η) Q_S(s(t), z)` (by (L1)). Hence
@@ -218,17 +218,17 @@ Let `0 < ε < 1/2`. Put `ψ₀ := (1−2ε)φ`, `ν₀ := ofReal(1−2ε) • μ
    `μ = ofReal(1/(1−ε)) • ofReal(1+ε') • ofReal(1−2ε) • μ` (product of the scalars `= 1`). The second conjunct gives
    `n_I(z,t) ≤ n_Λ(z, t + A(1+t)^{1−δ})` for the discs of `μ`.
 4. `density_le_of_countRho_le` (μ doubling): `lowerDensity μ I ≤ lowerDensity μ Λ`.
-5. `lemma37` for `(ψ₀, ν₀)`: `lowerDensity ν₀ I = crit`; `(density_smul hμ (c := 1−2ε) _ I).2` (M08; announced
-   alias `lowerDensity_smul`): `lowerDensity ν₀ I = (ofReal(1−2ε))⁻¹ · lowerDensity μ I`, so
+5. `lemma37` for `(ψ₀, ν₀)`: `lowerDensity ν₀ I = crit`; `lowerDensity_smul hμ (1−2ε > 0) I` (M08):
+   `lowerDensity ν₀ I = (ofReal(1−2ε))⁻¹ · lowerDensity μ I`, so
    `lowerDensity μ I = ofReal(1−2ε) · crit`.
 6. Hence `ofReal(1−2ε) · crit ≤ lowerDensity μ Λ` for every `ε ∈ (0, 1/2)`; letting `ε → 0⁺`
    (`ofReal(1−2ε)·crit → crit`, `le_of_tendsto` along `𝓝[>] 0`), `crit ≤ lowerDensity μ Λ`. ∎
 
-### 4.5 Lemma 40 in density form (`lemma40_density`, requested by M18)
+### 4.5 Lemma 40 in density form (`lemma40_density`)
 
-Statement (M18's request, verbatim): `(ψ, w)` regular, `0 < ε < 1`, `I ∈ Int F²_{(1−ε)ψ}` (Laplacian
+Statement: `(ψ, w)` regular, `0 < ε < 1`, `I ∈ Int F²_{(1−ε)ψ}` (Laplacian
 `ofReal(1−ε) • μ`, `μ := densityMeasure w`), `S ∈ Samp F²_ψ` `ρ`-separated ⇒ `D⁺_μ(I) ≤ D⁺_μ(S) ∧ D⁻_μ(I) ≤ D⁻_μ(S)`.
-It is true and follows from §4.1 and §4.3 (type-checked against `main` in a scratch file):
+It follows from §4.1 and §4.3:
 1. `1 − ε > 0` (`hε1`) and `c := 1/(1−ε) > 1` (`hε`). `h₁ := hψ.doublingWeight.const_mul (1−ε > 0)` is
    `IsDoublingWeight ((1−ε)ψ) (ofReal(1−ε) • μ)`; `hψ'`: `ψ z = (1/(1−ε)) · ((1−ε) ψ z)` (`field_simp`); `hν`:
    `μ = ofReal(1/(1−ε)) • ofReal(1−ε) • μ` (`smul_smul`, `← ENNReal.ofReal_mul`, `one_div`, `inv_mul_cancel₀`,
@@ -237,14 +237,13 @@ It is true and follows from §4.1 and §4.3 (type-checked against `main` in a sc
    `countRho μ I z t ≤ countRho μ S z (t + A(1+t)^{1−δ})` for `t ≥ 0`.
 3. `density_le_of_countRho_le (hψ.doublingWeight.isDoublingMeasure hψ.doublingWith) hδ` gives
    `D⁻_μ(I) ≤ D⁻_μ(S) ∧ D⁺_μ(I) ≤ D⁺_μ(S)`; swap the conjuncts. ∎
-Only `hψ.doublingWeight`, `hψ.doublingWith` are used: the statement holds for every doubling weight; the regular form is
-kept because it is what M18 consumes. There is no `(1−ε)` loss in the conclusion (unlike the printed Lemma 40).
+Only `hψ.doublingWeight`, `hψ.doublingWith` are used: the statement holds for every doubling weight. There is no
+`(1−ε)` loss in the conclusion (unlike the printed Lemma 40).
 
-**Theorem 44 (M18), for the record.** Given `Λ ∈ Int F²_φ`, take a net `S` for `(1+2ε)φ` (`exists_net`, M14); it is
-separated and `S ∈ Samp F²_{(1+ε)φ}` (`(1−ε'')(1+2ε) = 1+ε`); `lemma40_density` for the weight `(1+ε)φ` and
-`ε'' := ε/(1+ε)` (or `lemma40_general` with `ψ₁ = φ`, `ν₁ = μ`, `c = 1+ε`, first conjunct, and
-`density_le_of_countRho_le`) gives `upperDensity μ Λ ≤ upperDensity μ S = (1+2ε) crit` (`lemma37`,
-`(density_smul …).1`), hence `D⁺(Λ) ≤ crit`.
+**Theorem 44 (M18), for the record.** M18 takes a net `S` for `(1+2ε)φ` (`exists_isNet`, `lemma37`, `lemma38`, M14),
+so `S ∈ Samp F²_{(1+ε)φ}`, and applies `lemma40_general` with `ψ₁ = φ`, `ν₁ = μ`, `c = 1+ε` (first conjunct: discs of
+`μ`) and `density_le_of_countRho_le`: `upperDensity μ Λ ≤ upperDensity μ S = (1+2ε) crit` (`upperDensity_smul`), hence
+`D⁺(Λ) ≤ crit`.
 
 ---
 
@@ -342,7 +341,8 @@ end MMO
 ## 6. Implementation notes
 
 - **Imports.** `Nets.lean` only: through it (M14 `Inclusions.lean`, `Nets.lean`) `Corona.lean` (`lemma11`, M04),
-  `Local.lean` (Bessel, M07), `Transfer.lean` (`density_smul`, M08) and `SampInt.lean` (Lemma 27(a), M13) are available.
+  `Local.lean` (Bessel, M07), `Transfer.lean` (`lowerDensity_smul`, M08) and `SampInt.lean` (Lemma 27(a), M13) are
+  available.
 - **The linear map** `T` in §4.1 is between function spaces on finite types (`↥I_t`, `↥S'` with `Fintype` from
   `Set.Finite.fintype`); building it with `LinearMap.pi` / `Finset.sum` is easier than working with `Submodule.span`.
 - **Exchanging sums** in the Schur step: do it in `ℝ≥0∞` (`ENNReal.tsum_comm`, `ENNReal.tsum_mul_left`), with
@@ -350,26 +350,24 @@ end MMO
 - **Weights.** The weight in `lemma34`'s conclusion is `fun z ↦ (1 + ε₁) * ψ₁ z`; rewrite to `ψ₂` with
   `have : (fun z ↦ (1 + (c - 1)) * ψ₁ z) = ψ₂ := funext fun z ↦ by rw [hψ]; ring`, and the measure with `hν`.
 - **Lemma 11.** `density_le_of_countRho_le` is the only place where Lemma 11 is used in M16; M04's limit form `lemma11`
-  (on `main`) is applied with `ε(r) = A'(1+r)^{1−δ'}` (§4.3).
+  is applied with `ε(r) = A'(1+r)^{1−δ'}` (§4.3).
 
 ---
 
 ## 7. Interface: needed from other modules
 
-Revision rv2 (2026-11-04): mapping of the original requests to the upstream names on `main` ("rev." = announced for the
-current upstream revision round). No upstream object is used in an M16 *statement* beyond M00/`Basic.lean` and M14.
-
-| Original request | Upstream now | Remark |
-|---|---|---|
-| `IsDoublingWeight.const_mul` (M02) | `IsDoublingWeight.const_mul` (M02, `Doubling/Basic.lean`) | identical |
-| `lemma11_ratio` (M04) | not needed: M04's `lemma11` (limit form, on `main`) is used with `ε(r) = A'(1+r)^{1−δ'}` (§4.3); `lemma11_ratio` (rev.) would also do | |
-| `seqNorm_le_fockNorm_of_isRhoSeparated` (M07) | `bessel_inequality` (M07, rev.); on `main` `bessel Cd δ` | §4.1 step 6 |
-| `lowerDensity_smul`, `upperDensity_smul` (M08) | same names (M08, rev.); on `main` `density_smul` (conjunction: `.1` upper, `.2` lower) | §4.4 |
-| `IsInterpolating.isRhoSeparated` (M13) | `lemma27a hφ hp h` | §4.1 step 3 |
-| `lemma34`, `exists_isNet`, `lemma37`, `lemma38` (M14) | ✓ | |
-
-**Remaining mismatches / pending upstream changes.** (1) The announced M07/M08 names (not blocking). (2) Downstream:
-M19 §3 requests `theorem39` for **regular** weights under the **same name** as M16's `theorem39` (doubling weights,
-more general). M19 must call M16's statement (`theorem39 hφ.doublingWeight …`, or on `ofReal(1+ε) • μ` with
-`hφ.doublingWeight.const_mul _`), not restate it (review rv2 F15, rv3). M18 can delete its interface copy of
-`lemma40_density` (provided here, verbatim).
+Resolved: every name below exists in the scaffold with the statement used here. No upstream object is used in an M16
+*statement* beyond M00/`Basic.lean`.
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.exists_isDoublingMeasure` (§4.1 step 2, §4.4),
+  `IsDoublingWeight.const_mul hφ hc` (§4.1 step 1, §4.2, §4.4, §4.5), `IsDoublingWeight.isDoublingMeasure hφ hd`
+  (§4.5), `IsDoublingMeasure.smul` (§4.1 step 2), `IsDoublingMeasure.measure_ball_pos` (§4.3),
+  `massRadius_comparison Cd` (first conjunct, §4.1 step 8), `massRadius_smul_comparison Cd c hc` (§3).
+- **M03** (`Integrals.lean`): uses `isRhoSeparated_iff`, `IsRhoSeparatedWith.mono` (§4.1 step 3), `lemma6 Cd δ hδ`
+  (both conjuncts, §4.1), `countRho_le` (finiteness in §4.1).
+- **M04** (`Corona.lean`): uses `lemma11 Cd E hE η hη` (both conjuncts, §4.3).
+- **M07** (`Local.lean`): uses `bessel_inequality hφ hp hsep` (`∃ B : ℝ≥0`, §4.1 step 6).
+- **M08** (`Transfer.lean`): uses `lowerDensity_smul hμ hc Λ` (§4.4 step 5).
+- **M13** (`SampInt.lean`): uses `lemma27a hφ hp hI` (§4.1 step 3).
+- **M14** (`Inclusions.lean`, `Nets.lean`): uses `lemma34 ψ₁ ν₁ h₁ 2 _ I hI ε₁ _ m` (conjuncts (a), (c) and membership,
+  §4.1 step 5), `exists_isNet`, `lemma38` (interpolation half), `lemma37` (lower density) (§4.4).
+- **Mathlib**: the names listed in the header.

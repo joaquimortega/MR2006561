@@ -11,18 +11,21 @@
 `corollary7`, `corollary7'`, `countRho_le`, `encard_setOf_mem_rhoBall_le`.
 
 **Depends on:**
-- M00: `massRadius`, `sigmaMeasure`, `IsRhoSeparated`, `rhoBall`, `rhoClosedBall`, `countRho`, `qdist`,
-  `IsDoublingMeasure`.
-- M02 (`Doubling/Basic.lean`): `IsDoublingMeasure.{measure_ball_pos, measure_ball_lt_top (field),
-  measure_ball_two_pow_le, reverse_doubling_pow, measure_ball_massRadius, measure_rhoBall_one, massRadius_pos,
-  lipschitzWith_massRadius, continuous_massRadius, one_le_const}`, `measure_rhoBall_bounds`, `massRadius_comparison`,
-  `corollary3`.
-- M01 (vendored OC): `OC.ofReal_log_le_tsum_indicator (x y : X) {R : ℝ} (hR : 0 < R) :
+- **M00** (`Defs.lean`, `Basic.lean`): uses `massRadius`, `sigmaMeasure`, `IsRhoSeparated`, `rhoBall`, `rhoClosedBall`,
+  `countRho`, `qdist`, `IsDoublingMeasure` (fields `doublingWith`, `measure_ball_lt_top`: `hloc`, `hfin` of M02 §2.4).
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingMeasure.one_le_const` (§4.1, `Cd³ ≠ 0`),
+  `IsDoublingMeasure.reverse_doubling_pow` (§4.1 `lemma5a`), `IsDoublingMeasure.measure_ball_two_pow_le`
+  (§4.1 `lemma5a_offCenter`), `IsDoublingMeasure.measure_rhoBall_one` (§4.2 `lemma5b`),
+  `IsDoublingMeasure.massRadius_pos` (§4.2, §4.3), `IsDoublingMeasure.continuous_massRadius` (§4.2
+  `sigmaMeasure_ball_lt_top`), `IsDoublingMeasure.lipschitzWith_massRadius` (§4.4, (E3)), `massRadius_nonneg` (§4.3
+  `mono`), `measure_rhoBall_bounds` (§4.2, §4.4), `massRadius_comparison` (§4.2, §4.4), `corollary3` (§4.2
+  `sigma_rhoBall_bounds`).
+- **OC** (vendored, `Doubling/Abstract.lean`): uses `OC.ofReal_log_le_tsum_indicator (x y : X) {R : ℝ} (hR : 0 < R) :
   ENNReal.ofReal (Real.log (R / dist x y)) ≤ ∑' k : ℕ, (ball x (R / 2 ^ k)).indicator (fun _ ↦ ENNReal.ofReal (Real.log 2)) y`
-  (`Doubling/Abstract.lean`, any metric space, no hypotheses);
-  `OC.IsLocDoublingM.integrableOn_log_dist (hd : IsLocDoublingM μ) (hfin : ∀ x r, μ (ball x r) < ∞) (x : X) (R : ℝ) :
-  IntegrableOn (fun y ↦ Real.log (dist x y)) (ball x R) μ`.
-- Mathlib (checked): `lintegral_mono`, `setLIntegral_mono`, `setLIntegral_const`, `lintegral_tsum`,
+  (any metric space, no hypotheses; §4.1 `lemma5a`);
+  `OC.IsLocDoublingM.integrableOn_log_dist [BallGeometry X] (hd : IsLocDoublingM μ) (hfin : ∀ x r, μ (ball x r) < ∞)
+  (x : X) (R : ℝ) : IntegrableOn (fun y ↦ Real.log (dist x y)) (ball x R) μ` (§4.1, with `X = ℂ`).
+- **Mathlib** (checked): `lintegral_mono`, `setLIntegral_mono`, `setLIntegral_const`, `lintegral_tsum`,
   `lintegral_indicator`, `lintegral_add_left`, `lintegral_biUnion_finset`, `MeasureTheory.Measure.restrict_apply`,
   `MeasureTheory.withDensity_apply`, `Complex.volume_ball`, `ENNReal.tsum_geometric`, `ENNReal.tsum_eq_iSup_sum`,
   `ENNReal.tsum_mul_left`, `ENNReal.ofReal_le_ofReal`, `ENNReal.ofReal_mul`, `Set.PairwiseDisjoint.countable_of_isOpen`,
@@ -32,11 +35,13 @@
   `MeasureTheory.lintegral_const_mul'`, `ENNReal.tsum_mono_subtype`, `ENNReal.tsum_mul_left`,
   `IsCompact.exists_isMinOn`, `MeasureTheory.LocallyIntegrable`, `MeasureTheory.IntegrableOn.mono_set`.
 
-**Used by:** M04–M10 (Lemma 5(b), Lemma 6 and their `σ` versions in every kernel estimate), M06/M17 (Lemma 5(a),
-`lemma5a_offCenter` at arbitrary points, `locallyIntegrable_log_norm_sub` for the cellwise log-potentials), M07
-(Bessel inequality via `encard_setOf_mem_rhoBall_le`; `sigma_rhoBall_bounds`), M09–M10 (`lemma5b_sigma`, `remark2`,
-Corollary 7), M12–M18 (`countRho_le`, `IsRhoSeparatedWith.countable`), M13 (`corollary7`), M18 (`corollary7'`, which
-is `corollary7'` (formerly M18's `corollary7_symm`, now deleted); `one_add_qdist_rpow_le` for the change of orientation in kernel estimates).
+**Used by:** M06–M09 (`lemma5a`; M06, M07 also `lemma5a_offCenter`, `IsDoublingMeasure.locallyIntegrable_log_norm_sub`
+for the cellwise log-potentials), M08 (`lemma5b'`), M09, M10, M13, M14 (`lemma5b_sigma`), M07, M14
+(`IsDoublingMeasure.sigmaMeasure_ball_lt_top`), M06–M09, M11–M14, M16–M18 (`IsRhoSeparatedWith`, `isRhoSeparated_iff`,
+`IsRhoSeparatedWith.mono`), M07, M13 (`IsRhoSeparatedWith.pairwiseDisjoint`), M18 (`IsRhoSeparatedWith.countable`),
+M06, M14, M16, M18 (`lemma6`), M13 (`corollary7`), M18 (`corollary7'`), M06, M08, M09, M16, M18 (`countRho_le`), M06,
+M13 (`encard_setOf_mem_rhoBall_le`). `sigma_rhoBall_bounds`, `remark2`, `remark2'` and `one_add_qdist_rpow_le` are not
+cited by other module docs (`remark2` and `one_add_qdist_rpow_le` are used here, §4.2 and §4.4).
 
 ---
 
@@ -147,7 +152,8 @@ Notation as in M02 (`B`, `ρ`, `d`, `t = qdist μ z ζ`); `f_z(ζ) := ENNReal.of
    `reverse_doubling_pow` at `t = 2^{-j} r` (`2^j · 2^{-j} r = r`), `(1+η)^j μ(B(z,2^{-j}r)) ≤ μ(B(z,r))`, i.e.
    `μ(B(z, 2^{-j} r)) ≤ q^j μ(B(z,r))`.
 4. Sum: `≤ log 2 · (1 + ∑_j q^j) μ(B(z,r)) = log 2 · (1 + (1 − q)⁻¹) μ(B(z,r))` (`ENNReal.tsum_geometric`), and
-   `(1 − q)⁻¹ = (1+η)/η = 1 + Cd³`. So `C = log 2 · (2 + Cd³)`; uniformly `log 2 · (2 + max(Cd,1)³)`.
+   `(1 − q)⁻¹ = (1+η)/η = 1 + Cd³` (`Cd³ ≠ 0, ∞` since `1 ≤ Cd`, `one_le_const`). So `C = log 2 · (2 + Cd³)`;
+   uniformly `log 2 · (2 + max(Cd,1)³)`.
 
 The hypothesis `0 < r` is used in step 1. No finiteness of μ is needed.
 
@@ -237,7 +243,7 @@ parts hold for `m ≥ m₀` with `C := max(C_σ(m), A_c^m C_σ(mδ_c))`.
 `IsRhoSeparatedWith`).
 
 **`IsRhoSeparatedWith.mono`.** For `a ≠ b` in `Λ' ⊆ Λ`: `δ' M ≤ δ M ≤ dist a b` where `M = max(ρ(a), ρ(b)) ≥ 0`
-(`Real.sInf_nonneg`: `massRadius` is an infimum of positive reals) — no doubling needed.
+(`massRadius_nonneg`, M02 §4.0.1) — no doubling needed.
 
 **`IsRhoSeparatedWith.pairwiseDisjoint`.** For `a ≠ b` in `Λ`: if `δ ≥ 0`,
 `(δ/2)ρ(a) + (δ/2)ρ(b) ≤ δ max(ρ(a),ρ(b)) ≤ dist a b`; if `δ < 0` the left side is `≤ 0 ≤ dist a b`. Conclude with
@@ -280,8 +286,7 @@ first sum, `∑' a : Λ \ D^R(z), f_z(a) ≤ (3/2)^m c_δ⁻¹ ∫_{(D^{R'}(z))�
 `hδ`), and `R := (A_c(1 + R₇))^{1/δ_c}`. For `a ∈ Λ` with `Rρ(a) ≤ dist z a`: (C′) at `(a, z)` gives
 `a ∈ Λ \ D^{R₇}(z)`, and (C′) at `(z, a)` gives `ofReal((1 + qdist μ a z)^{−m}) ≤ ofReal(A_c^m) ofReal((1 + qdist μ z a)^{−m'})`.
 Hence, bounding termwise and then enlarging the index set (`ENNReal.tsum_mono_subtype` for
-`{a ∈ Λ | Rρ(a) ≤ dist z a} ⊆ Λ \ D^{R₇}(z)`, `ENNReal.tsum_mul_left`), the sum is `≤ A_c^m ε' = ε`. This is M18's
-`corollary7_symm` (same statement, same proof as M18 §4.4); M18's copy can be deleted at reconciliation.
+`{a ∈ Λ | Rρ(a) ≤ dist z a} ⊆ Λ \ D^{R₇}(z)`, `ENNReal.tsum_mul_left`), the sum is `≤ A_c^m ε' = ε`. (Used by M18.)
 
 **`countRho_le`** (`s = s₄`, `C = A₄ 2^{s₄}/c_δ`). Let `r ≥ 1`. For `a ∈ Λ ∩ D̄^r(z)` and `ζ ∈ E_a`:
 `dist ζ z < r ρ(z) + (ρ(z) + rρ(z))/2 ≤ 2rρ(z)`, so `E_a ⊆ D^{2r}(z)`. For a finite `F ⊆ Λ ∩ D̄^r(z)`,

@@ -10,48 +10,39 @@
 
 **Main statements** (exact copies of `comparator/statements.lean`): `theorem17`, `theorem18`, `remark6`.
 
-**Depends on.**
-- M00: `IsDoublingWeight`, `IsDoublingWith`, `massRadius`, `fockNorm`, `MemFock`, `IsRhoSeparated`, `rhoBall`,
-  `countRho`.
-- M02:
-  - `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`, `.lipschitzWith_massRadius`,
-    `.continuous_massRadius`, `.smul`;
-  - `measure_rhoBall_bounds`, `corollary3`, `massRadius_comparison`, `massRadius_smul_comparison`;
-  - `isDoublingWith_smul`, `IsDoublingWeight.const_mul`, `massRadius_le_add_dist`, `massRadius_nonneg` (first stated in
-    `Peak.lean` / `Local.lean`; moved to `Doubling/Basic.lean` by the coordinator).
-- M03: `lemma5a`, `lemma5b_sigma`, `IsRhoSeparatedWith`, `IsRhoSeparatedWith.mono`, `isRhoSeparated_iff`.
-- M05/M06 (statements on `main`, quoted in §7): `remark3`, `IsQuasiSquarePartition` (fields, `.separated`,
-  `.sum_restrict`, `Box.measurableSet_toSet`), `corollary10`, `lemma15`, `IsBalancedCells`, `cellSum`, `atomSet`,
-  `isBalancedCells_of_partition`, `exists_multiplier_of_balancedCells`, `balancedCells_nearField`,
-  `balancedCells_atomSet_finite`.
-- M07: `norm_le_fockNorm`.
-- Vendored OC: through M06's `exists_multiplier_of_balancedCells`, which uses
-  `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`.
+**Depends on** (resolved list in §7).
+- M00: `IsDoublingWeight`, `IsDoublingWith`, `IsDoublingMeasure`, `massRadius`, `fockNorm`, `MemFock`,
+  `IsRhoSeparated`, `rhoBall`, `rhoClosedBall`, `countRho`, `criticalDensity`, `sigmaMeasure`, `qdist`.
+- M02 (`Doubling/Basic.lean`): `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`,
+  `.lipschitzWith_massRadius`, `.continuous_massRadius`, `.tendsto_measure_ball_atTop`, `.smul`,
+  `measure_rhoBall_bounds`, `corollary3`, `massRadius_comparison`, `massRadius_smul_comparison`,
+  `massRadius_antitone_measure`, `isDoublingWith_smul`, `IsDoublingWeight.const_mul`, `massRadius_le_add_dist`,
+  `massRadius_nonneg`.
+- M03 (`Integrals.lean`): `lemma5b_sigma`, `countRho_le`, `IsRhoSeparatedWith`, `IsRhoSeparatedWith.mono`,
+  `isRhoSeparated_iff`.
+- M05/M06 (`Partition.lean`, `CellPotentials.lean`, `Discretization.lean`; quoted in §7): `remark3`,
+  `IsQuasiSquarePartition` (fields, `.separated`, `.sum_restrict`), `corollary10`, `lemma15`, `IsBalancedCells`,
+  `cellSum`, `atomSet`, `isBalancedCells_of_partition`, `exists_multiplier_of_balancedCells`,
+  `balancedCells_nearField`, `balancedCells_atomSet_finite`.
+- M07 (`Local.lean`): `norm_le_fockNorm`.
 - Mathlib (names checked):
   - `dslope`, `dslope_same`, `dslope_of_ne`, `sub_smul_dslope`, `continuousAt_dslope_same`, `differentiableOn_dslope` (with `univ ∈ 𝓝 a`);
   - `Metric.infDist`, `infDist_le_dist_of_mem`, `continuous_infDist_pt`, `IsCompact.exists_isMinOn`;
   - `Set.exists_subset_encard_eq`, `Summable.tsum_subtype_add_tsum_subtype_compl`, `analyticOrderAt`, `le_of_tendsto`;
-  - `measure_iUnion`, `Measure.count`;
+  - `measure_iUnion`, `Measure.count`, `integral_sum_measure`;
   - `pow_add_pow_le` (`x^n + y^n ≤ (x+y)^n`); `Real.rpow_le_rpow`, `Real.mul_rpow`, `Real.rpow_add` (explicit `t₀`
-    in `theorem17_counting`, §4.5).
+    in `theorem17_counting`, §4.5′; explicit `r` in `exists_countRho_ge`, §4.2); `mul_le_mul_right`
+    (`b ≤ c → a * b ≤ a * c`).
 
 **Used by.**
 - M10 (Theorem C): `theorem18_strong` with `ε = 1`.
-- M13:
-  - Lemma 27(a) uses `remark6_uniform`;
-  - Lemma 27(c), (d) and Proposition 28 use `theorem18_strong Cd 1 one_pos m` with the lower bound (M13's own
-    one-constant form was withdrawn).
-- M14:
-  - Lemma 34 and Theorem 35 use `theorem18_strong`;
-  - Lemma 37 (nets, `exists_isNet`) uses `theorem17_counting` (in M14's exact desired form); M14's former provisional
-    `IsMultiplier` (`Interface/M14.lean`, deleted on `main`) is replaced by `IsMultiplierWith` with `C, δ > 0`
-    (`exists_isMultiplierWith_iff` is the bridge; `IsMultiplierWith.isRhoSeparated`);
-  - Lemma 38 uses `IsMultiplierWith`, `norm_deriv_bounds`, and `theorem17_uniform` for `εφ*` with a prescribed zero.
-- M16, M18 (Theorem 39, Lemma 45, Theorem B necessity): a net `Σ` for `2εφ` with `Λ ∪ Σ` `ρ_φ`-separated. This is
-  `theorem17_strong` for the weight `2εφ` with `Λ₀ = Λ`, which is `ρ_{2εΔφ}`-separated because
-  `ρ_{2εΔφ} ≃ ρ_{Δφ}` for fixed `ε` (§6), plus the counting bound.
-- M18 reads the separation of a net off its multiplier (`IsNet.exists_multiplier`, `IsMultiplierWith.isRhoSeparated`).
-- M17 does its own construction with the M06 machinery.
+- M13: `theorem18_strong Cd 1 one_pos m` with the lower bound (Lemma 27(c), (d), Proposition 28).
+- M14: `theorem18`, `remark6` (Lemma 34, Theorems 35, 36); `theorem17_strong`, `theorem17_counting` (Lemma 37, nets:
+  `exists_isNet`); `IsMultiplierWith`, `IsMultiplierWith.norm_deriv_bounds`, `IsMultiplierWith.isRhoSeparated` and
+  `theorem17` (Lemma 38, `IsNet`).
+- M18: the separation of a net, read off its multiplier (M14's `IsNet.exists_multiplier`,
+  `IsMultiplierWith.isRhoSeparated`).
+- M17 uses no M09 statement; its Theorem 41 repeats the construction of §4.1 with the M05/M06 machinery.
 
 ---
 
@@ -188,13 +179,12 @@ function `P_η` with `P_η(η) = 1` and `|P_η(z)| ≤ C e^{ε(φ(z)−φ(η))} 
 
    `theorem18` (main) follows with `C' = 2C`. Equivalence with the paper's `d_φ` form: README §2.5, NOTEBOOK N-03.
 6. **`remark6_uniform`:** one constant for all `p ∈ [1,∞]` and all doubling weights with constant `Cd`.
-7. **Multipliers in §4 (M14).** M14's former provisional `IsMultiplier φ μ g` (`Interface/M14.lean`, now deleted)
-   was the unbundled form "entire, `ρ`-separated and `ρ`-dense zero set, `|g| ≃ e^φ d(·,Z)/ρ` for some constants". It is replaced by
-   `IsMultiplierWith φ μ C R δ g` with some `C, δ > 0`; `exists_isMultiplierWith_iff` states the equivalence (no
-   hypotheses); M14 now states everything with `IsMultiplierWith` and explicit `hC : 0 < C`, `hδ : 0 < δ`.
-   `theorem17_counting` (exactly M14's desired form, M14 §7) gives the net of Lemma 37: a multiplier with the counting
-   bound in the ratio form `(1/2π)μ(D^{(1∓θ)t}(z))`, `t ≥ t₀(θ)`, as M14's `IsNet.counting` requires; with it
-   `exists_isNet` is `⟨_, ⟨⟨g, C, R, δ, hC, hδ, hg, rfl⟩, hcount⟩⟩`.
+7. **Multipliers in §4 (M14).** M14 states everything with `IsMultiplierWith φ μ C R δ g` and explicit `hC : 0 < C`,
+   `hδ : 0 < δ`. `exists_isMultiplierWith_iff` (no hypotheses) is the equivalence with the unbundled form "entire,
+   `ρ`-separated and `ρ`-dense zero set, `|g| ≃ e^φ d(·,Z)/ρ` for some constants" (the fields of `theorem17` without
+   the prescribed zero). `theorem17_counting` gives the net of Lemma 37: a multiplier with the counting bound in the
+   ratio form `(1/2π)μ(D^{(1∓θ)t}(z))`, `t ≥ t₀(θ)`, as M14's `IsNet.counting` requires; with it `exists_isNet` is
+   `⟨_, ⟨⟨g, C, R, δ, hC, hδ, hg, rfl⟩, hcount⟩⟩`.
 
 ---
 
@@ -213,7 +203,7 @@ function `P_η` with `P_η(η) = 1` and `|P_η(z)| ≤ C e^{ε(φ(z)−φ(η))} 
 
 ### 4.1 `theorem17_strong`
 
-We use the M05/M06 statements on `main` (quoted in §7). The prescribed-zero route of M06 §5.2 (`Γ = {z₀}`,
+We use the M05/M06 statements quoted in §7. The prescribed-zero route of M06 §5.2 (`Γ = {z₀}`,
 `Λ'_{k₀} = {z₀}`, `N_k = mN − [k = k₀]`) is **not** used: the prescribed zero is obtained afterwards by
 `IsMultiplierWith.replace_zero` (§4.3, §4.5).
 
@@ -221,21 +211,24 @@ We use the M05/M06 statements on `main` (quoted in §7). The prescribed-zero rou
 quantifier order `∃ N₀(m), ∀ A K, ∃ B(m,A,K), ∀ δ N₁, ∃ c₀(δ,N₁)`, which is exactly what is needed.
 1. `remark3 Cd` gives `L, a, A`, independent of the mass `s` of the cells (uniform form, scale `ρ_{s⁻¹μ'}`; not
    `remark3'`, whose constants depend on `s`).
-2. `m := max` of the thresholds `m₀(Cd, a)` of `exists_multiplier_of_balancedCells` and `balancedCells_nearField`
-   (both `≥ 1`, so `1 ≤ m` as `isBalancedCells_of_partition` requires).
+2. `m := max(1, m₀, m₀')`, with `m₀, m₀'` the thresholds of `exists_multiplier_of_balancedCells Cd a` and
+   `balancedCells_nearField Cd a` (the statements give `∃ m₀ : ℕ`, no lower bound; the `1` ensures `1 ≤ m`, as
+   `isBalancedCells_of_partition` requires).
 3. `lemma15 Cd m` gives `N₀ = N₀(m) ≥ 1`. Put `N := N₀`. With `A` from step 1 and `K := 1`, `lemma15` gives
    `B = B(m, A, 1) > 0`.
 4. Scales.
    - `μ' := ofReal((2π)⁻¹)•μ` (cell mass measure) and `ν := ofReal(N⁻¹)•μ' = ofReal((2πN)⁻¹)•μ` (scale measure).
      Both are doubling with constant `Cd` (`IsDoublingMeasure.smul`). Write `ρ' := ρ_ν`.
-   - `ρ ≤ ρ'` (`massRadius_antitone_measure`, `ν ≤ μ` as `(2πN)⁻¹ ≤ 1`) and `ρ' ≤ A₀ρ` with `A₀ = A₀(Cd, N) ≥ 1` from
-     `massRadius_smul_comparison Cd (2πN)⁻¹`.
+   - `ρ ≤ ρ'` (`massRadius_antitone_measure` with `ν ≤ μ`, as `(2πN)⁻¹ ≤ 1`; its hypothesis `∃ r > 0, 1 ≤ ν(D(z,r))`
+     holds by `IsDoublingMeasure.tendsto_measure_ball_atTop` for `ν`) and `ρ' ≤ A₀ρ` with `A₀ = A₀(Cd, N) ≥ 1` from
+     `massRadius_smul_comparison Cd (2πN)⁻¹` (`ν = ofReal((2πN)⁻¹)•μ` by `smul_smul`, `ENNReal.ofReal_mul`).
    - `δ := min(a, δ₀/A₀) > 0` and `N₁ := N`; `lemma15` (whose `δ` and `N₁` come after `B`) gives `c₀ = c₀(δ, N) > 0`.
      No re-run of step 3 is needed.
 5. `isBalancedCells_of_partition Cd (K := N)` (`μ' ≤ ofReal N • ν`; indeed `μ' = ofReal N • ν`) gives `E`.
    Corollary3 constants `Λ(s)` and `massRadius_comparison` constants for `ν`.
 6. Density radius `R' := (A+B)Λ(A)` at scale `ρ'`, and near radius `L₀ := R' + 1`. `N_L` bounds the number of zeros in
-   `D(z, L₀ρ'(z))`, by separation and doubling (`countRho_le`). `C_nf := balancedCells_nearField … L₀`.
+   `D(z, L₀ρ'(z))`, by separation and doubling (`countRho_le Cd c₀` for `ν` and the `c₀`-separated `Z`, at
+   `r = L₀ ≥ 1`). `C_nf := balancedCells_nearField … L₀`.
 
 **Construction.**
 - For `Λ₀` `δ₀`-separated for `μ`: since `ρ ≤ ρ' ≤ A₀ρ`, it is `δ₀/A₀`-separated for `ν`, and `IsRhoSeparatedWith.mono`
@@ -303,22 +296,16 @@ Let `κ := 1 − δ₁` and `C₁ := 1 + 2^κ A₁`. Fix `z`, `t ≥ 0`. The cou
 (Without `corollary10`, the two inclusions follow directly: for `ζ ∈ S_k`, `ρ(c_k) ≲ ρ(ζ)` by corollary3, and
 `ρ(ζ) ≲ ρ(z)(1+t)^{1−δ_c}` by `massRadius_comparison`.)
 
-*Alternative without M06's near field.* If `balancedCells_nearField` is not available in this form, the near field can
-be done by hand from the far field (`balancedCells_farField`) as in the paper's `S₂`:
-- **Moment zero.** `cellPot_k = (2π)⁻¹∫_{R_k} log(L/|z − ζ|) dμ + Σ_{x∈Z_k} log(|z − x|/L)` for near cells, with
-  `L := 2γρ(z)`.
-- **Upper bound.** Keep only the nearest zero, and bound the integral by `lemma5a`.
-- **Lower bound.** Separation, with a bounded number of near cells.
-
 ### 4.2 `exists_countRho_ge`
 
 - Take `γ, A_γ` from `measure_rhoBall_bounds`.
 - Choose `s₀ := max(1, (2πMA_γ)^{1/γ})`, so `(2π)⁻¹A_γ⁻¹ s₀^γ ≥ M`.
-- Since `κ < 1`, `t − C₁(1+t)^κ → ∞`. Concretely:
-  - for `κ ≤ 0`, `(1+t)^κ ≤ 1`, so take `r := s₀ + |C₁|`;
-  - for `0 < κ < 1`, take `r` with `r ≥ s₀ + |C₁|(1+r)^κ`, which exists by `tendsto_rpow_div` / `isLittleO` of
-    `(1+t)^κ` against `t`.
-- Then `μ(D^{r − C₁(1+r)^κ}(z)) ≥ A_γ⁻¹ s₀^γ`, so `countRho μ Z z r ≥ M` (in `ℝ≥0∞`, then in `ℕ∞` via `ENat.toENNReal_le`).
+- Since `κ < 1`, `t − C₁(1+t)^κ → ∞`. Explicitly, `r := max(2s₀ + 1, (2|C₁|)^{1/(1−κ)}) > 0` works for every `κ < 1`:
+  `(1+r)^{1−κ} ≥ r^{1−κ} ≥ 2|C₁|` (`Real.rpow_le_rpow`, `1 − κ > 0`), so `|C₁|(1+r)^κ ≤ (1+r)/2`
+  (`Real.rpow_add`: `(1+r)^κ (1+r)^{1−κ} = 1+r`), hence `r − C₁(1+r)^κ ≥ r − (1+r)/2 = (r−1)/2 ≥ s₀`.
+- Then `μ(D^{r − C₁(1+r)^κ}(z)) ≥ μ(D^{s₀}(z)) ≥ A_γ⁻¹ s₀^γ` (monotonicity in the radius, `massRadius_nonneg`; for
+  `s₀ ≥ 1`, `γ ≤ 1` the minimum in `measure_rhoBall_bounds` is `s₀^γ`), so the hypothesis at `t = r` gives
+  `countRho μ Z z r ≥ M` (in `ℝ≥0∞`, then in `ℕ∞` via `ENat.toENNReal_le`).
 - `r` depends only on `(Cd, C₁, κ, M)`.
 
 ### 4.3 `IsMultiplierWith.replace_zero`
@@ -396,8 +383,8 @@ Setting: `g` multiplier `(C,R,δ)`, `a ∈ Z`, `|w − a| ≤ Kρ(a)`, `g w = 0 
 - `←`: from `⟨hd, ⟨δ, hδ, hsep⟩, ⟨R, hR⟩, ⟨C, hC, hb⟩⟩` build `⟨C, R, δ, hC, hδ, ⟨hd, hsep, hR, fun z ↦ (hb z).1,
   fun z ↦ (hb z).2⟩⟩` (`isRhoSeparated_iff` if the definitional unfolding is not accepted).
 
-So M14's former provisional `IsMultiplier φ μ g` is equivalent to `∃ C R δ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g`
-(its four fields are exactly the right-hand side).
+So the unbundled multiplier property (the four conjuncts of the right-hand side) is equivalent to
+`∃ C R δ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g`.
 
 **`theorem17_counting`.** Obtain `Cd` from `hφ.doubling` and apply `theorem17_strong Cd 1 one_pos`, which gives
 `C, R, δ, C₁, κ` with `0 < κ < 1`, and then, for `(φ, μ)` and `Λ₀ := ∅` (`IsRhoSeparatedWith μ 1 ∅` is vacuous), a
@@ -411,7 +398,8 @@ Take this `g` with `(C, R, δ)`. Given `θ > 0`, let `t₀ := max(1, (2^κC₁/�
   (`massRadius_nonneg`; `ball_subset_ball`, `measure_mono`; for negative radii the ball is empty).
 - Lower bound: `criticalDensity·μ(D^{(1−θ)t}(z)) ≤ ofReal(1/2π)·μ(D^{t−ε(t)}(z)) ≤ #(Z ∩ D̄^t(z))`;
   upper bound: `#(Z ∩ D̄^t(z)) ≤ ofReal(1/2π)·μ(D^{t+ε(t)}(z)) ≤ criticalDensity·μ(D^{(1+θ)t}(z))`.
-  `criticalDensity = ofReal(1/(2π))` by definition (`rfl`), and `mul_le_mul_left'` transfers the monotonicity.
+  `criticalDensity = ofReal(1/(2π))` by definition (`rfl`), and `mul_le_mul_right` (in this Mathlib:
+  `b ≤ c → a * b ≤ a * c`; or `gcongr`) transfers the monotonicity.
 
 ### 4.6 `theorem18_strong`
 
@@ -424,13 +412,15 @@ Take this `g` with `(C, R, δ)`. Given `θ > 0`, let `t₀ := max(1, (2^κC₁/�
   - `IsMultiplierWith (εφ) ν C_h R_h δ_h h`;
   - `η ∉ Z(h)`, and `Z(h) ∪ {η}` `δ_h`-separated. Hence `c_hρ_ν(η) ≤ |σ − η|` for every zero `σ`, with `c_h := δ_h`;
   - the counting bound.
-- `exists_countRho_ge Cd C₁ κ m` gives `r_m`, with `#(Z(h) ∩ D̄_ν^{r_m}(η)) ≥ m`. Choose a finite `S ⊆ Z(h)` with
+- `exists_countRho_ge Cd C₁ κ hκ m` (`hκ : κ < 1` from `theorem17_strong`) gives `r_m`; applied to `ν`
+  (`IsDoublingMeasure ν Cd`), `Z(h)` and `η` with the lower counting bound, `#(Z(h) ∩ D̄_ν^{r_m}(η)) ≥ m`. Choose a finite `S ⊆ Z(h)` with
   `#S = m`, `|σ − η| ≤ r_mρ_ν(η)` for `σ ∈ S` (`Set.exists_subset_encard_eq`, then `Set.Finite.toFinset`).
 
 **The function.**
 - `h` vanishes on `S`, so `h = Π_{σ∈S}(z − σ) · Q` with `Q` entire. Proof by induction on `S` with `dslope`: if `F`
   vanishes on `insert σ S'` then `dslope F σ` vanishes on `S'` (`dslope_of_ne`, `σ ∉ S'`), and
-  `F = (z−σ)·dslope F σ` (`sub_smul_dslope`). This is an auxiliary lemma to add in `Peak.lean`.
+  `F = (z−σ)·dslope F σ` (`sub_smul_dslope`). This is a private auxiliary lemma of `Peak.lean` (§8), not part of
+  the frozen interface.
 - `Q(η) ≠ 0`: `h(η) ≠ 0`, since `d(η, Z) ≥ c_hρ_ν(η) > 0` and the lower multiplier bound applies.
 - Put `P := Q/Q(η)`, so `P(η) = 1`.
 

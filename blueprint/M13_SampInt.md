@@ -2,8 +2,8 @@
 
 **Lean files:** `MarcoMassanedaOrtega/SampInt.lean` (§4 start and §4.1: interpolation constant, Lemma 27,
 Proposition 28, Lemma 29, Corollary 30; imports `WeakLimits` (M12) and `TheoremC` (M10, hence M09 `Peak`, M07 `Local`)),
-`MarcoMassanedaOrtega/NoSampInt.lean` (§4.2 and end of §4.1: Theorem 31, Corollary 32, `σ`, Lemma 33). No provisional
-definitions: `IsSamplingWith`, `IsInterpolatingWith` are in `Basic.lean`, translates are M11's objects (M12 §3.2).
+`MarcoMassanedaOrtega/NoSampInt.lean` (§4.2 and end of §4.1: Theorem 31, Corollary 32, `σ`, Lemma 33).
+`IsSamplingWith`, `IsInterpolatingWith` are in `Basic.lean`; translates are M11's objects (M12 §3.2).
 
 **Paper:** p. 864 (interpolation constant via the closed graph theorem), pp. 890–897: the introduction of §4
 (Lemma 27), §4.1 (weak limits: Proposition 28, Lemma 29, Corollary 30) and §4.2 (Theorem 31, Corollary 32, `σ`,
@@ -19,30 +19,32 @@ Lemma 33) of the printed paper (the blueprint README calls this range §4.1–4.
 `beurlingSigma_pos`, `beurling_insert`, `isInterpolating_insert`, `beurlingSigma_transl`, `lemma33_beurlingSigma`,
 `lemma33`, `lemma33_uniform`.
 
-**Depends on** (§7 lists the exact uses; items marked † are being added by the M07/M10 reviser under these names).
+**Depends on** (§7 lists the exact uses).
 - M00: `IsSampling`, `IsInterpolating`, `IsSamplingWith`, `IsInterpolatingWith`, `MemFock`, `fockNorm`, `seqNorm`,
   `IsRhoSeparated`, `IsFiniteUnionRhoSeparated`, `rhoBall`, `massRadius`, `qdist`, `sigmaMeasure`, `dbar`,
-  `IsWeakDbarSol`, `IsRegularWeight`, `densityMeasure`.
-- M01: vendored `OC.IsWeakDbarSol.{sub, congr, exists_holomorphic}`, `OC.isWeakDbarSol_of_contDiffOn`, `OC.dbar_mul`,
-  `OC.dbar_eq_zero_of_differentiableAt`; `isWeakDbarSol_eq_oc`, `dbar_eq_oc` (`Bridge.lean`).
+  `IsWeakDbarSol`, `IsDoublingWeight`, `IsRegularWeight`, `densityMeasure`.
+- M01 (`Bridge.lean`): `isWeakDbarSol_eq_oc`, `dbar_eq_oc`.
 - M02: `IsDoublingWeight.{isDoublingMeasure, exists_isDoublingMeasure}`, `IsDoublingMeasure.{massRadius_pos,
   continuous_massRadius, lipschitzWith_massRadius}`, `corollary3`, `remark1_five`, `massRadius_comparison`.
 - M03: `lemma5b_sigma`, `corollary7`, `IsRhoSeparatedWith`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.{mono,
-  pairwiseDisjoint, countable}`, `encard_setOf_mem_rhoBall_le`.
-- M07 (`Local.lean`): `lemma19a`, `lemma19c`, `oscillation`, `lemma20`, `norm_le_fockNorm`, `bessel`,
-  `exists_subseq_tendsto_fock`, `fockNorm_add_le`, `fockNorm_const_mul`; † `lemma20_radius`, † `bessel_local`,
-  † `MemFock.of_norm_le`, † `fockNorm_top_eq_eLpNorm`.
+  pairwiseDisjoint}`, `encard_setOf_mem_rhoBall_le`.
+- M07 (`Local.lean`): `lemma19a`, `lemma19c`, `oscillation`, `lemma20`, `lemma20_radius`, `norm_le_fockNorm`, `bessel`,
+  `bessel_local`, `exists_subseq_tendsto_fock`, `fockNorm_add_le`, `fockNorm_const_mul`, `MemFock.of_norm_le`,
+  `fockNorm_top_eq_eLpNorm`, and the `seqNorm` API `seqNorm_mono`, `seqNorm_union_le`, `seqNorm_iUnion_le`,
+  `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`, `seqNorm_const_mul`.
 - M09 (`Peak.lean`): `theorem18_strong` (with `ε = 1`).
-- M10 (`TheoremC.lean`): † `theoremC_sigma_uniform`.
+- M10 (`TheoremC.lean`): `theoremC_sigma_uniform`.
 - M11 (`Translations.lean`), mostly through the M12 wrappers: `tau`, `pullbackDensity`, `transOp`, `transOpInv`,
   `transOp_transOpInv`, `tau_tauInv`. (The weights `(1+ε)φ` occur only with `p = ∞`, where no regularity of `(1+ε)φ`
   is needed.)
 - M12: `TendstoWeak`, `IsWeakLimit`, `TendstoCompactwise.{comp, union, exists_tendsto, eventually_tsum_le}`,
   `exists_subseq_tendstoCompactwise`, `TendstoWeak.comp`, `tendstoLocallyUniformly_massRadius`,
-  `isRhoSeparatedWith_of_tendstoWeak`, `lemma24`, `corollary25`, `IsWeakLimit.{isRegularWeight, isRhoSeparatedWith}`,
+  `isRhoSeparatedWith_of_tendstoWeak`, `lemma24`, `corollary25`, `IsWeakLimit.isRegularWeight`,
   `exists_subseq_tendsto_of_norm_mul_exp_le`, `exists_subseq_tendsto_of_fockNorm_le`, and the wrappers
-  `IsRegularWeight.transl`, `massRadius_translDensity_zero`, `isRhoSeparatedWith_transl_iff`, `fockNorm_transl`,
-  `memFock_transl_iff`, `seqNorm_transl`, `isSamplingWith_transl_iff`, `isInterpolatingWith_transl_iff`.
+  `IsRegularWeight.transl`, `isRhoSeparatedWith_transl_iff`, `fockNorm_transl`, `memFock_transl_iff`,
+  `isSamplingWith_transl_iff`, `isInterpolatingWith_transl_iff`.
+- OC (vendored): `OC.IsWeakDbarSol.{sub, congr, exists_holomorphic}`, `OC.isWeakDbarSol_of_contDiffOn`, `OC.dbar_mul`,
+  `OC.dbar_eq_zero_of_differentiableAt`.
 - Mathlib (checked): `lp`, `lp.norm_eq_tsum_rpow`, `lp.norm_apply_le_norm`, `lp.completeSpace` (instance),
   `nonempty_interior_of_iUnion_of_closed` (Baire), `isClosed_of_closure_subset`, `mem_closure_iff_seq_limit`,
   `zorn_subset_nonempty`, `Countable.exists_injective_nat`, `Set.countable_iUnion`, `Set.Finite.countable`,
@@ -54,9 +56,10 @@ Lemma 33) of the printed paper (the blueprint README calls this range §4.1–4.
   `AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff` (order of a zero), `Set.Finite.induction_on`,
   `Finset.induction_on`, `Complex.norm_exp`.
 
-**Used by:** M14 (Theorem 35: interpolation constant; Theorem 36: Proposition 28(a), Corollary 30, Corollary 32;
-Lemma 38: Corollary 30), M15 (Corollary 30, Lemma 27(b),(d)), M16 (Lemma 27(b),(c)), M18 (`lemma33_uniform`,
-Theorem 31, Lemma 27(a), interpolation constant), M19 (Theorems A, B: Lemma 27, Theorem 31).
+**Used by:** M14 (`lemma27a`, `IsInterpolating.exists_isInterpolatingWith`, `IsUniquenessSet`,
+`IsSampling.isUniquenessSet`, `corollary32`, `proposition28a`, `lemma29`; Corollary 30 is not used there), M15
+(`lemma29`, `IsUniquenessSet`), M16 (`lemma27a`), M18 (`lemma27a`, `IsInterpolating.exists_isInterpolatingWith`,
+`lemma33_uniform`), M19 (`lemma27a`, `lemma27b`, `lemma27c`).
 
 ---
 
@@ -206,9 +209,9 @@ in `Samp F^p_φ`.*
 5. **Theorem 31 without reduction.** Proved directly for all `p ∈ [1, ∞]` (S-17, S-21); no dependence on M14.
 6. **Lemma 33.** `d_φ(Λ, z) ≥ ε` becomes `∀ λ ∈ Λ, ε ρ(z) ≤ |z − λ|` (README §2.5; comparable by Lemma 4(a));
    conclusion with `C (1 + M)` (S-27); a uniform version for finite sets of `≤ N` separated points for M18 (S-30).
-7. **Weak limits** are `IsWeakLimit φ w Λ φ' w' Λ'` (M12; argument order of M14/M15), quantified as
-   `∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ)` in Lemma 29 and Corollary 30, as M14 requests. Translates are M11's objects with
-   the scale `ρ(x)`; the M12 wrappers (`isSamplingWith_transl_iff`, …) do the bookkeeping.
+7. **Weak limits** are `IsWeakLimit φ w Λ φ' w' Λ'` (M12), quantified as `∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ)` in
+   Lemma 29 and Corollary 30 (the form in which M14 and M15 use `lemma29`). Translates are M11's objects with the
+   scale `ρ(x)`; the M12 wrappers (`isSamplingWith_transl_iff`, …) do the bookkeeping.
 8. **`beurling_insert` takes `Continuous φ`.** Its proof needs the triangle inequality for `fockNorm`, which M07 states
    with `Continuous φ` (`fockNorm_add_le`; without measurability of `φ` the `p < ∞` branch is a triangle inequality
    for lower integrals, not available from `eLpNorm_add_le`, rv6 F3). Every application has a doubling weight, hence a
@@ -225,18 +228,20 @@ norm on a ball `D` is `‖f‖_{L^p(σ|D)} := eLpNorm (f e^{−φ}) p (σ.restri
 Constants for `Cd` (all uniform in `p ∈ [1, ∞]` and in the weight; `ofReal C` in M07's statements):
 - `C₁₉(r)`: M07 `lemma19a Cd r`, `F(z) ≤ C₁₉(r) ‖f‖_{L^p(σ|D^r(z))}` for `f` holomorphic on `D^r(z)`;
 - `C₁₉c(r, s)`: M07 `lemma19c Cd r s`, the same with the annulus `D^s(z) ∖ D^r(z)`;
-- `C₂₀`: M07 `lemma20 Cd` (radius `1`); `C₂₀(s)`: † M07 `lemma20_radius` (radius `s`);
+- `C₂₀`: M07 `lemma20 Cd` (radius `1`); `C₂₀(s)`: M07 `lemma20_radius Cd s` (radius `s`);
 - `(C_osc, κ)`: M07 `oscillation Cd 1`;
-- `C_B(δ)`: M07 `bessel Cd δ` (entire `f`), and † `bessel_local` (holomorphic on an open `U`);
+- `C_B(δ)`: M07 `bessel Cd δ` (entire `f`, global norm); `C_BL(δ)`: M07 `bessel_local Cd δ` (`f` holomorphic on a set
+  `U`; only the points `a` with `D^{δ/2}(a) ⊆ U` are summed, against the norm in `L^p(σ|U)`);
 - `C_ev`: M07 `norm_le_fockNorm Cd`, `F(z) ≤ C_ev ‖f‖` for every `f ∈ F^p_φ` (as an `ℝ≥0`: `C_ev := C.toNNReal`);
 - `(C_T, c_T, r_T)`: M09 `theorem18_strong Cd 1 one_pos m`;
-- `C_C`: † M10 `theoremC_sigma_uniform Cd`.
+- `C_C`: M10 `theoremC_sigma_uniform Cd` (`C_C : ℝ≥0`).
 
 Elementary facts used throughout: `fockNorm` is a seminorm for `p ≥ 1` and continuous `φ`, on continuous functions
-(M07 `fockNorm_add_le`, `fockNorm_const_mul`); `seqNorm` is monotone in the set, `seqNorm (A ∪ B) ≤ seqNorm A + seqNorm B`,
-`ofReal(F(a)) ≤ seqNorm φ p Λ f` for `a ∈ Λ`, `seqNorm φ p Λ v = 0 ⇔ v = 0 on Λ`, `seqNorm` is homogeneous (routine;
-private lemmas in `SampInt.lean` unless M07 adds a `seqNorm` API); for `p = ∞` and continuous `f`,
-`fockNorm φ μ ∞ f = eLpNorm (f e^{−φ}) ∞ σ` († M07 `fockNorm_top_eq_eLpNorm`; `σ` has a positive continuous density).
+(M07 `fockNorm_add_le`, `fockNorm_const_mul`); `seqNorm` is monotone in the set (M07 `seqNorm_mono`), subadditive
+under unions (`seqNorm_union_le`, `seqNorm_iUnion_le`, `p ≥ 1`), `ofReal(F(a)) ≤ seqNorm φ p Λ f` for `a ∈ Λ`
+(`ofReal_le_seqNorm`), `seqNorm φ p Λ v = 0 ⇔ v = 0 on Λ` (`seqNorm_eq_zero_iff`), and homogeneous
+(`seqNorm_const_mul`); for `p = ∞` and continuous `f`, `fockNorm φ μ ∞ f = eLpNorm (f e^{−φ}) ∞ σ` (M07
+`fockNorm_top_eq_eLpNorm`, for a doubling weight).
 
 ## 4. Detailed proofs
 
@@ -245,7 +250,8 @@ private lemmas in `SampInt.lean` unless M07 adds a `seqNorm` API); for `p = ∞`
 - `IsInterpolatingWith.isInterpolating`: forget the bound.
 - `IsSampling.isUniquenessSet`: let `f ∈ F^p`, `f = 0` on `Λ`. Then `‖f|Λ‖ = 0`, so `‖f‖ ≤ C·0 = 0`. For `p = ∞`,
   `⨆_z ofReal(F(z)) = 0` gives `f = 0`. For `p < ∞`, `eLpNorm (f e^{−φ}) p σ = 0` gives `f e^{−φ} = 0` `σ`-a.e.;
-  `σ = vol.withDensity(ofReal ρ^{−2})` with `ρ > 0` (`massRadius_pos`, needs `hφ`), so `f = 0` Lebesgue-a.e., and
+  `σ = vol.withDensity(ofReal ρ^{−2})` with `ρ > 0` (`IsDoublingMeasure.massRadius_pos`, needs `hφ`), so `f = 0`
+  Lebesgue-a.e., and
   `f = 0` by continuity (`Measure.eqOn_open_of_ae_eq` on `univ`). (Without `hφ` the claim is false: for `μ = 0`,
   `ρ ≡ 0`, `σ = 0`, and `∅` is sampling but not a uniqueness set; checked in Lean by rv7.)
 - `isSampling_of_isInterpolating_of_isUniquenessSet`: `Λ` is `δ`-separated (`lemma27a`, `isRhoSeparated_iff`), `M` an
@@ -263,9 +269,9 @@ with `seqNorm φ p Λ v < ∞` agrees on `Λ` with `v_u`, `u(a) := v(a)e^{−φ(
 1. `⋃_n A_n = E`: interpolate `v_u`, and `fockNorm f < ∞` is `≤` some `n`.
 2. `A_n` is closed: let `u_k ∈ A_n`, `u_k → u` (`isClosed_of_closure_subset`, `mem_closure_iff_seq_limit`), with
    interpolants `f_k`, `‖f_k‖ ≤ n`. M07 `exists_subseq_tendsto_fock Cd hp` with the **constant** sequences
-   `φs k := φ`, `μs k := μ` (hypotheses: `hφ`, the doubling constant, `tendstoLocallyUniformly` of a constant sequence,
-   `hρ := fun z ↦ tendsto_const_nhds`, `f_k` entire, bound `n`) gives a subsequence converging locally uniformly to an
-   entire `f` with `‖f‖ ≤ liminf_k ‖f_k‖ ≤ n`. Coordinates converge: `|u_k(a) − u(a)| ≤ ‖u_k − u‖`
+   `φs k := φ`, `μs k := μ` (hypotheses: `hφ`, the doubling constant, locally uniform convergence of the constant
+   sequence (immediate from the definition), `hρ := fun z ↦ tendsto_const_nhds`, `f_k` entire, bound `n`) gives a
+   subsequence converging locally uniformly to an entire `f` with `‖f‖ ≤ liminf_k ‖f_k‖ ≤ n`. Coordinates converge: `|u_k(a) − u(a)| ≤ ‖u_k − u‖`
    (`lp.norm_apply_le_norm`), so `f(a) = lim f_{k_j}(a) = lim u_{k_j}(a)e^{φ(a)} = v_u(a)`. So `u ∈ A_n`.
 3. Baire (`nonempty_interior_of_iUnion_of_closed`, `E` complete metric): some `A_n ⊇ ball u₀ r`, `r > 0`.
 4. `A_n` is symmetric (`f ↦ −f`, `fockNorm_const_mul`) and midpoint-convex (`(f + f')/2`, `fockNorm_add_le` with
@@ -360,13 +366,13 @@ In both cases: `a ∈ Λ`, `|a − z| < sρ(z)`. By `corollary3 Cd` (`A₃, γ�
 `ρ(z) ≤ A₃ s^{γ₃} ρ(a)`, so `z ∈ D^{r}(a)` with `r := A₃ s^{1+γ₃} > 0`. Hence `⋃_{a∈Λ} D^r(a) = ℂ`. ∎
 
 ### 4.9 `exists_cutoff`, `isWeakDbarSol_mul_smooth`
-`exists_cutoff`: `X(z) := smoothTransition((R₂ − ‖z‖)/(R₂ − R₁))`. For `‖z‖ ≤ R₁` the argument is `≥ 1`, `X = 1`; for
+`exists_cutoff`: `X(z) := Real.smoothTransition((R₂ − ‖z‖)/(R₂ − R₁))`. For `‖z‖ ≤ R₁` the argument is `≥ 1`, `X = 1`; for
 `‖z‖ ≥ R₂` it is `≤ 0`, `X = 0`; `0 ≤ X ≤ 1`. `X` is smooth: `‖·‖` is smooth on `ℂ ∖ {0}` and `X ≡ 1` on
-`ball 0 R₁ ∋ 0` (`R₁ > 0`). `C₀ := sup |smoothTransition'|` (finite: the derivative is continuous and vanishes off
+`ball 0 R₁ ∋ 0` (`R₁ > 0`). `C₀ := sup |deriv Real.smoothTransition|` (finite: the derivative is continuous and vanishes off
 `[0,1]`); the chain rule gives `‖fderiv ℝ X z‖ ≤ C₀/(R₂ − R₁)` and `|∂̄X| ≤ ‖fderiv ℝ X z‖` (`dbar` is
 `½(∂_x + i ∂_y)`). ∎
 
-`isWeakDbarSol_mul_smooth` (rv6 #16; stated here, not requested from M01 any more): `u := f·X` is `C¹` (product of a
+`isWeakDbarSol_mul_smooth`: `u := f·X` is `C¹` (product of a
 holomorphic and a smooth function), so `OC.isWeakDbarSol_of_contDiffOn isOpen_univ` gives
 `IsWeakDbarSol univ u (dbar u)` (`isWeakDbarSol_eq_oc`, `dbar_eq_oc`). By `OC.dbar_mul`,
 `dbar u = dbar f · X + f · dbar X`, and `dbar f = 0` (`OC.dbar_eq_zero_of_differentiableAt`), so
@@ -399,25 +405,26 @@ Split `Λ_i` into `Λ^{in} := Λ_i ∩ closedBall 0 (R₁/2)`, `Λ^{out} := Λ_i
 - `a ∈ Λ^{ann}`: `|z| > (R₁/2 − b)/2 ≥ R₁/8` (`R₁ ≥ 4b`) and `|z| < (9R₂ + b)/2 ≤ 6R₂`, so
   `D_i^{δ/2}(a) ⊆ U_ann := {R₁/8 < |z| < 6R₂}`.
 So `D_i^{δ/2}(a) ⊆ U_hol := ball 0 R₁ ∪ (closedBall 0 R₂)ᶜ` for `a ∈ Λ^{in} ∪ Λ^{out}`. Moreover, for `|z| ≤ R`,
-`D_i^1(z) ⊆ ball 0 (R + b + R) ⊆ ball 0 R₁`. (This replaces the garbled condition "`δ sup_{|z| ≤ 1} 2ρ'/2 + 1 ≤ R₁/4`"
-of the first version, which only controlled `|a| ≤ 1` (rv7 F11): only the 1-Lipschitz bound `ρ_i ≤ b + |·|` is needed
-for the inclusions.)
+`D_i^1(z) ⊆ ball 0 (R + b + R) ⊆ ball 0 R₁`. (Only the 1-Lipschitz bound `ρ_i ≤ b + |·|` is needed for these
+inclusions.)
 
 **Step 2 (the correction `u`).** `X` from `exists_cutoff` with `R₁ < R₂`. `h := f · ∂̄X`: smooth, supported in
 `R₁ ≤ |z| ≤ R₂`, `|h| ≤ |f| C₀/(R₂ − R₁)`. Eventually (Step 0 on `closedBall 0 R₂`, `θ ≤ 1`, `ρ_i ≤ 2ρ' ≤ 2C_g R₂^{1−δ_c}`
 there):
 `‖h ρ_i e^{−φ_i}‖_{L^p(σ_i)} ≤ (C₀/(R₂−R₁)) · 2C_g R₂^{1−δ_c} · 2 ‖1_{\{R₁≤|z|≤R₂\}} f e^{−φ'}‖_{L^p(σ')} ≤ 2η₂ F`.
-Theorem C in `L^p(σ)` (M10 `theoremC_sigma_uniform Cd`, constant `C_C`, applied to the doubling weight
-`(φ_i, μ_i)` with `IsDoublingWith μ_i Cd`; `h` is continuous, hence `AEStronglyMeasurable`, and the admissibility
-`∃ p₀ ≥ 1, ‖h e^{−φ_i}ρ_i‖_{L^{p₀}(σ_i)} < ∞` holds with `p₀ = p`; as `h` is continuous with compact support it holds
-for Lebesgue measure as well): `u_i` with `IsWeakDbarSol univ u_i h` and
-`E_i := ‖u_i e^{−φ_i}‖_{L^p(σ_i)} ≤ 2 C_C η₂ F`.
+Theorem C in `L^p(σ)` (M10 `theoremC_sigma_uniform Cd`: one constant `C_C : ℝ≥0` for all weights with
+`IsDoublingWith μ Cd`), applied to the doubling weight `(φ_i, μ_i)` (`(hreg i).doublingWeight`, `(hreg i).doublingWith`)
+and the datum `h`: `h` is continuous, hence `AEStronglyMeasurable h volume`, and the admissibility hypothesis
+`∃ p₀ ≥ 1, ‖h e^{−φ_i}ρ_i‖_{L^{p₀}(σ_i)} < ∞` holds with `p₀ = p` by the bound just proved (`F < ∞`). It gives `u_i`
+with `IsWeakDbarSol univ u_i h` and, taking the conclusion at the exponent `p`,
+`E_i := ‖u_i e^{−φ_i}‖_{L^p(σ_i)} ≤ C_C ‖h ρ_i e^{−φ_i}‖_{L^p(σ_i)} ≤ 2 C_C η₂ F`.
 
 **Step 3 (`G`).** `IsWeakDbarSol univ (f X) h` (`isWeakDbarSol_mul_smooth`, §4.9). By `OC.IsWeakDbarSol.sub` and
 `.congr`, `IsWeakDbarSol univ (fX − u_i) 0`; `OC.IsWeakDbarSol.exists_holomorphic isOpen_univ` gives an entire `G_i`
 with `G_i = fX − u_i` a.e. Put `ũ_i := fX − G_i`: continuous, `= u_i` a.e. (so `‖ũ_i e^{−φ_i}‖_{L^p(σ_i)} = E_i`,
 `σ_i ≪ vol`), and holomorphic on `U_hol` (there `fX` is `f` or `0`). For `p = ∞`, `|ũ_i(z)|e^{−φ_i(z)} ≤ E_i` for
-**every** `z` († M07 `fockNorm_top_eq_eLpNorm` for the continuous `ũ_i`: the pointwise sup equals the essential sup).
+**every** `z` (M07 `fockNorm_top_eq_eLpNorm` for the doubling weight `(φ_i, μ_i)` and the continuous `ũ_i`: the
+pointwise sup equals the essential sup).
 
 **Step 4 (estimates; eventually in `i`).**
 - (a) *Upper norm.* `‖G_i‖_i ≤ ‖fX‖_i + E_i ≤ (1+θ)^{1/p}‖1_{\{|z|≤R₂\}} f‖' + E_i ≤ (1+θ)F + 2C_Cη₂F`
@@ -426,7 +433,7 @@ with `G_i = fX − u_i` a.e. Put `ũ_i := fX − G_i`: continuous, `= u_i` a.e. 
   ≥ (1+θ)^{−1/p}(F − η₁) − E_i` (`p < ∞`, by (i), since `ball 0 R₁ ⊇ ball 0 (R₁/8)`); for `p = ∞`,
   `|G_i(z₀)|e^{−φ_i(z₀)} ≥ e^{−θ}F'(z₀) − E_i ≥ e^{−θ}(F − η₁) − E_i`.
 - (c) *Values on `Λ_i`.* `‖G_i|Λ_i‖_i ≤ ‖G_i|Λ^{in}‖ + ‖G_i|Λ^{ann}‖ + ‖G_i|Λ^{out}‖`.
-  - `Λ^{in}`: `G_i = f − ũ_i` there (`X = 1`). `‖ũ_i|Λ^{in}‖_i ≤ C_B E_i` († M07 `bessel_local` with `U = U_hol`, `ũ_i`
+  - `Λ^{in}`: `G_i = f − ũ_i` there (`X = 1`). `‖ũ_i|Λ^{in}‖_i ≤ C_BL E_i` (M07 `bessel_local` with `U = U_hol`, `ũ_i`
     holomorphic there, `Λ^{in} ⊆ {a ∈ Λ_i | D_i^{δ/2}(a) ⊆ U_hol}`). And
     `‖f|Λ_i ∩ closedBall 0 (R₁/2)‖_i^p ≤ ∑_{z ∈ Λ' ∩ closedBall 0 (R₁/2 + 1)} F'(z)^p + η₃` eventually, by
     `TendstoCompactwise.eventually_tsum_le` with `g_i(z) := (|f(z)|e^{−φ_i(z)})^p`, `g'(z) := F'(z)^p` (uniform
@@ -436,16 +443,16 @@ with `G_i = fX − u_i` a.e. Put `ũ_i := fX − G_i`: continuous, `= u_i` a.e. 
     `F'` on `closedBall 0 (R₂ + 1)`, `F_i(a) ≤ ‖f|Λ'‖' + η₃` for all `a ∈ Λ_i ∩ closedBall 0 R₂` eventually, and
     `|ũ_i(a)|e^{−φ_i(a)} ≤ E_i` for all `a` (Step 3) — so for `p = ∞` the three-part split is not needed:
     `‖G_i|Λ_i‖_i ≤ ‖f|Λ'‖' + η₃ + E_i`.
-  - `Λ^{out}` (`p < ∞`): `G_i = −ũ_i` there (`X = 0`), `‖ũ_i|Λ^{out}‖_i ≤ C_B E_i` (`bessel_local` on `U_hol`).
+  - `Λ^{out}` (`p < ∞`): `G_i = −ũ_i` there (`X = 0`), `‖ũ_i|Λ^{out}‖_i ≤ C_BL E_i` (`bessel_local` on `U_hol`).
   - `Λ^{ann}` (`p < ∞`): `G_i` is entire; `bessel_local` on `U_ann`:
-    `‖G_i|Λ^{ann}‖_i ≤ C_B‖1_{U_ann} G_i e^{−φ_i}‖_{L^p(σ_i)} ≤ C_B(‖1_{U_ann} f X e^{−φ_i}‖ + E_i)
-    ≤ C_B((1+θ)^{1/p} η₁ + E_i)` (`fX` vanishes for `|z| ≥ R₂`; Step 0 on `closedBall 0 R₂`; (i) with `R₁/8`).
-  Total (`p < ∞`): `‖G_i|Λ_i‖_i ≤ ‖f|Λ'‖' + η₃^{1/p} + 3C_B E_i + 2C_B η₁`.
+    `‖G_i|Λ^{ann}‖_i ≤ C_BL‖1_{U_ann} G_i e^{−φ_i}‖_{L^p(σ_i)} ≤ C_BL(‖1_{U_ann} f X e^{−φ_i}‖ + E_i)
+    ≤ C_BL((1+θ)^{1/p} η₁ + E_i)` (`fX` vanishes for `|z| ≥ R₂`; Step 0 on `closedBall 0 R₂`; (i) with `R₁/8`).
+  Total (`p < ∞`): `‖G_i|Λ_i‖_i ≤ ‖f|Λ'‖' + η₃^{1/p} + 3C_BL E_i + 2C_BL η₁`.
 - (d) *Values on `closedBall 0 R`.* For `|z| ≤ R`: `G_i(z) − f(z) = −ũ_i(z)`, `ũ_i` holomorphic on
   `D^1_i(z) ⊆ ball 0 R₁` (Step 1), so M07 `lemma19a Cd 1`: `|ũ_i(z)| e^{−φ_i(z)} ≤ C₁₉(1) ‖ũ_i‖_{L^p(σ_i|D_i^1(z))}
   ≤ C₁₉(1) E_i`, hence `|ũ_i(z)| ≤ C₁₉(1) e^{M_R + 1} E_i` with `M_R := sup_{|z|≤R} φ'` (eventually `φ_i ≤ φ' + 1` there).
-**Choice of the parameters.** Given `η`: choose `η₂` with `2C_C η₂ F (1 + 3C_B + C₁₉(1)e^{M_R+1}) ≤ η/4` (if `F = 0`
-everything is `0`), `η₁` with `2C_B η₁ + η₁ ≤ η/4`, then `R₁` (Step 1), then `θ, η₃` small and `i` eventually. Then
+**Choice of the parameters.** Given `η`: choose `η₂` with `2C_C η₂ F (1 + 3C_BL + C₁₉(1)e^{M_R+1}) ≤ η/4` (if `F = 0`
+everything is `0`), `η₁` with `2C_BL η₁ + η₁ ≤ η/4`, then `R₁` (Step 1), then `θ, η₃` small and `i` eventually. Then
 (a) `‖G_i‖_i ≤ F + η`, (b) `F ≤ ‖G_i‖_i + η`, (c) `‖G_i|Λ_i‖_i ≤ ‖f|Λ'‖' + η`, (d) `|G_i − f| ≤ η` on
 `closedBall 0 R`. `G_i` is entire with finite norm: `MemFock`. (In `ℝ≥0∞`: all quantities are finite, `F < ∞`.) ∎
 
@@ -458,7 +465,7 @@ everything is `0`), `η₁` with `2C_B η₁ + η₁ ≤ η/4`, then `R₁` (Ste
 So `Λ'` is sampling with constant `max(C, C_B, 1) > 0`. ∎
 
 ### 4.12 `isInterpolatingWith_of_tendstoWeak` (Proposition 28(b), abstract; approximants → limit)
-*Separation.* `lemma27a_uniform Cd p M` gives `δ > 0` with every `Λ_n` `δ`-separated for `μ_n`; hence `Λ'` is
+*Separation.* `lemma27a_uniform Cd p hp M` gives `δ > 0` with every `Λ_n` `δ`-separated for `μ_n`; hence `Λ'` is
 `δ`-separated for `μ'` (M12), and on every ball `closedBall 0 R` there is `s_R > 0` such that `Λ'` and (eventually)
 all `Λ_n` are Euclidean `s_R`-separated there (`ρ_n, ρ' ≥ c_R > 0` eventually on the ball).
 Let `v` with `V := ‖v|Λ'‖' < ∞`. If `V = 0`, `v = 0` on `Λ'`, take `f = 0`. Let `V > 0`.
@@ -499,7 +506,9 @@ and `ε → 0`, `ψ'_k := (1 + ε_{ns₁ k}) φ_k → φ'` locally uniformly.
 `|g_k(ζ)| e^{−ψ'_k(ζ)} = |F_{ns₁ k}(τ_k ζ)| e^{−ψ_{ns₁ k}(τ_k ζ)}`; hence `≤ 2` everywhere, `= 1` at `ζ = 0`
 (`τ_k 0 = z(ns₁ k)`), and `≤ 2/(ns₁ k + 1)` on `Λ_k := τ_k ⁻¹' Λ`.
 `exists_subseq_tendstoCompactwise` for `Λ_k`: `ns₂`, `Λ'`. M12 `exists_subseq_tendsto_of_norm_mul_exp_le` for
-`g_{ns₂ j}` with weights `ψ'_{ns₂ j} → φ'`: `ns₃`, entire `g`, `|g| e^{−φ'} ≤ 2`, `g_{ns₂ ns₃ j} → g`.
+`g_{ns₂ j}` with weights `ψ'_{ns₂ j} → φ'` (`hφ' : Continuous φ'` from the regularity of `(φ', w')` given by `lemma24`:
+`.doublingWeight.weight.continuousOn` and `continuousOn_univ`; bound `C := 2`): `ns₃`, entire `g`,
+`|g| e^{−φ'} ≤ 2`, `g_{ns₂ ns₃ j} → g`.
 - `IsWeakLimit φ w Λ φ' w' Λ'` with `x j := z(ns₁ ns₂ ns₃ j)`, `H' j := H(ns₂ ns₃ j)` (compositions).
 - `g ∈ F^∞_{φ'}` (bounded); `|g(0)|e^{−φ'(0)} = lim 1 = 1`, so `g ≠ 0`.
 - `g = 0` on `Λ'`: for `z' ∈ Λ'` take `a_j ∈ Λ_{ns₂ ns₃ j}`, `a_j → z'` (M12 `exists_tendsto`); then
@@ -520,7 +529,7 @@ For `IsDoublingWeight φ μ` with `IsDoublingWith μ Cd`, `p ≥ 1`: M07 `norm_l
 
 ### 4.16 `sum_massRadius_mul_div_sq_le` (the key estimate (15))
 `Λ` sampling (constant `C_s`) and interpolating. By `lemma27a`, `Λ` is `δ`-separated, `δ ∈ (0,1]`; `M` an interpolation
-constant (§4.2); `C₂₀(δ/2)` († M07 `lemma20_radius Cd (δ/2)`) and `C₂₀ := ` M07 `lemma20 Cd` (radius `1`).
+constant (§4.2); `C₂₀(δ/2)` (M07 `lemma20_radius Cd (δ/2)`) and `C₂₀ := ` M07 `lemma20 Cd` (radius `1`).
 Fix `b ∈ Λ` (the paper's `λ*`) and a finite `E ⊆ Λ ∖ {b}`.
 1. *`g`.* Datum `v := 1_{\{b\}}`: `‖v|Λ‖ = e^{−φ(b)}`; interpolant `g ∈ F^p`, `g(b) = 1`, `g = 0` on `Λ ∖ {b}`,
    `‖g‖ ≤ M e^{−φ(b)}` (S-18).
@@ -529,14 +538,12 @@ Fix `b ∈ Λ` (the paper's `λ*`) and a finite `E ⊆ Λ ∖ {b}`.
    the factor vanishes; at `a ∈ E`, `dslope g a a = g'(a)` and `dslope g a'' a = 0` for `a'' ∈ E ∖ {a}`. So
    `F_E = 0` on `Λ ∖ E` and `|F_E(a)| = |a − b| ρ(a) |g'(a)| / |b − a| = ρ(a)|g'(a)|` for `a ∈ E`.
 3. *`F_E ∈ F^p`.* For `|z| ≥ R_E := 1 + 2 max_{a ∈ E ∪ {b}} |a|`: `|z − b|/|z − a| ≤ 3`, so
-   `|F_E(z)| ≤ 3 (∑_a |c_a|) |g(z)|`; † M07 `MemFock.of_norm_le`.
+   `|F_E(z)| ≤ 3 (∑_a |c_a|) |g(z)|`; M07 `MemFock.of_norm_le`.
 4. *Sampling and Lemma 20.* `‖F_E‖ ≤ C_s ‖F_E|Λ‖ = C_s ‖(ρ(a)|g'(a)|e^{−φ(a)})_{a∈E}‖_{ℓ^p}`. Lemma 20 at `a ∈ E`
    (`g(a) = 0`), radius `δ/2`: `ρ(a)|g'(a)|e^{−φ(a)} ≤ C₂₀(δ/2) ‖g‖_{L^p(σ|D^{δ/2}(a))}`. The discs
    `D^{δ/2}(a)` are pairwise disjoint (`IsRhoSeparatedWith.pairwiseDisjoint`), so
    `∑_{a∈E} ‖g‖^p_{L^p(σ|D^{δ/2}(a))} ≤ ‖g‖^p` (`p < ∞`; additivity of `∫⁻` over a finite disjoint union), resp.
-   `max_a … ≤ ‖g‖` (`p = ∞`). Hence `‖F_E‖ ≤ C_s C₂₀(δ/2) M e^{−φ(b)}` (S-22). *Fallback without `lemma20_radius`:*
-   M07 `lemma20` at radius `1` and the bounded overlap `N₁ := encard_setOf_mem_rhoBall_le Cd δ 1`
-   (`∑_{a∈E} ‖g‖^p_{L^p(σ|D^1(a))} ≤ N₁ ‖g‖^p`), which only changes the constant to `C_s C₂₀ N₁^{1/p} M e^{−φ(b)}`.
+   `max_a … ≤ ‖g‖` (`p = ∞`). Hence `‖F_E‖ ≤ C_s C₂₀(δ/2) M e^{−φ(b)}` (S-22).
 5. *At `b`.* `F_E(b) = 0`; M07 `lemma20` at `b`, radius `1`:
    `ρ(b)|F_E'(b)| e^{−φ(b)} ≤ C₂₀ ‖F_E‖_{L^p(σ|D^1(b))} ≤ C₂₀ ‖F_E‖ ≤ C₂₀ C_s C₂₀(δ/2) M e^{−φ(b)}` (S-19). And
    `F_E'(b) = ∑_{a ∈ E} c_a dslope g a b = ∑_a (ρ(a)/\overline{(b−a)}) (g(b) − g(a))/(b − a) = ∑_{a∈E} ρ(a)/|b − a|²`
@@ -585,7 +592,7 @@ constant weights, as in §4.2): `f_{n_k} → f ∈ F^p` locally uniformly, `‖f
 *`Λ₀` is interpolating.* For `μ' ∈ Λ₁`, `f(z)(z − λ₀)` has a zero of finite order `k ≥ 1` at `μ'`
 (`AnalyticAt.exists_eventuallyEq_pow_smul_nonzero_iff`): `f(z)(z−λ₀) = (z − μ')^k h(z)` near `μ'`, `h(μ') ≠ 0`; let
 `g_{μ'}` be the entire function equal to `f(z)(z − λ₀)/(z − μ')^k` off `μ'` and `h(μ')` at `μ'` (S-23). Let
-`g_{λ₀} := f`. Each `g_μ ∈ F^p` († `MemFock.of_norm_le`: `|g_μ| ≤ 2|f|` for `|z|` large), `g_μ(μ) ≠ 0`, `g_μ = 0` on
+`g_{λ₀} := f`. Each `g_μ ∈ F^p` (`MemFock.of_norm_le`: `|g_μ| ≤ 2|f|` for `|z|` large), `g_μ(μ) ≠ 0`, `g_μ = 0` on
 `Λ₀ ∖ {μ}`. Given `v` with `‖v|Λ₀‖ < ∞`, enumerate `Λ₀` (countable) and let `E_j` be the first `j` points;
 `h_j := ∑_{μ ∈ E_j} v(μ) g_μ/g_μ(μ) ∈ F^p` equals `v` on `E_j`, `0` on `Λ₀ ∖ E_j`, so by sampling
 `‖h_j‖ ≤ C_s ‖h_j|Λ₀‖ ≤ C_s ‖v|Λ₀‖`. Normal families: a subsequence `h_{j_i} → h ∈ F^p`, and `h(μ) = v(μ)` for every
@@ -595,7 +602,7 @@ constant weights, as in §4.2): `f_{n_k} → f ∈ F^p` locally uniformly, `‖f
 If `Λ` were a uniqueness set it would be sampling (§4.1), contradicting `theorem31`. So there is `f ∈ F^p`, `f ≠ 0`,
 `f = 0` on `Λ`. Let `k` be the order of the zero of `f` at `z` (finite, `f ≢ 0`) and `g` the entire function
 `f(ζ)/(ζ − z)^k` (removable at `z`): `g(z) ≠ 0`, `g = 0` on `Λ` (`z ∉ Λ`), `g ∈ F^p` (`|g| ≤ |f|` for `|ζ − z| ≥ 1`,
-† `MemFock.of_norm_le`), `0 < ‖g‖ < ∞` (§4.1). The competitor `g/‖g‖` gives `σ ≥ F_g(z)/‖g‖ > 0` (S-25). ∎
+`MemFock.of_norm_le`), `0 < ‖g‖ < ∞` (§4.1). The competitor `g/‖g‖` gives `σ ≥ F_g(z)/‖g‖ > 0` (S-25). ∎
 
 ### 4.21 `beurling_insert`
 From `hσ`: `g ∈ F^p`, `‖g‖ ≤ 1`, `g = 0` on `Λ`, `F_g(z) > c` (`lt_iSup_iff`, twice). Let `v` with
@@ -607,8 +614,8 @@ From `hσ`: `g ∈ F^p`, `‖g‖ ≤ 1`, `g = 0` on `Λ`, `F_g(z) > c` (`lt_iSu
 
 ### 4.22 `isInterpolating_insert`
 If `z ∈ Λ`, `insert z Λ = Λ`. Otherwise: `M` (§4.2), `C₀ := C_ev` (§4.15), `σ > 0` (§4.20), `c ∈ (0, σ)` real
-(`ENNReal.lt_iff_exists_nnreal_btwn`), and §4.21 (`Continuous φ` from `hφ.weight.continuousOn` and `continuousOn_univ`; `IsSubharmonicWeight` is continuous on
-`univ`). ∎
+(`ENNReal.lt_iff_exists_nnreal_btwn`), and §4.21 (`Continuous φ` from `hφ.weight.continuousOn` and
+`continuousOn_univ`: `IsSubharmonicWeight` is continuous on `univ`). ∎
 
 ### 4.23 `beurlingSigma_transl`
 Write `s := ρ(x)`, `τ := tau x s`, `ψ := fun ζ ↦ φ(τ ζ) − Re H(ζ)`, `μ_x := densityMeasure (pullbackDensity w x s)`,
@@ -686,9 +693,8 @@ constant of `Λ` (§4.2) and `δ ∈ (0, 1]` its separation constant (`lemma27a`
   `G_j|Λ̃'_{ns k_j}` with constant `M₁` and subtracting, as in §4.24 step 5:
   `σ_{ψ_{k_j}}(0, Λ̃'_{ns k_j}) ≥ 1/(2B)` for `j` large, `B := ‖f₀‖' + 1 + M₁`.
 - By §4.23, `σ_φ(b_{ns k_j}, Λ̃_{ns k_j}) ≥ 1/(2B)` (`τ_n 0 = b_n`), contradicting `≤ 1/(ns k_j + 1)`. ∎
-(S-30. The first version of the statement also asked that the added points lie in `D̄(z₀, ρ(z₀)/ε)`; that was only used
-to make `F*` finite, which the argument above does not need, so the hypothesis and `z₀` have been dropped (rv7 F2,
-option (a)). M18's use — a bounded cluster around `z_k` — is a special case.)
+(S-30. No locality hypothesis on the added points is needed, since the argument never uses finiteness of `F*`;
+M18's use — a bounded cluster around `z_k` — is a special case.)
 
 ## 5. Lean statements (verbatim copy of `SampInt.lean` and `NoSampInt.lean`, docstrings and proofs omitted)
 
@@ -892,81 +898,54 @@ theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ�
 
 ## 7. Interface: what is used from other modules
 
-**Available in `main` and used as is.**
-- **M07** (`Local.lean`): `lemma19a`, `lemma19c`, `oscillation`, `lemma20` (radius `1`), `norm_le_fockNorm`, `bessel`,
-  `exists_subseq_tendsto_fock`, `fockNorm_add_le` (with `Continuous φ`), `fockNorm_const_mul` (`‖c‖ₑ`). The local norms
-  are restricted-measure norms; convert with `eLpNorm_indicator_eq_eLpNorm_restrict` where an indicator form is
-  convenient. (The first version of this blueprint requested `lemma19a_local`, `lemma19c_local`, `oscillation_local`,
-  `lemma20_local`, its own `exists_subseq_tendsto_fock`, `fockNorm_add_le`, `fockNorm_const_mul`: all withdrawn, the
-  M07 statements are used instead.)
-- **M09** (`Peak.lean`): `theorem18_strong Cd 1 one_pos m` (`∃ C c r`, decay `(1 + |z−η|/ρ(η))^{−m}`, lower bound
-  `c e^{φ(z)−φ(η)}`); the own form requested before is withdrawn.
-- **M12**: as in the header (including the translation wrappers).
-- **M11**: `transOpInv`, `transOp_transOpInv`, `tau_tauInv` (§4.23); everything else through M12.
-- **M02, M03, M01/OC**: as in the header.
-
-**Being added by the M07/M10 reviser (coordinator, 2026-11-04); referenced by these names.** The intended statements
-are below (M07 style: constant `C : ℝ` with `ofReal C`, uniform in `p`, restricted measures). Any equivalent form
-(indicator instead of restriction, `C : ℝ≥0`, `p` quantified before `∃ C`) serves equally: M13 uses each for one fixed
-`p` and adapts at the call site.
-```lean
--- M10 (S-6): Theorem C in L^p(σ), uniform in Cd; `theoremC_uniform` with `sigmaMeasure μ` for `volume`
-theorem theoremC_sigma_uniform (Cd : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ f : ℂ → ℂ, AEStronglyMeasurable f volume →
-      (∃ p : ℝ≥0∞, 1 ≤ p ∧ eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p
-        (sigmaMeasure μ) < ∞) →
-      ∃ u : ℂ → ℂ, IsWeakDbarSol univ u f ∧ ∀ p : ℝ≥0∞, 1 ≤ p →
-        eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p (sigmaMeasure μ) ≤
-          C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p (sigmaMeasure μ)
--- M07: Lemma 20 at every radius s (§4.16; fallback: `lemma20` + bounded overlap)
-theorem lemma20_radius (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ p : ℝ≥0∞, 1 ≤ p → ∀ (g : ℂ → ℂ) (a : ℂ), DifferentiableOn ℂ g (rhoBall μ a s) →
-        g a = 0 →
-        ENNReal.ofReal (‖deriv g a‖ * Real.exp (-φ a) * massRadius μ a) ≤
-          ENNReal.ofReal C * eLpNorm (fun w ↦ g w * (Real.exp (-φ w) : ℂ)) p
-            ((sigmaMeasure μ).restrict (rhoBall μ a s))
--- M07: Bessel for functions holomorphic on an open set (§4.10 Step 4(c))
-theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p → ∀ U : Set ℂ, IsOpen U →
-        ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
-          seqNorm φ p {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ U} f ≤
-            ENNReal.ofReal C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p
-              ((sigmaMeasure μ).restrict U)
--- M07: membership by comparison outside a disc (§4.16, §4.19, §4.20)
-theorem MemFock.of_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
-    {f g : ℂ → ℂ} (hf : MemFock φ μ p f) (hg : Differentiable ℂ g) {R C : ℝ}
-    (hle : ∀ z, R ≤ ‖z‖ → ‖g z‖ ≤ C * ‖f z‖) : MemFock φ μ p g
--- M07: sup norm = essential sup norm for continuous functions (§4.10 Step 3)
-theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
-    {f : ℂ → ℂ} (hf : Continuous f) :
-    fockNorm φ μ ∞ f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) ∞ (sigmaMeasure μ)
-```
-Notes. (1) `theoremC_sigma_uniform` is used (§4.10 Step 2) only for continuous, compactly supported right-hand sides,
-for which the admissibility hypothesis holds for every measure; if M10 keeps `volume` in the admissibility hypothesis
-the use is unchanged. (2) `bessel_inequality` (per-weight Bessel, also being added to M07) is not needed: `bessel`
-suffices.
-
-**Defined in this module** (was a request to M01): `isWeakDbarSol_mul_smooth` (§4.9).
-
-**Routine facts, private lemmas in `SampInt.lean` unless M07 adds them:** the `seqNorm` API of §3 (monotone in the set,
-subadditive under unions, single-term bound, zero iff zero on `Λ`, homogeneity).
+- **M00** (`Defs.lean`, `Basic.lean`): as listed in the header.
+- **M01** (`Bridge.lean`): `isWeakDbarSol_eq_oc`, `dbar_eq_oc` (§4.9, §4.10 step 3).
+- **M02** (`Doubling/Basic.lean`): `IsDoublingWeight.exists_isDoublingMeasure` (§3, §4.3, §4.18),
+  `IsDoublingWeight.isDoublingMeasure` (regular weights, §4.10–4.14), `IsDoublingMeasure.massRadius_pos` (§4.1, §4.6),
+  `IsDoublingMeasure.continuous_massRadius` (§4.10 step 0), `IsDoublingMeasure.lipschitzWith_massRadius` (§4.6,
+  §4.10 step 0, §4.26), `corollary3` (§4.8, §4.17), `remark1_five` (§4.17), `massRadius_comparison` (§4.10 step 0).
+- **M03** (`Integrals.lean`): `lemma5b_sigma` (§4.4), `corollary7` (§4.8), `IsRhoSeparatedWith` and
+  `isRhoSeparated_iff` (§4.1, §4.3, §4.13, §4.24), `IsRhoSeparatedWith.mono` (§4.10), `IsRhoSeparatedWith.pairwiseDisjoint`
+  (§4.16), `encard_setOf_mem_rhoBall_le` (§4.7).
+- **M07** (`Local.lean`): `lemma19a Cd r hr` (§4.4, §4.10 step 4(d)), `lemma19c Cd (1/2) 1` (§4.3),
+  `oscillation Cd 1` (§4.7), `lemma20 Cd` (§4.16 step 5), `lemma20_radius Cd (δ/2)` (§4.16 step 4),
+  `norm_le_fockNorm Cd` (§4.15, §4.21–4.26), `bessel Cd δ` (§4.1, §4.11), `bessel_local Cd δ` (§4.10 step 4(c), with
+  `U = U_hol` and `U = U_ann`), `exists_subseq_tendsto_fock Cd hp` (§4.2, §4.19, constant weights), `fockNorm_add_le`
+  (with `Continuous φ`; §4.1, §4.2, §4.10, §4.21, §4.24), `fockNorm_const_mul` (`‖c‖ₑ`; §4.1, §4.2, §4.21),
+  `MemFock.of_norm_le` (§4.16, §4.19, §4.20), `fockNorm_top_eq_eLpNorm` (§4.10 step 3), and the `seqNorm` API
+  `seqNorm_mono`, `seqNorm_union_le`, `seqNorm_iUnion_le`, `ofReal_le_seqNorm`, `seqNorm_eq_zero_iff`,
+  `seqNorm_const_mul` (§3). The local norms of M07 are restricted-measure norms; convert with
+  `eLpNorm_indicator_eq_eLpNorm_restrict` where an indicator form is convenient.
+- **M09** (`Peak.lean`): `theorem18_strong Cd 1 one_pos m` (§4.4; decay `(1 + |z−η|/ρ(η))^{−m}`, lower bound
+  `c e^{φ(z)−φ(η)}` on `D^r(η)`).
+- **M10** (`TheoremC.lean`): `theoremC_sigma_uniform Cd` (§4.10 step 2; admissibility and estimate in `L^p(σ)`, one
+  solution `u` for all `p ≥ 1`, constant `C_C : ℝ≥0` uniform over the weights with doubling constant `Cd`).
+- **M11** (`Translations.lean`): `tau`, `pullbackDensity`, `transOp` (§4.13–4.14, §4.23–4.26), `transOpInv`,
+  `transOp_transOpInv`, `tau_tauInv` (§4.23); everything else through M12.
+- **M12** (`WeakLimits.lean`): `TendstoWeak`, `IsWeakLimit` (statements, §4.10–4.14, §4.24–4.26),
+  `TendstoCompactwise.eventually_tsum_le` (§4.10 step 4(c)), `TendstoCompactwise.exists_tendsto` (§4.14),
+  `TendstoCompactwise.comp`, `TendstoCompactwise.union` (§4.26), `exists_subseq_tendstoCompactwise` (§4.14, §4.26),
+  `TendstoWeak.comp` (§4.12, §4.26), `tendstoLocallyUniformly_massRadius` (§4.10 step 0),
+  `isRhoSeparatedWith_of_tendstoWeak` (§4.10–4.12), `lemma24` (§4.14), `corollary25` (§4.24, §4.26),
+  `IsWeakLimit.isRegularWeight` (§4.13, §4.14), `exists_subseq_tendsto_of_norm_mul_exp_le` (§4.14),
+  `exists_subseq_tendsto_of_fockNorm_le` (§4.12), and the wrappers `IsRegularWeight.transl` (§4.13, §4.26),
+  `isRhoSeparatedWith_transl_iff` (§4.13, §4.24, §4.26), `isSamplingWith_transl_iff` (§4.13),
+  `isInterpolatingWith_transl_iff` (§4.13, §4.24, §4.26), `fockNorm_transl`, `memFock_transl_iff` (§4.23).
+- **OC** (vendored): `OC.isWeakDbarSol_of_contDiffOn`, `OC.dbar_mul`, `OC.dbar_eq_zero_of_differentiableAt` (§4.9),
+  `OC.IsWeakDbarSol.sub`, `OC.IsWeakDbarSol.congr`, `OC.IsWeakDbarSol.exists_holomorphic` (§4.9, §4.10 step 3), with
+  `isOpen_univ` where an open set is required.
+- Mathlib: as listed in the header.
 
 **For consumers.**
-- M14 requests `IsInterpolating.isRhoSeparated` = `lemma27a` (same hypotheses); `IsInterpolating.exists_const` (`M : ℝ`,
-  `ofReal M`) = `IsInterpolating.exists_isInterpolatingWith` (`M : ℝ≥0`, coerce with `ENNReal.ofReal_coe_nnreal`; take
-  `max M 1` for `0 < M`); `proposition28a`, `corollary32` with the requested hypotheses (implicit-argument order
-  aside); `lemma29` without the extra `hsep` (not needed) and with `IsUniquenessSet`, which unfolds definitionally to
-  the requested `∀ f, MemFock … → (∀ a ∈ Λ', f a = 0) → f = 0`; the binder order `∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ)` is the
-  requested one.
-- M15: `lemma29`/`corollary30` as above.
-- M18: `lemma33_uniform` in the form of §5 (no centre `z₀`, no radius hypothesis; rv3 finding 1 uses it with
-  `F := ({z_k} ∖ Λ) ∪ {c_j}`, `N := m + N + 1`, `ε := η₀`). The separation hypothesis is global: every `b ∈ F` must
-  satisfy `ε ρ(b) ≤ |a − b|` for **all** `a ∈ Λ ∪ F`, `a ≠ b`, not only for the points of `Λ` near the cluster.
-  `IsInterpolating.exists_isInterpolatingWith`, `lemma27a` for doubling weights (pass `hφ.doublingWeight`).
-- M19: `lemma27a/b/c`, `theorem31` for doubling weights.
+- M14: `lemma27a`, `IsInterpolating.exists_isInterpolatingWith` (constant `M : ℝ≥0`), `IsUniquenessSet` (unfolds
+  definitionally to `∀ f, MemFock … → (∀ a ∈ Λ', f a = 0) → f = 0`), `IsSampling.isUniquenessSet`, `corollary32`,
+  `proposition28a`, `lemma29` (no separation hypothesis; binders `∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ)`).
+- M15: `lemma29`, `IsUniquenessSet`.
+- M16, M19: `lemma27a` (M19 also `lemma27b`, `lemma27c`) for doubling weights; regular-weight consumers pass
+  `hφ.doublingWeight`.
+- M18: `lemma27a`, `IsInterpolating.exists_isInterpolatingWith` (pass `hφ.doublingWeight`), and `lemma33_uniform` in the
+  form of §5 (no centre, no radius hypothesis). Its separation hypothesis is global: every `b ∈ F` must satisfy
+  `ε ρ(b) ≤ |a − b|` for **all** `a ∈ Λ ∪ F`, `a ≠ b`, not only for the points of `Λ` near the added cluster.
 
 ## 8. Implementation notes
 - File split: `SampInt.lean` — §4.1–4.14 (imports `WeakLimits.lean` and `TheoremC.lean`); `NoSampInt.lean` —

@@ -19,27 +19,34 @@ top level: `measure_ball_le_rpow`, `rpow_le_measure_ball`, `lemma1`, `measure_rh
 `corollary3`, `massRadius_comparison`, `qdist_triangle`, `remark1_five`, `massRadius_smul_comparison`.
 
 **Depends on:**
-- M00: `IsDoublingWith`, `IsDoubling`, `IsDoublingWeight`, `massRadius`, `IsDoublingMeasure`, `rhoBall`, `qdist`;
-  `Bridge.lean`: `isDoubling_iff_oc` (`Iff.rfl`), `massRadius_eq_oc` (`rfl`), `isSubharmonicWeight_iff_oc`.
-- M01 (vendored OC, `OrtegaCerdaMultipliers/Doubling/{Abstract,Plane,Export}.lean`, all proved):
-  - `OC.IsDoubling.isLocallyDoubling : OC.IsDoubling μ → OC.IsLocallyDoubling μ`;
-    `OC.isLocallyDoubling_iff : IsLocallyDoubling μ ↔ IsLocDoublingM μ` (`Iff.rfl`); `OC.massRadius_eq : massRadius μ = massRadiusM μ` (`rfl`);
-  - `OC.measure_sphere_plane (hd : IsLocallyDoubling μ) (hfin : ∀ z r, μ (ball z r) < ∞) (z) (r) : μ (sphere z r) = 0`;
+- **M00** (`Defs.lean`, `Basic.lean`, `Bridge.lean`): uses `IsDoublingWith`, `IsDoubling`, `IsDoublingWeight`,
+  `IsSubharmonicWeight` (fields, §4.0.6, §4.1.1), `massRadius`, `IsDoublingMeasure` (fields `doublingWith`, `ne_zero`,
+  `measure_ball_lt_top`), `rhoBall`, `qdist`; `isDoubling_iff_oc` (`Iff.rfl`, §6), `massRadius_eq_oc` (`rfl`, §6),
+  `isSubharmonicWeight_iff_oc` (§4.1.1).
+- **OC** (vendored, `OrtegaCerdaMultipliers/Doubling/{Abstract,Plane,Export}.lean`, all proved; M01 §10):
+  - `OC.IsDoubling.isLocallyDoubling : OC.IsDoubling μ → OC.IsLocallyDoubling μ` (§2.4);
+    `OC.isLocallyDoubling_iff (μ) : IsLocallyDoubling μ ↔ IsLocDoublingM μ` (`Iff.rfl`, so `hloc` is accepted where an
+    `IsLocDoublingM μ` is expected); `OC.massRadius_eq (μ) : massRadius μ = massRadiusM μ` (`rfl`, §6);
+  - `OC.measure_sphere_plane (hd : IsLocallyDoubling μ) (hfin : ∀ z r, μ (ball z r) < ∞) (z) (r) : μ (sphere z r) = 0`
+    (§4.1.9);
   - `OC.measure_eq_zero_of_isPorous_plane (hd) (hfin) {E} (hE : IsPorous E) : μ E = 0` and
-    `OC.isPorous_line (p v : ℂ) : IsPorous {z : ℂ | ∃ t : ℝ, z = p + t * v}`;
-  - `OC.continuous_measure_ball_plane (hd) (hfin) (z) : Continuous fun r : ℝ ↦ μ (ball z r)`;
-  - `OC.IsLocDoublingM.massRadiusM_pos (hd) (hfin) {x} (hne : ∃ r, 0 < r ∧ 1 ≤ μ (ball x r)) : 0 < massRadiusM μ x`;
-  - `OC.IsLocDoublingM.measure_ball_massRadiusM (hd) (hfin) {x} (hne) : μ (ball x (massRadiusM μ x)) = 1`;
-  - `OC.measure_ball_lt_one_of_lt_massRadiusM {μ} {x} {r} (hr : r < massRadiusM μ x) : μ (ball x r) < 1` (no hypotheses);
-  - `OC.lipschitzWith_massRadiusM (hne : ∀ x, ∃ r, 0 < r ∧ 1 ≤ μ (ball x r)) : LipschitzWith 1 (massRadiusM μ)`;
-  - `OC.IsSubharmonicWeight.measure_ball_lt_top (h : IsSubharmonicWeight univ φ μ) (z r) : μ (ball z r) < ∞`;
-  - `OC.rpow_logb_comm (ha : 0 < a) (hq : 0 < q) : a ^ Real.logb 2 q = q ^ Real.logb 2 a`.
+    `OC.isPorous_line (p v : ℂ) : IsPorous {z : ℂ | ∃ t : ℝ, z = p + t * v}` (§4.1.9);
+  - `OC.continuous_measure_ball_plane (hd) (hfin) (z) : Continuous fun r : ℝ ↦ μ (ball z r)` (§4.1.10);
+  - `OC.IsLocDoublingM.massRadiusM_pos (hd) (hfin) {x} (hne : ∃ r, 0 < r ∧ 1 ≤ μ (ball x r)) : 0 < massRadiusM μ x`
+    (§4.2.1);
+  - `OC.IsLocDoublingM.measure_ball_massRadiusM (hd) (hfin) {x} (hne) : μ (ball x (massRadiusM μ x)) = 1` (§4.2.2);
+  - `OC.measure_ball_lt_one_of_lt_massRadiusM {μ} {x} {r} (hr : r < massRadiusM μ x) : μ (ball x r) < 1` (no
+    hypotheses, §4.2.3);
+  - `OC.lipschitzWith_massRadiusM (hne : ∀ x, ∃ r, 0 < r ∧ 1 ≤ μ (ball x r)) : LipschitzWith 1 (massRadiusM μ)` (§4.2.4);
+  - `OC.IsSubharmonicWeight.measure_ball_lt_top (h : IsSubharmonicWeight univ φ μ) (z r) : μ (ball z r) < ∞` (§4.1.1,
+    alternative);
+  - `OC.rpow_logb_comm (ha : 0 < a) (hq : 0 < q) : a ^ Real.logb 2 q = q ^ Real.logb 2 a` (§4.3.1, §4.3.2).
 
   **Do not use** the `Export.lean` lemmas with the hypothesis `hm : ∃ R > 0, ∀ z, 1 ≤ μ (ball z R)`
   (`OC.massRadius_pos`, `OC.measure_ball_massRadius`, `OC.lipschitzWith_massRadius`, `OC.lemma3_plane`, …): `hm` says
   that `ρ` is bounded, which fails for general doubling measures (e.g. `|z|^{-1} dm`, where `ρ(z) ≃ |z|^{1/2}`).
   Use the abstract `…M` versions with the pointwise hypothesis `hne`, which we get from `tendsto_measure_ball_atTop`.
-- Mathlib (names checked with `grep` in `.lake/packages/mathlib/Mathlib`): `Metric.ball_disjoint_ball`,
+- **Mathlib** (names checked with `grep` in `.lake/packages/mathlib/Mathlib`): `Metric.ball_disjoint_ball`,
   `Metric.ball_union_sphere`, `Metric.sphere_zero`, `Metric.iUnion_ball_nat`, `Metric.closedBall_subset_ball`,
   `measure_union`, `measure_mono`, `measure_mono_null`, `measure_union_le`, `measure_iUnion_null_iff`,
   `MeasureTheory.Measure.measure_univ_eq_zero`, `MeasureTheory.Measure.smul_apply`,
@@ -54,12 +61,13 @@ top level: `measure_ball_le_rpow`, `rpow_le_measure_ball`, `lemma1`, `measure_rh
   (`∫ f ∂(c • μ) = c.toReal • ∫ f ∂μ`), `MeasureTheory.integral_const_mul`, `ENNReal.toReal_ofReal`, `ENNReal.ofReal_pos`,
   `ENNReal.mul_lt_top`, `Real.rpow_le_rpow_of_exponent_le`, `Real.rpow_one`.
 
-**Used by:** every later module. In particular M03 (all), M04 (Lemma 1, Corollary 3, null circles), M05 (null lines,
-continuity, `remark1_five`), M06–M10 (`massRadius_comparison`, `corollary3`, `measure_rhoBall_bounds`), M11
-(`lipschitzWith_massRadius`), M12 (`remark1_five` for limit weights), M14/M19 (`massRadius_smul_comparison`),
-M21 (`massRadius_comparison`); `qdist_triangle` replaces the triangle inequality of `d_φ` (proofs of Theorems 14 and
-18, TeX l. 1296–1299 and 1638); the facts for arbitrary measures are used by M07 (`Local.lean`), M08 (`Transfer.lean`), M09
-(`Peak.lean`), M11 and M14, which currently declare their own copies (§6).
+**Used by:** every later module, M03–M21 (M01 only describes how its `OC` lemmas are fed with M02's facts). The
+quantitative core (`massRadius_comparison`, `corollary3`, `measure_rhoBall_bounds`, `lipschitzWith_massRadius`,
+`massRadius_pos`) is used almost everywhere; the null lines/circles and the continuity and strict monotonicity of
+`r ↦ μ(D(z,r))` mainly by M04, M05, M12, M15, M17; `remark1_five` by M10, M13; `massRadius_smul_comparison` by the modules
+that rescale weights (M05, M06, M08, M09, M11, M14, M16, M17, M19); M21 uses `massRadius_comparison`.
+`qdist_triangle` (the substitute for the triangle inequality of `d_φ`, TeX l. 1296–1299 and 1638) is not cited by any
+other module doc. The facts for arbitrary measures (§4.0) are declared only here and used by M06–M11, M14, M16–M20.
 
 ---
 
@@ -134,7 +142,7 @@ Throughout §2.1 "μ is a positive doubling measure non-identically zero" (p. 86
 6. **Change to a pre-agreed statement (flagged).** `measure_ball_lt_one_iff` had a hypothesis `(hr : 0 < r)` which no
    proof needs (for `r ≤ 0` the ball is empty and `ρ > 0`, so both sides hold); it would be an unused variable after
    implementation (the linter fires on unused *top-level* binders even when the proof is a tactic block; we checked
-   this on a test file). It is removed: callers must drop the argument `hr`. Other changes: item 8.
+   this on a test file). It was removed; no caller passes `hr`. Other changes: item 8.
 7. **Additions** (not pre-agreed, for downstream convenience): `mono`, `sigmaFinite`, `measure_ball_two_pow_le`,
    `reverse_doubling`, `reverse_doubling_pow`, `measure_closedBall_eq`, `continuous_measure_ball`,
    `measure_rhoBall_one`, `one_le_measure_ball_iff`; after review rv1: `qdist_triangle` (finding 4) and the six
@@ -145,10 +153,8 @@ Throughout §2.1 "μ is a positive doubling measure non-identically zero" (p. 86
    `zero_lt_one.trans_le hA`.
 9. **Facts for an arbitrary measure** (§4.0). `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any`,
    `massRadius_antitone_measure`, `isDoublingWith_smul`, `IsDoublingWeight.const_mul` hold without doubling (or for
-   every scaling factor). These are the **canonical versions**; M07, M08 and M09 declare copies with the same names
-   and signatures. Since Lean rejects a second declaration of the same name, the canonical versions live for now in
-   namespace `MMO` (the downstream copies were removed in the reconciliation pass
-   (mapping table in §6).
+   every scaling factor). They live in namespace `MMO` (not `IsDoublingMeasure`, since they have no doubling
+   hypothesis) and are the only declarations of these facts; M07, M08, M09, M11, M14, … use them directly.
 
 ## 3. Constants (all depend only on `Cd`)
 
@@ -194,7 +200,8 @@ So the statement holds for **every** measure, including those for which all disc
 discs have infinite mass.
 
 **4.0.3 `continuous_massRadius_any`.** `LipschitzWith.of_le_add (massRadius_le_add_dist μ) : LipschitzWith 1 (massRadius μ)`,
-then `LipschitzWith.continuous`. (This also proves `IsDoublingMeasure.lipschitzWith_massRadius`, §4.2.4.)
+then `LipschitzWith.continuous`. (The same term has the type of `IsDoublingMeasure.lipschitzWith_massRadius`, but it
+must not be used as the proof of that statement: its hypothesis `h` would be unused, §4.2.4.)
 
 **4.0.4 `massRadius_antitone_measure`** (`μ ≤ ν`, `hz : S_{μ,z} ≠ ∅` ⇒ `ρ_ν(z) ≤ ρ_μ(z)`). `μ ≤ ν` gives
 `μ(B(z,r)) ≤ ν(B(z,r))` (`Measure.le_iff'`), so `S_{μ,z} ⊆ S_{ν,z}`; conclude with
@@ -207,12 +214,14 @@ then `LipschitzWith.continuous`. (This also proves `IsDoublingMeasure.lipschitzW
 `μ(B(z,r)) = 0` then `μ(B(z,2r)) = 0` and both sides are `0`).
 
 **4.0.6 `IsDoublingWeight.const_mul`** (`c > 0`). Put `c' := ENNReal.ofReal c`: `c' ≠ 0` (`ENNReal.ofReal_pos.2 hc`),
-`c' ≠ ∞`, `c'.toReal = c` (`ENNReal.toReal_ofReal hc.le`). The fields:
-- `weight.continuousOn`: `continuousOn_const.mul hφ.weight.continuousOn`;
-- `weight.finite_of_compact K hK hKc`: `(c' • μ) K = c' * μ K < ∞` (`ENNReal.mul_lt_top`, `hφ.weight.finite_of_compact`);
-- `weight.carried`: `(c' • μ) univᶜ = c' * 0 = 0`;
-- `weight.laplacian_eq χ …`: `∫ (c φ) Δχ = c ∫ φ Δχ` (`mul_assoc`, `integral_const_mul`; no integrability needed)
+`c' ≠ ∞`, `c'.toReal = c` (`ENNReal.toReal_ofReal hc.le`). The field `weight : IsSubharmonicWeight univ (c φ) (c' • μ)`
+is built from the four fields of `hφ.weight`:
+- `continuousOn`: `continuousOn_const.mul hφ.weight.continuousOn`;
+- `finite_of_compact K hK hKc`: `(c' • μ) K = c' * μ K < ∞` (`ENNReal.mul_lt_top`, `hφ.weight.finite_of_compact`);
+- `carried`: `(c' • μ) univᶜ = c' * 0 = 0`;
+- `laplacian_eq χ …`: `∫ (c φ) Δχ = c ∫ φ Δχ` (`mul_assoc`, `integral_const_mul`; no integrability needed)
   `= c ∫ χ dμ` (`hφ.weight.laplacian_eq`) `= c'.toReal • ∫ χ dμ = ∫ χ d(c' • μ)` (`integral_smul_measure`);
+and the remaining fields of `IsDoublingWeight`:
 - `doubling`: `obtain ⟨Cd, hd⟩ := hφ.doubling`, then `⟨Cd, isDoublingWith_smul hd c'⟩`;
 - `ne_zero`: if `c' • μ = 0` then `c' * μ univ = 0`, so `μ univ = 0` (`mul_eq_zero`, `c' ≠ 0`) and `μ = 0`
   (`Measure.measure_univ_eq_zero`), contradicting `hφ.ne_zero`.
@@ -312,9 +321,12 @@ continuity from below along radii `< ρ(z)`, `μ(closedBall z ρ) ≥ 1` by cont
 `ρ(z) ≤ r`, then `B(z,ρ(z)) ⊆ B(z,r)`, so `1 = μ(B(z,ρ(z))) ≤ μ(B(z,r))` (4.2.2), contradicting `< 1`.
 **`one_le_measure_ball_iff`:** the negation of both sides (`not_lt`).
 
-**4.2.4 `lipschitzWith_massRadius`** `:= LipschitzWith.of_le_add (massRadius_le_add_dist μ)` (§4.0.2; no
-doubling needed), or `OC.lipschitzWith_massRadiusM hne`. **`continuous_massRadius`:** `LipschitzWith.continuous`
-(or `continuous_massRadius_any μ`).
+**4.2.4 `lipschitzWith_massRadius`** `:= OC.lipschitzWith_massRadiusM hne` (`massRadius μ = OC.massRadiusM μ` is
+`rfl`), with `hne : ∀ z, ∃ r, 0 < r ∧ 1 ≤ μ (B(z,r))` obtained from `h.tendsto_measure_ball_atTop` (§4.1.11). The fact
+itself needs no doubling (`LipschitzWith.of_le_add (massRadius_le_add_dist μ)`, §4.0.3), but the statement has the
+explicit hypothesis `h` (consumers use the dot notation `h.lipschitzWith_massRadius`), so the proof must go through `h`,
+otherwise `h` is an unused variable. **`continuous_massRadius`:** `h.lipschitzWith_massRadius.continuous` (not
+`continuous_massRadius_any μ`, for the same reason).
 
 **4.2.5 `smul`.** `(c • μ) s = c * μ s` (`Measure.smul_apply`, `smul_eq_mul`).
 Doubling: `c μ(B(z,2r)) ≤ c (Cd μ(B(z,r))) = Cd (c μ(B(z,r)))` (`mul_left_comm`). Nonzero: if `c • μ = 0` then
@@ -685,19 +697,20 @@ end MMO
 
 ## 6. Implementation notes
 
-- Suggested private helpers: `hloc`, `hfin`, `hne` as in §2.4 (`exists_one_le_measure_ball`); a real-valued version
-  `measure_ball_toReal_pos`. (`massRadius_nonneg` is public now: `massRadius_nonneg`, §4.0.1.)
-- **Facts for arbitrary measures** (§2.9). The facts of §4.0 live here; the duplicate declarations that M07 (`Local.lean`), M08 (`Transfer.lean`, where `zero_le_massRadius` was renamed `massRadius_nonneg`) and M09 (`Peak.lean`) had made were deleted in the reconciliation pass (2026-11-04).
+- Suggested `private` helpers (not part of the interface, names free): the terms `hloc`, `hfin`, `hne` of §2.4 (e.g. a
+  private lemma `∀ z, ∃ r, 0 < r ∧ 1 ≤ μ (ball z r)` for `hne`), and the real-valued positivity
+  `0 < (μ (ball z r)).toReal` for `r > 0` (from `measure_ball_pos` and `measure_ball_lt_top`).
+- **Facts for arbitrary measures** (§2.9). The facts of §4.0 are declared only in this file.
 - `IsDoublingWith μ Cd` unfolds to the body of `OC.IsDoubling μ`, so `⟨Cd, h.doublingWith⟩ : OC.IsDoubling μ` should
   typecheck by `exact`; if elaboration complains, use `isDoubling_iff_oc.1 ⟨Cd, h.doublingWith⟩`.
 - `massRadius μ = OC.massRadiusM μ` is `rfl` (`OC.massRadius_eq`, `MMO.massRadius_eq_oc`): the OC lemmas about
   `massRadiusM` apply after `show` or `rw [massRadius_eq_oc, OC.massRadius_eq]`.
 - In 4.3.1–4.3.3 keep everything in `ℝ≥0∞` as long as possible and pass to reals only for the exponent juggling
   of Lemma 1; all measures of balls of positive radius are in `(0, ∞)`.
-- The pre-agreed signature of `measure_ball_lt_one_iff` lost the argument `(hr : 0 < r)` (§2.6).
 - Every top-level hypothesis of every statement is used by the proofs above (checked individually: `hr` of
   `measure_ball_pos`, `hc hc'` of `smul`, `hc` of `massRadius_smul_comparison`, `hC` of `mono`, `hz` of
-  `massRadius_antitone_measure`, `hc` of `IsDoublingWeight.const_mul`). The unused-variables linter flags a top-level
+  `massRadius_antitone_measure`, `hc` of `IsDoublingWeight.const_mul`; `h` of `lipschitzWith_massRadius` and
+  `continuous_massRadius` only through the routes prescribed in §4.2.4). The unused-variables linter flags a top-level
   hypothesis that does not occur in the final proof term; a hypothesis consumed implicitly (by `linarith`,
   `simp [*]`, `positivity`, …) counts as used when it ends up in the term (checked in review rv1, finding 10). Explicit
   references are therefore not required, only harmless.

@@ -8,10 +8,15 @@
 `rhoDist_le_segLength`, `rhoDist_self`, `rhoDist_comm`, `rhoDist_triangle`, `lemma4a`, `lemma4b`,
 `isRhoSeparated_iff_rhoDist`.
 
-**Depends on:** M02: `IsDoublingMeasure.{massRadius_pos, continuous_massRadius, lipschitzWith_massRadius}`,
-`massRadius_comparison`. Mathlib: `intervalIntegral.integral_nonneg`, `intervalIntegral.integral_comp_sub_left`,
-`intervalIntegral.integral_hasDerivAt_right`, `image_norm_le_of_norm_deriv_right_le_deriv_boundary`, `ciInf_le`,
-`le_ciInf`, `Real.sInf_nonneg`, `Real.rpow_le_rpow`, `Real.rpow_le_rpow_of_exponent_le`.
+**Depends on:**
+- **M00** (`Defs.lean`, `Basic.lean`): uses `massRadius`, `IsRhoSeparated`, `IsDoublingMeasure`, `qdist`.
+- **M02** (`Doubling/Basic.lean`): uses `massRadius_nonneg` (§2, §4.1; no hypothesis on `μ`),
+  `IsDoublingMeasure.massRadius_pos` (§4.2–4.4), `IsDoublingMeasure.continuous_massRadius` (§4.2, §4.3: continuity of
+  the integrands), `massRadius_comparison` (second inequality in §4.2, first inequality in §4.3).
+- **Mathlib:** `intervalIntegral.integral_nonneg`, `intervalIntegral.integral_comp_sub_left`,
+  `intervalIntegral.integral_mono_on`, `intervalIntegral.integral_hasDerivAt_right`,
+  `image_norm_le_of_norm_deriv_right_le_deriv_boundary`, `ciInf_le`, `le_ciInf`, `List.reverse_cons`,
+  `Real.rpow_le_rpow`, `Real.rpow_le_rpow_of_exponent_le`.
 
 **Used by:** nobody (README §2.5: the project works with `qdist`). It documents that the replacement of `d_φ` by
 `qdist` is harmless and records the error in Lemma 4(b).
@@ -63,7 +68,7 @@ Lemma 2; then `d_φ(z,ζ) ≤ |ζ−z| ∫_0^1 dt/ρ(γ(t)) ≲ ∫_0^1 (t|ζ−
    polygons; `ρ^{−1}` is uniformly continuous on a neighbourhood of the curve). We do not prove this equality; Lemma 4 is
    proved for our definition directly, and its proof (§4.3) works verbatim for any rectifiable curve.
 2. `rhoDist μ z ζ := ⨅ l : List ℂ, polyLength μ (z :: (l ++ [ζ]))` is a real `iInf`; the family is bounded below by `0`
-   (every `segLength ≥ 0` since `massRadius ≥ 0` always), so `ciInf_le` / `le_ciInf` apply. No junk issues: the
+   (every `segLength ≥ 0` since `massRadius ≥ 0` always, `massRadius_nonneg`), so `ciInf_le` / `le_ciInf` apply. No junk issues: the
    definitions make sense for every measure.
 3. **Lemma 4 is stated uniformly** (constants depending on `Cd`, and on `r`), with the corrected upper exponent in (b).
    Lemma 4(a) is stated for every `r : ℝ` (for `r ≤ 0` the hypothesis forces `z = ζ` or is void, and the statement
@@ -82,12 +87,12 @@ Lemma 2; then `d_φ(z,ζ) ≤ |ζ−z| ∫_0^1 dt/ρ(γ(t)) ≲ ∫_0^1 (t|ζ−
 
 ## 4. Detailed proofs
 
-Fix `μ` with `IsDoublingMeasure μ Cd`; `ρ` is continuous, positive and 1-Lipschitz.
+Fix `μ` with `IsDoublingMeasure μ Cd`; `ρ` is continuous and positive (`h.continuous_massRadius`, `h.massRadius_pos`).
 
 ### 4.1 Elementary properties
 
 - **`segLength_nonneg`:** `‖b−a‖ ≥ 0` and `∫_0^1 ρ(…)⁻¹ ≥ 0` (`intervalIntegral.integral_nonneg`, `ρ ≥ 0` by
-  `Real.sInf_nonneg`); no hypothesis on μ. **`polyLength ≥ 0`** by induction on the list.
+  `massRadius_nonneg μ`, M02); no hypothesis on μ. **`polyLength ≥ 0`** by induction on the list.
 - **`rhoDist_nonneg`:** `le_ciInf` (the index type `List ℂ` is nonempty).
 - **`rhoDist_le_segLength`:** the list `l = []` gives `polyLength μ [z, ζ] = segLength μ z ζ + polyLength μ [ζ] =
   segLength μ z ζ + 0`; `ciInf_le` with the lower bound `0`.
@@ -213,7 +218,7 @@ end MMO
 
 ## 6. Implementation notes
 
-- Low priority (optional module). Nothing else imports `Metric.lean`.
+- Low priority (optional module). Only the library root `MarcoMassanedaOrtega.lean` imports `Metric.lean`.
 - The right derivative of `t ↦ ‖γ(t) − z‖` at a zero of `γ(t) − z` is the only non-smooth point; alternatively apply
   the mean-value argument on the two subintervals where `γ(t) ≠ z` and use continuity.
 - `polyLength` is defined by structural recursion with the pattern `a :: b :: l`; the concatenation and reversal lemmas

@@ -1,8 +1,7 @@
 # M17 — Sufficient conditions for interpolation (§7: Lemma 42, (16), Theorem 43, Theorem 41)
 
 **Lean file:** `MarcoMassanedaOrtega/InterpolationSufficiency.lean` (all statements of the module, proofs `sorry`).
-The quasi-squares are M04's `rhoRect μ z α s` (no provisional definition; the former
-`Interface/InterpolationSufficiency.lean` with `rhoRectProv` is deleted).
+The quasi-squares are M04's (half-open) `rhoRect μ z α s`.
 
 **Paper:** §7, pp. 905–908 (Theorem 41, Lemma 42, (16), the quasi-squares `R^s_α(z)`, Theorem 43, proof of
 Theorem 41 and "Construction of Σ and h"), and the sentence "Taking into account Lemma 38 …" (p. 905).
@@ -12,46 +11,51 @@ Theorem 41 and "Construction of Σ and h"), and the sentence "Taking into accoun
 `encard_inter_rhoRect_le`, `theorem41`, `IsInterpolating.mono`, `interpolation_sufficiency`.
 
 **Revision after rv3 and rv5 (2026-11-04).**
-- Rectangles: `rhoRectProv μ z s α` is replaced by M04's `rhoRect μ z α s` (argument order `α, s`). By the
-  coordinator's decision the canonical `rhoRect` is the **half-open** quasi-square
-  `[x − sρ, x + sρ) × [y − αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`), `rfl`-equal to `OC.rect …`; M04's revision
-  renames the open gauge ball to `rhoRectOpen`. The ratio range is `α ∈ [L⁻¹, L]` with `1 ≤ L`, as in M04's `remark4`.
-  The statements `rhoBall_subset_rhoRect`, `rhoRect_subset_rhoBall`, `theorem43`, `encard_inter_rhoRect_le` changed
-  accordingly.
-- Theorem 41: Steps 3–7 rewritten along M06 §5.3 / M09 §4.1 (rv5 MAJOR finding 1, fix (a)): the partition is M05's
-  uniform `remark3` at the scale `ρ_ν`, `ν = N⁻¹μ_p`, whose centres are `a(Cd)`-separated, so the moment order `m`
-  depends on `Cd` only; then M06's `lemma15`, `isBalancedCells_of_partition` and `multiplier_of_balancedCells`. The
-  requested interfaces `theorem8_partition`, `exists_nodes_signed`, `isMultiplier_of_nodes` are dropped
-  (`isMultiplier_of_nodes` was not derivable from M06: rv5 finding 1, rv3 finding 2).
+- Rectangles: the quasi-squares are M04's `rhoRect μ z α s` (argument order `α, s`), the **half-open** rectangle
+  `[x − sρ, x + sρ) × [y − αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`), `rfl`-equal to `OC.rect …`; the open rectangle
+  is M04's `rhoRectOpen`. The ratio range is `α ∈ [L⁻¹, L]` with `1 ≤ L`, as in M04's `remark4`.
+- Theorem 41: Steps 3–10 follow M06 §5.3 / M09 §4.1 (rv5 MAJOR finding 1, fix (a)): the partition is M05's uniform
+  `remark3` at the scale `ρ_ν`, `ν = N⁻¹μ_p`, whose centres are `a(Cd)`-separated, so the moment order `m` depends on
+  `Cd` only; then M06's `lemma15`, `isBalancedCells_of_partition` and `multiplier_of_balancedCells`.
 - `interpolation_sufficiency` is stated for general doubling weights (rv3 finding 7).
 
-**Depends on** (exact statements in §3; "exists" = on `main`, "pending" = being added by the named reviser):
-- M00 (`Defs.lean`, `Basic.lean`): `massRadius`, `rhoBall`, `rhoClosedBall`, `densityQuot`, `upperDensity`,
-  `criticalDensity`, `seqNorm`, `IsInterpolating`, `MemFock`, `IsRhoSeparated`, `IsDoublingWeight`,
-  `IsDoublingMeasure`, `qdist`.
-- M02 (`Doubling/Basic.lean`, exists): `IsDoublingWeight.const_mul`, `IsDoublingWeight.exists_isDoublingMeasure`,
-  `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.{smul, massRadius_pos, measure_ball_pos,
-  measure_ball_lt_top, measure_rhoBall_one, measure_ball_lt_one_iff, lipschitzWith_massRadius, continuous_massRadius,
-  isLocallyFiniteMeasure, sigmaFinite}`, `measure_rhoBall_bounds`, `massRadius_comparison`,
-  `massRadius_smul_comparison`.
-- M03 (`Integrals.lean`, exists): `IsRhoSeparatedWith`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.{mono, countable}`.
-- M04 (`Corona.lean`): `rhoRect` (half-open: pending, M04 reviser), `remark4` (exists).
-- M05 (`Partition.lean`): `Box` (+ `toSet`, `centre`, `width`, `height`, `IsRatioLE`), `IsQuasiSquarePartition`
-  (+ `sum_restrict`), `remark3`, `massRadius_inv_smul_ge` (exist); `Box.toSet_eq_rhoRect` (pending, M04/M05 reviser).
-- M06 (`CellPotentials.lean`, `Discretization.lean`): `lemma15`, `isBalancedCells_of_partition`, `atomSet` (exist);
-  `multiplier_of_balancedCells` (pending, M06 reviser, in rv5's form).
-- M08 (`Transfer.lean`): `upperDensity_smul` (pending, M08 reviser; first conjunct of the existing `density_smul`),
-  `isRhoSeparatedWith_of_massRadius_le` (exists).
-- M14 (`Nets.lean`): `lemma38_int` (pending, M14 reviser, in the form of §3).
-- **Mathlib** (checked with `#check`): `Complex.volume_ball`, `MeasureTheory.lintegral_lintegral_swap` (needs
-  `SFinite`), `MeasureTheory.lintegral_mono_set`, `MeasureTheory.setLIntegral_mono`,
-  `MeasureTheory.setLIntegral_const`, `MeasureTheory.lintegral_indicator`, `MeasureTheory.Measure.restrict_apply`,
-  `MeasureTheory.Measure.count_apply`, `MeasureTheory.sigmaFinite_of_locallyFinite` (instance),
-  `MeasureTheory.integral_sum_measure`, `MeasureTheory.integral_smul_measure`, `Set.Countable.measurableSet`,
-  `IsOpen.measurableSet`, `Set.finite_of_encard_le_coe`, `Filter.eventually_lt_of_limsup_lt`, `ENNReal.div_lt_iff`,
+**Depends on** (exact statements in §3):
+- **M00** (`Defs.lean`, `Basic.lean`): `massRadius`, `rhoBall`, `densityQuot`, `upperDensity`, `criticalDensity`,
+  `seqNorm`, `IsInterpolating`, `MemFock`, `IsRhoSeparated`, `IsDoublingWeight`, `IsDoublingMeasure` (and its field
+  `measure_ball_lt_top`, §4.4), `qdist`.
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.const_mul` (§4.6, §4.8),
+  `IsDoublingWeight.exists_isDoublingMeasure` (§4.6), `IsDoublingMeasure.smul` (§4.2, §4.3, §4.6),
+  `IsDoublingMeasure.massRadius_pos` (§4), `IsDoublingMeasure.lipschitzWith_massRadius` (§4.2, §4.4),
+  `IsDoublingMeasure.continuous_massRadius` (§4.4), `IsDoublingMeasure.measure_ball_pos` (§4.5),
+  `IsDoublingMeasure.measure_rhoBall_one` (§4.3), `IsDoublingMeasure.measure_ball_lt_one_iff` (§4.3),
+  `IsDoublingMeasure.isLocallyFiniteMeasure` (§4.6 Step 9), `IsDoublingMeasure.sigmaFinite` (§4.4),
+  `IsDoublingMeasure.measure_re_eq`, `IsDoublingMeasure.measure_im_eq` (§2.1), `measure_rhoBall_bounds` (§4.3),
+  `massRadius_comparison` (§4.4), `massRadius_smul_comparison` (§4.4, §4.6).
+- **M03** (`Integrals.lean`): uses `IsRhoSeparatedWith`, `isRhoSeparated_iff` (§4.6), `IsRhoSeparatedWith.mono`
+  (§4.6 Step 7).
+- **M04** (`Corona.lean`): uses `rhoRect` (throughout), `remark4` (§4.4 Step 5).
+- **M05** (`Partition.lean`): uses `Box` (`toSet`, `centre`, `width`, `height`, `IsRatioLE`,
+  `IsRatioLE.height_div_width_mem`), `Box.toSet_eq_rhoRect` (§4.6 Step 5), `remark3` (§4.6 Steps 3–4),
+  `massRadius_inv_smul_ge` (§4.6 Steps 3, 5), `IsQuasiSquarePartition` (fields `ratio`, `pairwise_disjoint`,
+  `iUnion_eq`, `measure_eq`, `ball_subset`, `subset_closedBall`) with `IsQuasiSquarePartition.separated` (§4.6
+  Step 7) and `IsQuasiSquarePartition.sum_restrict` (§4.6 Step 9).
+- **M06** (`Discretization.lean`, `CellPotentials.lean`): uses `lemma15` (§4.6 Steps 3, 7),
+  `isBalancedCells_of_partition` (§4.6 Steps 3, 8), `IsBalancedCells`, `atomSet`, `multiplier_of_balancedCells`
+  (§4.6 Steps 3, 9).
+- **M08** (`Transfer.lean`): uses `upperDensity_smul` (§4.6 Step 2), `isRhoSeparatedWith_of_massRadius_le` (§4.6
+  Steps 7, 10).
+- **M14** (`Nets.lean`): uses `lemma38_int` (§4.8).
+- **OC** (vendored): `OC.rect` (`rhoRect` and `Box.toSet` unfold to it, §2.1).
+- **Mathlib:** `Complex.volume_ball`, `MeasureTheory.lintegral_lintegral_swap` (needs `SFinite`),
+  `MeasureTheory.lintegral_mono_set`, `MeasureTheory.setLIntegral_mono`, `MeasureTheory.setLIntegral_const`,
+  `MeasureTheory.lintegral_indicator`, `MeasureTheory.Measure.restrict_apply`, `MeasureTheory.Measure.count_apply`,
+  `MeasureTheory.sigmaFinite_of_locallyFinite` (instance), `MeasureTheory.integral_sum_measure`,
+  `MeasureTheory.integral_smul_measure`, `Set.Countable.measurableSet`, `IsOpen.measurableSet`,
+  `Set.finite_of_encard_le_coe`, `Filter.eventually_lt_of_limsup_lt`, `ENNReal.div_lt_iff`,
   `ENNReal.mul_le_mul_iff_right` (`a ≠ 0 → a ≠ ∞ → (a * b ≤ a * c ↔ b ≤ c)`), `ENNReal.ofReal_mul`,
-  `ENNReal.ofReal_pow`, `ENNReal.ofReal_one`, `ENNReal.ofReal_le_iff_le_toReal`, `ENNReal.toReal_le_of_le_ofReal`,
-  `ENNReal.rpow_zero`, `Real.tendsto_exp_div_pow_atTop`, `exists_between`, `tsum_subtype_eq_of_support_subset`,
+  `ENNReal.ofReal_pow`, `ENNReal.ofReal_one`, `ENNReal.ofReal_pos`, `ENNReal.ofReal_ne_top`,
+  `ENNReal.ofReal_le_iff_le_toReal`, `ENNReal.toReal_le_of_le_ofReal`, `ENNReal.rpow_zero`,
+  `Real.tendsto_exp_div_pow_atTop`, `exists_between`, `tsum_subtype_eq_of_support_subset`,
   `MeasureTheory.lintegral_indicator_one`, `smul_smul`.
 
 **Used by:** M19 (`interpolation_sufficiency` in `theoremB`).
@@ -187,8 +191,8 @@ condition for each `ν_k`, as in the estimate of `I_1` in Theorem 14."
    so the cells of M05's exact partition are `rhoRect`s (`Box.toSet_eq_rhoRect`). Lines are `μ`-null
    (`measure_re_eq`, `measure_im_eq`), so open/closed/half-open does not matter for `μ`; it matters for counting
    measures, and Theorem 43 and `encard_inter_rhoRect_le` are proved for the half-open rectangle itself. (The proofs in
-   §4 work verbatim for the open rectangle too, except `rhoRect_subset_rhoBall`, which for the open gauge ball with
-   `α ≤ 0`, a strip, would need `0 < α`; the statements are meant for the half-open definition.)
+   §4 work verbatim for the open rectangle `rhoRectOpen` too, except `rhoRect_subset_rhoBall`, which for the open
+   gauge ball with `α ≤ 0`, a strip, would need `0 < α`.)
 2. **Ratios** range over `[L⁻¹, L]` with `1 ≤ L`, the convention of M04's `remark4` (the paper's case is `L = e`;
    M05's partitions have ratios in `[L⁻¹, L]` by `IsRatioLE L`).
 3. **Theorem 43 is uniform**: `s₀ = s₀(Cd, L, ε, r₀)`, for all `μ` with `IsDoublingMeasure μ Cd` and all `ν`. No
@@ -203,8 +207,8 @@ condition for each `ν_k`, as in the estimate of `I_1` in Theorem 14."
    `(1−ε)φ`" is unfolded: `Λ ⊆ Z(g)` for an entire `g` with the properties of `theorem17` for the weight
    `((1−ε)φ, (1−ε)μ)` — zero set `ρ`-separated and `ρ`-dense, and `C⁻¹e^{(1−ε)φ}d(z,Z)/ρ ≤ |g| ≤ Ce^{(1−ε)φ}d(z,Z)/ρ` —
    where **`ρ` is the mass radius of the weight's own Laplacian `ofReal (1−ε) • μ`** (as in `theorem35/36`). The
-   paper's `Σ` is `Z(g) ∖ Λ`. No provisional predicate is introduced. The construction is M06 §5.3: cells of a uniform
-   quasi-square partition (`remark3`), so that the moment order depends only on `Cd` (rv5 finding 1).
+   paper's `Σ` is `Z(g) ∖ Λ`. The construction is M06 §5.3: cells of a uniform quasi-square partition (`remark3`),
+   so that the moment order depends only on `Cd` (rv5 finding 1).
 6. **Sufficiency** (`interpolation_sufficiency`) is stated for general doubling weights: `theorem41` and `lemma38_int`
    are general, so the regular class is not needed (rv3 finding 7).
 7. `encard_inter_rhoRect_le` packages "the density condition in terms of quasi-squares" (paper, p. 905): from
@@ -212,11 +216,11 @@ condition for each `ν_k`, as in the estimate of `I_1` in Theorem 14."
 
 ## 3. Interface: needed from other modules
 
-All names are the upstream names. "exists": on `main` with exactly this statement; "pending": being added by the
-named reviser with exactly this statement.
+The resolved list (provider, file, sections of use) is in the header ("Depends on"). Exact statements of the main
+cross-module results used, identical to the scaffold:
 
 ```lean
--- M04 `Corona.lean` (exists; the M04 reviser restates it for the half-open `rhoRect`, same text).
+-- M04 `Corona.lean`.
 theorem remark4 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) (ε : ℝ → ℝ)
     (hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0)) (η : ℝ) (hη : 0 < η) :
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (α r : ℝ),
@@ -224,21 +228,22 @@ theorem remark4 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) (ε : ℝ → ℝ)
         μ (rhoRect μ z α (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α r) ∧
           μ (rhoRect μ z α r) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α (r - ε r))
 
--- M04/M05 (pending, M04 reviser): the glue between M05's boxes and the quasi-squares (half-open `rhoRect`).
-theorem Box.toSet_eq_rhoRect {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) (b : Box) :
+-- M05 `Partition.lean`: the glue between M05's boxes and the quasi-squares.
+theorem Box.toSet_eq_rhoRect {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) (b : Box) :
     b.toSet = rhoRect μ b.centre (b.height / b.width) (b.width / (2 * massRadius μ b.centre))
 
--- M05 `Partition.lean` (exist).
+-- M05 `Partition.lean`.
 theorem remark3 (Cd : ℝ≥0) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R
 theorem massRadius_inv_smul_ge (Cd : ℝ≥0) :
     ∃ c γ : ℝ, 0 < c ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ t : ℝ, 1 ≤ t →
       ∀ z : ℂ, c * t ^ γ * massRadius μ z ≤ massRadius (ENNReal.ofReal t⁻¹ • μ) z
+-- (in `namespace IsQuasiSquarePartition`, `variable {μ ν : Measure ℂ} {s L a A : ℝ} {R : ℕ → Box}`)
 theorem IsQuasiSquarePartition.sum_restrict (hP : IsQuasiSquarePartition μ ν s L a A R) :
     Measure.sum (fun k ↦ μ.restrict (R k).toSet) = μ
 
--- M06 `Discretization.lean`, `CellPotentials.lean` (exist).
+-- M06 `Discretization.lean`, `CellPotentials.lean`.
 theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
     ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ A K : ℝ, ∃ B : ℝ, 0 < B ∧ ∀ (δ : ℝ) (N₁ : ℕ), 0 < δ →
       ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
@@ -263,7 +268,7 @@ theorem isBalancedCells_of_partition (Cd : ℝ≥0) (K : ℝ) :
         IsBalancedCells ν a B (max s 0) E m (fun k ↦ (R k).centre)
           (fun k ↦ μ.restrict (R k).toSet) 0 Λ
 
--- M06 (pending, M06 reviser; the form type-checked in rv5, finding 1): the multiplier with the two-sided bound.
+-- M06 `CellPotentials.lean`: the multiplier with the two-sided bound.
 theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E c₁ D : ℝ), 0 < c₁ → ∃ C R : ℝ, 0 < C ∧
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (φ : ℂ → ℝ) (ν : Measure ℂ),
@@ -278,8 +283,7 @@ theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) ≤ ‖g z‖ ∧
           ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z))
 
--- M08 `Transfer.lean`: `upperDensity_smul` pending (M08 reviser; first conjunct of the existing `density_smul`),
--- `isRhoSeparatedWith_of_massRadius_le` exists.
+-- M08 `Transfer.lean`.
 theorem upperDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ
@@ -287,8 +291,8 @@ theorem isRhoSeparatedWith_of_massRadius_le {μ ν : Measure ℂ} {C δ : ℝ} (
     (h : ∀ z, massRadius ν z ≤ C * massRadius μ z) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ) :
     IsRhoSeparatedWith ν (δ / C) Λ
 
--- M14 `Nets.lean` (pending, M14 reviser): Lemma 38, interpolation part, for a multiplier given by its
--- unbundled `theorem17` properties (equivalently `IsMultiplier.isInterpolating` of the existing scaffold).
+-- M14 `Nets.lean`: Lemma 38, interpolation part, for a multiplier given by its unbundled `theorem17`
+-- properties (the conjuncts of `theorem41`).
 theorem lemma38_int {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
     {R C : ℝ} (hg : Differentiable ℂ g) (hC : 0 < C) (hsep : IsRhoSeparated μ {w | g w = 0})
     (hdense : ∀ z, ∃ w, g w = 0 ∧ dist z w ≤ R * massRadius μ z)
@@ -297,18 +301,6 @@ theorem lemma38_int {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeigh
     {ε : ℝ} (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p {w | g w = 0}
 ```
-
-**No longer needed** (requested by earlier versions of this module): `remark4` for `rhoRectProv` (M04's `remark4` is
-used), `theorem8_partition` (M05 `remark3`), `exists_nodes_signed` (M06 `lemma15`), `isMultiplier_of_nodes`
-(replaced by `multiplier_of_balancedCells` at the uniform scale), `isRhoSeparated_smul_iff`,
-`IsDoublingWeight.const_mul` from M08 (it is in M02), `IsRegularWeight.const_mul`, `densityMeasure_const_mul`.
-
-**Remaining mismatches.**
-- `rhoRect` is still M04's open gauge ball on `main`; the half-open definition, `Box.toSet_eq_rhoRect` and
-  `multiplier_of_balancedCells` are pending (M04, M06 revisers). The statement texts here do not change when they land.
-- `lemma38_int` is pending (M14 reviser). If M14 provides only `IsMultiplier.isInterpolating`, build the
-  provisional `IsMultiplier` (`Interface/M14.lean`, moving to M09) from `theorem41`'s conjuncts: its four fields are
-  exactly `hg`, `hsep`, `⟨R, hdense⟩`, `⟨C, hC, hbd⟩`.
 
 ## 4. Detailed proofs
 
@@ -327,8 +319,8 @@ radius `L⁻¹sρ` sticks out of the rectangle of half-width `sρ`.)
 
 *Outer disc* (`1 ≤ L`, `α ≤ L`). Let `w ∈ R^s_α(z)`. The `x`-interval `[x−sρ, x+sρ)` and the `y`-interval
 `[y−αsρ, y+αsρ)` are nonempty, so `sρ > 0` and `α > 0`; `|x(w)−x(z)| ≤ sρ`, `|y(w)−y(z)| ≤ αsρ ≤ Lsρ`. Hence
-`|w − z| ≤ sρ√(1 + L²) < 2Lsρ`, because `1 + L² < 4L² ⇔ 3L² > 1`. So `w ∈ ball z ((2Ls)ρ)`. (For the open gauge-ball
-version of `rhoRect` and `α ≤ 0` the rectangle is a strip and this fails; see §2.1.)
+`|w − z| ≤ sρ√(1 + L²) < 2Lsρ`, because `1 + L² < 4L² ⇔ 3L² > 1`. So `w ∈ ball z ((2Ls)ρ)`. (For the open
+gauge-ball rectangle `rhoRectOpen` and `α ≤ 0` the rectangle is a strip and this fails; see §2.1.)
 
 Consequences used below (with `1 ≤ L`, `α ∈ [L⁻¹, L]`, `s > 0`): `D^{s/L}(z) ⊆ R^s_α(z) ⊆ D^{2Ls}(z)`;
 `R^s_α(z) ⊆ R^{s'}_α(z)` for `s ≤ s'`, `α > 0`; `R^s_α(z)` is measurable (preimage of `Ico × Ico` under
@@ -453,7 +445,7 @@ Let `d := upperDensity μ Λ < θ`.
 2. `ν := θ⁻¹ • Measure.count.restrict Λ`. For measurable `B`, `ν(B) = θ⁻¹ #(B ∩ Λ)` (`Measure.restrict_apply`,
    `Measure.count_apply`). Put `ε := 1 − (θ₁/θ).toReal ∈ (0, 1)`. For `r ≥ r₀`:
    `ν(D^r(z)) ≤ θ⁻¹ #(Λ ∩ D̄^r(z)) ≤ θ⁻¹θ₁ μ(D^r(z)) = ofReal(1−ε) μ(D^r(z))`, i.e. (17).
-3. `theorem43 Cd L hL ε r₀` gives `s₀`; for `s ≥ s₀`, `α ∈ [L⁻¹, L]`, `R := R^s_α(z)` (measurable):
+3. `theorem43 Cd L hL hε r₀` (`hε : 0 < ε`) gives `s₀`; for `s ≥ s₀`, `α ∈ [L⁻¹, L]`, `R := R^s_α(z)` (measurable):
    `θ⁻¹ #(Λ ∩ R) = ν(R) ≤ ofReal(1 − ε/2) μ(R) ≤ μ(R)`, and multiplying by `θ ∈ (0,∞)`:
    `#(Λ ∩ R) ≤ θ μ(R)`. ∎
 
@@ -466,14 +458,16 @@ Then `d < ∞`; put `c := 2π d.toReal ∈ [0, 1)`, so `d = ofReal(c/2π)`.
 *Step 1 (the parameters `ε`, `θ`).* `ε := (1 − c)/3 ∈ (0, 1/3]`, so `1 − ε = (2 + c)/3` and
 `c/(1−ε) = 3c/(2+c) < 1`. `θ := (1 + c/(1−ε))/2 ∈ [1/2, 1)`; `c/(1−ε) < θ`.
 
-*Step 2 (the three measures).* All are positive multiples of `μ`, hence doubling with `Cd` (`IsDoublingMeasure.smul`):
+*Step 2 (the three measures).* All are positive multiples `ofReal t • μ` (`t > 0`) of `μ`, hence doubling with `Cd`
+(`IsDoublingMeasure.smul`, side conditions `ofReal t ≠ 0` by `ENNReal.ofReal_pos`, `ofReal t ≠ ∞` by
+`ENNReal.ofReal_ne_top`):
 - `μ₁ := ofReal(1−ε) • μ`, the Laplacian of `φ₁ := (1−ε)φ`; `(φ₁, μ₁)` is a doubling weight
   (`IsDoublingWeight.const_mul`); `ρ₁ := massRadius μ₁` is the radius of the conclusion of `theorem41`;
 - `μ_p := ofReal((1−ε)/(2π)) • μ`, the measure that is partitioned (mass `1` per atom, the paper's
   "`μ = (1−ε)Δφ/2π`"); `μ₁ = ofReal(2π) • μ_p` (`smul_smul`, `ENNReal.ofReal_mul`);
 - `ν := ofReal(N⁻¹) • μ_p` for the integer `N` of Step 3, the scale of the partition (`remark3`).
-By `upperDensity_smul hμ ((1−ε)/2π)`: `upperDensity μ_p Λ = ofReal(2π/(1−ε)) · ofReal(c/2π) = ofReal(c/(1−ε))
-< ofReal θ`.
+By `upperDensity_smul hμ h₁ Λ` (`h₁ : 0 < (1−ε)/(2π)`): `upperDensity μ_p Λ = ofReal(2π/(1−ε)) · ofReal(c/2π) =
+ofReal(c/(1−ε)) < ofReal θ` (`ENNReal.ofReal_inv_of_pos`, `ENNReal.ofReal_mul`).
 
 *Step 3 (constants, in this order).*
 1. `(L, a, A) := remark3 Cd` (`1 ≤ L`, `0 < a`, `0 < A`; depend on `Cd` only).
@@ -486,7 +480,8 @@ By `upperDensity_smul hμ ((1−ε)/2π)`: `upperDensity μ_p Λ = ofReal(2π/(1
 7. `A_N ≥ 1` from `massRadius_smul_comparison Cd ((1−ε)/(2πN))`: `ρ_ν ≤ A_N ρ_μ` (and `≥ A_N⁻¹ρ_μ`), since
    `ν = ofReal((1−ε)/(2πN)) • μ`; `δ := min(a, δ_Λ/A_N) > 0`; `N₁ := N`; `c₀ > 0` from `lemma15` at `(δ, N₁)`.
 8. `E` from `isBalancedCells_of_partition Cd N` (`K := N`); `B' := max(A, B)`.
-9. `C, R` from `multiplier_of_balancedCells` (at `m`) with `A := B'`, `M := N`, `E`, `c₁ := c₀`, `D := A`.
+9. `C, R` from `multiplier_of_balancedCells` (at `m`) with `A := B'`, `M := max N 0` (`= N`), `E`, `c₁ := c₀`,
+   `D := A`.
 10. `A'_N ≥ 1` from `massRadius_smul_comparison Cd (1/(2πN))`: `A'_N⁻¹ρ₁ ≤ ρ_ν ≤ A'_Nρ₁`, since
     `ν = ofReal(1/(2πN)) • μ₁`.
 
@@ -499,7 +494,8 @@ All constants may depend on `N`, `φ`, `Λ`; only `m` must not depend on `N`, an
 (`hP.separated`).
 
 *Step 5 (every cell is a large quasi-square).* Let `w_k, h_k` be the sides of `R_k`; `w_k, h_k > 0` and
-`α_k := h_k/w_k ∈ [L⁻¹, L]` (`IsRatioLE L`: `w_k ≤ Lh_k`, `h_k ≤ Lw_k`). By `Box.toSet_eq_rhoRect` for `μ_p`:
+`α_k := h_k/w_k ∈ [L⁻¹, L]` (`hP.ratio k : IsRatioLE L (R k)`: `w_k ≤ Lh_k`, `h_k ≤ Lw_k`;
+`Box.IsRatioLE.height_div_width_mem`). By `Box.toSet_eq_rhoRect` for `μ_p`:
 `R_k = rhoRect μ_p c_k α_k t_k` with `t_k := w_k/(2ρ_{μ_p}(c_k))`. Since `ball c_k (aρ_ν(c_k)) ⊆ R_k`, the half-width
 satisfies `w_k/2 ≥ aρ_ν(c_k)` (otherwise the point `c_k + w_k/2`, of real part `x₂`, would lie in the ball but not in
 `[x₁, x₂) × [y₁, y₂)`). With `massRadius_inv_smul_ge` (`t := N ≥ 1`): `ρ_ν(c_k) ≥ c₁N^{γ₁}ρ_{μ_p}(c_k)`, so
@@ -524,7 +520,7 @@ It gives `Z_k` (`#Z_k = N_k ≥ 1`) in `closedBall c_k (Bρ_ν(c_k))`, with `Σ_
 (`Λ'_k ⊆ R_k` disjoint cells, `Z` pairwise disjoint, `Z_k ∩ Λ'_l ⊆ Z_k ∩ Λ = ∅`), lie in
 `closedBall c_k (B'ρ_ν(c_k))`, and `∫_{R_k} ζ^j dμ_p = Σ_{Λ_k} w^j` for `j < m`. `μ_p ≤ ofReal N • ν` (equality:
 `ofReal N • ofReal N⁻¹ • μ_p = μ_p`). `isBalancedCells_of_partition` (with `μ := μ_p`, `ν`, `s := N`, `B := B'`,
-`A ≤ B'`, `1 ≤ m`) gives `IsBalancedCells ν a B' N E m c (fun k ↦ μ_p.restrict R_k) 0 Λ_·`. Moreover
+`A ≤ B'`, `1 ≤ m`) gives `IsBalancedCells ν a B' (max N 0) E m c (fun k ↦ μ_p.restrict R_k) 0 Λ_·`. Moreover
 `atomSet Λ_· = (⋃_k Λ'_k) ∪ ⋃_k Z_k = Λ ∪ Σ` with `Σ := ⋃_k Z_k` (the `R_k` cover `ℂ`).
 
 *Step 9 (the multiplier).* `multiplier_of_balancedCells` (constants of Step 3.9) with reference measure `ν`
@@ -646,10 +642,9 @@ theorem interpolation_sufficiency {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : I
 
 - **Hypotheses are minimal** and each is used by the proof above: `rhoBall_subset_rhoRect` needs `hL` (for
   `0 < L < 1` it fails) and `hα`; `rhoRect_subset_rhoBall` needs `hL` (for `L = 1/10`, `α = 1/20` it fails) and `hα`,
-  and no lower bound on `α` for the half-open `rhoRect` (for the interim open gauge ball on `main` it would also need
-  `0 < α`: do not prove it against that definition); in `theorem43`, `hε` is needed (for `ε = 0` the statement fails)
-  and no `ε < 1` hypothesis is assumed (degenerate case handled in the proof); `lemma42_lipschitz` needs `hτ` (for
-  `τ(ζ) ≤ 0`, `Ω(ζ) = ∅`).
+  and no lower bound on `α` for the half-open `rhoRect` (for `rhoRectOpen` it would also need `0 < α`); in
+  `theorem43`, `hε` is needed (for `ε = 0` the statement fails) and no `ε < 1` hypothesis is assumed (degenerate case
+  handled in the proof); `lemma42_lipschitz` needs `hτ` (for `τ(ζ) ≤ 0`, `Ω(ζ) = ∅`).
 - **`theorem43`, Fubini.** Write `J_λ = ∫⁻ z, ∫⁻ ζ, F z ζ ∂λ ∂volume` with
   `F z ζ = R̂.indicator w z * U.indicator 1 (z, ζ)` and swap with `lintegral_lintegral_swap` (measurability: `U` is
   open; `w` continuous). The `s`-finiteness of `ν` is obtained inside the proof (Step 4); do **not** add an instance
@@ -661,7 +656,3 @@ theorem interpolation_sufficiency {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : I
 - **`theorem41`.** The constants must be fixed in the order of Step 3 (`m` before `N`, `N` before `δ`, `c₀`, `E`, `C`).
   The cell-size argument (Step 5) and the count (Step 6) can be local `have`s. `Λ'_k` is
   `(Set.finite_of_encard_le_coe h).toFinset`; `N_k := N - (Λ' k).card` (natural subtraction, `#Λ'_k ≤ N`).
-- **Reconciliation.** All rectangles are `rhoRect` (M04); when M04's half-open definition and `Box.toSet_eq_rhoRect`
-  land, nothing changes here. If `multiplier_of_balancedCells` is not provided, Step 9 is
-  `exists_multiplier_of_balancedCells` plus `balancedCells_nearField` plus the "Near field and bounds" argument of
-  M09 §4.1, verbatim (reference measure `ν`, nearest atom, separation `c₀`, `corollary3`).

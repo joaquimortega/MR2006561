@@ -1,8 +1,8 @@
 # M12 — Weak limits (§3.5)
 
 **Lean file:** `MarcoMassanedaOrtega/WeakLimits.lean` (imports `Translations` (M11), `Corona` (M04), `Local` (M07),
-`Foundations/NormalFamily` (M01)). The provisional file `Interface/WeakLimits.lean` has been removed: translates are
-M11's objects, and `IsSamplingWith`/`IsInterpolatingWith` live in `Basic.lean`.
+`Foundations/NormalFamily` (M01)). Translates are M11's objects; `IsSamplingWith`/`IsInterpolatingWith` are in
+`Basic.lean`.
 
 **Paper:** §3.5, pp. 888–890: Definition 6, Definition 7, Lemma 24, Corollary 25, the set `W(Λ, φ)`, Lemma 26.
 
@@ -17,18 +17,18 @@ M11's objects, and `IsSamplingWith`/`IsInterpolatingWith` live in `Basic.lean`.
 `isRhoSeparatedWith_transl_iff`, `densityQuot_transl`, `fockNorm_transl`, `memFock_transl_iff`, `seqNorm_transl`,
 `isSamplingWith_transl_iff`, `isInterpolatingWith_transl_iff`.
 
-**Depends on** (all in `main`; see §7 for the exact uses).
-- M00 (`Defs.lean`, `Basic.lean`): `IsRegularWeight`, `densityMeasure`, `massRadius`, `rhoBall`, `densityQuot`,
-  `upperDensity`, `lowerDensity`, `criticalDensity`, `MemFock`, `fockNorm`, `seqNorm`, `IsSubharmonicWeight`,
-  `IsSamplingWith`, `IsInterpolatingWith`.
-- M01 (`Foundations/NormalFamily.lean`, proved): `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall`
-  (Montel), `exists_subseq_tendstoLocallyUniformly_of_lipschitz_closedBall` (Arzelà–Ascoli for maps `ℂ → ℝ`).
-  Vendored: `OC.IsSubharmonicWeight.harmonicOnNhd_sub`, `OC.IsSubharmonicWeight.add_harmonic`; bridge
+**Depends on** (§7 lists the exact uses).
+- M00 (`Defs.lean`, `Basic.lean`): `IsRegularWeight` (all its fields), `IsDoublingMeasure` (field
+  `measure_ball_lt_top`, §4.6), `densityMeasure`, `massRadius`, `rhoBall`, `densityQuot`, `upperDensity`,
+  `lowerDensity`, `criticalDensity`, `MemFock`, `fockNorm`, `seqNorm`, `IsSubharmonicWeight`, `IsSamplingWith`,
+  `IsInterpolatingWith`.
+- M01 (`Foundations/NormalFamily.lean`): `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (Montel),
+  `exists_subseq_tendstoLocallyUniformly_of_lipschitz_closedBall` (Arzelà–Ascoli for maps `ℂ → ℝ`); bridge
   `isSubharmonicWeight_iff_oc` (`Bridge.lean`).
 - M02 (`Doubling/Basic.lean`): `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.{massRadius_pos,
   measure_ball_massRadius, measure_ball_lt_one_iff, strictMonoOn_measure_ball, continuous_measure_ball,
-  tendsto_measure_ball_atTop, lipschitzWith_massRadius, measure_ball_lt_top}`, `massRadius_comparison`.
-- M03 (`Integrals.lean`): `IsRhoSeparatedWith`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.mono`.
+  tendsto_measure_ball_atTop, lipschitzWith_massRadius}`, `massRadius_comparison`.
+- M03 (`Integrals.lean`): `IsRhoSeparatedWith`, `isRhoSeparated_iff`.
 - M04 (`Corona.lean`): `lemma11` (limit form, with `ε(r) = 1`).
 - M07 (`Local.lean`): `exists_subseq_tendsto_fock` (normal families with varying weights, Fatou).
 - M11 (`Translations.lean`): `tau`, `pullback`, `pullbackDensity`, `transOp`, `pullback_densityMeasure`,
@@ -37,11 +37,12 @@ M11's objects, and `IsSamplingWith`/`IsInterpolatingWith` live in `Basic.lean`.
   `isSubharmonicWeight_potK`, `tendstoLocallyUniformly_potK`, `exists_differentiable_re_eq`, `lemma22b`,
   `lemma22b_memFock`, `seqNorm_transOp`, `lemma23a_with`, `lemma23b_sampling_with`, `lemma23b_interpolating_with`,
   `densityQuot_pullback`.
+- OC (vendored): `OC.IsSubharmonicWeight.harmonicOnNhd_sub`, `OC.IsSubharmonicWeight.add_harmonic` (through
+  `isSubharmonicWeight_iff_oc`).
 - Mathlib (checked with `grep` in `.lake/packages/mathlib/Mathlib`): `Metric.hausdorffDist_le_of_infDist`,
   `Metric.exists_dist_lt_of_hausdorffDist_lt`, `Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded`,
   `frontier_closedBall`, `nonempty_frontier_iff`, `exists_mem_frontier_infDist_compl_eq_dist`,
-  `finite_approx_of_totallyBounded`, `StrictMono.tendsto_atTop`, `TendstoLocallyUniformly.comp`,
-  `TendstoLocallyUniformly.tendsto_comp`, `tendstoLocallyUniformlyOn_iff_forall_isCompact` (with `isOpen_univ`),
+  `finite_approx_of_totallyBounded`, `StrictMono.tendsto_atTop`, `tendstoLocallyUniformlyOn_iff_forall_isCompact` (with `isOpen_univ`),
   `tendstoLocallyUniformly_iff_forall_isCompact`, `tendstoLocallyUniformlyOn_univ`,
   `TendstoLocallyUniformlyOn.tendsto_at`, `EquicontinuousOn.tendsto_uniformOnFun_iff_pi`,
   `IsCompact.exists_bound_of_continuousOn'`, `lintegral_withDensity_eq_lintegral_mul`,
@@ -49,9 +50,10 @@ M11's objects, and `IsSamplingWith`/`IsInterpolatingWith` live in `Basic.lean`.
   `Filter.map_sub_atTop_eq`, `Filter.liminf_le_of_frequently_le'`, `Differentiable.analyticAt`,
   `AnalyticAt.harmonicAt_re`, `HarmonicAt.neg`.
 
-**Used by:** M13 (`SampInt.lean`, `NoSampInt.lean`: Proposition 28, Lemma 29, Corollary 30, Lemma 33, and the
-translation wrappers), M14 (Theorem 36(b): weak limits of `(1+ε_n)φ`; Lemma 38: weak limits of nets), M15 (§5:
-`IsWeakLimit.isRegularWeight`, Lemma 26(b), Corollary 30), M18 (via Lemma 33).
+**Used by:** M13 (`SampInt.lean`, `NoSampInt.lean`: Proposition 28, Lemma 29, Corollary 30, Lemma 33; `TendstoWeak`,
+`IsWeakLimit`, Lemma 24, Corollary 25, the toolbox of §4.2–4.8 and §4.14, and the translation wrappers), M14
+(`IsWeakLimit`, `IsWeakLimit.isRegularWeight`, in Theorem 36(a),(b)), M15 (`IsWeakLimit`, `IsWeakLimit.isRegularWeight`,
+`lemma26b`); M18 only through M13's `lemma33_uniform`.
 
 ---
 
@@ -155,8 +157,7 @@ objects are:
 | a translate of `φ` by `x` | `fun z ↦ φ (tau x (massRadius (densityMeasure w) x) z) - (H z).re`, `H` entire |
 | `T_x f = (f ∘ τ_x) e^{−H}` | `transOp x (massRadius (densityMeasure w) x) H f` |
 
-(The provisional `scaledTransl`, `translSet`, `translDensity` of the first scaffold were `rfl`-equal to the first three
-rows and have been removed.) M11 states Lemmas 22–23 for the measure `pullback μ x s`; the statements of this module
+M11 states Lemmas 22–23 for the measure `pullback μ x s`; the statements of this module
 use `densityMeasure (pullbackDensity w x (ρ x))`, which is the same measure by `pullback_densityMeasure` (needs
 `0 < ρ(x)`, from regularity). The consumer-side wrappers of §4.15 make this rewrite once.
 
@@ -204,15 +205,14 @@ doubling weight); if `ρ_n(0) → 0` they blow up at `0`. Translates have `ρ_{w
 
 ### 3.5 No duplication of upstream machinery
 - The potentials of Lemma 24 are M11's `potK q w` (kernel `kappa q`, corrected as in W-2, W-3), with the uniform
-  growth bound `exists_density_growth` and the continuity `tendstoLocallyUniformly_potK`. (The first scaffold had its own
-  `exists_potential_tendstoLocallyUniformly`; it is deleted.)
+  growth bound `exists_density_growth` and the continuity `tendstoLocallyUniformly_potK`.
 - Normal families: `exists_subseq_tendsto_of_fockNorm_le` is M07's `exists_subseq_tendsto_fock` specialised to regular
   weights (the convergence of `ρ` it needs is `tendstoLocallyUniformly_massRadius`), and
   `exists_subseq_tendsto_of_norm_mul_exp_le` is M01's Montel theorem
   `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` plus a local bound. Both are kept as statements because
   M13 uses them in this form (§4.14).
-- Lemma 26 uses M04's `lemma11` (limit form) with `ε(r) = 1`; no quantitative Lemma 11 is needed (M04's
-  `lemma11_quant`, if present, gives the same proof with explicit rates).
+- Lemma 26 uses M04's `lemma11` (limit form) with `ε(r) = 1`; no quantitative Lemma 11 (M04's `lemma11_quant`) is
+  needed.
 
 ## 4. Detailed proofs
 
@@ -265,8 +265,10 @@ there is `y ∈ B` with `dist a y < ε < 1`; `y ∉ sphere 0 (R+1)` (that sphere
 `y ∈ Λ'`. ∎
 
 ### 4.2 `TendstoCompactwise.comp`, `.union`, `TendstoWeak.comp`
-Immediate: `Tendsto k l' l` pulls "eventually" statements back (`Tendsto.eventually`); for `TendstoWeak` also
-`TendstoLocallyUniformly.comp`. For the union, (W1) for `z ∈ Λ' ∪ Λ''` from the corresponding part; (W2) is the
+Immediate: `Tendsto k l' l` pulls "eventually" statements back (`Tendsto.eventually`); for `TendstoWeak` the two
+locally uniform convergences are pulled back the same way (unfold `TendstoLocallyUniformly`: for each entourage and
+point, the "eventually in `i`" statement is composed with `hk`; Mathlib's `TendstoLocallyUniformly.comp` composes in the
+space variable and is not the right lemma). For the union, (W1) for `z ∈ Λ' ∪ Λ''` from the corresponding part; (W2) is the
 conjunction (`Filter.Eventually.and`) of (W2) for both families.
 
 ### 4.3 `exists_subseq_tendstoCompactwise` (compactness for sets)
@@ -424,7 +426,7 @@ the first term is `≤ ofReal θ · vol(D(z, 2tρ'(z)))` eventually (uniform con
 (`tendsto_const_nhds.div_atTop tendsto_id`) and any `η > 0`: there is `R₀ > 0` such that for every doubling `ν` with
 constant `Cd` (here `ν = μ'`), every `z` and every `r ≥ R₀`:
 `μ'(D_*^{r+1}(z)) ≤ (1+η) μ'(D_*^r(z))` (first conjunct) and `μ'(D_*^r(z)) ≤ (1+η) μ'(D_*^{r−1}(z))` (second
-conjunct). (`lemma11_quant` of M04, if available, gives the same with an explicit `η = A r^{−γ}`; it is not needed.)
+conjunct). (M04's `lemma11_quant` would give the first conjunct with an explicit `η = A r^{−γ}`; it is not needed.)
 
 **Upper counting inequality.** Fix `r ≥ 1`, `z`. Let `Z := Λ' ∩ D̄_*^r(z)`: finite (separated, bounded), say
 `Z = {z_1, …, z_N}`, pairwise at distance `≥ s > 0`. By (W1), eventually each `z_j` has `a_j ∈ Λ_n` with
@@ -501,10 +503,9 @@ Lemmas 22–23 is `fun z ↦ (sub_sub_cancel _ _).symm`.
 - `fockNorm_transl`: `rw [← hpb]; exact lemma22b μ x hs hH p f` (any `H`; no differentiability needed).
 - `memFock_transl_iff`: `rw [← hpb]; exact lemma22b_memFock μ x hs hHd hH p f`.
 - `seqNorm_transl`: `seqNorm_transOp x hs hH p Λ v` (no measure involved).
-- `isSamplingWith_transl_iff`: `rw [← hpb]; exact lemma23b_sampling_with μ x hs hHd hH p Λ C` (`IsSamplingWith` unfolds to
-  the inlined formula of M11; if M11 restates `lemma23b_sampling_with` with `IsSamplingWith`, the same line works).
-- `isInterpolatingWith_transl_iff`: `rw [← hpb]; exact lemma23b_interpolating_with μ x hs hHd hH p Λ (M : ℝ≥0∞)`
-  (M11's constant is in `ℝ≥0∞`; instantiate with `↑M`).
+- `isSamplingWith_transl_iff`: `rw [← hpb]; exact lemma23b_sampling_with μ x hs hHd hH p Λ C`.
+- `isInterpolatingWith_transl_iff`: `rw [← hpb]; exact lemma23b_interpolating_with μ x hs hHd hH p Λ M` (`M : ℝ≥0` on
+  both sides).
 
 ## 5. Lean statements (verbatim copy of `WeakLimits.lean`, docstrings and proofs omitted)
 
@@ -755,26 +756,34 @@ theorem exists_subseq_tendsto_of_fockNorm_le {φs ws : ℕ → ℂ → ℝ} {φ'
 - The wrappers need `hφ` only for `0 < ρ(x)` (and, in `IsRegularWeight.transl`, for the regular class itself); `H` need
   not be differentiable in `fockNorm_transl` and `seqNorm_transl`.
 
-## 7. Interface: what is used from other modules (all present in `main`)
+## 7. Interface: what is used from other modules
 
-No statement of this module is provisional, and nothing is requested from other modules.
-- **M11** (`Translations.lean`), for the wrappers (§4.15) and Lemma 24 (§4.9–4.10): `tau`, `pullback`, `pullbackDensity`,
-  `transOp`, `pullback_densityMeasure`, `massRadius_pullback`, `massRadius_pullback_self_zero`,
-  `IsRegularWeight.comp_tau`, `IsRegularWeight.of_isSubharmonicWeight`, `lemma22b`, `lemma22b_memFock`,
-  `seqNorm_transOp`, `lemma23a_with`, `lemma23b_sampling_with`, `lemma23b_interpolating_with`, `densityQuot_pullback`,
-  `exists_density_growth`, `potK`, `continuous_potK`, `isSubharmonicWeight_potK`, `tendstoLocallyUniformly_potK`,
-  `exists_differentiable_re_eq`. The wrappers are consumer-side restatements (the M11 objects with `s = ρ(x)` and the
-  measure `densityMeasure (pullbackDensity w x s)`); they do not duplicate M11 statements.
-- **M04** (`Corona.lean`): `lemma11` (§4.13). `lemma11_quant` (being added by the M04 reviser) is an optional
-  alternative.
-- **M07** (`Local.lean`): `exists_subseq_tendsto_fock` (§4.14).
-- **M01**: `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall`,
-  `exists_subseq_tendstoLocallyUniformly_of_lipschitz_closedBall`; vendored `OC.IsSubharmonicWeight.harmonicOnNhd_sub`,
-  `OC.IsSubharmonicWeight.add_harmonic`; `isSubharmonicWeight_iff_oc` (`Bridge.lean`).
-- **M02, M03**: as listed in the header.
+- **M00** (`Defs.lean`, `Basic.lean`): as listed in the header.
+- **M01** (`Foundations/NormalFamily.lean`): `exists_subseq_tendstoLocallyUniformly_of_lipschitz_closedBall` (§4.3 with
+  bounds `B = L = 1`; §4.10 step 2), `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (§4.14);
+  `isSubharmonicWeight_iff_oc` (`Bridge.lean`; §4.10 step 4, §4.15).
+- **M02** (`Doubling/Basic.lean`): `IsDoublingWeight.isDoublingMeasure` (start of §4, §4.7, §4.14),
+  `IsDoublingMeasure.massRadius_pos` (start of §4, §4.15), `IsDoublingMeasure.{measure_ball_massRadius,
+  measure_ball_lt_one_iff, strictMonoOn_measure_ball, tendsto_measure_ball_atTop}` (§4.6),
+  `IsDoublingMeasure.continuous_measure_ball` (§4.13), `IsDoublingMeasure.lipschitzWith_massRadius` (start of §4,
+  §4.6, §4.8), `massRadius_comparison` (start of §4: uniform lower bound for `ρ`).
+- **M03** (`Integrals.lean`): `IsRhoSeparatedWith` (§4.8, §4.11–4.13), `isRhoSeparated_iff` (§4.13).
+- **M04** (`Corona.lean`): `lemma11 Cd (fun _ ↦ 1) hε η hη`, both conjuncts (§4.13).
+- **M07** (`Local.lean`): `exists_subseq_tendsto_fock Cd hp` (§4.14).
+- **M11** (`Translations.lean`): `tau`, `pullback`, `pullbackDensity`, `transOp` (§3.2 and the statements);
+  `pullback_densityMeasure`, `massRadius_pullback`, `massRadius_pullback_self_zero`, `IsRegularWeight.comp_tau`,
+  `lemma22b`, `lemma22b_memFock`, `seqNorm_transOp`, `lemma23a_with`, `lemma23b_sampling_with`,
+  `lemma23b_interpolating_with`, `densityQuot_pullback` (§4.15); `IsRegularWeight.of_isSubharmonicWeight` (§4.10
+  step 5, §4.15); `exists_density_growth`, `potK`, `continuous_potK`, `isSubharmonicWeight_potK`,
+  `tendstoLocallyUniformly_potK`, `exists_differentiable_re_eq` (§4.9–4.10). The wrappers of §4.15 are consumer-side
+  restatements (M11's objects with `s = ρ(x)` and the measure `densityMeasure (pullbackDensity w x s)`); they do not
+  duplicate M11 statements.
+- **OC** (vendored): `OC.IsSubharmonicWeight.harmonicOnNhd_sub` (§4.10 step 4), `OC.IsSubharmonicWeight.add_harmonic`
+  (§4.15), both with `isOpen_univ`.
+- Mathlib: as listed in the header.
 
-**For consumers.** `IsWeakLimit φ w Λ φ' w' Λ'` has the argument order requested by M14 §7 and M15 §7;
-`IsWeakLimit.isRegularWeight` and `lemma26b` have the requested signatures up to the order of implicit arguments.
+**For consumers.** M14 and M15 use `IsWeakLimit φ w Λ φ' w' Λ'` (the given weight, its density, the given set, then the
+limit triple) and `IsWeakLimit.isRegularWeight (hφ) (h)`; M15 also `lemma26b (hφ) (hΛ) (h) (hD)`; all as stated in §5.
 
 ## 8. Implementation notes
 - File order: §4.1–4.5 (sets) need only Mathlib and M01; §4.6–4.10 (weights) need M02 and M11; §4.13 needs M04 and the
@@ -783,7 +792,7 @@ No statement of this module is provisional, and nothing is requested from other 
 - `definition6_iff` is only a faithfulness check (no other module uses it).
 - The wrappers (§4.15) are one or two lines each; prove them first, since §4.10–4.13 and M13 use them.
 - ENNReal bookkeeping in §4.13: work with `densityQuot = # / μ(D)`, `0 < μ(D) < ∞`; `ENNReal.div_le_iff`,
-  `ENNReal.mul_le_mul`, `ENNReal.limsup_const_mul_of_ne_top`, `ENNReal.liminf_const_mul_of_ne_top`. The shift
+  `mul_le_mul'`, `ENNReal.limsup_const_mul_of_ne_top`, `ENNReal.liminf_const_mul_of_ne_top`. The shift
   `r ↦ r ± 1` in `limsup`/`liminf` along `atTop` on `ℝ`: `Filter.map_add_atTop_eq`, `Filter.map_sub_atTop_eq`
   (`limsup (S ∘ (·+1)) atTop = limsup S (map (·+1) atTop)`). (`ENNReal.limsup_mul_le` needs a `CountableInterFilter`
   and does not apply to `atTop : Filter ℝ`; it is not used.)

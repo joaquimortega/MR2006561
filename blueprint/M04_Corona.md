@@ -17,21 +17,21 @@ PDF pages 12–14.
 | "version of Lemma 1 for doubling measures in `ℝ⁺`" (p. 875) | `interval_decay` | stated and proved here |
 | quantitative Lemma 11 | `annular_decay`, `annular_decay_gauge` | the form the proofs really use |
 | Lemma 11 (p. 874) | `lemma11` | uniform in `z` and in `μ` |
-| Lemma 11, quantitative (what the proof gives) | `lemma11_quant`, `lemma11_ratio` | at every scale; for M12, M14, M16 |
+| Lemma 11, quantitative (what the proof gives) | `lemma11_quant`, `lemma11_ratio` | at every scale; `lemma11_ratio` for M14 |
 | Remark 4 (p. 875) | `remark4` | for the half-open quasi-squares; second limit corrected (NOTEBOOK B26) |
 | quasi-squares `R^r_α(z)` (pp. 875, 905–906) | `rhoRect`, `mem_rhoRect`, `measurableSet_rhoRect` | half-open, definitionally an `OC.rect` |
 | open rectangles `Q^r_α(z)` (proof device) | `rectGauge`, `gaugeBall`, `rhoRectOpen`, `mem_rhoRectOpen`, `measure_rhoRect_eq_open` | balls of a gauge; same mass as `rhoRect` |
 | gauges | `IsComparableGauge`, `isComparableGauge_norm`, `isComparableGauge_rectGauge`, `gaugeBall_norm` | |
 
-**Depends on.**
-- M00 `Basic.lean`: `rhoBall`, `qdist`, `IsDoublingMeasure` (fields `doublingWith`, `ne_zero`, `measure_ball_lt_top`).
-- M02 core API (`Doubling/Basic.lean`): `IsDoublingMeasure.one_le_const`, `.measure_ball_pos`, `.measure_closedBall_lt_top`,
-  `.measure_ball_lt_top` (field), `.measure_ball_two_pow_le`, `.measure_re_eq`, `.measure_im_eq` (lines are null; for
-  `measure_rhoRect_eq_open`),
-  `.massRadius_pos`, `.continuous_massRadius`, `massRadius_comparison` (the inequality
-  `ρ(ζ) ≤ A ρ(z) (1 + |z−ζ|/ρ(z))^{1−δ}` is the only doubling input of Lemma 9).
-- Vendored OC (`OrtegaCerdaMultipliers/Partition/Rectangles.lean`, in scope through `Bridge`): `OC.rect`, `OC.rect_mem_iff`,
-  `OC.measurableSet_rect`.
+**Depends on** (resolved; every name exists with the statement used).
+- **M00** (`Basic.lean`, `Defs.lean`): `massRadius`, `rhoBall`, `qdist` (§3.2), `IsDoublingMeasure` (field
+  `measure_ball_lt_top`, §3.5).
+- **M02** (`Doubling/Basic.lean`): `IsDoublingMeasure.massRadius_pos` (§3), `.measure_ball_two_pow_le` (iterated doubling,
+  §3.3, §3.5), `.one_le_const` (§3.5), `.measure_re_eq`, `.measure_im_eq` (lines are null; `measure_rhoRect_eq_open`,
+  §3.1), `massRadius_comparison` (first conjunct, §3.2: `ρ(ζ) ≤ A ρ(z) (1 + qdist μ z ζ)^{1−δ}` is the only doubling
+  input of Lemma 9).
+- **OC** (vendored, `OrtegaCerdaMultipliers/Partition/Rectangles.lean`): `OC.rect`, `OC.rect_mem_iff`,
+  `OC.measurableSet_rect` (§3.1).
 - Mathlib (all checked with `grep` in `.lake/packages/mathlib/Mathlib` or `#check`): `MeasureTheory.Measure.map_apply`,
   `Real.ball_eq_Ioo`, `Metric.ball_subset_ball'`, `MeasureTheory.measure_mono`, `MeasureTheory.measure_union_le`,
   `MeasureTheory.measure_mono_null`,
@@ -40,16 +40,19 @@ PDF pages 12–14.
   also `IsCompact.finite_cover_balls`),
   `Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall` (alternative in §3.3), `Real.rpow_le_rpow`,
   `Real.rpow_natCast`, `Real.rpow_inv_rpow`, `ENNReal.ofReal_add`, `ENNReal.ofReal_le_ofReal`, `ENNReal.ofReal_one`,
-  `Complex.abs_re_le_norm`, `Complex.abs_im_le_norm`, `Filter.Tendsto`.
+  `Complex.abs_re_le_norm`, `Complex.abs_im_le_norm`, `Complex.norm_le_abs_re_add_abs_im`, `Real.rpow_le_self_of_one_le`,
+  `Real.mul_rpow`, `Set.subset_sdiff_union`, `mul_le_mul_left`, `Filter.Tendsto`.
 
 **Used by.**
-- M05 `corollary10` (Lemma 9); `Box.toSet_eq_rhoRect`, `Box.measure_toSet_eq_gaugeBall` (`rhoRect`, `rhoRectOpen`).
-- M08, Theorem 14 (smoothing of `μ`): `lemma11` only (M08 §5).
-- M12, Lemma 26 (densities of weak limits): `lemma11_quant`.
-- M14, Lemma 37 (density of nets) and M16, Theorem 39 / Lemma 40 (hence M18, Theorem 44, through M16): `lemma11_ratio`.
+- M05: `lemma9`, `flowerG` (`corollary10`); `rhoRect`, `gaugeBall`, `rectGauge`, `rhoRectOpen`, `measure_rhoRect_eq_open`
+  (`Box.toSet_eq_rhoRect`, `Box.measure_toSet_eq_gaugeBall`).
+- M08, Theorem 14 (smoothing of `μ`): `lemma11`.
+- M12, Lemma 26 (densities of weak limits): `lemma11` (with `ε ≡ 1`).
+- M14, Lemma 37 (density of nets): `lemma11_ratio`.
+- M16, Theorem 39 / Lemma 40 (hence M18, Theorem 44, through M16): `lemma11`.
 - M17, Theorems 41 and 43: the quasi-squares `rhoRect μ z α r` (half-open) and `remark4`; the cells of M05 are quasi-squares
-  by `Box.toSet_eq_rhoRect`. (M17 proves the inclusions of its Step 3 directly; `lemma9_gauge` has no consumer and is kept
-  as the paper's claim on p. 906.)
+  by `Box.toSet_eq_rhoRect`. (M17 proves the inclusions of its Theorem 43 directly; `lemma9_gauge` has no consumer and is
+  kept as the paper's claim on p. 906.)
 
 ---
 
@@ -150,16 +153,16 @@ uniformly in `z`."
    `rhoRect μ z α r := OC.rect (x − rρ) (x + rρ) (y − αrρ) (y + αrρ)` (`z = x + iy`, `ρ = ρ(z)`), the **half-open** rectangle
    `[x − rρ, x + rρ) × [y − αrρ, y + αrρ)`. Reasons: the cells of an exact partition of `ℂ` must be half-open, and M05's
    cells are `OC.rect`s (`Box.toSet_eq_rhoRect`: every box is a `rhoRect` around its centre); Theorem 43 counts points
-   (`encard`), which is boundary-sensitive. Being definitionally an `OC.rect`, `rhoRect μ z α s` is also `rfl`-equal to
-   M17's provisional `rhoRectProv μ z s α` (checked). The argument order `(α r)` follows the paper's `R^r_α`: ratio first,
+   (`encard`), which is boundary-sensitive. The argument order `(α r)` follows the paper's `R^r_α`: ratio first,
    size last. For the proofs the open rectangle `rhoRectOpen μ z α r := gaugeBall (rectGauge α) z (rρ(z))` is used:
    it is a gauge ball, so Lemma 12, annular decay and Lemma 9 apply. For a doubling `μ` and `α > 0` both have the same mass
    (`measure_rhoRect_eq_open`: the difference lies in two lines, which are null), so `remark4` is stated for `rhoRect`
    and proved for `rhoRectOpen`.
-5. **Lemma 11 in quantitative form.** The users of Lemma 11 need it in different forms: M08 the limit form for an
-   `ε = o(r)` of either sign (`lemma11`); M12 the bound `μ(D^{r+t}) ≤ (1 + A(t/r)^γ)μ(D^r)` for `0 ≤ t ≤ r` at every
-   scale (`lemma11_quant`); M14 and M16 the scale-invariant ratio form `μ(D^s) ≤ (1+η)μ(D^r)` for `s ≤ (1+θ)r`
-   (`lemma11_ratio`). The quantitative `annular_decay` (`μ(D(z,R+h)∖D(z,R)) ≤ A(h/R)^γ μ(D(z,R))`) serves all of them.
+5. **Lemma 11 in quantitative form.** The users of Lemma 11 need it in different forms: M08, M12 and M16 the limit form
+   for an `ε = o(r)` (of either sign in M08) (`lemma11`); M14 the scale-invariant ratio form `μ(D^s) ≤ (1+η)μ(D^r)` for
+   `s ≤ (1+θ)r` (`lemma11_ratio`), which follows from the bound `μ(D^{r+t}) ≤ (1 + A(t/r)^γ)μ(D^r)` for `0 ≤ t ≤ r` at
+   every scale (`lemma11_quant`). The quantitative `annular_decay` (`μ(D(z,R+h)∖D(z,R)) ≤ A(h/R)^γ μ(D(z,R))`) serves
+   all of them.
    `lemma11` is stated without a sign condition on `ε` (if `ε(r) < 0` the inequalities are trivial), so it has no unused
    hypothesis.
 6. **Lemma 11 as two inequalities.** The paper's "`lim (ratio) = 1` uniformly" is equivalent to: for every `η > 0` there is
@@ -174,8 +177,9 @@ uniformly in `z`."
 ## 3. Detailed proofs
 
 Throughout, `μ` is a measure with `IsDoublingMeasure μ Cd`; `ρ = massRadius μ`; `ρ > 0` everywhere
-(`IsDoublingMeasure.massRadius_pos`). Doubling is used in the iterated form `μ(D(w, 2^k t)) ≤ Cd^k μ(D(w, t))` (induction on
-`k` from `doublingWith`). Let `(A₁, δ₁, η₁)` be the constants of `massRadius_comparison Cd`:
+(`IsDoublingMeasure.massRadius_pos`). Doubling is used in the iterated form `μ(D(w, 2^k t)) ≤ Cd^k μ(D(w, t))`
+(`IsDoublingMeasure.measure_ball_two_pow_le`, with `measure_mono` for radii `≤ 2^k t`). Let `(A₁, δ₁, η₁)` be the
+constants of `massRadius_comparison Cd`:
 `ρ(ζ) ≤ A₁ ρ(z)(1 + qdist μ z ζ)^{1−δ₁}` and `ρ(z) ≤ A₁ ρ(ζ)(1 + qdist μ z ζ)^{η₁}` for all `z, ζ`, with `0 < δ₁ < 1`.
 
 ### 3.1 Gauges and quasi-squares
@@ -210,7 +214,8 @@ Write `t := rρ(z)`, `x := z.re`, `y := z.im`.
 
 ### 3.2 Lemma 9 (`lemma9`, `lemma9_gauge`)
 
-Take `A := A₁`, `δ := δ₁` (for `lemma9`) and `A := c² A₁`, `δ := δ₁` (for `lemma9_gauge`). Fix `z`, `r ≥ 0`, `s ≥ 0`, and
+Take `A := A₁`, `δ := δ₁` (for `lemma9`) and `A := (max c 1)² A₁`, `δ := δ₁` (for `lemma9_gauge`; `= c² A₁` as soon as an
+`IsComparableGauge N c` is given, since then `c ≥ 1`; the `max` makes `0 < A` hold for every `c`). Fix `z`, `r ≥ 0`, `s ≥ 0`, and
 put `ε := A r (1+s)^{1−δ} ≥ 0`.
 
 *Key inequality.* If `‖ζ − z‖ < c s ρ(z)` (with `c = 1` for discs), then `qdist μ z ζ = ‖z−ζ‖/ρ(z) < cs`, so by
@@ -233,7 +238,7 @@ empty.)
 *(b), gauge.* `N(ζ − z) < (s − ε)ρ(z)`: as before `c r ρ(ζ) ≤ ερ(z)` and for `w ∈ ball ζ (rρ(ζ))`,
 `N(w − z) < c r ρ(ζ) + (s − ε)ρ(z) ≤ sρ(z)`.
 
-Constants: `A = A₁` (resp. `c² A₁`), `δ = δ₁`, depending only on `Cd` (and `c`). `0 < A`, `0 < δ < 1` from
+Constants: `A = A₁` (resp. `(max c 1)² A₁`), `δ = δ₁`, depending only on `Cd` (and `c`). `0 < A`, `0 < δ < 1` from
 `massRadius_comparison`.
 
 ### 3.3 Lemma 12 (`lemma12`, `lemma12_gauge`)
@@ -344,16 +349,12 @@ Fix `r ≥ R₀`, `z`, and put `R := rρ(z) > 0`, `h := |ε(r)| ρ(z)`, so `0 �
 (2L)` for `N = rectGauge α` (an `IsComparableGauge … (2L)` by `isComparableGauge_rectGauge`), `R = rρ(z)` and
 `h = |ε(r)|ρ(z)`, proves the two inequalities for the gauge balls; `R₀` depends only on `Cd, L, ε, η`.
 
-**Deriving M17's one-sided form.** For `α ∈ Icc a a⁻¹`: if `0 < a ≤ 1`, take `L := a⁻¹ ≥ 1`. If `a > 1`, `Icc a a⁻¹` is
-empty. If `a ≤ 0`, every `α ∈ Icc a a⁻¹` is `≤ 0` (`a < 0`: `a⁻¹ < 0`; `a = 0`: `a⁻¹ = 0`), and then
-`rhoRect μ z α t = ∅` for `t ≥ 0` (the `y`-interval `[y − αtρ, y + αtρ)` is empty), so both sides vanish.
-
 ### 3.7 Quantitative forms of Lemma 11 (`lemma11_quant`, `lemma11_ratio`)
 
 *`lemma11_quant`.* `(A, γ) :=` the constants of `annular_decay Cd`. Fix `μ`, `z`, `0 < r`, `0 ≤ t ≤ r`; `ρ := ρ(z) > 0`,
 `R := rρ > 0`, `h := tρ ∈ [0, R]`. Then `rhoBall μ z (r + t) = ball z (R + h)` (`add_mul`), `rhoBall μ z r = ball z R`,
 and `h/R = t/r` (`mul_div_mul_right`, `ρ ≠ 0`). Since `ball z (R+h) ⊆ ball z R ∪ (ball z (R+h) ∖ ball z R)`
-(`Set.subset_union_diff`-type: `union_diff_self`),
+(`Set.subset_sdiff_union`: `s ⊆ s \ t ∪ t`, and `Set.union_comm`),
 `μ(ball z (R+h)) ≤ μ(ball z R) + μ(ball z (R+h) ∖ ball z R) ≤ μ(ball z R) + ofReal(A(h/R)^γ) μ(ball z R)`
 (`measure_union_le`, first conjunct of `annular_decay`), and
 `μ(ball z R) + ofReal(A(t/r)^γ) μ(ball z R) = ofReal(1 + A(t/r)^γ) μ(ball z R)` (`add_mul`, `one_mul`,
@@ -366,7 +367,7 @@ and `h/R = t/r` (`mul_div_mul_right`, `ρ ≠ 0`). Since `ball z (R+h) ⊆ ball 
 - *`r < s`.* `t := s − r ∈ (0, θr]`; as `θ ≤ 1`, `t ≤ r`, and `0 ≤ t/r ≤ θ`. `lemma11_quant` with `r, t` gives
   `μ(D^s) = μ(D^{r+t}) ≤ ofReal(1 + A(t/r)^γ) μ(D^r)`. Now `(t/r)^γ ≤ θ^γ ≤ ((η/A)^{γ⁻¹})^γ = η/A`
   (`Real.rpow_le_rpow` twice, `γ > 0`; `Real.rpow_inv_rpow` with `η/A ≥ 0`, `γ ≠ 0`), so `1 + A(t/r)^γ ≤ 1 + η` and
-  `ofReal(1 + A(t/r)^γ) ≤ ofReal(1 + η)` (`ENNReal.ofReal_le_ofReal`, then `mul_le_mul_right'`).
+  `ofReal(1 + A(t/r)^γ) ≤ ofReal(1 + η)` (`ENNReal.ofReal_le_ofReal`, then `mul_le_mul_left : b ≤ c → b * a ≤ c * a`, or `gcongr`).
 
 ---
 
@@ -613,8 +614,9 @@ end MMO
 
 - **File size.** All of M04 fits in `Corona.lean` (estimated 900–1200 lines). If it grows, split
   `Corona/Gauge.lean` (§3.1), `Corona/Lemma9.lean`, `Corona/Lemma12.lean` (§3.3), `Corona/Decay.lean` (§3.4–3.6).
-- **Measurability of the gauges.** Prove once `IsComparableGauge.lipschitz : LipschitzWith ⟨c, _⟩ N` and use
-  `LipschitzWith.continuous.measurable`; then `Measure.map_apply` for `gaugeProj`.
+- **Measurability of the gauges.** Prove once, as an implementation helper (not part of the interface),
+  `IsComparableGauge.lipschitz : LipschitzWith ⟨c, _⟩ N` (from `add_le`, `neg`, `le_norm`, §3.1), then use
+  `LipschitzWith.continuous` and `Continuous.measurable`; then `Measure.map_apply` for `gaugeProj`.
 - **Iterated doubling.** Use the core lemma `IsDoublingMeasure.measure_ball_two_pow_le :
   μ (ball z (2 ^ k * r)) ≤ Cd ^ k * μ (ball z r)` together with `measure_mono` for `t' ≤ 2^k t`.
 - **Quasi-squares.** `rhoRect` is an `OC.rect`, so `OC.rect_mem_iff` (`Iff.rfl`) and `OC.measurableSet_rect` apply
@@ -631,7 +633,9 @@ end MMO
 
 ## 6. Interface
 
-**Needed from other modules.** Only the M02/M03 core API listed in the header (already in the scaffold). Nothing else.
+**Needed from other modules.** Exactly the resolved list in the header: M00 (`massRadius`, `rhoBall`, `qdist`,
+`IsDoublingMeasure`), M02 (`IsDoublingMeasure.{massRadius_pos, measure_ball_two_pow_le, one_le_const, measure_re_eq,
+measure_im_eq}`, `massRadius_comparison`) and the vendored `OC.rect`, `OC.rect_mem_iff`, `OC.measurableSet_rect`.
 
 **Provided (exact names in §4).** `lemma9`, `lemma9_gauge`, `lemma11`, `lemma11_quant`, `lemma11_ratio`, `remark4`,
 `annular_decay`, `annular_decay_gauge`, `lemma12`, `lemma12_gauge`, `interval_decay`, `IsComparableGauge`,
@@ -640,13 +644,15 @@ end MMO
 `radialProj`, `gaugeProj`.
 
 Intended uses:
-- *Theorem 14 (M08)*: `lemma11` (M08 §5; `ε` is explicit here, implicit in M08's draft: only the call sites differ).
-- *Lemma 26 (M12)*: `lemma11_quant` with `t = 1 ≤ r`: `μ'(D^{r+1}) ≤ (1 + A r^{−γ}) μ'(D^r)`.
-- *Lemma 37 (M14), Lemma 40 / Theorem 39 (M16), hence Theorem 44 (M18)*: `lemma11_ratio`.
+- *Theorem 14 (M08)*: `lemma11 Cd ε hε η hη` (`ε` explicit, any sign).
+- *Lemma 26 (M12)*: `lemma11` with `ε ≡ 1` (`lemma11_quant` with `t = 1 ≤ r` would give the explicit
+  `μ'(D^{r+1}) ≤ (1 + A r^{−γ}) μ'(D^r)`).
+- *Lemma 37 (M14)*: `lemma11_ratio`.
+- *Lemma 40 / Theorem 39 (M16), hence Theorem 44 (M18)*: `lemma11` with `ε(r) = A'(1+r)^{1−δ'}`.
 - *Theorems 41, 43 (M17)*: the half-open quasi-squares `rhoRect μ z α r`; the cells of M05's partitions are
-  `rhoRect μ c (H/W) (W/(2ρ(c)))` (`Box.toSet_eq_rhoRect`); `remark4` (for M17's one-sided form with
-  `α ∈ Icc a a⁻¹`, see the end of §3.6). M17 proves the inclusions of its Theorem 43 directly (M17 §4.4 Step 3), so
-  `lemma9_gauge`, the paper's "similarly to Lemma 9" (p. 906), has no consumer.
+  `rhoRect μ c (H/W) (W/(2ρ(c)))` (`Box.toSet_eq_rhoRect`); `remark4` with ratios `α ∈ [L⁻¹, L]`, `1 ≤ L`. M17 proves the
+  inclusions of its Theorem 43 directly, so `lemma9_gauge`, the paper's "similarly to Lemma 9" (p. 906), has no
+  consumer.
 
 ## 7. NOTEBOOK items (summary)
 

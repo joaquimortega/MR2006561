@@ -42,22 +42,22 @@ Before writing a proof from scratch, **search these projects** (`grep -rn` over 
 
 ## 1. What is formalized
 
-Main statements (`comparator/statements.lean`):
+Main statements (`comparator/statements.lean`; each is a verbatim copy, name and statement, of a scaffold theorem):
 
-| Paper | Lean | Module |
+| Paper | Lean | Module (file) |
 |---|---|---|
-| Theorem A, `p < ∞` (p. 865) | `MMO.theoremA` | M19 |
-| Theorem A, `p = ∞` | `MMO.theoremA_top` | M19 |
-| Theorem B (p. 865) | `MMO.theoremB` | M19 |
-| Theorem C (pp. 867, 885) | `MMO.theoremC`, `MMO.theoremC_uniform` | M10 |
-| Theorem 31 (p. 894) | `MMO.theorem31` | M13 |
-| Theorem 14 + Remark 5 (p. 876), including `ψ ∈ C^∞` | `MMO.theorem14` | M08 |
-| Theorem 17 (p. 880) | `MMO.theorem17` | M09 |
-| Theorem 18 (p. 882) | `MMO.theorem18` | M09 |
-| Lemma 21 / Remark 6 (p. 886) | `MMO.remark6` | M09 |
-| Theorem 35 (p. 898) | `MMO.theorem35` | M14 |
-| Theorem 36 (p. 899) | `MMO.theorem36` | M14 |
-| §2.3, Lemma 16 (pp. 863, 879) | `MMO.weightedSpace` | M20 |
+| Theorem A, `1 ≤ p < ∞` (p. 865) | `MMO.theoremA` | M19 (`Main.lean`), assembled for general doubling weights |
+| Theorem A, `p = ∞` | `MMO.theoremA_top` | M19 (`Main.lean`), general doubling weights |
+| Theorem B, `p ∈ [1, ∞]` (p. 865) | `MMO.theoremB` | M19 (`Main.lean`), general doubling weights |
+| Theorem C (pp. 867, 885) | `MMO.theoremC`, `MMO.theoremC_uniform` | M10 (`TheoremC.lean`); the `σ`-version `theoremC_sigma_uniform` (used by M13) is internal |
+| Theorem 31 (p. 894) | `MMO.theorem31` | M13 (`NoSampInt.lean`) |
+| Theorem 14 + Remark 5 (p. 876), including `ψ ∈ C^∞` | `MMO.theorem14` | M08 (`Regularization.lean`) |
+| Theorem 17 (p. 880) | `MMO.theorem17` | M09 (`Multiplier.lean`) |
+| Theorem 18 (p. 882) | `MMO.theorem18` | M09 (`Peak.lean`) |
+| Lemma 21 / Remark 6 (p. 886) | `MMO.remark6` | M09 (`Peak.lean`) |
+| Theorem 35 (p. 898) | `MMO.theorem35` | M14 (`Inclusions.lean`) |
+| Theorem 36 (p. 899) | `MMO.theorem36` | M14 (`Inclusions.lean`) |
+| §2.3, Lemma 16 (pp. 863, 879) | `MMO.weightedSpace` | M20 (`WeightedSpaces.lean`) |
 
 Every numbered statement of the paper (Lemmas 1–47, Corollaries, Remarks, Theorems) gets a Lean counterpart in some module,
 with the exceptions listed in §4.

@@ -7,10 +7,14 @@
 
 **Paper:** none (tools used throughout).
 
-**Depends on:** Mathlib only (the vendored files import only Mathlib; `NormalFamily.lean` imports `Defs.lean`).
+**Depends on:** Mathlib only (the vendored files import only Mathlib; `NormalFamily.lean` imports `Defs.lean`). The M02
+and M03 names quoted in §5, §7, §9 and §10 (`IsDoublingMeasure.*`, `measure_rhoBall_bounds`, `lemma5a`,
+`encard_setOf_mem_rhoBall_le`) describe how a *consumer* discharges the hypotheses of an `OC` lemma for a doubling
+measure; they are not dependencies of M01's files.
 
-**Used by:** M04–M20. This document is the reference for the exact signatures; every name below was copied from the
-source and every Mathlib name checked with `grep` in `.lake/packages/mathlib/Mathlib`.
+**Used by:** M02, M03 (vendored local doubling theory), M04–M13, M15, M17, M20 (see each module's dependency list). This
+document is the reference for the exact signatures; every name below was copied from the source and every Mathlib name
+checked with `grep` in `.lake/packages/mathlib/Mathlib`.
 
 **How to use the vendored library.** `import MarcoMassanedaOrtega.Bridge` (it imports `OrtegaCerdaMultipliers`; so does
 `MarcoMassanedaOrtega.Doubling.Basic`, hence every module importing M02/M03 already sees `OC.*`). The statement-level
@@ -25,8 +29,9 @@ definitions coincide definitionally:
 | `MMO.IsDoubling` | `OC.IsDoubling` | `MMO.isDoubling_iff_oc` (`Iff.rfl`) |
 
 So an `MMO.IsWeakDbarSol` hypothesis can be passed to an `OC` lemma directly, and an `MMO.IsSubharmonicWeight` must be
-converted with `isSubharmonicWeight_iff_oc.1`. All vendored files are `sorry`-free and axiom-free (`grep` finds no
-`sorry`/`axiom`). They emit some linter warnings when rebuilt (unused variables, deprecated `push_neg`); these are
+converted with `isSubharmonicWeight_iff_oc.1`. Call the `OC` lemma by its full name (`OC.IsWeakDbarSol.sub h₁ h₂`):
+dot notation `h₁.sub` on `h₁ : MMO.IsWeakDbarSol …` searches the namespace `MMO.IsWeakDbarSol`, not
+`OC.IsWeakDbarSol`. All vendored files are `sorry`-free and axiom-free (`grep` finds no `sorry`/`axiom`). They emit some linter warnings when rebuilt (unused variables, deprecated `push_neg`); these are
 harmless and are not in our files.
 
 **Conventions of the vendored library.** `Laplacian.laplacian` is the *standard* Laplacian `∂²_x + ∂²_y` (Mathlib's
@@ -116,9 +121,10 @@ theorem OC.removable_of_lintegral_div_normSq {u : ℂ → ℂ} {a : ℂ} {R : �
     (hL2 : ∫⁻ z in Metric.ball a R, ENNReal.ofReal (‖u z‖ ^ 2 / ‖z - a‖ ^ 2) < ∞) :
     ∃ U : ℂ → ℂ, DifferentiableOn ℂ U (Metric.ball a R) ∧ U a = 0 ∧ ∀ z ∈ Metric.ball a R \ {a}, U z = u z
 ```
-Typical use (Theorem C ⇒ holomorphic corrections, §4): if `IsWeakDbarSol univ u₁ g` and `IsWeakDbarSol univ u₂ g`, then
-`(h₁.sub h₂)` with `g - g = 0` (rewrite with `IsWeakDbarSol.congr`) and `exists_holomorphic` give an entire `H` with
-`u₁ − u₂ = H` a.e.; with continuous data use `differentiableOn_of_isWeakDbarSol_zero`.
+Typical use (Theorem C ⇒ holomorphic corrections, §4): if `h₁ : IsWeakDbarSol univ u₁ g` and
+`h₂ : IsWeakDbarSol univ u₂ g`, then `OC.IsWeakDbarSol.congr isOpen_univ (OC.IsWeakDbarSol.sub h₁ h₂) (fun z _ ↦ by simp) :
+IsWeakDbarSol univ (u₁ - u₂) 0` and `OC.IsWeakDbarSol.exists_holomorphic isOpen_univ` give an entire `H` with
+`u₁ − u₂ = H` a.e.; with continuous data use `OC.differentiableOn_of_isWeakDbarSol_zero`.
 There is **no** product rule for weak solutions (`∂̄(χu)`) in the vendored files; for smooth `χ` and `u = f` holomorphic,
 `∂̄(χ f) = f ∂̄χ` pointwise follows from `OC.dbar_mul` and `OC.dbar_eq_zero_of_differentiableAt`.
 
@@ -212,12 +218,13 @@ theorem OC.exists_localPot_le : ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ (Ω : Set ℂ
 ```
 (`bumpPot s ≥ 0`, `= 0` off `ball 0 s`, `Δ bumpPot = bumpKernel − δ₀`.) The first two lemmas live in namespace
 `OC.IsLocalPotData`, so dot notation `h.integral_localPot_mul_laplacian`, `h.continuousOn_localPot` works;
-`OC.exists_localPot_le` is in `OC`. For a doubling `μ` (with `Ω = univ`) the field `logSmall`
+`OC.exists_localPot_le` is in `OC`. For a doubling `μ` (with `Ω = univ`) the field `OC.IsLocalPotData.logSmall`
 (`∫_{B(z,δ)} (1 + log(1/|z−ζ|)) dσ ≤ η` for `z ∈ K`, `δ` small) needs two ingredients:
 1. Lemma 5(a) (M03, `lemma5a` at radius `δ`): since `log(1/|z−ζ|) = log(2δ/|z−ζ|) + log(1/(2δ))`, for `δ ≤ 1/2`,
    `∫_{B(z,δ)} (1 + log(1/|z−ζ|)) dμ ≤ μ(B(z,δ)) (1 + C_{5a} + log(1/(2δ)))`;
-2. `μ(B(z,δ)) log(1/δ) → 0` uniformly for `z ∈ K`: `ρ` is continuous and positive (`continuous_massRadius`,
-   `massRadius_pos`), so `ρ_K := min_K ρ > 0`, and for `δ ≤ ρ_K` the small-scale half of `measure_rhoBall_bounds`
+2. `μ(B(z,δ)) log(1/δ) → 0` uniformly for `z ∈ K`: `ρ` is continuous and positive
+   (`IsDoublingMeasure.continuous_massRadius`, `IsDoublingMeasure.massRadius_pos`, M02; not `OC.massRadius_pos`, which
+   assumes `ρ` bounded), so `ρ_K := min_K ρ > 0`, and for `δ ≤ ρ_K` the small-scale half of `measure_rhoBall_bounds`
    (M02) gives `μ(B(z,δ)) = μ(D^{δ/ρ(z)}(z)) ≤ A (δ/ρ_K)^γ`.
 
 **Global kernels** (`Potential/GlobalKernels.lean`; documentation in OC, not used there):
@@ -295,7 +302,8 @@ theorem OC.exists_rect_partition {ν : Measure ℂ} (hre : ∀ x : ℝ, ν {w | 
 A rectangle of integer mass `n`, of side ratio `≤ 3`, is cut into `n` rectangles of mass 1 with side ratio bounded by
 `rectRatioBound C₀ C_E κ`, each inside a "parent" of mass `≤ C₀`. For a global doubling μ (M05): `hre`, `him` are
 `IsDoublingMeasure.measure_re_eq/im_eq`; `P := fun _ _ _ _ ↦ True` works (`hfin`: rectangles are bounded); `hσ` holds
-with `σ := max (x₂ − x₁) (y₂ − y₁)`, `κ = 1`, `C_E = Cd³` (`ν(B(w,4r)) ≤ Cd³ ν(B(w,r/2))`, `measure_ball_two_pow_le`)
+with `σ := max (x₂ − x₁) (y₂ − y₁)`, `κ = 1`, `C_E = Cd³` (`ν(B(w,4r)) ≤ Cd³ ν(B(w,r/2))`,
+`IsDoublingMeasure.measure_ball_two_pow_le` with `k = 3`, `2³ (r/2) = 4r`)
 at all scales; `hC₀` (a heavy rectangle has heavy middle third) is the content of the paper's stopping argument.
 Supporting lemmas: `measure_rect_add_x/y`, `continuous_measure_rect_right`, `rectCore_slice_x/y` (slicing a rectangle
 of integer mass into mass-one strips), `rectCore_bisect_x/y`, `exists_strip_cuts`, `rect_inner_outer`.
@@ -311,7 +319,7 @@ topology on `C(ℂ, E)` (first countable, `ContinuousMap.tendsto_iff_tendstoLoca
 M12, M13: Montel with the bound `M(z) = C e^{φ(z)}`, continuous since φ is), and limits of the densities of translated
 regular weights (M12, Lemma 24: Arzelà–Ascoli for `w_{x_n}`, equi-Lipschitz on compacts by the regular class).
 
-**Locally bounded Montel** (added after review rv1, finding 9). With varying weights (`|f_n| ≤ C e^{φ_n}`,
+**Locally bounded Montel.** With varying weights (`|f_n| ≤ C e^{φ_n}`,
 `φ_n → φ*` locally uniformly) there is no single continuous majorant, only bounds uniform in `n` on each compact set.
 `exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded` (open `U`, hypothesis
 `∀ K ⊆ U, IsCompact K → ∃ B, ∀ i, ∀ z ∈ K, ‖F i z‖ ≤ B`) is proved like the majorant version: pointwise limits use the
@@ -320,10 +328,12 @@ the compact `D̄(x, 2r) ⊆ U` (derivative `≤ B/r` on `D(x, r)`, hence `B/r`-L
 `tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz` and `TendstoLocallyUniformlyOn.differentiableOn`. The sequential
 form `exists_subseq_tendstoLocallyUniformly_of_locallyBounded` (entire functions, bounds on compact sets) extracts a
 subsequence as above, and `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (bounds on the discs
-`D̄(0, R)`, the hypothesis form of M07's `exists_subseq_tendstoLocallyUniformly_of_bounded`) follows because a compact
-set lies in some `D̄(0, R)` (`Bornology.IsBounded.subset_closedBall`). M07's statement and M12's piecewise-linear
-majorant can be replaced by these at reconciliation (M07's copy has the same hypotheses; the name differs because
-both files are imported by the library root).
+`D̄(0, R)`) follows because a compact set lies in some `D̄(0, R)` (`Bornology.IsBounded.subset_closedBall`).
+M07's `exists_subseq_tendstoLocallyUniformly_of_bounded` (`Local.lean`, which imports `NormalFamily.lean`) is the same
+statement up to the names of bound variables, and is proved in one line as
+`exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall hF hb` (the two names differ because both files are
+imported by the library root). M12 uses `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` directly
+(`exists_subseq_tendsto_of_norm_mul_exp_le`, M12 §4.14).
 
 **Mathlib's Arzelà–Ascoli** (`Mathlib/Topology/UniformSpace/Ascoli.lean`: `ArzelaAscoli.compactSpace_of_isClosedEmbedding`,
 `ArzelaAscoli.isCompact_closure_of_isClosedEmbedding`, `ArzelaAscoli.isCompact_of_equicontinuous`;
@@ -397,7 +407,8 @@ interpolation in Theorem C (M10). For a doubling measure `ν = μ`, `SFinite` fo
 
 - **Harmonic conjugates.** `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_univ_re_eq {f : ℂ → ℝ}
   (hf : HarmonicOnNhd f univ) : ∃ F : ℂ → ℂ, AnalyticOnNhd ℂ F univ ∧ (fun z ↦ (F z).re) = f`
-  (`Mathlib/Analysis/Complex/Harmonic/Analytic.lean`); ball version `…exists_analyticOnNhd_ball_re_eq`;
+  (`Mathlib/Analysis/Complex/Harmonic/Analytic.lean`); ball version
+  `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq`;
   `HarmonicAt.analyticAt` (harmonic ⇒ real analytic). So a harmonic `h` on ℂ is `Re F` with `F` entire and
   `e^{h} = |e^{F}|`. With `OC.IsSubharmonicWeight.harmonicOnNhd_sub` this gives: two weights with the same Laplacian
   differ by `Re F`, and `f ↦ f e^{F}` is an isometry `F^p_φ → F^p_{φ + Re F}`.
@@ -420,9 +431,9 @@ interpolation in Theorem C (M10). For a doubling measure `ν = μ`, `SFinite` fo
   zero at `u` (for analytic `f`, `MeromorphicOn.AnalyticOnNhd.divisor_apply (hf : AnalyticOnNhd 𝕜 f U) (hz : z ∈ U) :
   divisor f U z = (ENat.map Nat.cast (analyticOrderAt f z)).untop₀`), and
   `circleAverage g c R = (2π)⁻¹ ∫_0^{2π} g(c + Re^{iθ})`.
-  `sum_divisor_le` is the counting bound "`#zeros in D(c,r) ≤ log(M/|f(c)|)/log(R/r)`" (Theorem 17's counting, M09;
-  §5 and Theorem 39, M15–M16). The paper's form `∫_0^{R} n(t)/t dt = circleAverage log|f| − log|f(c)|` is
-  obtained from the first formula via `∑ᶠ u, ord_u · log(R/|c−u|)`; the conversion to an integral of the counting
+  `AnalyticOnNhd.sum_divisor_le` is the counting bound "`#zeros in D(c,r) ≤ log(M/|f(c)|)/log(R/r)`"; the formula
+  `AnalyticOnNhd.circleAverage_log_norm` is used in §5 (M15). The paper's form
+  `∫_0^{R} n(t)/t dt = circleAverage log|f| − log|f(c)|` is obtained from the first formula via `∑ᶠ u, ord_u · log(R/|c−u|)`; the conversion to an integral of the counting
   function is not in Mathlib (`Mathlib/Analysis/Complex/ValueDistribution/LogCounting/Basic.lean` has
   `Function.locallyFinsuppWithin.logCounting`, the logarithmic counting function of a divisor, which is that integral in disguise).
 - **Liouville / Cauchy:** `Differentiable.apply_eq_apply_of_bounded`, `Complex.norm_deriv_le_of_forall_mem_sphere_norm_le`,
@@ -432,7 +443,7 @@ interpolation in Theorem C (M10). For a doubling measure `ν = μ`, `SFinite` fo
 
 - `../MR1340337` (BOC): Hörmander's `L²` estimate `BOC.hormander` (`BerndtssonOrtegaCerda/Dbar/Hormander.lean`;
   needed only for the Appendix, not formalized), Fock-space tools, `BOC.exists_holomorphic_clusterPt` (copied, §8).
-- `../MR1682065` (OCS): normal families (copied, §8); Beurling-type weak limits; `jensenKernel` tools
+- `../MR1682065` (OCS): normal families (copied, §8); Beurling-type weak limits; `OCS.jensenKernel` tools
   (`OrtegaCerdaSeip/Necessity/Density.lean`) for the Landau-type density arguments.
 - `../MR1949832` (OC): the full library (only a subset is vendored); its blueprint documents in detail the proofs of
   the vendored statements.

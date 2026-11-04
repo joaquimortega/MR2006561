@@ -60,13 +60,18 @@ So with the standard Laplacian the printed `1/2π` is correct. (The multiplier c
 | `theoremC` | Theorem C | one `u` for all `p` (the construction is linear and independent of `p`) |
 | `theoremC_uniform` | Theorem C | constant depends only on `Cd` (used in §4) |
 | `theorem31` | Theorem 31 | as printed |
-| `theorem14` | Theorem 14 + Remark 5 | `Δψ = w dm`, `w ∈ C^∞`; `ψ ∈ C^∞` not claimed (NOTEBOOK) |
+| `theorem14` | Theorem 14 + Remark 5 | `ψ ∈ C^∞`, `Δψ = w dm` with `w ∈ C^∞`, `w ≃ ρ⁻²`, `‖∇w‖ ≲ ρ⁻³`, same densities |
 | `theorem17` | Theorem 17 | `d_φ(z, Z)` replaced by `dist(z, Z)/ρ(z)` (equivalent given ρ-density of `Z`, Lemma 4(a)) |
 | `theorem18` | Theorem 18 | `d_φ(z,η)^m` replaced by `(|z−η|/ρ(η))^m` |
 | `remark6` | Lemma 21, Remark 6 | point evaluations; `K_φ(z,z) ≃ e^{2φ(z)}` is the case `p = 2` |
 | `theorem35` | Theorem 35 | weight `(1+ε)φ` with Laplacian `(1+ε)μ` |
 | `theorem36` | Theorem 36 | |
 | `weightedSpace` | §2.3, Lemma 16 | normalisation of the introduction corrected (NOTEBOOK) |
+
+Modules: `theoremA`, `theoremA_top`, `theoremB` in M19 (`Main.lean`); `theoremC`, `theoremC_uniform` in M10
+(`TheoremC.lean`, which also has the internal `σ`-version `theoremC_sigma_uniform` used by M13); `theorem31` in M13;
+`theorem14` in M08; `theorem17`, `theorem18`, `remark6` in M09; `theorem35`, `theorem36` in M14; `weightedSpace` in M20.
+Each is a verbatim copy (name and statement) of the corresponding theorem in `comparator/statements.lean`.
 
 ## 3. Shared internal definitions (`Basic.lean`)
 

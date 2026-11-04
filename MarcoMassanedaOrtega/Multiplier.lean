@@ -1,4 +1,5 @@
 import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Discretization
 
 /-!
 # M09 — The multiplier (paper, Theorem 17, pp. 880–881)
@@ -23,8 +24,9 @@ Blueprint: `blueprint/M09_Multiplier.md`.
   `theorem17_counting` (a multiplier whose zero set has the counting bound
   `(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))` for `t ≥ t₀(θ)`; nets).
 
-The construction uses the cell-potential machinery of M06 (`CellPotentials.lean`); the exact
-interface is listed in the blueprint, §"Interface: needed from other modules".
+The construction uses the partitions of M05 (`Partition.lean`) and the cell-potential machinery
+of M06 (`CellPotentials.lean`, `Discretization.lean`); the exact interface is listed in the
+blueprint, §"Interface: needed from other modules".
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

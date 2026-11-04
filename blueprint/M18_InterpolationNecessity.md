@@ -1,7 +1,7 @@
 # M18 — Necessary conditions for interpolation (§8: Theorem 44, Lemmas 45–46, the strict inequality)
 
-**Lean file:** `MarcoMassanedaOrtega/InterpolationNecessity.lean` (all statements, proofs `sorry`). No provisional
-definitions are needed. The paper's auxiliary sequence `Σ` is called `Γ` in Lean (`Σ` is a reserved token).
+**Lean file:** `MarcoMassanedaOrtega/InterpolationNecessity.lean` (all statements, proofs `sorry`). The paper's
+auxiliary sequence `Σ` is called `Γ` in Lean (`Σ` is a reserved token).
 
 **Paper:** §8, pp. 908–910: "Let us start by proving the non-strict density inequality. By Theorem 35, it is enough
 to consider the case p = 2", Theorem 44 and its proof, "Proof of the necessity part in Theorem B", Lemma 45,
@@ -11,37 +11,41 @@ Lemma 46, and the final density computation.
 `exists_sparse_avoiding`, `theorem44`, `upperDensity_le_of_isInterpolating`, `lemma45`, `lemma46`,
 `interpolation_necessity`.
 
-**Revision after rv3 (2026-11-04).** (1) Lemma 45 no longer needs a set-uniform Lemma 33: M13's cluster form
-`lemma33_uniform` is applied once, to the bounded cluster `{z_k} ∪ {c_j}`, and the at most `N` points of
-`Γ ∩ D̄^R(z_k)` are killed by explicit linear factors (rv3 finding 1); the statements of Lemmas 45 and 46 are
-unchanged. (2) `corollary7_symm` is deleted: it is M03's `corollary7'` verbatim. (3) `theorem44` and
+**Revision after rv3 (2026-11-04).** (1) Lemma 45 does not need a set-uniform Lemma 33: M13's `lemma33_uniform` is
+applied once, to the bounded cluster `{z_k} ∪ {c_j}`, and the at most `N` points of `Γ ∩ D̄^R(z_k)` are killed by
+explicit linear factors (rv3 finding 1); the statements of Lemmas 45 and 46 are unchanged. (2) Corollary 7 with the
+decay measured at the summation point is M03's `corollary7'`. (3) `theorem44` and
 `upperDensity_le_of_isInterpolating` are stated for general doubling weights (rv3 finding 7); only Lemmas 45–46 and
-`interpolation_necessity` stay in the regular class. (4) The interfaces are rewritten to the upstream names.
+`interpolation_necessity` stay in the regular class.
 
-**Depends on** (exact statements in §3; "exists" = on `main`, "pending" = being added by the named reviser):
-- M00: `IsRegularWeight`, `densityMeasure`, `IsInterpolating`, `IsInterpolatingWith` (`Basic.lean`), `MemFock`,
-  `fockNorm`, `seqNorm`, `densityQuot`, `upperDensity`, `lowerDensity`, `criticalDensity`, `rhoBall`,
-  `rhoClosedBall`, `countRho`, `qdist`.
-- M02 (`Doubling/Basic.lean`, exists): `IsDoublingWeight.const_mul`, `IsDoublingWeight.exists_isDoublingMeasure`,
-  `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.{smul, massRadius_pos, measure_ball_pos,
-  measure_ball_lt_top, lipschitzWith_massRadius, continuous_massRadius}`, `measure_rhoBall_bounds`,
-  `massRadius_comparison`, `corollary3`; the `IsRegularWeight` fields `doublingWeight`, `doublingWith`.
-- M03 (`Integrals.lean`, exists): `IsRhoSeparatedWith`, `isRhoSeparated_iff`, `IsRhoSeparatedWith.{mono, countable}`,
-  `lemma6`, `corollary7'`, `countRho_le`.
-- M07 (`Local.lean`): `fockNorm_top_le` (exists); `norm_mul_exp_le_of_sphere` (pending, M07 reviser).
-- M08 (`Transfer.lean`): `upperDensity_smul`, `isRhoSeparated_smul_iff` (pending, M08 reviser; `density_smul` exists).
-- M13 (`SampInt.lean`, `NoSampInt.lean`, exist): `lemma27a`, `IsInterpolating.exists_isInterpolatingWith`,
-  `lemma33_uniform` (cluster form).
-- M14 (`Inclusions.lean`, `Nets.lean`, exist): `theorem35` (main statement), `exists_isNet`, `lemma37`, `lemma38`,
-  `IsNet.exists_multiplier`, `IsMultiplier.isRhoSeparated` (the provisional `IsMultiplier`, moving to M09).
-- M16 (`SamplingNecessity.lean`, exist): `lemma40_general`, `density_le_of_countRho_le`.
-- **Mathlib** (checked with `#check`): `Set.encard_union_eq`, `Set.encard_le_one_iff`, `Set.finite_of_encard_le_coe`,
-  `Set.Finite.toFinset`, `ENNReal.add_div`, `ENNReal.lt_add_right`, `ENNReal.tsum_mono_subtype`,
-  `ENNReal.tsum_set_const`, `ENNReal.summable_toReal`, `ENNReal.limsup_const_mul_of_ne_top`,
-  `ENNReal.le_of_forall_pos_le_add`, `ENNReal.ofReal_mul`, `Filter.eventually_lt_of_lt_liminf`,
-  `Filter.limsup_le_limsup`, `Filter.le_liminf_of_le`, `Monotone.map_limsup_of_continuousAt`, `zorn_subset`,
-  `measure_biUnion_le`, `Complex.differentiableOn_tsum_of_summable_norm`, `Complex.differentiableOn_dslope`,
-  `sub_smul_dslope`, `norm_prod`, `Finset.prod_le_prod`, `Finset.prod_le_pow_card`, `Complex.isPrimitiveRoot_exp`,
+**Depends on** (exact statements in §3):
+- **M00** (`Defs.lean`, `Basic.lean`): `IsRegularWeight` (fields `doublingWeight`, `doublingWith`), `densityMeasure`,
+  `IsInterpolating`, `IsInterpolatingWith`, `MemFock`, `fockNorm`, `seqNorm`, `densityQuot`, `upperDensity`,
+  `lowerDensity`, `criticalDensity`, `rhoBall`, `rhoClosedBall`, `countRho`, `qdist`.
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.const_mul` (§4.5, §4.6),
+  `IsDoublingWeight.exists_isDoublingMeasure` (§4.5), `IsDoublingWeight.isDoublingMeasure` (§4),
+  `IsDoublingMeasure.smul` (§4.5), `IsDoublingMeasure.massRadius_pos` (§4.2, §4.7),
+  `IsDoublingMeasure.measure_ball_pos` and the field `IsDoublingMeasure.measure_ball_lt_top` (§4.3 Step 9),
+  `IsDoublingMeasure.lipschitzWith_massRadius` (§4.3, §4.7), `measure_rhoBall_bounds` (§4.3),
+  `massRadius_comparison` (§4.2, §4.3), `corollary3` (§4.3).
+- **M03** (`Integrals.lean`): uses `IsRhoSeparatedWith`, `isRhoSeparated_iff` (§4.9), `IsRhoSeparatedWith.mono`
+  (§4.7, §4.8), `IsRhoSeparatedWith.countable` (§4.3), `countRho_le` (§4.3), `lemma6` (§4.8), `corollary7'` (§4.4,
+  §4.8).
+- **M07** (`Local.lean`): uses `fockNorm_top_le` (§4.7 Steps 3, 5), `norm_mul_exp_le_of_sphere` (§4.7 Step 5).
+- **M08** (`Transfer.lean`): uses `upperDensity_smul` (§4.5, §4.6), `isRhoSeparated_smul_iff` (§4.5).
+- **M09** (`Multiplier.lean`): uses `IsMultiplierWith.isRhoSeparated` (§4.5 Step 1).
+- **M13** (`SampInt.lean`, `NoSampInt.lean`): uses `lemma27a` (§4.9), `IsInterpolating.exists_isInterpolatingWith`
+  (§4.7), `lemma33_uniform` (§4.7).
+- **M14** (`Inclusions.lean`, `Nets.lean`): uses `theorem35` (§4.6), `IsNet` (field `exists_multiplier`),
+  `exists_isNet`, `lemma37`, `lemma38` (§4.5).
+- **M16** (`SamplingNecessity.lean`): uses `lemma40_general`, `density_le_of_countRho_le` (§4.5).
+- **Mathlib:** `Set.encard_union_eq`, `Set.encard_le_one_iff`, `Set.finite_of_encard_le_coe`,
+  `Set.Finite.toFinset`, `ENNReal.add_div`, `ENNReal.iSup_add`, `ENNReal.lt_add_right`, `ENNReal.tsum_set_const`,
+  `ENNReal.summable_toReal`, `ENNReal.le_of_forall_pos_le_add`, `ENNReal.ofReal_mul`, `ENNReal.mul_inv_cancel`,
+  `ENNReal.ofReal_pos`, `ENNReal.ofReal_ne_top`, `Filter.eventually_lt_of_lt_liminf`, `Filter.limsup_le_limsup`,
+  `Filter.le_liminf_of_le`, `Monotone.map_limsup_of_continuousAt`, `zorn_subset`, `measure_biUnion_le`,
+  `Complex.differentiableOn_tsum_of_summable_norm`, `Complex.differentiableOn_dslope`, `sub_smul_dslope`,
+  `norm_prod`, `Finset.prod_le_prod`, `Finset.prod_le_pow_card`, `Complex.isPrimitiveRoot_exp`,
   `Complex.norm_exp_ofReal_mul_I`, `Real.sin_pos_of_pos_of_lt_pi`, `Real.rpow_natCast`, `Real.rpow_add`, `smul_smul`.
 
 **Used by:** M19 (`interpolation_necessity` in `theoremB`, through the transfer of M08).
@@ -122,11 +126,11 @@ exists `s₀` such that for all `z` and `s > s₀`, `n_Λ(z, sρ(z)) + n_Σ(z, s
 - **[NOTEBOOK N18-4 (G)] Lemma 33 is used for varying sets.** In Lemma 45, "`Λ` plus a finite number of points is
   still in `Int F^p_φ` (Lemma 33)" is applied to `Λ ∪ F_k` with added points `F_k` depending on `k`, and the constant
   must not depend on `k`. The paper's Lemma 33 has `Λ` fixed and adds one point, so iterating it gives constants that
-  depend on the intermediate sets `Λ ∪ (part of F_k)`. What is needed, and suffices with the fix of N18-1, is a
-  cluster version with `Λ` fixed: adding at most `n` points within `ρ(z₀)/ε` of some `z₀`, `ε`-separated from each
-  other and from `Λ`, multiplies the constant by at most `C(n, ε, Λ)`. This is M13's `lemma33_uniform`, proved there by
-  the compactness argument of Lemma 33. Points far from `z_k` (the `σ_j`) cannot be added this way with a constant
-  independent of `R`; they are removed by linear factors instead (N18-1).
+  depend on the intermediate sets `Λ ∪ (part of F_k)`. What is needed is a version with `Λ` fixed: adding at most `n`
+  points, `ε`-separated from each other and from `Λ`, multiplies the constant by at most `C(n, ε, Λ)`. This is M13's
+  `lemma33_uniform` (no condition on where the points are), proved there by the compactness argument of Lemma 33. We
+  apply it only to the cluster `{z_k} ∪ {c_j}`; the points of `Γ ∩ D̄^R(z_k)` (the paper's `σ_j`) are removed by linear
+  factors instead (N18-1).
 - **[NOTEBOOK N18-5 (G)] "By Theorem 35, it is enough to consider the case `p = 2`" (p. 908).** Theorem 35 gives
   `Int F^p_φ ⊆ Int F²_{(1+η)φ}`, not `Int F²_φ`; Theorem 44 for `(1+η)φ` yields `D⁺_{(1+η)Δφ}(Λ) ≤ 1/2π`, i.e.
   `D⁺_{Δφ}(Λ) ≤ (1+η)/2π` (density scaling), and then `η → 0`. Same in "By this lemma and the results above we have
@@ -179,29 +183,28 @@ exists `s₀` such that for all `z` and `s > s₀`, `n_Λ(z, sρ(z)) + n_Σ(z, s
 4. **Densities.** `upperDensity_add_lowerDensity_le` is the superadditivity used at the end; it holds for every
    measure. `upperDensity_le_of_isInterpolating` is Theorem 44 for all `p ∈ [1, ∞]` (via Theorem 35).
 5. **Corollary 7 with the decay measured at the summation point** (`qdist μ a z`, the form produced by Lemma 45(c)) is
-   M03's `corollary7'` (it was `corollary7_symm` here before the M03 revision).
+   M03's `corollary7'`.
 
 ## 3. Interface: needed from other modules
 
-All names below are the upstream names. "exists": on `main` with exactly this statement; "pending": being added by
-the named reviser with exactly this statement (as requested here).
+The resolved list (provider, file, sections of use) is in the header ("Depends on"). Exact statements of the main
+cross-module results used, identical to the scaffold:
 
 ```lean
--- M07 `Local.lean` (exists): F^p_φ ⊆ F^∞_φ with a uniform constant.
+-- M07 `Local.lean`: F^p_φ ⊆ F^∞_φ with a uniform constant.
 theorem fockNorm_top_le (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f : ℂ → ℂ, Differentiable ℂ f →
         fockNorm φ μ ∞ f ≤ ENNReal.ofReal C * fockNorm φ μ p f
 
--- M07 (pending, M07 reviser): weighted local maximum principle (Lemma 13 on D^2(z₀) + maximum modulus
--- for f e^{-H}; C = e^{2A}, A from `lemma13_holomorphic Cd 2`).
+-- M07 `Local.lean`: weighted local maximum principle (Lemma 13 on D^2(z₀) + maximum modulus for f e^{-H}).
 theorem norm_mul_exp_le_of_sphere (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ f : ℂ → ℂ, Differentiable ℂ f → ∀ (z₀ : ℂ) (r B : ℝ), 0 < r →
         r ≤ 1 → (∀ w ∈ sphere z₀ (r * massRadius μ z₀), ‖f w‖ * Real.exp (-φ w) ≤ B) →
         ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B
 
--- M08 `Transfer.lean` (pending, M08 reviser; the first one is the first conjunct of the existing `density_smul`).
+-- M08 `Transfer.lean`.
 theorem upperDensity_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {c : ℝ}
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ
@@ -209,7 +212,7 @@ theorem isRhoSeparated_smul_iff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
     {c : ℝ} (hc : 0 < c) (Λ : Set ℂ) :
     IsRhoSeparated (ENNReal.ofReal c • μ) Λ ↔ IsRhoSeparated μ Λ
 
--- M13 `SampInt.lean`, `NoSampInt.lean` (exist).
+-- M13 `SampInt.lean`, `NoSampInt.lean`.
 theorem lemma27a {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
     IsRhoSeparated μ Λ
@@ -220,13 +223,16 @@ theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ�
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
-      ∀ (z₀ : ℂ) (F : Finset ℂ), F.card ≤ N →
-        (∀ b ∈ F, dist b z₀ ≤ massRadius (densityMeasure w) z₀ / ε) →
+      ∀ F : Finset ℂ, F.card ≤ N →
         (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
         IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M))
 
--- M14 `Inclusions.lean`, `Nets.lean` (exist); also the separation of a net, read off the multiplier
--- (`IsNet.exists_multiplier`, `IsMultiplier.isRhoSeparated`).
+-- M09 `Multiplier.lean`: the zero set of a multiplier is separated (used with the field
+-- `IsNet.exists_multiplier : ∃ g C R δ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g ∧ {w | g w = 0} = Λ`).
+theorem IsMultiplierWith.isRhoSeparated {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hδ : 0 < δ) : IsRhoSeparated μ {w | g w = 0}
+
+-- M14 `Inclusions.lean`, `Nets.lean`.
 theorem theorem35 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (ε : ℝ) (hε : 0 < ε)
     (p p' : ℝ≥0∞) (hp : 1 ≤ p) (hp' : 1 ≤ p') (Λ : Set ℂ) (hΛ : IsInterpolating φ μ p Λ) :
     IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ
@@ -240,7 +246,7 @@ theorem lemma38 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
     IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ ∧
       (ε < 1 → IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p Λ)
 
--- M16 `SamplingNecessity.lean` (exist).
+-- M16 `SamplingNecessity.lean`.
 theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} (h₁ : IsDoublingWeight ψ₁ ν₁)
     {c : ℝ} (hc : 1 < c) (hψ : ∀ z, ψ₂ z = c * ψ₁ z) (hν : ν₂ = ENNReal.ofReal c • ν₁)
     {I S : Set ℂ} (hI : IsInterpolating ψ₁ ν₁ 2 I) (hS : IsSampling ψ₂ ν₂ 2 S)
@@ -254,21 +260,6 @@ theorem density_le_of_countRho_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDou
       countRho μ I z t ≤ countRho μ S z (t + A * (1 + t) ^ (1 - δ))) :
     lowerDensity μ I ≤ lowerDensity μ S ∧ upperDensity μ I ≤ upperDensity μ S
 ```
-
-**No longer needed** (requested by earlier versions of this module; the providers need not add them for M18):
-`IsRegularWeight.const_mul`, `densityMeasure_const_mul` (M08/M11), `exists_net`, `lemma40_density` (M14/M16), the
-class-uniform single-point `lemma33_uniform` (M13), `corollary7_symm` (now M03 `corollary7'`), and the regular-weight
-forms of `lemma27a`, `exists_isInterpolatingWith`, `fockNorm_top_le`.
-
-**Remaining mismatches.**
-- `lemma33_uniform`: rv7 (F2) proposes to drop the cluster-radius hypothesis `dist b z₀ ≤ ρ(z₀)/ε` from M13's
-  statement. The proof of §4.7 works with either version (the cluster `F` of §4.7 satisfies the radius condition).
-  If M13 ships rv7's option (b) instead (class-uniform, one point at a time), Step 2 of §4.7 becomes `q + 1`
-  successive insertions of the points of `F` (each new point is `ε₀ρ`-away from the current set, which is
-  `min(δ₀, ε₀/(1+ε₀))`-separated), with constant `M'^{(q+1)}(M₀)`, still independent of `Γ`, `R`, `z_k`.
-- `IsMultiplier` is the provisional structure of `Interface/M14.lean`; when M09 takes it over (rv6 F4), the
-  separation of a net is read off the corresponding field or bridge lemma. Only "a net is `ρ`-separated" is used.
-- `norm_mul_exp_le_of_sphere`, `upperDensity_smul`, `isRhoSeparated_smul_iff` are pending (M07, M08 revisers).
 
 ## 4. Detailed proofs
 
@@ -333,30 +324,32 @@ Let `Λ` be `δ`-separated.
    `densityQuot μ Γ (2t) z ≥ ofReal(1/(Cd K₄))`. So `⨅_z densityQuot μ Γ r z ≥ ofReal(1/(Cd K₄))` for all `r ≥ 2t₀`,
    and `lowerDensity μ Γ ≥ ofReal(1/(Cd K₄)) > 0` (`Filter.le_liminf_of_le`). ∎
 
-### 4.4 (deleted: `corollary7_symm` is M03 `corollary7'`)
+### 4.4 Corollary 7 at the summation point (M03 `corollary7'`)
 
-The statement formerly proved here is identical to `corollary7' Cd δ hδ` (M03, `Integrals.lean`): for `m ≥ m₀` and
-`ε > 0` there is `R` with `Σ_{a ∈ Λ, Rρ(a) ≤ |z−a|} ofReal((1 + qdist μ a z)^{−m}) ≤ ofReal ε` for all `δ`-separated
-`Λ` and all `z`. It is used in §4.8.
+No proof here: `corollary7' Cd δ hδ` (M03, `Integrals.lean`) gives, for `m ≥ m₀` and `ε > 0`, an `R` with
+`Σ_{a ∈ Λ, Rρ(a) ≤ |z−a|} ofReal((1 + qdist μ a z)^{−m}) ≤ ofReal ε` for all `δ`-separated `Λ` and all `z`. It is used
+in §4.8.
 
 ### 4.5 Theorem 44 (general doubling weights)
 
 Let `(φ, μ)` be a doubling weight, `hμ : IsDoublingMeasure μ Cd` (`IsDoublingWeight.exists_isDoublingMeasure`), and
 `Λ ∈ Int F²_φ`. Fix `ε > 0`.
 1. **The net.** `φ₂ := (1+2ε)φ`, `μ₂ := ofReal(1+2ε) • μ`; `(φ₂, μ₂)` is a doubling weight
-   (`IsDoublingWeight.const_mul`), and `μ₂` is doubling with `Cd` (`IsDoublingMeasure.smul`). `exists_isNet` gives `S`
-   with `IsNet φ₂ μ₂ S`; by `lemma37`, `upperDensity μ₂ S = crit`; the net is the zero set of a multiplier for
-   `(φ₂, μ₂)` (`IsNet.exists_multiplier`), hence `IsRhoSeparated μ₂ S` (`IsMultiplier.isRhoSeparated`).
+   (`IsDoublingWeight.const_mul hφ h₂`, `h₂ : 0 < 1 + 2ε`), and `hμ₂ : IsDoublingMeasure μ₂ Cd`
+   (`IsDoublingMeasure.smul`, side conditions by `ENNReal.ofReal_pos`, `ENNReal.ofReal_ne_top`). `exists_isNet` gives
+   `S` with `hS : IsNet φ₂ μ₂ S`; by `lemma37`, `upperDensity μ₂ S = crit`. The field `hS.exists_multiplier` gives
+   `g, C, R, δ` with `0 < δ`, `hg : IsMultiplierWith φ₂ μ₂ C R δ g` and `{w | g w = 0} = S`; so
+   `IsRhoSeparated μ₂ S` (`IsMultiplierWith.isRhoSeparated hg hδ`, M09, rewritten with the zero set).
 2. **Sampling for `(1+ε)φ`.** Put `ε' := ε/(1+2ε) ∈ (0, 1)`. `lemma38` (second conjunct, `p = 2`) gives
    `IsSampling ψ₂ ν₂ 2 S` with `ψ₂ := fun z ↦ (1−ε')((1+2ε)φ z)` and `ν₂ := ofReal(1−ε') • μ₂`. Since
    `(1−ε')(1+2ε) = 1 + 2ε − ε = 1 + ε`: `ψ₂ z = (1+ε)·φ z` for all `z` (`ring`), and
    `ν₂ = ofReal(1+ε) • μ` (`smul_smul`, `← ENNReal.ofReal_mul` with `1 − ε' ≥ 0`). Separation: `IsRhoSeparated ν₂ S`
-   by `isRhoSeparated_smul_iff` (for `μ₂`, `c = 1 − ε'`).
+   by `(isRhoSeparated_smul_iff hμ₂ h' S).2` (`h' : 0 < 1 − ε'`).
 3. **Lemma 40.** `lemma40_general` with `ψ₁ := φ`, `ν₁ := μ`, `c := 1 + ε > 1`, `ψ₂`, `ν₂` (hypotheses `hψ`, `hν` from
    step 2), `I := Λ` (`hΛ` as is: no `(1−ε)` loss), `S`: there are `A > 0`, `δ ∈ (0,1)` with
    `countRho μ Λ z t ≤ countRho μ S z (t + A(1+t)^{1−δ})` for all `z`, `t ≥ 0` (first conjunct).
 4. **Densities.** `density_le_of_countRho_le hμ`: `upperDensity μ Λ ≤ upperDensity μ S`.
-5. **Scaling.** `upperDensity_smul hμ (1+2ε)`: `upperDensity μ₂ S = ofReal(1+2ε)⁻¹ · upperDensity μ S`, so
+5. **Scaling.** `upperDensity_smul hμ h₂ S`: `upperDensity μ₂ S = ofReal(1+2ε)⁻¹ · upperDensity μ S`, so
    `upperDensity μ S = ofReal(1+2ε) · crit = ofReal((1+2ε)/(2π))` (`ENNReal.mul_inv_cancel`, `ENNReal.ofReal_mul`).
    Hence `D⁺_μ(Λ) ≤ ofReal((1+2ε)/(2π)) = crit + ofReal(ε/π)`.
 6. **`ε → 0`.** For every `η > 0` take `ε := πη`: `D⁺_μ(Λ) ≤ crit + ofReal η`. `ENNReal.le_of_forall_pos_le_add`
@@ -371,7 +364,8 @@ Let `(φ, μ)` be a doubling weight, `hμ : IsDoublingMeasure μ Cd` (`IsDoublin
 Let `Λ ∈ Int F^p_φ`, `1 ≤ p ≤ ∞`, `hμ` as in 4.5. For `η > 0`: `theorem35 φ μ hφ η hη p 2 hp one_le_two Λ hΛ` gives
 `IsInterpolating ((1+η)φ) (ofReal(1+η) • μ) 2 Λ`; `theorem44` for the doubling weight
 `((1+η)φ, ofReal(1+η) • μ)` (`IsDoublingWeight.const_mul`) gives `D⁺_{(1+η)μ}(Λ) ≤ crit`, hence
-(`upperDensity_smul hμ (1+η)`) `D⁺_μ(Λ) = ofReal(1+η) · D⁺_{(1+η)μ}(Λ) ≤ ofReal(1+η) crit = crit + ofReal(η/2π)`.
+(`upperDensity_smul hμ hη₁ Λ`, `hη₁ : 0 < 1 + η`) `D⁺_μ(Λ) = ofReal(1+η) · D⁺_{(1+η)μ}(Λ) ≤ ofReal(1+η) crit
+= crit + ofReal(η/2π)`.
 Let `η → 0` as in 4.5(6). ∎
 
 ### 4.7 Lemma 45
@@ -383,7 +377,7 @@ Fix the regular weight, `Λ ∈ Int F^p_φ`, `δ > 0`, `m, N ∈ ℕ`. Put `q :=
    `q ≤ 1`, `b := a`; so `0 < b ≤ a` (`Real.sin_pos_of_pos_of_lt_pi`). Separation parameter `ε₀ := b/2`.
 2. `M₀ : ℝ≥0` with `IsInterpolatingWith φ μ p Λ M₀`
    (`IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hΛ`).
-3. `C₃₃ : ℝ≥0` from `lemma33_uniform hφ hp hΛ (q + 1) (ε := ε₀)`; `M* := C₃₃(1 + M₀)`.
+3. `C₃₃ : ℝ≥0` from `lemma33_uniform hφ hp hΛ (q + 1) hε₀` (`hε₀ : 0 < ε₀`); `M* := C₃₃(1 + M₀)`.
 4. `C_∞ > 0` from `fockNorm_top_le Cd`; `C_mp > 0` from `norm_mul_exp_le_of_sphere Cd`; `C₁ := max(C_mp, 1)`.
 5. `C := δ₀^{−N} · C₁ · C_∞ · (M* + 1) · (1 + 2a)^q > 0`.
 
@@ -401,17 +395,15 @@ Write `ρ_k := ρ(z_k) > 0`, `t(z) := |z − z_k|/ρ_k = qdist μ z_k z`, `ω :=
 - (D5) `ρ(c_j) ≤ ρ_k + aρ_k ≤ (3/2)ρ_k` (`lipschitzWith_massRadius`).
 
 **Step 2 (the cluster and Lemma 33).** `F := insert z_k (image c (range q))`, a `Finset` with `#F ≤ q + 1`. Check the
-hypotheses of `lemma33_uniform` with `z₀ := z_k`, `ε := ε₀`, `M := M₀`:
-- radius: for `b' ∈ F`, `|b' − z_k| ∈ {0, aρ_k}` and `aρ_k ≤ ρ_k/ε₀` because `aε₀ ≤ a²/2 ≤ 1/8`;
-- separation `ε₀ρ(b') ≤ |x − b'|` for `b' ∈ F`, `x ∈ Λ ∪ F`, `x ≠ b'`:
-  - `b' = z_k`, `x ∈ Λ`: `x ∈ Z ∖ {z_k}`, so `|x − z_k| ≥ 2aρ_k ≥ ε₀ρ_k` by (D1) (this covers `z_k ∈ Γ ∖ Λ` as well);
-  - `b' = z_k`, `x = c_j`: `aρ_k ≥ ε₀ρ_k` (D2);
-  - `b' = c_j`, `x ∈ Λ ∖ {z_k}`: `|x − c_j| ≥ aρ_k` (D3) and `ε₀ρ(c_j) ≤ (3/2)(b/2)ρ_k ≤ aρ_k` (D5);
-  - `b' = c_j`, `x = z_k`: `aρ_k ≥ ε₀ρ(c_j)` as before;
-  - `b' = c_j`, `x = c_l`, `l ≠ j`: `bρ_k ≥ (3/4)bρ_k ≥ ε₀ρ(c_j)` (D4, D5).
+hypothesis of `lemma33_uniform` (with `ε := ε₀`, `M := M₀`), the separation `ε₀ρ(b') ≤ |x − b'|` for `b' ∈ F`,
+`x ∈ Λ ∪ F`, `x ≠ b'`:
+- `b' = z_k`, `x ∈ Λ`: `x ∈ Z ∖ {z_k}`, so `|x − z_k| ≥ 2aρ_k ≥ ε₀ρ_k` by (D1) (this covers `z_k ∈ Γ ∖ Λ` as well);
+- `b' = z_k`, `x = c_j`: `aρ_k ≥ ε₀ρ_k` (D2);
+- `b' = c_j`, `x ∈ Λ ∖ {z_k}`: `|x − c_j| ≥ aρ_k` (D3) and `ε₀ρ(c_j) ≤ (3/2)(b/2)ρ_k ≤ aρ_k` (D5);
+- `b' = c_j`, `x = z_k`: `aρ_k ≥ ε₀ρ(c_j)` as before;
+- `b' = c_j`, `x = c_l`, `l ≠ j`: `bρ_k ≥ (3/4)bρ_k ≥ ε₀ρ(c_j)` (D4, D5).
 
-So `IsInterpolatingWith φ μ p (Λ ∪ F) M*`. (If rv7's proposal F2(a) removes the radius hypothesis from M13's
-statement, the first check is simply dropped.)
+So `IsInterpolatingWith φ μ p (Λ ∪ F) M*`.
 
 **Step 3 (`g_k`).** Let `v := fun z ↦ if z = z_k then 1 else 0`. Since `z_k ∈ Λ ∪ F`,
 `seqNorm φ p (Λ ∪ F) v = ofReal(e^{−φ(z_k)})` (one nonzero term; for `p < ∞`, `(x^{p'})^{1/p'} = x` with

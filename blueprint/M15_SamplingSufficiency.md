@@ -8,30 +8,36 @@
 and for doubling weights (`sampling_of_lowerDensity_gt`); the uniqueness theorem behind it
 (`eq_zero_of_lowerDensity_gt`); the Riesz–Jensen formula (`circleAverage_sub_eq_integral_log`); Jensen's inequality for
 `|f| ≤ M e^φ` (`sum_log_le_of_norm_le_mul_exp`); two layer-cake identities (`sum_log_eq_integral_card`,
-`lintegral_log_eq_lintegral_measure`).
+`lintegral_log_eq_lintegral_measure`); three auxiliary lemmas on zeros of entire functions copied from the companion
+project `../MR1682065` (`one_le_divisor_of_eq_zero`, `sum_log_div_le_circleAverage`,
+`finite_inter_closedBall_of_eq_zero`, §4.0).
 
-**Depends on** (the mapping of the original requests is §7; "(rev.)" = announced by the coordinator for the current
-upstream revision round, not yet on `main`; §7 gives the `main` equivalent):
-- M00: `IsDoublingWeight`, `IsSubharmonicWeight`, `IsRegularWeight`, `densityMeasure`, `MemFock`, `fockNorm`,
-  `IsSampling`, `IsRhoSeparated`, `densityQuot`, `lowerDensity`, `criticalDensity`, `massRadius`.
-- M01 (vendored `OC`, via `Bridge.lean` `isSubharmonicWeight_iff_oc`): `OC.harmonicOnNhd_of_weakHarmonic`
-  (continuous and weakly harmonic ⇒ harmonic), `OC.integral_log_norm_sub_mul_laplacian`
-  (`∫ log‖z - a‖ Δχ(z) dz = 2π χ(a)`), `OC.locallyIntegrable_log_norm_sub`.
-- M02: `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`, `IsDoublingMeasure.measure_ball_pos`,
-  `IsDoublingMeasure.measure_ball_lt_top`, `IsDoublingMeasure.measure_singleton`, `IsDoublingMeasure.measure_sphere`,
-  `IsDoublingMeasure.sigmaFinite`.
-- M14: `theorem36c`.
-- M08: `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`, `isRhoSeparated_iff_of_comparable` (all
-  rev.); on `main`: `theorem14_regular`, `remark5`, `IsComparableWeight.isSampling_iff`,
-  `isRhoSeparated_iff_of_massRadius_le`.
-- M12: `IsWeakLimit`, `IsWeakLimit.isRegularWeight`, `lemma26b` (all on `main`).
-- M13: `lemma29`, `IsUniquenessSet` (on `main`).
-- Companion project OCS (`../MR1682065`, commit `3ac0194`), to be copied with a provenance line (namespace `OCS → MMO`):
-  `OCS.sum_log_div_le_circleAverage`, `OCS.one_le_divisor_of_eq_zero` (`OrtegaCerdaSeip/Necessity/Density.lean`),
-  `OCS.finite_inter_closedBall_of_eq_zero` (`OrtegaCerdaSeip/Sampling/Sufficiency.lean`).
-- Mathlib (checked with `grep`): `AnalyticOnNhd.circleAverage_log_norm` (Jensen, `Analysis/Complex/JensenFormula.lean`),
-  `MeromorphicOn.divisor`, `MeromorphicOn.AnalyticOnNhd.divisor_apply` (declared inside `namespace MeromorphicOn`,
-  `Analysis/Meromorphic/Divisor.lean`; only needed if the OCS lemmas are re-proved), `MeromorphicOn.circleIntegrable_log_norm`,
+**Depends on** (resolved list, grouped by provider; details in §7):
+- **M00** (`Defs.lean`, `Basic.lean`): `IsDoublingWeight` (field `weight`), `IsSubharmonicWeight` (fields
+  `continuousOn`, `laplacian_eq`), `IsRegularWeight` (fields `doublingWeight`, `continuous`), `IsDoublingMeasure`
+  (field `measure_ball_lt_top`), `densityMeasure`, `MemFock`, `fockNorm`, `IsSampling`, `IsRhoSeparated`, `densityQuot`,
+  `lowerDensity`, `criticalDensity`, `massRadius`.
+- **M01** (vendored `OC`; `IsSubharmonicWeight` agrees with `OC`'s by `isSubharmonicWeight_iff_oc`, `Bridge.lean`):
+  `OC.harmonicOnNhd_of_weakHarmonic` (continuous and weakly harmonic ⇒ harmonic),
+  `OC.integral_log_norm_sub_mul_laplacian` (`∫ log‖z - a‖ Δχ(z) dz = 2π χ(a)`), `OC.locallyIntegrable_log_norm_sub`
+  (§4.1).
+- **M02** (`Doubling/Basic.lean`): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`,
+  `IsDoublingMeasure.measure_ball_pos`, `IsDoublingMeasure.measure_singleton`, `IsDoublingMeasure.measure_sphere`,
+  `IsDoublingMeasure.sigmaFinite` (§4.4).
+- **M08** (`Regularization.lean`, `Transfer.lean`): `exists_isRegularWeight_comparable`,
+  `isRhoSeparated_iff_of_comparable`, `isSampling_iff_of_comparable` (§4.6).
+- **M12** (`WeakLimits.lean`): `IsWeakLimit`, `IsWeakLimit.isRegularWeight`, `lemma26b` (§4.5).
+- **M13** (`SampInt.lean`): `IsUniquenessSet`, `lemma29` (§4.5).
+- **M14** (`Inclusions.lean`): `theorem36c` (§4.5).
+- **Companion project OCS** (`../MR1682065`, commit `3ac0194`; not imported): `OCS.one_le_divisor_of_eq_zero`,
+  `OCS.sum_log_div_le_circleAverage` (`OrtegaCerdaSeip/Necessity/Density.lean`),
+  `OCS.finite_inter_closedBall_of_eq_zero` (`OrtegaCerdaSeip/Sampling/Sufficiency.lean`), copied verbatim into `SamplingSufficiency.lean` (namespace
+  `OCS → MMO`) as `one_le_divisor_of_eq_zero`, `sum_log_div_le_circleAverage`, `finite_inter_closedBall_of_eq_zero`
+  (§4.0).
+- **Mathlib** (checked with `grep`): `AnalyticOnNhd.circleAverage_log_norm` (Jensen, `Analysis/Complex/JensenFormula.lean`),
+  `MeromorphicOn.divisor`, `MeromorphicOn.AnalyticOnNhd.divisor_apply`, `MeromorphicOn.AnalyticOnNhd.divisor_nonneg`,
+  `Function.locallyFinsuppWithin.finiteSupport` (`Analysis/Meromorphic/Divisor.lean`, `Topology/LocallyFinsupp.lean`;
+  used in the copied proofs of §4.0), `MeromorphicOn.circleIntegrable_log_norm`,
   `circleAverage_log_norm_sub_const_eq_log_radius_add_posLog` (`Analysis/SpecialFunctions/Integrals/PosLog.lean`),
   `InnerProductSpace.HarmonicOnNhd.circleAverage_eq` (`Analysis/Complex/Harmonic/MeanValue.lean`),
   `Real.circleAverage_mono`, `Real.circleAverage_sub`, `Real.circleAverage_congr_codiscreteWithin`,
@@ -41,7 +47,7 @@ upstream revision round, not yet on `main`; §7 gives the `main` equivalent):
   `MeasureTheory.Measure.eqOn_open_of_ae_eq`, `integral_inv_of_pos`, `intervalIntegral.integral_finsetSum`,
   `Filter.eventually_lt_of_lt_liminf`, `ENNReal.lt_iff_exists_real_btwn`, `ENNReal.lt_div_iff_mul_lt`.
 
-**Used by:** M19 (Theorem A, sufficiency).
+**Used by:** M19 (Theorem A, sufficiency: `sampling_of_lowerDensity_gt`).
 
 ---
 
@@ -129,6 +135,25 @@ yields".)
 
 ## 4. Detailed proofs
 
+### 4.0 Zeros of entire functions (copied from `../MR1682065`)
+
+Three lemmas of the companion project (namespace `OCS`, commit `3ac0194`, all proved there without `sorry`) are copied
+verbatim into `SamplingSufficiency.lean`, namespace `OCS → MMO`, each with a provenance line. Mathlib has the Jensen
+formula `AnalyticOnNhd.circleAverage_log_norm` (an equality with `∑ᶠ` over the divisor) and the counting inequality
+`AnalyticOnNhd.sum_divisor_le` (which needs `|f| ≤ M`, `1 ≤ M`, on a circle and bounds the divisor mass), but neither
+of the two forms needed here.
+- **`one_le_divisor_of_eq_zero`** (`OrtegaCerdaSeip/Necessity/Density.lean`): `f` entire, `f c ≠ 0`, `f u = 0`,
+  `AnalyticOnNhd ℂ f U`, `u ∈ U` ⇒ `1 ≤ MeromorphicOn.divisor f U u`. (Identity theorem on `univ`: the order at `u` is
+  finite and nonzero; `MeromorphicOn.AnalyticOnNhd.divisor_apply`.) Used only by the next two.
+- **`sum_log_div_le_circleAverage`** (same file): `f` entire, `f c ≠ 0`, `0 < A`, `Z : Finset ℂ` with
+  `f u = 0 ∧ ‖c - u‖ ≤ A` for `u ∈ Z` ⇒
+  `∑_{u∈Z} log(A/‖c - u‖) ≤ circleAverage (log‖f‖) c A - log‖f c‖`. (Jensen's formula; every term of the divisor sum
+  is `≥ 0` (`MeromorphicOn.AnalyticOnNhd.divisor_nonneg`, `log(A/‖c-u‖) ≥ 0` on `D̄(c, A)`), and the divisor is `≥ 1`
+  on `Z`.) Used in §4.2.
+- **`finite_inter_closedBall_of_eq_zero`** (`OrtegaCerdaSeip/Sampling/Sufficiency.lean`): `f` entire, `f c ≠ 0`, `f = 0`
+  on `Λ₀` ⇒ `(Λ₀ ∩ closedBall z R).Finite` for all `z, R`. (`Λ₀ ∩ D̄(z,R)` lies in the support of the divisor of `f` on
+  the compact `D̄(z,R)`, which is finite: `Function.locallyFinsuppWithin.finiteSupport`.) Used in §4.4.
+
 ### 4.1 The Riesz–Jensen formula (`circleAverage_sub_eq_integral_log`)
 
 Fix `c`, `R > 0`.
@@ -161,8 +186,8 @@ Sanity check (normalisation): `φ = |z|²`, `w = 4`, `c = 0`: left side `R²`; r
 
 ### 4.2 Jensen's inequality (`sum_log_le_of_norm_le_mul_exp`)
 
-`M > 0` (from `0 < ‖f c‖ ≤ M e^{φ(c)}`). By the OCS lemma `sum_log_div_le_circleAverage` (copied; it is Mathlib's
-`AnalyticOnNhd.circleAverage_log_norm` with `divisor ≥ 1` at each zero and all terms `≥ 0`):
+`M > 0` (from `0 < ‖f c‖ ≤ M e^{φ(c)}`). By `sum_log_div_le_circleAverage hf hfc hR Z` (§4.0; `dist c u = ‖c - u‖`,
+`dist_eq_norm`, converts `hZ` and the summands):
 `Σ_{u∈Z} log(R/|c − u|) ≤ circleAverage (log‖f‖) c R − log‖f c‖`. Then
 `circleAverage (log‖f‖) c R ≤ circleAverage (log M + φ) c R = log M + circleAverage φ c R`: the zeros of `f` on the
 circle are finitely many (`f ≢ 0`, isolated zeros), and off them `log‖f‖ ≤ log M + φ`; use
@@ -191,11 +216,13 @@ Suppose `f ≠ 0`; pick `c` with `f(c) ≠ 0`. Let `Cd` be a doubling constant o
    then `a > 1/2π`. By `Filter.eventually_lt_of_lt_liminf` there is `r₀` with `ofReal a < ⨅_z densityQuot μ Λ r z ≤
    densityQuot μ Λ r c` for `r ≥ r₀`. Put `t₀ := max(r₀, 1) ρ(c) > 0` (`massRadius_pos`). For `t ≥ t₀`, `r := t/ρ(c) ≥ r₀`
    and `rρ(c) = t`, so `ofReal a < n(c,t)/μ(D(c,t))`; as `0 < μ(D(c,t)) < ∞`, `ofReal a · μ(D(c,t)) < n(c,t)`
-   (`ENNReal.lt_div_iff_mul_lt`). Since `Λ ∩ D̄(c,t)` is finite (`finite_inter_closedBall_of_eq_zero`, `f ≢ 0`), in `ℝ`:
+   (`ENNReal.lt_div_iff_mul_lt`). Since `Λ ∩ D̄(c,t)` is finite (`finite_inter_closedBall_of_eq_zero hf.1 hfc hfΛ c t`,
+   §4.0), in `ℝ`:
    `a m(t) ≤ n(c,t)` for `t ≥ t₀`.
 2. **Jensen + Riesz–Jensen.** For `R > t₀`, with `Z_R := (Λ ∩ D̄(c,R)).toFinset` (zeros of `f`, `≠ c`):
    `Σ_{u∈Z_R} log(R/|c−u|) ≤ log M + circleAverage φ c R − log‖f c‖ = (2π)⁻¹ ∫_{D(c,R)} log(R/dist c ζ) dμ + B`,
-   `B := log M + φ(c) − log‖f c‖` (independent of `R`) (§4.2, §4.1 with `hφ.weight`, `hw`).
+   `B := log M + φ(c) − log‖f c‖` (independent of `R`) (§4.2 with `Continuous φ` from `hφ.weight.continuousOn`; §4.1
+   with `hφ.weight`, `hw`).
 3. **Layer cakes.** Left side `= ∫_0^R n(c,t)/t dt ≥ ∫_{t₀}^R n(c,t)/t dt ≥ a ∫_{t₀}^R m(t)/t dt` (§4.3; for `t ≤ R`,
    `Z_R ∩ D̄(c,t) = Λ ∩ D̄(c,t)`; `n ≥ 0`). Right side: `∫_{D(c,R)} log(R/dist) dμ = ∫_{D̄(c,R)} … dμ` (`μ(sphere) = 0`)
    `= (∫⁻_{Ioc 0 R} μ(D̄(c,t))/t dt).toReal = ∫_0^R m(t)/t dt` (§4.3, `μ{c} = 0`, `μ(D̄(c,t)) = μ(D(c,t))`). Put
@@ -207,28 +234,26 @@ Suppose `f ≠ 0`; pick `c` with `f(c) ≠ 0`. Let `Cd` be a doubling constant o
 
 ### 4.5 Sufficiency, regular weights (`sampling_of_lowerDensity_gt_regular`)
 
-Let `μ = densityMeasure w`. For every weak limit `(Λ*, φ*, w*)` of `(Λ, φ, w)` (`hL`, M12's `IsWeakLimit`; `main` has
-the argument order `IsWeakLimit φ w Λ Λ* φ* w*`, the coordinator announced the switch to `IsWeakLimit φ w Λ φ* w* Λ*`;
-the proof does not depend on it):
+Let `μ = densityMeasure w`. For every weak limit `(Λ*, φ*, w*)` of `(Λ, φ, w)` (`hL : IsWeakLimit φ w Λ φ* w* Λ*`,
+M12):
 - `IsWeakLimit.isRegularWeight hφ hL : IsRegularWeight φ* w* Cd K`, so `IsDoublingWeight φ* (densityMeasure w*)` (field
   `doublingWeight`) and `Continuous w*` (field `continuous`);
 - `crit < lowerDensity (densityMeasure w*) Λ*` (`lemma26b hφ hsep hL hΛ`, M12);
 - hence (§4.4) every `f ∈ F^∞_{φ*}` vanishing on `Λ*` is `0`, i.e. `IsUniquenessSet φ* (densityMeasure w*) ∞ Λ*` (M13;
   this unfolds to the shape of `eq_zero_of_lowerDensity_gt`).
 `lemma29 hφ` (M13; no separation hypothesis) gives `ε > 0` with `Λ ∈ Samp F^∞_{(1+ε)φ}`; `theorem36c` (with
-`hφ.doublingWeight`, `hsep`) gives `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`. Type-checked against `main` (scratch file):
+`hφ.doublingWeight`, `hsep`) gives `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`. In Lean:
 `lemma29 hφ fun _ _ _ hL f hf hfΛ ↦ eq_zero_of_lowerDensity_gt (hL.isRegularWeight hφ).doublingWeight
 (hL.isRegularWeight hφ).continuous (lemma26b hφ hsep hL hΛ) hf hfΛ`, then `theorem36c hφ.doublingWeight hε hsep h hp`. ∎
 
 ### 4.6 Sufficiency, doubling weights (`sampling_of_lowerDensity_gt`)
 
-(With the announced M08 names: `exists_isRegularWeight_comparable` gives a regular `(ψ, w)` comparable to `(φ, μ)` with
-the same densities, then `isRhoSeparated_iff_of_comparable`, §4.5 and `isSampling_iff_of_comparable`.) With what is on
-`main`: let `hμ : IsDoublingMeasure μ Cd`; `theorem14_regular Cd` gives, for `(φ, μ)`, the regular weight
-`(ψ, w) := (φ + smoothingPot μ, smoothedDens μ)` with constants `(Cd', K)` and `hcomp : IsComparableWeight φ μ ψ ν C`
-(`ν := densityMeasure w`), and `remark5 hμ Λ` gives `lowerDensity ν Λ = lowerDensity μ Λ`. Then `Λ` is `ρ_ν`-separated
-(`(isRhoSeparated_iff_of_massRadius_le hcomp.massRadius_le hcomp.le_massRadius Λ).2 hsep`), `crit < lowerDensity ν Λ`,
-§4.5 gives `Λ ∈ Samp F^p_ψ`, and `(hcomp.isSampling_iff p Λ).1` transfers it to `F^p_φ`. ∎
+`exists_isRegularWeight_comparable hφ` (M08) gives `ψ, w, Cd', K, C` with `hreg : IsRegularWeight ψ w Cd' K`,
+`hC : 0 < C`, `hψφ : ∀ z, |ψ z - φ z| ≤ C`, `hρ : ∀ z, C⁻¹ ρ_μ(z) ≤ ρ_ν(z) ∧ ρ_ν(z) ≤ C ρ_μ(z)` and
+`hD : ∀ Λ, upperDensity ν Λ = upperDensity μ Λ ∧ lowerDensity ν Λ = lowerDensity μ Λ` (`ν := densityMeasure w`). Then
+`(isRhoSeparated_iff_of_comparable hρ hC Λ).1 hsep : IsRhoSeparated ν Λ`, `crit < lowerDensity ν Λ` (rewrite with
+`(hD Λ).2`), §4.5 gives `Λ ∈ Samp F^p_ψ`, and `(isSampling_iff_of_comparable hC hφψ hρ p Λ).2` transfers it to `F^p_φ`,
+where `hφψ : ∀ z, |φ z - ψ z| ≤ C` (`abs_sub_comm`, `hψφ`). ∎
 
 ---
 
@@ -334,9 +359,11 @@ end MMO
   `WeakLimits.lean` (M12) and `SampInt.lean`/`NoSampInt.lean` (M13).
 - **`Real.circleAverage`** is `(2π)⁻¹ ∫_0^{2π} f(circleMap c R θ) dθ` (`Real.circleAverage_def`); for continuous `f` it is
   `CircleIntegrable` (`ContinuousOn.circleIntegrable'`).
-- **Copy from OCS** (`../MR1682065`, commit `3ac0194`): `one_le_divisor_of_eq_zero`, `sum_log_div_le_circleAverage`
-  (`OrtegaCerdaSeip/Necessity/Density.lean`), `finite_inter_closedBall_of_eq_zero` (`OrtegaCerdaSeip/Sampling/Sufficiency.lean`),
-  namespace `OCS → MMO`, as private lemmas or in a small file `SamplingSufficiency/Jensen.lean`.
+- **Copied lemmas (§4.0).** `one_le_divisor_of_eq_zero`, `sum_log_div_le_circleAverage` (from
+  `../MR1682065/OrtegaCerdaSeip/Necessity/Density.lean`) and `finite_inter_closedBall_of_eq_zero` (from
+  `../MR1682065/OrtegaCerdaSeip/Sampling/Sufficiency.lean`), commit `3ac0194`: statements and proofs copied verbatim
+  (same toolchain and Mathlib; the `open`s of the OCS files are those of `SamplingSufficiency.lean`), namespace
+  `OCS → MMO`, with the provenance line "copied from `../MR1682065/…`, commit `3ac0194`, namespace `OCS` → `MMO`".
 - **Weyl's lemma** is used in the continuous form `OC.harmonicOnNhd_of_weakHarmonic` (M01 §4), on the open ball
   `ball c (2R)`; `IsSubharmonicWeight` here is the `MMO` structure, identical to `OC`'s (`isSubharmonicWeight_iff_oc`).
 - **Fubini in §4.1 steps 3 and 6.** Both integrands are of the form `log‖x − s‖ · (bounded, compactly supported)`;
@@ -344,29 +371,26 @@ end MMO
   (or polar coordinates).
 - **`ℝ≥0∞` ↔ `ℝ` in §4.4.** Do the density step in `ℝ≥0∞` and convert the counts with `Set.Finite.encard_eq_coe_toFinset_card`;
   `m(t) = (μ (ball c t)).toReal` with `IsDoublingMeasure.measure_ball_lt_top`.
-- If M12 provides weak limits only along with the canonical potential form `φ* = K[w*] − K[w*](0)`, nothing changes:
-  §4.4 needs only `IsDoublingWeight φ* (densityMeasure w*)` and `Continuous w*`.
 
 ---
 
 ## 7. Interface: needed from other modules
 
-Revision rv2 (2026-11-04): mapping of the original requests to the upstream names on `main` ("rev." = announced for the
-current upstream revision round). No upstream object is used in an M15 *statement* beyond M00/`Basic.lean`.
+Resolved: every name below exists in the scaffold with the statement used here (the three OCS copies of §4.0 are M15's
+own declarations, added to `SamplingSufficiency.lean`). No upstream object is used in an M15 *statement* beyond M00/`Basic.lean`.
+- **M01** (vendored `OC`, `Potential/Weyl.lean`, `Potential/Fundamental.lean`): uses
+  `OC.harmonicOnNhd_of_weakHarmonic hΩ hcont h` (§4.1 step 4), `OC.integral_log_norm_sub_mul_laplacian hχ hc ζ`
+  (step 3), `OC.locallyIntegrable_log_norm_sub` (step 2).
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.exists_isDoublingMeasure`,
+  `IsDoublingMeasure.{massRadius_pos, measure_ball_pos, measure_singleton, measure_sphere, sigmaFinite}` (§4.4).
+- **M08** (`Regularization.lean`, `Transfer.lean`): uses `exists_isRegularWeight_comparable hφ` (including its density
+  conjunct), `isRhoSeparated_iff_of_comparable hρ hC Λ` (`.1`), `isSampling_iff_of_comparable hC hφψ hρ p Λ` (`.2`)
+  (§4.6).
+- **M12** (`WeakLimits.lean`): uses `IsWeakLimit φ w Λ φ* w* Λ*`, `IsWeakLimit.isRegularWeight hφ hL` (fields
+  `doublingWeight`, `continuous`), `lemma26b hφ hsep hL hΛ` (separation, weak limit, density, in this order) (§4.5).
+- **M13** (`SampInt.lean`): uses `IsUniquenessSet` and `lemma29 hφ h` (no separation hypothesis; `h` is uniqueness of
+  every weak limit for `F^∞`) (§4.5).
+- **M14** (`Inclusions.lean`): uses `theorem36c hφ.doublingWeight hε hsep h hp` (§4.5).
+- **Mathlib**: the names listed in the header.
 
-| Original request | Upstream now | Remark |
-|---|---|---|
-| `IsWeakLimit φ w Λ φ' w' Λ'` (M12) | `IsWeakLimit` (M12); `main`: order `φ w Λ Λ' φ' w'`; announced switch to `φ w Λ φ' w' Λ'` | proofs order-agnostic |
-| `IsWeakLimit.isRegularWeight` (M12) | same, `(hφ) (h)` | ✓ |
-| `lemma26b hφ hsep hΛ h` (M12) | `lemma26b hφ hΛsep h hD` (M12): the weak limit comes before the density hypothesis | review rv2 F10; §4.5 |
-| `lemma29` with `hsep` (M13) | `lemma29 hφ h` (no `hsep`; hypothesis `IsUniquenessSet φ' (densityMeasure w') ∞ Λ'`) | §4.5 |
-| `exists_isRegularWeight_comparable` (M08) | same name (rev.); `main`: `theorem14_regular` + `remark5` | §4.6 |
-| `isSampling_iff_of_comparable` (M08) | same name (rev.); `main`: `IsComparableWeight.isSampling_iff` | §4.6 |
-| `isRhoSeparated_iff_of_comparable` (M08) | same name (rev.); `main`: `isRhoSeparated_iff_of_massRadius_le` | §4.6 |
-| `theorem36c` (M14) | ✓ | |
-
-**Remaining mismatches / pending upstream changes.** (1) The announced M08 names (not blocking: §4.6 is written with
-`main`). (2) M12's announced `IsWeakLimit` argument order; `lemma26b`/`lemma29` follow it upstream, no M15 change.
-(3) Downstream, M19 asks for `sampling_sufficiency (hφ : IsRegularWeight …) (hsep) (hD) (p) (hp)` (explicit `p`); M15
-provides `sampling_of_lowerDensity_gt_regular … {p} (hp)` and the more general `sampling_of_lowerDensity_gt` (doubling
-weights). M19 should call one of these (review rv2 F11, rv3); no alias is added here.
+M19 (Theorem A, sufficiency) uses `sampling_of_lowerDensity_gt` (doubling weights).

@@ -1,39 +1,39 @@
 # M14 — Inclusions between spaces of interpolating and sampling sequences; nets
 
 **Lean files:** `MarcoMassanedaOrtega/Inclusions.lean` (§4.3–4.4), `MarcoMassanedaOrtega/Nets.lean` (§4.5).
-(The provisional `Interface/M14.lean` with `IsMultiplier` was deleted in revision rv2: nets and Lemma 38 are stated with
-M09's `IsMultiplierWith`.)
 
 **Paper:** §4.3 "Inclusions between various spaces of interpolating sequences", §4.4 "… of sampling sequences",
 §4.5 "Nets", journal pp. 897–902 (PDF pp. 36–41). (The task list calls them §4.4–4.6; the printed numbering is 4.3–4.5.)
 
 **Statements covered:** Lemma 34 (`lemma34`), Theorem 35 (`theorem35`, main), Theorem 36 (`theorem36`, main;
 steps `theorem36a`, `theorem36b`, `theorem36c`, `theorem36_regular`), Lemma 37 (`lemma37`), Lemma 38 (`lemma38`),
-the definition of nets (`IsNet`), the forms requested downstream (`lemma38_int` for M17, `exists_net` for M18), and the
-auxiliary statements listed in §5.
+the definition of nets (`IsNet`), the packaged forms `lemma38_int` (used by M17) and `exists_net` (regular weights), and
+the auxiliary statements listed in §5.
 
-**Depends on** (Lean names; the full mapping of the original requests is §7; "(rev.)" marks names that the coordinator
-announced for the current upstream revision round and that are not yet on `main` — for each of them §7 gives the
-derivation from what is on `main`):
-- M00/M01: `IsDoublingWeight`, `IsRegularWeight`, `MemFock`, `fockNorm`, `seqNorm`, `IsInterpolating`, `IsSampling`,
-  `IsInterpolatingWith` (`Basic.lean`), `IsRhoSeparated`, `densityQuot`, `upperDensity`, `lowerDensity`,
-  `criticalDensity`, `rhoBall`, `countRho`, `qdist`, `densityMeasure`, `sigmaMeasure`.
-- M02 (`Doubling/Basic.lean`): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingWeight.isDoublingMeasure`,
-  `IsDoublingWeight.const_mul`, `isDoublingWith_smul`, `IsDoublingMeasure.{massRadius_pos, continuous_massRadius,
-  lipschitzWith_massRadius, measure_ball_pos, measure_ball_lt_top, smul, doublingWith}`, `massRadius_comparison`,
-  `massRadius_smul_comparison`, `remark1_five`.
-- M03 (`Integrals.lean`): `lemma6`, `lemma5b_sigma`, `isRhoSeparated_iff`, `IsRhoSeparatedWith`, `countRho_le`.
-- M04 (`Corona.lean`): `lemma11_ratio` (rev.; on `main`: `annular_decay`).
-- M07 (`Local.lean`): `bessel_inequality` (rev.; on `main`: `bessel Cd δ`).
-- M08 (`Regularization.lean`, `Transfer.lean`): `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`,
-  `isRhoSeparated_iff_of_comparable` (all rev.; on `main`: `theorem14_regular`, `IsComparableWeight.isSampling_iff`,
-  `isRhoSeparated_iff_of_massRadius_le`).
-- M09 (`Multiplier.lean`, `Peak.lean`): `IsMultiplierWith`, `IsMultiplierWith.norm_deriv_bounds`, `theorem17_strong`,
-  `theorem18`, `remark6`; `theorem17_counting` (rev.; on `main`: `theorem17_strong` with `Λ₀ = ∅`).
-- M12 (`WeakLimits.lean`): `IsWeakLimit`, `IsWeakLimit.isRegularWeight`.
-- M13 (`SampInt.lean`, `NoSampInt.lean`): `lemma27a`, `IsInterpolating.exists_isInterpolatingWith`, `IsUniquenessSet`,
-  `IsSampling.isUniquenessSet`, `corollary32`, `proposition28a`, `lemma29`.
-- Mathlib (checked by `grep`/`#check`):
+**Depends on** (resolved list, grouped by provider; details in §7):
+- **M00** (`Defs.lean`, `Basic.lean`): `IsDoublingWeight`, `IsRegularWeight` (fields `doublingWeight`, `doublingWith`),
+  `IsDoublingMeasure` (field `measure_ball_lt_top`), `MemFock`, `fockNorm`, `seqNorm`,
+  `IsInterpolating`, `IsSampling`, `IsInterpolatingWith`, `IsRhoSeparated`, `densityQuot`, `upperDensity`,
+  `lowerDensity`, `criticalDensity`, `massRadius`, `rhoBall`, `countRho`, `qdist`, `densityMeasure`, `sigmaMeasure`.
+- **M02** (`Doubling/Basic.lean`): `IsDoublingWeight.exists_isDoublingMeasure`, `IsDoublingWeight.isDoublingMeasure`,
+  `IsDoublingWeight.const_mul`, `isDoublingWith_smul`, `IsDoublingMeasure.smul`, `massRadius_smul_comparison` (§3,
+  §4.3, §4.6, §4.7.3), `IsDoublingMeasure.{massRadius_pos, continuous_massRadius}` (§4.2),
+  `IsDoublingMeasure.lipschitzWith_massRadius` (§4.7.2, §4.7.3), `IsDoublingMeasure.measure_ball_pos` (§4.7.1).
+- **M03** (`Integrals.lean`): `IsRhoSeparatedWith`, `isRhoSeparated_iff` (§4.2, §4.7), `lemma6`, `lemma5b_sigma` (§3,
+  §4.2, §4.4, §4.5, §4.7.3), `IsDoublingMeasure.sigmaMeasure_ball_lt_top` (§4.5).
+- **M04** (`Corona.lean`): `lemma11_ratio` (§4.7.1).
+- **M07** (`Local.lean`): `bessel_inequality` (§3; used in §4.4, §4.5).
+- **M08** (`Regularization.lean`, `Transfer.lean`): `exists_isRegularWeight_comparable`,
+  `isRhoSeparated_iff_of_comparable`, `isSampling_iff_of_comparable` (§4.6).
+- **M09** (`Multiplier.lean`, `Peak.lean`): `IsMultiplierWith` (in the statements of `Nets.lean`; fields
+  `differentiable`, `separated`, `dense`, `le_norm`, `norm_le`), `IsMultiplierWith.isRhoSeparated`,
+  `IsMultiplierWith.norm_deriv_bounds` (§4.7.2), `exists_isMultiplierWith_iff` (§2.7), `theorem17_counting` (§4.7.1),
+  `theorem18` (§4.3, §4.6, §4.7.3), `remark6` (§3, §4.4, §4.5).
+- **M12** (`WeakLimits.lean`): `IsWeakLimit`, `IsWeakLimit.isRegularWeight` (§4.6).
+- **M13** (`SampInt.lean`, `NoSampInt.lean`): `IsUniquenessSet` (in the statement of `IsSampling.isUniquenessSet_top`),
+  `lemma27a`, `IsInterpolating.exists_isInterpolatingWith` (§4.4), `IsSampling.isUniquenessSet`, `corollary32` (§4.5),
+  `proposition28a`, `lemma29` (§4.6).
+- **Mathlib** (checked by `grep`/`#check`):
   `Complex.differentiableOn_dslope` (`Analysis/Complex/RemovableSingularity.lean`), `dslope_same`, `dslope_of_ne`,
   `sub_smul_dslope` (`Analysis/Calculus/DSlope.lean`), `differentiableOn_tsum_of_summable_norm`
   (`Analysis/Complex/LocallyUniformLimit.lean`), `tendsto_tsum_of_dominated_convergence`
@@ -41,15 +41,14 @@ derivation from what is on `main`):
   `Analysis/Complex/Liouville.lean`), `Complex.norm_le_of_forall_mem_frontier_norm_le` (`Analysis/Complex/AbsMax.lean`),
   `Metric.isBounded_closedBall`, `NNReal.inner_le_Lp_mul_Lq_tsum` (`Analysis/MeanInequalities.lean`),
   `ENNReal.rpow_add_le_mul_rpow_add_rpow` (`Analysis/MeanInequalitiesPow.lean`), `MeasureTheory.lintegral_tsum`,
-  `ENNReal.le_tsum`, `ENNReal.tsum_mul_left`, `tsum_eq_single`, `Filter.eventually_lt_of_lt_liminf`,
-  `Filter.limsup_le_of_le`, `Filter.le_liminf_of_le`, `Filter.liminf_le_limsup`, `ENNReal.le_of_forall_pos_le_add`,
-  `smul_smul`, `ENNReal.ofReal_mul`, `Metric.infDist_le_dist_of_mem`, `Metric.le_infDist`, `Metric.infDist_lt_iff`,
-  `Differentiable.diffContOnCl`, `frontier_ball`, `ENNReal.div_le_of_le_mul`, `eLpNorm_eq_lintegral_rpow_enorm_toReal`,
-  `Filter.Tendsto.limsup_comp_le_limsup`, `Filter.Tendsto.liminf_le_liminf_comp` (the `to_dual` of the former).
+  `ENNReal.le_tsum`, `ENNReal.tsum_mul_left`, `tsum_eq_single`, `Filter.limsup_le_of_le`, `Filter.le_liminf_of_le`,
+  `Filter.liminf_le_limsup`, `ENNReal.le_of_forall_pos_le_add`, `smul_smul`, `ENNReal.ofReal_mul`,
+  `Metric.infDist_le_dist_of_mem`, `Metric.le_infDist`, `Metric.infDist_lt_iff`, `Differentiable.diffContOnCl`,
+  `frontier_ball`, `ENNReal.div_le_of_le_mul`, `eLpNorm_eq_lintegral_rpow_enorm_toReal`.
 
-**Used by:** M15 (`theorem36c`, `isSampling_of_forall_le_tsum`), M16 (`lemma34`, `IsNet`, `exists_isNet`,
-`lemma37`, `lemma38`), M17 (`lemma38_int`), M18 (`theorem35`, `exists_net`), M19 (`theorem35`, `theorem36`),
-comparator (`theorem35`, `theorem36`).
+**Used by:** M15 (`theorem36c`), M16 (`lemma34`, `IsNet`, `exists_isNet`, `lemma37`, `lemma38`), M17 (`lemma38_int`),
+M18 (`theorem35`, `IsNet.exists_multiplier`, `exists_isNet`, `lemma37`, `lemma38`), M19 (`theorem36`), comparator
+(`theorem35`, `theorem36`). `exists_net` has no consumer at present (§4.7.4).
 
 ---
 
@@ -188,19 +187,18 @@ from `Λ*`, "By the maximum principle `F` is bounded globally", Liouville; "Sinc
    `σ_{(1+ε)μ}` of the space `F^p_{(1+ε)φ}`.
 7. **Nets and multipliers.** Multipliers are M09's `IsMultiplierWith φ μ C R δ g` (entire; zero set
    `IsRhoSeparatedWith μ δ`; `ρ`-dense with constant `R`; `C⁻¹e^φ d(·,Z)/ρ ≤ |g| ≤ Ce^φ d(·,Z)/ρ`), always used with
-   `0 < C` and `0 < δ`. This is a faithful replacement of the former provisional `IsMultiplier φ μ g` (`Interface/M14.lean`,
-   deleted): field by field, `IsMultiplier φ μ g ↔ ∃ C R δ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g`
-   (`differentiable ↔ differentiable`; `isRhoSeparated ↔ ∃ δ > 0, separated` by `isRhoSeparated_iff`;
-   `dense ↔ ∃ R, dense`; `bound ↔ ∃ C > 0, le_norm ∧ norm_le`). `0 < C` and `0 < δ` are not fields of `IsMultiplierWith`,
-   so the multiplier statements carry them as hypotheses `hC`, `hδ` (both are used: `hC` to invert the lower bound of
-   `|g'|`, `hδ` for the separation estimates). `IsNet φ μ Λ` = `Λ` is the zero set of such a multiplier **and** the
-   counting bound `(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Λ ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))` for `t ≥ t₀(θ)`, uniformly in `z`.
+   `0 < C` and `0 < δ`; M09's `exists_isMultiplierWith_iff` identifies `∃ C R δ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith …`
+   with the unpacked conditions (entire, `ρ`-separated, `ρ`-dense, two-sided bound), i.e. with the conclusion of
+   `theorem17`. `0 < C` and `0 < δ` are not fields of `IsMultiplierWith`, so the multiplier statements carry them as
+   hypotheses `hC`, `hδ` (both are used: `hC` to invert the lower bound of `|g'|`, `hδ` for the separation estimates).
+   `IsNet φ μ Λ` = `Λ` is the zero set of such a multiplier **and** the counting bound
+   `(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Λ ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))` for `t ≥ t₀(θ)`, uniformly in `z`.
    This is the printed counting bound with `ε(t) = o(t)` written as "for every `θ > 0`, eventually `ε(t) ≤ θt`". The
-   construction of Theorem 17 (M09, `theorem17_strong`/`theorem17_counting`) provides it; Lemma 37 deduces the
-   densities with Lemma 11. Lemma 38 needs only the multiplier part; it is also stated for zero sets of multipliers
-   (`IsMultiplierWith.isInterpolating`, `IsMultiplierWith.isSampling`), and, for M17 (Theorem 41), with the conclusion of
-   `theorem17` unpacked (`lemma38_int`). M18 (Theorem 44) uses the packaged `exists_net` (regular weights, as requested;
-   only `hφ.doublingWeight` is used).
+   construction of Theorem 17 provides it (M09's `theorem17_counting`, whose conclusion is exactly the two fields of
+   `IsNet`); Lemma 37 deduces the densities with Lemma 11. Lemma 38 needs only the multiplier part; it is also stated
+   for zero sets of multipliers (`IsMultiplierWith.isInterpolating`, `IsMultiplierWith.isSampling`), and, for M17
+   (Theorem 41), with the conclusion of `theorem17` unpacked (`lemma38_int`). `exists_net` packages Theorem 17 +
+   Lemmas 37, 38 for regular weights (only `hφ.doublingWeight` is used).
 8. **Lemma 38 for `ε < 1` only** in the sampling half (NOTEBOOK 12); the interpolation half holds for all `ε > 0`.
 9. **Theorem 36 split** into `theorem36a`, `theorem36b` (regular weights, weak limits), `theorem36c` (doubling weights,
    no duality), `theorem36_regular` and `theorem36` (exact copy of `comparator/statements.lean`).
@@ -232,9 +230,8 @@ from `Λ*`, "By the maximum principle `F` is bounded globally", Liouville; "Sinc
   (`p = ∞`: `le_iSup₂`; `p < ∞`: one term of the sum is `≤` the sum, then the `1/p`-th power).
 - **Pointwise bound** (`remark6 φ μ hφ p hp`, first part): `|f(z)| e^{-φ(z)} ≤ C_{R6} ‖f‖_{F^p_φ}` for `f ∈ F^p_φ`;
   in particular `MemFock φ μ p f → MemFock φ μ ∞ f`.
-- **Bessel** (M07): for `Λ` `ρ`-separated and `1 ≤ p ≤ ∞`, `‖f|Λ‖_{ℓ^p_φ} ≤ C_B ‖f‖_{F^p_φ}` for `f ∈ F^p_φ`. Per weight:
-  `bessel_inequality hφ hp hsep` (M07, rev.); on `main`: `bessel Cd δ hδ` applied to `φ, μ, hφ, hμ.doublingWith, Λ,
-  hδsep, p, hp, f, hf.1` (with `Cd` from `exists_isDoublingMeasure`, `δ` from `isRhoSeparated_iff`); `C_B > 0`.
+- **Bessel** (M07): for `Λ` `ρ`-separated and `1 ≤ p ≤ ∞`, `bessel_inequality hφ hp hsep` gives `B : ℝ≥0` with
+  `‖f|Λ‖_{ℓ^p_φ} ≤ B ‖f‖_{F^p_φ}` for `f ∈ F^p_φ` (`MemFock φ μ p f`). `B` may be `0`; we use `C_B := max(B, 1) > 0`.
 
 ---
 
@@ -343,9 +340,8 @@ with `ε` and `p'` concludes. (NOTEBOOK 6: one step, any `p, p'`.) ∎
   `‖f‖^p ≤ C^p (2^m C₆)^{p-1} 2^m C₅ Σ_a A_a^p = C'' ‖f|Λ‖^p`. The lower inequality is Bessel (§3). If the `C` of
   `hdom` is `≤ 0`, replace it by `max(C, 1)` (the hypothesis only gets weaker). ∎
 
-**`IsSampling.isUniquenessSet_top`** (formerly `eq_zero_of_isSampling`, whose conclusion `f = 0` for `f ∈ F^∞_φ`
-vanishing on `Λ` is now written `IsUniquenessSet φ μ ∞ Λ` (M13, definitionally the same), the form of the hypothesis of
-M13's `lemma29`; review rv2 F4). Let `L` be a sampling constant.
+**`IsSampling.isUniquenessSet_top`** (the conclusion `IsUniquenessSet φ μ ∞ Λ` (M13) unfolds to "`f ∈ F^∞_φ`,
+`f = 0` on `Λ` ⇒ `f = 0`"; it is the form of the hypothesis of M13's `lemma29`). Let `L` be a sampling constant.
 - *`p = ∞`.* This is M13's `IsSampling.isUniquenessSet hφ hΛ` (`‖f‖_∞ ≤ L ‖f|Λ‖_∞ = 0`).
 - *`p < ∞`.* Let `f ∈ F^∞_φ` vanish on `Λ`, and `m := ⌈m₅/p⌉₊ + 1` (`m₅` from `lemma5b_sigma`). If `Λ` has fewer than
   `m` points, `Λ` is finite and `corollary32 hφ hp hΛ (F := Λ)` (M13) gives `∅ ∈ Samp F^p_φ`, so `∅` is a uniqueness set
@@ -373,15 +369,14 @@ Let `f ∈ F^∞_φ`, `H := ‖f‖_{F^∞_φ}`, and `z ∈ ℂ`; let `P = P_z`.
 So `hdom` holds with `C = L C₁₈`, and `isSampling_of_forall_le_tsum` gives `Λ ∈ Samp F^p_φ` for all `p`. ∎
 
 **`theorem36a`, `theorem36b`, `theorem36_regular`** (regular weights; `μ = densityMeasure w`). For every weak limit
-`(Λ*, φ*, w*)` of `(Λ, φ, w)` (M12's `IsWeakLimit`; the coordinator announced the argument order
-`IsWeakLimit φ w Λ φ* w* Λ*`, `main` still has `IsWeakLimit φ w Λ Λ* φ* w*`; the proof below does not depend on the
-order), `IsWeakLimit.isRegularWeight hφ hL : IsRegularWeight φ* w* Cd K`, so `(φ*, μ*)` is a doubling weight
+`(Λ*, φ*, w*)` of `(Λ, φ, w)` (`hL : IsWeakLimit φ w Λ φ* w* Λ*`, M12),
+`IsWeakLimit.isRegularWeight hφ hL : IsRegularWeight φ* w* Cd K`, so `(φ*, μ*)` is a doubling weight
 (`.doublingWeight`), `μ* = densityMeasure w*`.
 - *Uniqueness claim (U_p).* If `Λ ∈ Samp F^p_φ` is separated, every weak limit `Λ*` is a uniqueness set for `F^∞_{φ*}`:
   `proposition28a hφ hp hsep hΛ hL` (M13) gives `Λ* ∈ Samp F^p_{φ*}`, and `IsSampling.isUniquenessSet_top` (for
   `(φ*, μ*)`) gives `IsUniquenessSet φ* μ* ∞ Λ*`, which is exactly the hypothesis of M13's `lemma29`.
 - `lemma29 hφ (U_p)` gives `ε₀ > 0` with `Λ ∈ Samp F^∞_{(1+ε₀)φ}`. (M13's `lemma29` has no separation hypothesis; `hsep`
-  is used by `proposition28a`.) Type-checked against `main` in a scratch file:
+  is used by `proposition28a`.) In Lean:
   `lemma29 hφ fun _ _ _ hL ↦ (proposition28a hφ hp hsep hΛ hL).isUniquenessSet_top (hL.isRegularWeight hφ).doublingWeight hp`.
 - **`theorem36b`**: the case `p = ∞` of the previous line.
 - **`theorem36a`**: `theorem36c` with `ε₀` and `p = ∞`. (Hence Corollary 30 (⇐) is `lemma29` + `theorem36c`, and
@@ -392,35 +387,28 @@ order), `IsWeakLimit.isRegularWeight hφ hL : IsRegularWeight φ* w* Cd K`, so `
   `Λ ∈ Samp F^∞_{(1+ε)ψ}`; `Λ` is `ρ_ν`-separated (§3 (ii)); `theorem36c (ψ, ν, ε)` gives `Λ ∈ Samp F^{p'}_ψ` for every
   `p' ≥ 1`. ∎
 
-**`theorem36`** (doubling weights, via M08). (With the M08 names announced for the current revision round,
-`exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`, `isRhoSeparated_iff_of_comparable`, steps 0–1 and 3
-are one line each; the proof is written with what is on `main`.) Let `hμ : IsDoublingMeasure μ Cd`
-(`exists_isDoublingMeasure`).
-0. `theorem14_regular Cd` (M08) gives `Cd', K, C` and, for `(φ, μ)`: `ψ := φ + smoothingPot μ`, `w := smoothedDens μ`,
-   `hreg : IsRegularWeight ψ w Cd' K` and `hcomp : IsComparableWeight φ μ ψ ν C` (`ν := densityMeasure w`;
-   `1 ≤ C`, `|φ - ψ| ≤ C`, `ρ_ν ≤ Cρ_μ`, `ρ_μ ≤ Cρ_ν`).
-1. `(hcomp.isSampling_iff p Λ).2 hΛ : Λ ∈ Samp F^p_ψ` and
-   `(isRhoSeparated_iff_of_massRadius_le hcomp.massRadius_le hcomp.le_massRadius Λ).2 hsep`: `Λ` is `ρ_ν`-separated.
+**`theorem36`** (doubling weights, via M08).
+0. `exists_isRegularWeight_comparable hφ` (M08) gives `ψ, w, Cd', K, C` with `hreg : IsRegularWeight ψ w Cd' K`,
+   `hC : 0 < C`, `|ψ - φ| ≤ C` and `hρ : ∀ z, C⁻¹ ρ_μ(z) ≤ ρ_ν(z) ∧ ρ_ν(z) ≤ C ρ_μ(z)` (`ν := densityMeasure w`).
+1. `(isSampling_iff_of_comparable hC hφψ hρ p Λ).1 hΛ : Λ ∈ Samp F^p_ψ`, where `hφψ : ∀ z, |φ z - ψ z| ≤ C`
+   (`abs_sub_comm`), and `(isRhoSeparated_iff_of_comparable hρ hC Λ).1 hsep`: `Λ` is `ρ_ν`-separated.
 2. `theorem36_regular hreg hp` gives `ε > 0` with `Λ ∈ Samp F^{p'}_{(1+ε)ψ}` (Laplacian `ofReal(1+ε) • ν`) for all `p'`.
-3. Transfer back: `IsComparableWeight ((1+ε)φ) (ofReal(1+ε) • μ) ((1+ε)ψ) (ofReal(1+ε) • ν) C'` with
-   `C' := max((1+ε)C, A_ν A_μ C) ≥ 1`, where `A_μ` (resp. `A_ν`) is the constant of `massRadius_smul_comparison Cd (1+ε)`
-   (resp. `Cd' (1+ε)`, for `hν := hreg.doublingWeight.isDoublingMeasure hreg.doublingWith`): `|(1+ε)φ - (1+ε)ψ| ≤ (1+ε)C`;
-   `ρ_{(1+ε)ν} ≤ A_ν ρ_ν ≤ A_ν C ρ_μ ≤ A_ν C A_μ ρ_{(1+ε)μ}`; `ρ_{(1+ε)μ} ≤ A_μ ρ_μ ≤ A_μ C ρ_ν ≤ A_μ C A_ν ρ_{(1+ε)ν}`.
-   Its `isSampling_iff p'` (direction `.1`) gives `Λ ∈ Samp F^{p'}_{(1+ε)φ}`. ∎
+3. Transfer back with `isSampling_iff_of_comparable` for `φ₁ := (1+ε)φ`, `μ₁ := ofReal(1+ε) • μ`, `φ₂ := (1+ε)ψ`,
+   `μ₂ := ofReal(1+ε) • ν` and `C' := max((1+ε)C, A_ν A_μ C) > 0`, where `A_μ` (resp. `A_ν`) is the constant of
+   `massRadius_smul_comparison Cd (1+ε)` for `hμ : IsDoublingMeasure μ Cd` (`exists_isDoublingMeasure`) (resp.
+   `Cd' (1+ε)` for `hν := hreg.doublingWeight.isDoublingMeasure hreg.doublingWith`): `|(1+ε)φ - (1+ε)ψ| ≤ (1+ε)C ≤ C'`;
+   `ρ_{(1+ε)ν} ≤ A_ν ρ_ν ≤ A_ν C ρ_μ ≤ A_ν C A_μ ρ_{(1+ε)μ}`; `ρ_{(1+ε)μ} ≤ A_μ ρ_μ ≤ A_μ C ρ_ν ≤ A_μ C A_ν ρ_{(1+ε)ν}`,
+   i.e. `C'⁻¹ ρ_{(1+ε)μ} ≤ ρ_{(1+ε)ν} ≤ C' ρ_{(1+ε)μ}`. Direction `.2` gives `Λ ∈ Samp F^{p'}_{(1+ε)φ}`. ∎
 
 ### 4.7 Nets
 
 #### 4.7.1 Lemma 37 (`lemma37`) and `exists_isNet`
 
-**`lemma37`.** Let `Cd` be a doubling constant of `μ` and `η > 0`. M04's `lemma11_ratio Cd η` (announced for the current
-revision round; review rv5 finding 3) gives `θ > 0` (and possibly a threshold `R₀`) with `μ(D^s(z)) ≤ (1+η) μ(D^r(z))`
-whenever `r ≤ s ≤ (1+θ) r` (and `r ≥ R₀`). On `main` it is a corollary of `annular_decay Cd` (`A, γ > 0`): put
-`θ := min(1, (η/A)^{1/γ})`; for `0 < r < s ≤ (1+θ)r` let `R := rρ(z)`, `h := (s-r)ρ(z) ∈ (0, R]`; then
-`μ(ball z (R+h)) = μ(ball z R) + μ(ball z (R+h) ∖ ball z R) ≤ (1 + A(h/R)^γ) μ(ball z R) ≤ (1+η) μ(ball z R)`
-(`measure_diff`, `ball_subset_ball`); for `s ≤ r` it is monotonicity (no threshold needed).
-Put `θ₁ := θ/(1+θ) ∈ (0,1)` and take `t₀` from `hΛ.counting θ₁`, enlarged to `t₀ ≥ (1+θ)R₀`. For `t ≥ t₀` and every `z`:
-- `n(z,t) := #(Λ ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ₁)t}(z)) ≤ (1/2π)(1+η) μ(D^t(z))` (`r = t`, `s = (1+θ₁)t ≤ (1+θ)t`);
-- `n(z,t) ≥ (1/2π) μ(D^{(1-θ₁)t}(z)) ≥ (1/2π)(1+η)⁻¹ μ(D^t(z))` (`r = (1-θ₁)t = t/(1+θ) ≥ R₀`, `s = t = (1+θ)r`).
+**`lemma37`.** Let `Cd` be a doubling constant of `μ` (`exists_isDoublingMeasure`) and `η > 0`. M04's
+`lemma11_ratio Cd η hη` gives `θ > 0` with `μ(D^s(z)) ≤ (1+η) μ(D^r(z))` for all `z`, `r > 0` and `s ≤ (1+θ) r`
+(no threshold). Put `θ₁ := θ/(1+θ) ∈ (0,1)` and take `t₀ > 0` from `hΛ.counting θ₁`. For `t ≥ t₀` and every `z`:
+- `n(z,t) := #(Λ ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ₁)t}(z)) ≤ (1/2π)(1+η) μ(D^t(z))` (`r = t > 0`, `s = (1+θ₁)t ≤ (1+θ)t`);
+- `n(z,t) ≥ (1/2π) μ(D^{(1-θ₁)t}(z)) ≥ (1/2π)(1+η)⁻¹ μ(D^t(z))` (`r = (1-θ₁)t = t/(1+θ) > 0`, `s = t = (1+θ)r`).
 Since `0 < μ(D^t(z)) < ∞` (`measure_ball_pos`, `measure_ball_lt_top`), `densityQuot μ Λ t z ∈
 [(1/2π)/(1+η), (1/2π)(1+η)]`. Hence `sup_z densityQuot ≤ (1+η)/2π` and `inf_z densityQuot ≥ (1+η)⁻¹/2π` for `t ≥ t₀`,
 so `upperDensity μ Λ ≤ (1+η) crit` (`Filter.limsup_le_of_le`) and `lowerDensity μ Λ ≥ (1+η)⁻¹ crit`
@@ -430,16 +418,9 @@ boundedness is automatic in `ℝ≥0∞`). So `D⁺ = D⁻ = crit`. ∎
 
 **`exists_isNet`.** The multiplier constructed in the proof of Theorem 17 satisfies the counting bound
 `(1/2π) μ(D^{t-ε(t)}(z)) ≤ n(z,t) ≤ (1/2π) μ(D^{t+ε(t)}(z))` with `ε(t)/t → 0` (the printed proof of Lemma 37, with
-NOTEBOOK 11). M09 provides it in `theorem17_strong`, and the announced `theorem17_counting` (M09, current revision round,
-review rv6 F4) is exactly the multiplier together with the `θ`-form of `IsNet.counting`. From `main`:
-`theorem17_strong Cd 1 one_pos` gives `C, R, δ, C₁, κ` (`0 < C`, `0 < δ`, `κ < 1`) and, applied to `φ, μ, hφ,
-hμ.doublingWith` and `Λ₀ := ∅` (`IsRhoSeparatedWith μ 1 ∅` is vacuous), an entire `g` with
-`IsMultiplierWith φ μ C R δ g` and, for `t ≥ 0`,
-`ofReal(1/2π) μ(D^{t - C₁(1+t)^κ}(z)) ≤ n(z,t) ≤ ofReal(1/2π) μ(D^{t + C₁(1+t)^κ}(z))`
-(`ofReal (1/(2π))` is `criticalDensity` by definition). Put `Λ := Z(g)`; `exists_multiplier` is `⟨g, C, R, δ, hC, hδ, hg,
-rfl⟩`. For `θ > 0`: since `κ < 1`, `C₁(1+t)^κ/t → 0`, so there is `t₀ > 0` with `C₁(1+t)^κ ≤ θt` for `t ≥ t₀`; then
-`(1-θ)t ≤ t - C₁(1+t)^κ` and `t + C₁(1+t)^κ ≤ (1+θ)t`, and `r ↦ μ(D^r(z))` is monotone (`ρ(z) > 0`, `ball_subset_ball`,
-`measure_mono`). ∎
+NOTEBOOK 11). M09's `theorem17_counting hφ` gives `g, C, R, δ` with `hC : 0 < C`, `hδ : 0 < δ`,
+`hg : IsMultiplierWith φ μ C R δ g` and `hcount`, the `θ`-form of this bound for `Λ := Z(g)`, which is literally the field
+`IsNet.counting`. Hence `exists_isNet` is `⟨_, ⟨⟨g, C, R, δ, hC, hδ, hg, rfl⟩, hcount⟩⟩`. ∎
 
 #### 4.7.2 Multipliers: dual family
 
@@ -448,8 +429,7 @@ Fix a multiplier `g` with `hg : IsMultiplierWith φ μ C R δ g`, `hC : 0 < C`, 
 
 **`|g'(a)|` (M09).** `hg.norm_deriv_bounds hφ hδ ha` (`IsMultiplierWith.norm_deriv_bounds`, M09) gives
 `C⁻¹ e^{φ(a)}/ρ(a) ≤ |g'(a)| ≤ C e^{φ(a)}/ρ(a)` at every zero `a`. With `hC`: `g'(a) ≠ 0` (all zeros are simple) and
-`1/|g'(a)| ≤ C ρ(a) e^{-φ(a)}`. (The former M14 statement `IsMultiplier.norm_deriv_bounds` duplicated this lemma and was
-deleted.)
+`1/|g'(a)| ≤ C ρ(a) e^{-φ(a)}`.
 
 **`IsMultiplierWith.exists_dualFamily`.** `f a z := dslope g a z / deriv g a`. Entire (`Complex.differentiableOn_dslope`).
 `f_a(a) = 1` (`dslope_same`), `f_a(b) = (g b - g a)/((b-a) g'(a)) = 0` for `b ∈ Λ ∖ {a}` (`dslope_of_ne`).
@@ -462,11 +442,10 @@ Bound with `M := max(1, 2C² max(1, R₊)) > 0`:
     `|f_a(z)| ≤ C² e^{φ(z)-φ(a)} ρ(a)/ρ(z) ≤ 2C² e^{φ(z)-φ(a)}`;
   - if `|z-a| ≥ ρ(a)/2`: the field `dense` gives `w ∈ Λ` with `|z-w| ≤ Rρ(z)`, so `infDist z Λ ≤ R₊ρ(z)` and
     `|f_a(z)| ≤ C² R₊ e^{φ(z)-φ(a)} ρ(a)/|z-a| ≤ 2C²R₊ e^{φ(z)-φ(a)}`. ∎
-(No separation is used in the bound; `hδ` enters only through `norm_deriv_bounds`. The local identity
-`infDist z Λ = |z - a|` of the first version is not needed, review rv2 F7(a).)
+(No separation is used in the bound; `hδ` enters only through `norm_deriv_bounds`.)
 
 **`IsMultiplierWith.isInterpolating`.** `isInterpolating_of_dualFamily hφ hsep` with the dual family
-(`a ∈ Λ ↔ g a = 0`) and `hsep := (isRhoSeparated_iff μ Λ).2 ⟨δ, hδ, hg.separated⟩`. ∎
+(`a ∈ Λ ↔ g a = 0`) and `hsep := hg.isRhoSeparated hδ` (M09's `IsMultiplierWith.isRhoSeparated`). ∎
 
 #### 4.7.3 The representation and the sampling half (`IsMultiplierWith.norm_le_tsum`, `IsMultiplierWith.isSampling`)
 
@@ -517,21 +496,19 @@ Let `h ∈ F^∞_ψ` (only `sup |h| e^{-ψ} =: H < ∞` matters; the measure in 
 **`lemma38`.** `hΛ.exists_multiplier` gives `g, C, R, δ` with `0 < C`, `0 < δ`, `IsMultiplierWith φ μ C R δ g` and
 `Z(g) = Λ`; rewrite and apply `IsMultiplierWith.isInterpolating` and `IsMultiplierWith.isSampling`. ∎
 
-#### 4.7.4 The forms used by M17 and M18
+#### 4.7.4 The packaged forms `lemma38_int` and `exists_net`
 
-Both were type-checked against `main` (proofs from the scaffold statements, scratch file, not committed).
-
-**`lemma38_int`** (M17's request, verbatim: the conclusion of `theorem17` unpacked). `(isRhoSeparated_iff μ _).1 hsep`
-gives `δ > 0` with `IsRhoSeparatedWith μ δ Z(g)`; then
+**`lemma38_int`** (used by M17, Theorem 41; the hypotheses are the conclusion of `theorem17` unpacked).
+`(isRhoSeparated_iff μ _).1 hsep` gives `δ > 0` with `IsRhoSeparatedWith μ δ Z(g)`; then
 `IsMultiplierWith.isInterpolating ⟨hg, hδsep, hdense, fun z ↦ (hbd z).1, fun z ↦ (hbd z).2⟩ hφ hC hδ hε hp`. All
 hypotheses are used (`hC` by `isInterpolating`). ∎
 
-**`exists_net`** (M18's request, verbatim; regular weights). `exists_isNet hφ.doublingWeight` gives a net `S`;
-`hS.exists_multiplier` gives `g, δ > 0` with `IsMultiplierWith … δ g`, `Z(g) = S`, so `S` is `ρ`-separated
-(`isRhoSeparated_iff`, field `separated`); `lemma37 hφ.doublingWeight hS` gives both densities; for `0 < ε < 1` and
+**`exists_net`** (regular weights). `exists_isNet hφ.doublingWeight` gives a net `S`;
+`hS.exists_multiplier` gives `g, δ > 0` with `hg : IsMultiplierWith … δ g`, `Z(g) = S`, so `S` is `ρ`-separated
+(`hg.isRhoSeparated hδ`); `lemma37 hφ.doublingWeight hS` gives both densities; for `0 < ε < 1` and
 `p ≥ 1`, `(lemma38 hφ.doublingWeight hS hε hp).2 hε1` is the sampling property. Only `hφ.doublingWeight` is used: the
-statement holds for every doubling weight (with `μ` in place of `densityMeasure w`); the regular form is kept because it
-is what M18 consumes. ∎
+statement holds for every doubling weight (with `μ` in place of `densityMeasure w`). No other module uses `exists_net`
+at present: M18 (Theorem 44) applies `exists_isNet`, `lemma37`, `lemma38` directly to the weight `(1+2ε)φ`. ∎
 
 ---
 
@@ -883,12 +860,13 @@ end MMO
 
 ## 6. Implementation notes
 
-- **File split and imports (set in revision rv2).** `Inclusions.lean` (§4.1–4.6) imports `Peak.lean` (M09: `theorem18`,
+- **File split and imports.** `Inclusions.lean` (§4.1–4.6) imports `Peak.lean` (M09: `theorem18`,
   `remark6`; through `Multiplier.lean` also `Local.lean`, M07, Bessel), `NoSampInt.lean` (M13: `corollary32`; through
   `SampInt.lean` and `WeakLimits.lean` also Lemma 27(a), the interpolation constant, `IsUniquenessSet`,
-  Proposition 28(a), Lemma 29, `IsWeakLimit`) and `Regularization.lean` (M08: `theorem14_regular`; through
-  `Transfer.lean` the transfer). `Nets.lean` imports `Inclusions.lean` and `Corona.lean` (M04, Lemma 11);
-  `IsMultiplierWith` comes from `Multiplier.lean`.
+  Proposition 28(a), Lemma 29, `IsWeakLimit`) and `Regularization.lean` (M08: `exists_isRegularWeight_comparable`;
+  through `Transfer.lean` the transfer lemmas `isSampling_iff_of_comparable`, `isRhoSeparated_iff_of_comparable`).
+  `Nets.lean` imports `Inclusions.lean` and `Corona.lean` (M04, `lemma11_ratio`); `IsMultiplierWith` and
+  `theorem17_counting` come from `Multiplier.lean`.
 - **No circularity (review rv2 F5).** The chains `theorem36 → theorem36_regular → (U_p) → IsSampling.isUniquenessSet_top →
   corollary32` and `(U_p) → proposition28a, lemma29` are acyclic only if M13 does not use M14. **M13 must not use
   Theorems 35 or 36 (nor anything in `Inclusions.lean`/`Nets.lean`) in its Theorem 31, Corollaries 30 and 32,
@@ -917,65 +895,28 @@ end MMO
 
 ## 7. Interface: needed from other modules
 
-Revision rv2 (2026-11-04): every request of the first version is mapped to the upstream name now on `main` (grepped in
-`MarcoMassanedaOrtega/*.lean`), or to the name the coordinator announced for the current upstream revision round
-("rev."). The only upstream object used in an M14 *statement* is `IsMultiplierWith` (M09), plus `IsUniquenessSet` (M13)
-in `IsSampling.isUniquenessSet_top`; everything else is used in proofs only.
-
-| Original request (first version) | Upstream now | Remark |
-|---|---|---|
-| `IsMultiplier φ μ g` (provisional, `Interface/M14.lean`) | `IsMultiplierWith φ μ C R δ g` (M09, `Multiplier.lean`) | faithful: `IsMultiplier ↔ ∃ C R δ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith …` (§2.7); interface file deleted; M14 statements take `hC`, `hδ` |
-| `IsMultiplier.norm_deriv_bounds` (own statement) | `IsMultiplierWith.norm_deriv_bounds hg hφ hδ ha` (M09) | duplicate deleted |
-| `IsDoublingWeight.const_mul` (M02†) | `IsDoublingWeight.const_mul` (M02, `Doubling/Basic.lean`) | identical |
-| `lemma11_ratio` (M04†) | `lemma11_ratio` (M04, rev.); on `main` derived from `annular_decay` (§4.7.1) | |
-| `seqNorm_le_fockNorm_of_isRhoSeparated` (M07†) | `bessel_inequality` (M07, rev.); on `main` `bessel Cd δ hδ` (uniform; `Differentiable ℂ f`, `IsRhoSeparatedWith`) | §3 |
-| `exists_isRegularWeight_comparable` (M08†) | same name (M08, rev.); on `main` `theorem14_regular Cd` (gives `IsComparableWeight`) | §4.6 |
-| `isSampling_iff_of_comparable` (M08†) | same name (M08, rev.); on `main` `IsComparableWeight.isSampling_iff` | build `IsComparableWeight` (field `one_le`), §4.6 step 3 |
-| `isRhoSeparated_iff_of_comparable` (M08†) | same name (M08, rev.); on `main` `isRhoSeparated_iff_of_massRadius_le` (two one-sided hypotheses) | |
-| `theorem17_counting` (M09†) | `theorem17_counting` (M09, rev.); on `main` `theorem17_strong Cd 1 one_pos` with `Λ₀ = ∅` | §4.7.1 |
-| `IsWeakLimit φ w Λ φ' w' Λ'` (M12†) | `IsWeakLimit` (M12): `main` has the order `φ w Λ Λ' φ' w'`; the coordinator announced the switch to `φ w Λ φ' w' Λ'` | M14 proofs are order-agnostic |
-| `IsWeakLimit.isRegularWeight` (M12†) | same name, `(hφ) (h)` | ✓ |
-| `IsInterpolating.isRhoSeparated` (M13†) | `lemma27a hφ hp h` | |
-| `IsInterpolating.exists_const` (`M : ℝ`, `0 < M`) (M13†) | `IsInterpolating.exists_isInterpolatingWith hφ hp h : ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M` | `M ≥ 0` suffices (§4.4) |
-| `corollary32` (M13†) | `corollary32 hφ hp hS hF` | ✓ |
-| `proposition28a` (M13†) | `proposition28a hφ hp hsep hS hL` | ✓ (weak-limit argument order as above) |
-| `lemma29` with `hsep` and unfolded uniqueness (M13†) | `lemma29 hφ h`, no `hsep`, `h : ∀ weak limits, IsUniquenessSet φ' (densityMeasure w') ∞ Λ'` | matched by `IsSampling.isUniquenessSet_top` (F4) |
-| — | `IsSampling.isUniquenessSet` (M13) | used in `IsSampling.isUniquenessSet_top` |
-| `theorem18`, `remark6` (M09) | unchanged | `theorem18` gives `∃ C : ℝ` without sign (handled by `max(C₁₈, 1)`) |
-
-**Exact desired forms of the two pending statements M14 uses** (type-checked against `main` with `sorry`, scratch file;
-with the first one, `exists_isNet` is `⟨_, ⟨⟨g, C, R, δ, hC, hδ, hg, rfl⟩, hcount⟩⟩`):
-```lean
--- M09 (Multiplier.lean): the multiplier of Theorem 17 with the θ-form of the counting bound of Lemma 37
-theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
-    ∃ (g : ℂ → ℂ) (C R δ : ℝ), 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g ∧
-      ∀ θ : ℝ, 0 < θ → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, t₀ ≤ t → ∀ z : ℂ,
-        criticalDensity * μ (rhoBall μ z ((1 - θ) * t)) ≤ (countRho μ {w | g w = 0} z t : ℝ≥0∞) ∧
-          (countRho μ {w | g w = 0} z t : ℝ≥0∞) ≤
-            criticalDensity * μ (rhoBall μ z ((1 + θ) * t))
--- M04 (Corona.lean): Lemma 11, scale-invariant ratio form (review rv5 finding 3)
-theorem lemma11_ratio (Cd : ℝ≥0) :
-    ∀ η : ℝ, 0 < η → ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ (z : ℂ) (r s : ℝ), 0 < r → s ≤ (1 + θ) * r →
-        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r)
-```
-A variant of `lemma11_ratio` valid only for `r ≥ R₀` also suffices (§4.7.1). The other pending names
-(`bessel_inequality`, `exists_isRegularWeight_comparable`, `isSampling_iff_of_comparable`,
-`isRhoSeparated_iff_of_comparable`, `lowerDensity_smul`/`upperDensity_smul`) are used in proofs only, in the forms of
-M19 §3 and review rv4 m4; each has a derivation from `main` in this document or in M15/M16.
-
-**Remaining mismatches / pending upstream changes.** None blocks M14: every pending name has a derivation from `main`
-given above.
-1. M04 `lemma11_ratio`, M07 `bessel_inequality`, M08 `exists_isRegularWeight_comparable` / `isSampling_iff_of_comparable`
-   / `isRhoSeparated_iff_of_comparable`, M09 `theorem17_counting`: announced, not yet on `main`. When they land, the
-   proofs of §4.6, §4.7.1 shorten; no M14 statement changes. If `theorem17_counting` is stated with an `IsMultiplier`
-   predicate instead of `IsMultiplierWith`, M09's bridge `IsMultiplier.exists_isMultiplierWith` gives `IsNet`'s
-   `exists_multiplier` field.
-2. M12 `IsWeakLimit` argument order (announced switch); M13's `lemma29`, `proposition28a` (and M12's `lemma26b`, used by
-   M15) must follow it. No M14 change needed.
-3. M13 `proposition28a` for `p < ∞` rests on the `σ`-version of Theorem C, missing in M10 (review rv7 F1, MAJOR). It is
-   used by `theorem36a` (hence `theorem36`) for `p < ∞`. Statement-level dependency only.
-4. M09 `theorem18` has `∃ C : ℝ` with no positivity (README §2.4). Harmless for M14 (`max(C₁₈, 1)`).
-5. README (not an M14 file): §3 still lists `Interface/M14.lean` among the provisional interface files (now deleted);
-   §2.7 should say that M14 (except 36(a),(b)), M15's uniqueness theorem and M16 are proved for general doubling
-   weights (review rv2 F6).
+Resolved: every name below exists in the scaffold with the statement used here. The only upstream objects in M14
+*statements* are `IsMultiplierWith` (M09, in `Nets.lean`) and `IsUniquenessSet` (M13, in
+`IsSampling.isUniquenessSet_top`); everything else is used in proofs only.
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.exists_isDoublingMeasure` (§4.2, §4.6, §4.7.1),
+  `IsDoublingWeight.isDoublingMeasure hφ hd` (§4.6 step 3), `IsDoublingWeight.const_mul hφ hc` (§3, §4.3, §4.6,
+  §4.7.3), `isDoublingWith_smul`, `IsDoublingMeasure.smul` (§3), `massRadius_smul_comparison Cd c hc` (§3 (i)–(iii),
+  §4.6 step 3), `IsDoublingMeasure.{massRadius_pos, continuous_massRadius}` (§4.2 step 3),
+  `IsDoublingMeasure.lipschitzWith_massRadius` (§4.7.2, §4.7.3 step 6), `IsDoublingMeasure.measure_ball_pos` (§4.7.1).
+- **M03** (`Integrals.lean`): uses `isRhoSeparated_iff` (§4.2, §4.7.4), `IsRhoSeparatedWith`, `lemma6 Cd δ hδ` (both
+  conjuncts, §3; §4.2, §4.5, §4.7.3), `lemma5b_sigma Cd` (both conjuncts, §3; §4.2, §4.4 (e), §4.5),
+  `IsDoublingMeasure.sigmaMeasure_ball_lt_top` (§4.5).
+- **M04** (`Corona.lean`): uses `lemma11_ratio Cd η hη` (§4.7.1).
+- **M07** (`Local.lean`): uses `bessel_inequality hφ hp hsep` (`∃ B : ℝ≥0`, §3; in §4.4 (d), §4.5).
+- **M08** (`Regularization.lean`, `Transfer.lean`): uses `exists_isRegularWeight_comparable hφ`,
+  `isSampling_iff_of_comparable hC hφ hρ p Λ` (both directions), `isRhoSeparated_iff_of_comparable hρ hC Λ` (§4.6).
+- **M09** (`Multiplier.lean`, `Peak.lean`): uses `IsMultiplierWith` (statements of `Nets.lean`; fields `differentiable`,
+  `separated`, `dense`, `le_norm`, `norm_le`), `IsMultiplierWith.isRhoSeparated hg hδ` (§4.7.2, §4.7.4),
+  `IsMultiplierWith.norm_deriv_bounds hg hφ hδ ha` (§4.7.2), `exists_isMultiplierWith_iff` (§2.7),
+  `theorem17_counting hφ` (§4.7.1), `theorem18 φ μ hφ ε hε m` (`∃ C : ℝ` without sign, handled by `max(C₁₈, 1)`; §4.3,
+  §4.6, §4.7.3), `remark6 φ μ hφ p hp` (both parts; §3, §4.4, §4.5).
+- **M12** (`WeakLimits.lean`): uses `IsWeakLimit φ w Λ φ* w* Λ*`, `IsWeakLimit.isRegularWeight hφ hL` (§4.6).
+- **M13** (`SampInt.lean`, `NoSampInt.lean`): uses `IsUniquenessSet` (statement), `lemma27a hφ hp hΛ`,
+  `IsInterpolating.exists_isInterpolatingWith hφ hp hΛ` (`M : ℝ≥0`, §4.4), `IsSampling.isUniquenessSet hφ h`,
+  `corollary32 hφ hp hS hF` (§4.5), `proposition28a hφ hp hsep hS hL`, `lemma29 hφ h` (§4.6).
+- **Mathlib**: the names listed in the header.

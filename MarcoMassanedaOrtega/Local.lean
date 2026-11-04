@@ -1,4 +1,5 @@
 import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Foundations.NormalFamily
 
 /-!
 # M07 — Local estimates for functions in `F^p_φ` (paper, §2.2 and §3.1, pp. 875, 883–884)
@@ -21,7 +22,7 @@ Blueprint: `blueprint/M07_Local.md`.
   (`memFock_complete`), Fatou and normal families (`fockNorm_le_liminf`,
   `exists_subseq_tendsto_fock`).
 * Basic API of `fockNorm` (`fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm`) and
-  of `seqNorm` (`seqNorm_mono`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
+  of `seqNorm` (`seqNorm_mono`, `seqNorm_iUnion_le`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
   `seqNorm_eq_zero_iff`, `seqNorm_const_mul`).
 
 Every quantitative statement is uniform: the constants depend only on the doubling constant
@@ -53,9 +54,7 @@ theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsD
     {f : ℂ → ℂ} (hf : Continuous f) :
     fockNorm φ μ ∞ f = eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) ∞ (sigmaMeasure μ) := sorry
 
-/-! ## Basic API of the norm `‖·‖_{ℓ^p_φ(Λ)}`
-
-(`seqNorm_mono` and `seqNorm_iUnion_le` are in `Main.lean`, M19.) -/
+/-! ## Basic API of the norm `‖·‖_{ℓ^p_φ(Λ)}` -/
 
 /-- `‖v|Λ‖_{ℓ^p_φ}` is monotone in the set. -/
 theorem seqNorm_mono {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h : Λ ⊆ Λ') (v : ℂ → ℂ) :
