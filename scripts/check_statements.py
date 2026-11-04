@@ -56,6 +56,8 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED = {
+    "lemma22b": "false without measurability of H (eLpNorm of a non-measurable function is ∞); hypothesis `Measurable H` added (NOTEBOOK I-02)",
+    "fockNorm_transl": "false without measurability of H; hypothesis `Measurable H` added (NOTEBOOK I-02)",
 }
 
 bad = 0

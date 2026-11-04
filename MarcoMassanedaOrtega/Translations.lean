@@ -1385,11 +1385,13 @@ theorem lemma22b_of_measurable {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ
     simp_rw [transOp_mul_exp_eq hH]
     exact eLpNorm_mul_of_norm_eq_one hu hu1 p
 
-/-- **Lemma 22(b)** (p. 887): `T` is an isometry `F^p_φ → F^p_ψ` for every `p` and every scale,
-whenever `Re H = φ ∘ τ_{x,s} - ψ` and the measure of the target is the pull-back `μ_{x,s}`. -/
+/-- **Lemma 22(b)** (p. 887): `T_x` is an isometry `F^p_φ → F^p_ψ` for every `p ∈ [0, ∞]`, every
+scale `s > 0` and every measurable `H` with `Re H = φ ∘ τ - ψ` (in the paper `H` is entire).  The
+measurability of `H` is needed (NOTEBOOK I-02). -/
 theorem lemma22b {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s) {H : ℂ → ℂ}
-    (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (p : ℝ≥0∞) (f : ℂ → ℂ) :
-    fockNorm ψ (pullback μ x s) p (transOp x s H f) = fockNorm φ μ p f := sorry
+    (hHm : Measurable H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z) (p : ℝ≥0∞) (f : ℂ → ℂ) :
+    fockNorm ψ (pullback μ x s) p (transOp x s H f) = fockNorm φ μ p f :=
+  lemma22b_of_measurable μ x hs hHm hH p f
 
 theorem lemma22b_memFock {φ ψ : ℂ → ℝ} (μ : Measure ℂ) (x : ℂ) {s : ℝ} (hs : 0 < s)
     {H : ℂ → ℂ} (hHd : Differentiable ℂ H) (hH : ∀ z, (H z).re = φ (tau x s z) - ψ z)
