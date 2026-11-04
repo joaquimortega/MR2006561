@@ -446,6 +446,35 @@ theorem seqNorm_rpow {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hpt : 
   simp only [seqNorm, hpt, ↓reduceIte]
   rw [← ENNReal.rpow_mul, one_div_mul_cancel hq.ne', ENNReal.rpow_one]
 
+/-! ## Maximal separated subsets -/
+
+/-- A maximal `θ`-separated subset `S ⊆ T` (Zorn): every point of `T ∖ S` is `θ`-close to a
+point of `S`. -/
+theorem exists_maximal_rhoSeparated (μ : Measure ℂ) (θ : ℝ) (T : Set ℂ) :
+    ∃ S ⊆ T, IsRhoSeparatedWith μ θ S ∧ ∀ a ∈ T, a ∉ S → ∃ b ∈ S,
+      dist a b < θ * max (massRadius μ a) (massRadius μ b) := by
+  obtain ⟨S, -, hS⟩ := zorn_subset_nonempty {S : Set ℂ | S ⊆ T ∧ IsRhoSeparatedWith μ θ S}
+    (fun c hc hch hne ↦ by
+      refine ⟨⋃₀ c, ⟨sUnion_subset fun s hs ↦ (hc hs).1, ?_⟩, fun s hs ↦ subset_sUnion_of_mem hs⟩
+      intro a ha b hb hab
+      obtain ⟨s, hs, has⟩ := mem_sUnion.1 ha
+      obtain ⟨t, ht, hbt⟩ := mem_sUnion.1 hb
+      rcases hch.total hs ht with hst | hts
+      · exact (hc ht).2 a (hst has) b hbt hab
+      · exact (hc hs).2 a has b (hts hbt) hab)
+    ∅ ⟨empty_subset _, fun a ha ↦ absurd ha (notMem_empty a)⟩
+  refine ⟨S, hS.prop.1, hS.prop.2, fun a ha haS ↦ ?_⟩
+  by_contra hcon
+  push Not at hcon
+  have hins : insert a S ∈ {S : Set ℂ | S ⊆ T ∧ IsRhoSeparatedWith μ θ S} := by
+    refine ⟨insert_subset ha hS.prop.1, fun x hx y hy hxy ↦ ?_⟩
+    rcases hx with rfl | hx <;> rcases hy with rfl | hy
+    · exact absurd rfl hxy
+    · exact hcon y hy
+    · rw [dist_comm, max_comm]; exact hcon x hx
+    · exact hS.prop.2 x hx y hy hxy
+  exact haS (hS.eq_of_subset hins (subset_insert a S) ▸ mem_insert a S)
+
 end SampIntAux
 
 end MMO

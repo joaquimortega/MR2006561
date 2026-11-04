@@ -271,7 +271,106 @@ theorem lemma27c_count {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {�
 sequences. -/
 theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hp' : p ≠ ∞) (h : IsSampling φ μ p Λ) :
-    IsFiniteUnionRhoSeparated μ Λ := sorry
+    IsFiniteUnionRhoSeparated μ Λ := by
+  obtain ⟨r, N, hr, hcount⟩ := lemma27c_count hφ hp hp' h
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  set δ' : ℝ := r / (1 + r) with hδ'
+  have hδ'0 : 0 < δ' := by positivity
+  -- close points of `Λ` lie in `D^r`
+  have hclose : ∀ a b : ℂ, dist a b < δ' * max (massRadius μ a) (massRadius μ b) →
+      b ∈ rhoBall μ a r := by
+    intro a b hab
+    have hρa := hμ.massRadius_pos a
+    have hlip := massRadius_le_add_dist μ b a
+    show dist b a < r * massRadius μ a
+    rw [dist_comm]
+    have h1 : δ' * (1 + r) = r := by rw [hδ']; field_simp
+    rcases le_total (massRadius μ b) (massRadius μ a) with hba | hab'
+    · rw [max_eq_left hba] at hab
+      calc dist a b < δ' * massRadius μ a := hab
+        _ ≤ r * massRadius μ a := by
+            gcongr
+            rw [hδ', div_le_iff₀ (by positivity)]
+            nlinarith
+    · rw [max_eq_right hab'] at hab
+      rw [dist_comm] at hlip
+      have h2 : dist a b < δ' * (massRadius μ a + dist a b) :=
+        hab.trans_le (by gcongr)
+      nlinarith
+  -- iterated maximal separated subsets
+  choose M hMsub hMsep hMmax using fun T : Set ℂ ↦
+    SampIntAux.exists_maximal_rhoSeparated μ δ' T
+  let R : ℕ → Set ℂ := fun k ↦ Nat.rec Λ (fun _ S ↦ S \ M S) k
+  have hR0 : R 0 = Λ := rfl
+  have hRs : ∀ k, R (k + 1) = R k \ M (R k) := fun _ ↦ rfl
+  have hRanti : ∀ j k, j ≤ k → R k ⊆ R j := by
+    intro j k hjk
+    induction hjk with
+    | refl => exact le_rfl
+    | step _ ih => exact (hRs _ ▸ sdiff_subset).trans ih
+  have hRΛ : ∀ k, R k ⊆ Λ := fun k ↦ hRanti 0 k (Nat.zero_le k)
+  -- `R N = ∅`
+  have hRN : R N = ∅ := by
+    refine eq_empty_of_forall_notMem fun a ha ↦ ?_
+    have haR : ∀ j, j < N → a ∈ R j ∧ a ∉ M (R j) := fun j hj ↦
+      ⟨hRanti j N hj.le ha, fun hM ↦ ((hRs j ▸ hRanti (j + 1) N hj ha) : a ∈ R j \ M (R j)).2 hM⟩
+    choose! b hbM hbd using fun j (hj : j < N) ↦ hMmax (R j) a (haR j hj).1 (haR j hj).2
+    let g : Fin (N + 1) → ℂ := fun i ↦ if i = 0 then a else b (i.val - 1)
+    have hgmem : ∀ i, g i ∈ Λ ∩ rhoBall μ a r := by
+      intro i
+      by_cases hi : i = 0
+      · simp only [g, hi, ↓reduceIte]
+        exact ⟨hRΛ N ha, by
+          show dist a a < r * massRadius μ a
+          rw [dist_self]; exact mul_pos hr (hμ.massRadius_pos a)⟩
+      · have hlt : i.val - 1 < N := by omega
+        simp only [g, hi, ↓reduceIte]
+        exact ⟨hRΛ _ (hMsub _ (hbM _ hlt)), hclose a _ (hbd _ hlt)⟩
+    have hbne : ∀ j, j < N → b j ≠ a := fun j hj h ↦ (haR j hj).2 (h ▸ hbM j hj)
+    have hbinj : ∀ i j, i < N → j < N → i < j → b i ≠ b j := by
+      intro i j hi hj hij h
+      have h1 : b j ∈ R (i + 1) := hRanti (i + 1) j hij (hMsub _ (hbM j hj))
+      rw [hRs] at h1
+      exact h1.2 (h ▸ hbM i hi)
+    have hginj : Function.Injective g := by
+      intro i j hij
+      by_cases hi : i = 0 <;> by_cases hj : j = 0
+      · rw [hi, hj]
+      · simp only [g, hi, hj, ↓reduceIte] at hij
+        exact absurd hij.symm (hbne _ (by omega))
+      · simp only [g, hi, hj, ↓reduceIte] at hij
+        exact absurd hij (hbne _ (by omega))
+      · simp only [g, hi, hj, ↓reduceIte] at hij
+        have hi' : i.val - 1 < N := by omega
+        have hj' : j.val - 1 < N := by omega
+        rcases lt_trichotomy (i.val - 1) (j.val - 1) with h | h | h
+        · exact absurd hij (hbinj _ _ hi' hj' h)
+        · have hi0 : i.val ≠ 0 := fun h0 ↦ hi (Fin.ext h0)
+          have hj0 : j.val ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
+          exact Fin.ext (by omega)
+        · exact absurd hij.symm (hbinj _ _ hj' hi' h)
+    have h1 : (range g).encard ≤ (Λ ∩ rhoBall μ a r).encard :=
+      encard_le_encard (range_subset_iff.2 hgmem)
+    rw [hginj.encard_range, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at h1
+    have h2 := h1.trans (hcount a)
+    norm_cast at h2
+    omega
+  -- `Λ` is the union of the `M (R i)`
+  have hcover : ∀ a ∈ Λ, ∀ k, a ∈ R k ∨ ∃ j < k, a ∈ M (R j) := by
+    intro a ha k
+    induction k with
+    | zero => exact Or.inl ha
+    | succ k ih =>
+      rcases ih with h | ⟨j, hj, hjM⟩
+      · by_cases hM : a ∈ M (R k)
+        · exact Or.inr ⟨k, Nat.lt_succ_self k, hM⟩
+        · exact Or.inl (by rw [hRs]; exact ⟨h, hM⟩)
+      · exact Or.inr ⟨j, Nat.lt_succ_of_lt hj, hjM⟩
+  refine ⟨N, fun i ↦ M (R i), fun i ↦ ⟨δ', hδ'0, hMsep _⟩, ?_⟩
+  refine subset_antisymm (fun a ha ↦ ?_) (iUnion_subset fun i ↦ (hMsub _).trans (hRΛ i))
+  rcases hcover a ha N with h | ⟨j, hj, hjM⟩
+  · rw [hRN] at h; exact absurd h (notMem_empty a)
+  · exact mem_iUnion.2 ⟨⟨j, hj⟩, hjM⟩
 
 /-- **Lemma 27(b)** (p. 891): a sampling sequence contains a `ρ`-separated sampling
 subsequence. -/
