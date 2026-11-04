@@ -1204,7 +1204,40 @@ theorem lemma22a (Cd : ℝ≥0) :
           massRadius (densityMeasure (pullbackDensity w x s)) 0 =
             massRadius (densityMeasure w) x / s ∧
           InnerProductSpace.HarmonicOnNhd
-            (fun z ↦ φ (tau x s z) - translatedWeight q w x s z) univ := sorry
+            (fun z ↦ φ (tau x s z) - translatedWeight q w x s z) univ := by
+  obtain ⟨a, -, hgrowth⟩ := exists_density_growth Cd
+  refine ⟨⌊a⌋₊ + 2, fun q hq K φ w x s h hs ↦ ?_⟩
+  have hqa : a + 1 < q := by
+    have h1 := Nat.lt_floor_add_one a
+    have h2 : ((⌊a⌋₊ + 2 : ℕ) : ℝ) ≤ q := by exact_mod_cast hq
+    push_cast at h2
+    linarith
+  have hreg' : IsRegularWeight (fun z ↦ φ (tau x s z)) (pullbackDensity w x s) Cd K :=
+    h.comp_tau x hs
+  have hK : 0 < K := lt_of_lt_of_le one_pos h.one_le
+  have hμ := h.doublingWeight.isDoublingMeasure h.doublingWith
+  have hρx := hμ.massRadius_pos x
+  have hρ0 : massRadius (densityMeasure (pullbackDensity w x s)) 0 =
+      massRadius (densityMeasure w) x / s := by
+    rw [← pullback_densityMeasure w x hs, massRadius_pullback _ x hs, tau_zero]
+  obtain ⟨B, -, hB'⟩ := hgrowth K (s / massRadius (densityMeasure w) x) (div_pos hs hρx)
+  have hw0 : ∀ ζ, 0 ≤ pullbackDensity w x s ζ := fun ζ ↦
+    (div_nonneg (inv_nonneg.2 hK.le) (sq_nonneg _)).trans (hreg'.le_density ζ)
+  have hwB : ∀ ζ, |pullbackDensity w x s ζ| ≤ B * (1 + ‖ζ‖) ^ a := fun ζ ↦ by
+    rw [abs_of_nonneg (hw0 ζ)]
+    exact hB' _ _ hreg' (by rw [hρ0, inv_div]) ζ
+  have hpot := isSubharmonicWeight_potK hreg'.continuous hwB hqa hw0
+  have hT : IsSubharmonicWeight univ (translatedWeight q w x s)
+      (densityMeasure (pullbackDensity w x s)) := by
+    have := (isSubharmonicWeight_iff_oc.1 hpot).add_harmonic isOpen_univ
+      (InnerProductSpace.harmonicOnNhd_const (-potK q (pullbackDensity w x s) 0))
+    rw [isSubharmonicWeight_iff_oc]
+    convert this using 1
+    funext z
+    simp [translatedWeight, sub_eq_add_neg]
+  refine ⟨hreg'.of_isSubharmonicWeight hT, translatedWeight_zero q w x s, hρ0, ?_⟩
+  exact OC.IsSubharmonicWeight.harmonicOnNhd_sub isOpen_univ
+    (isSubharmonicWeight_iff_oc.1 hreg'.doublingWeight.weight) (isSubharmonicWeight_iff_oc.1 hT)
 
 /-- **The kernel degree**: a degree `q` that works for every regular weight with doubling constant
 `Cd` (`kernelDegree_spec`).  Downstream modules (M12–M18) use the standard translated weight
