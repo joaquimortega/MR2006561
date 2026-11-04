@@ -489,7 +489,7 @@ Let `Γ` with `Z := Λ ∪ Γ` `δ`-separated and `#(Γ ∩ D̄^R(z)) ≤ N` on 
    `D⁻(Γ) ≠ 0`, `crit < crit + D⁻(Γ) ≤ D⁺(Λ) + D⁻(Γ) ≤ crit` (`ENNReal.lt_add_right`), a contradiction. So
    `D⁺(Λ) < crit`. ∎
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationNecessity.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationNecessity.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.NoSampInt
@@ -515,7 +515,8 @@ Blueprint: `blueprint/M18_InterpolationNecessity.md`.
 * `interpolation_necessity`: the strict inequality `D⁺(Λ) < 1/2π` (necessity in Theorem B), for
   regular weights (Lemma 33 is only available in that class).
 
-All statements are proved in the blueprint; proofs here are `sorry`.
+All statements are proved here (the blueprint gives the detailed proofs; deviations are listed
+in its Implementation notes).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -530,37 +531,128 @@ namespace MMO
 /-- Superadditivity of the densities on a disjoint union:
 `D⁺(Λ) + D⁻(Γ) ≤ D⁺(Λ ∪ Γ)`. -/
 theorem upperDensity_add_lowerDensity_le (μ : Measure ℂ) {Λ Γ : Set ℂ} (h : Disjoint Λ Γ) :
-    upperDensity μ Λ + lowerDensity μ Γ ≤ upperDensity μ (Λ ∪ Γ) := sorry
+    upperDensity μ Λ + lowerDensity μ Γ ≤ upperDensity μ (Λ ∪ Γ) := by
+  …
 
 /-- A sufficiently separated set has at most one point in each disc `D̄^R(z)`. -/
 theorem encard_inter_rhoClosedBall_le_one (Cd : ℝ≥0) (R : ℝ) :
     ∃ R' : ℝ, 0 < R' ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Γ : Set ℂ,
-      IsRhoSeparatedWith μ R' Γ → ∀ z : ℂ, (Γ ∩ rhoClosedBall μ z R).encard ≤ 1 := sorry
+      IsRhoSeparatedWith μ R' Γ → ∀ z : ℂ, (Γ ∩ rhoClosedBall μ z R).encard ≤ 1 := by
+  …
+
+/-- Near every point `z` there is a point `z'`, `|z' - z| ≤ (c/2) ρ(z)`, at distance
+`≥ (c/4) ρ(z)` from a `δ`-separated `Λ`, if `4c ≤ δ` and `c ≤ 1` (two candidates, `z` and
+`z + (c/2) ρ(z)`, and a disc `D(z, c ρ(z))` contains at most one point of `Λ`). -/
+private theorem exists_far_point {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {Λ : Set ℂ} {δ c : ℝ} (hc : 0 < c) (hcδ : 4 * c ≤ δ) (hc1 : c ≤ 1)
+    (hΛ : IsRhoSeparatedWith μ δ Λ) (z : ℂ) :
+    ∃ z', dist z' z ≤ c / 2 * massRadius μ z ∧
+      ∀ a ∈ Λ, c / 4 * massRadius μ z ≤ dist z' a := by
+  …
+
+/-- Separation with respect to `max ρ` at scale `R` gives a bound at the scale of the first
+point: `|x - y| < R max(ρ(x), ρ(y)) ⇒ |x - y| ≤ T ρ(x)` (sublinear growth of `ρ`). -/
+private theorem dist_le_of_lt_mul_max (Cd : ℝ≥0) {R : ℝ} (hR : 0 ≤ R) :
+    ∃ T : ℝ, 0 < T ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ x y : ℂ,
+      dist x y < R * max (massRadius μ x) (massRadius μ y) → dist x y ≤ T * massRadius μ x := by
+  …
+
+/-- A maximal `R`-separated subset of `Ω` (Zorn): every point of `Ω` is in it or
+`R max ρ`-close to one of its points. -/
+private theorem exists_maximal_rhoSeparated (μ : Measure ℂ) (Ω : Set ℂ) (R : ℝ) :
+    ∃ Γ ⊆ Ω, IsRhoSeparatedWith μ R Γ ∧
+      ∀ x ∈ Ω, x ∈ Γ ∨ ∃ γ ∈ Γ, dist x γ < R * max (massRadius μ x) (massRadius μ γ) := by
+  …
+
+/-- A countable set `Γ` with a point within `T ρ(w)` of every `w` has positive lower density
+(each `D^t(z)` is covered by the discs `D^{T'}(γ)`, `γ ∈ Γ ∩ D̄^{Lt}(z)`, of bounded mass). -/
+private theorem lowerDensity_pos_of_covering {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {Γ : Set ℂ} (hΓ : Γ.Countable) {T : ℝ} (hT : 0 ≤ T)
+    (hcov : ∀ w, ∃ γ ∈ Γ, dist w γ ≤ T * massRadius μ w) : 0 < lowerDensity μ Γ := by
+  …
 
 /-- **The auxiliary sequence of §8.**  Given a `δ`-separated `Λ`, there is `δ' > 0` such that for
 every `R` there is a sequence `Γ`, disjoint from `Λ`, `R`-separated, of positive lower density,
 with `Λ ∪ Γ` `δ'`-separated; `δ'` does not depend on `R`.  (The paper uses a net for `2εφ`.)
-The proof gives `δ' = min(δ, 1/(12 N₀ + 13))`, where `N₀ = ⌊C₀⌋₊` and `C₀` is the constant of
-`countRho_le Cd δ` at radius `1` (blueprint M18 §4.3). -/
+The proof takes for `Γ` a maximal `max(R, 1)`-separated subset of the points `x` with
+`|x - λ| ≥ h ρ(x)` for all `λ ∈ Λ`, `h = min(δ, 1)/32`, and gives `δ' = min(δ, h/(1+h))`
+(blueprint M18 §4.3 and Implementation notes). -/
 theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ) (hΛ : IsRhoSeparatedWith μ δ Λ) :
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ R : ℝ, ∃ Γ : Set ℂ, Disjoint Λ Γ ∧
-      IsRhoSeparatedWith μ δ' (Λ ∪ Γ) ∧ IsRhoSeparatedWith μ R Γ ∧ 0 < lowerDensity μ Γ := sorry
+      IsRhoSeparatedWith μ δ' (Λ ∪ Γ) ∧ IsRhoSeparatedWith μ R Γ ∧ 0 < lowerDensity μ Γ := by
+  …
 
 /-! ## The non-strict inequality -/
+
+/-- `(1 + c) · (1/2π) = 1/2π + c/2π`. -/
+private theorem ofReal_one_add_mul_criticalDensity {c : ℝ} (hc : 0 ≤ c) :
+    ENNReal.ofReal (1 + c) * criticalDensity =
+      criticalDensity + ENNReal.ofReal (c / (2 * Real.pi)) := by
+  …
 
 /-- **Theorem 44** (p. 908): if `Λ ∈ Int F²_φ` then `D⁺_{Δφ}(Λ) ≤ 1/2π` (general doubling
 weights). -/
 theorem theorem44 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
+    (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := by
+  …
 
 /-- **Theorem 44 for every `p`** (p. 908, "by Theorem 35 it is enough to consider `p = 2`"):
 `Λ ∈ Int F^p_φ ⇒ D⁺_{Δφ}(Λ) ≤ 1/2π`, `1 ≤ p ≤ ∞` (general doubling weights). -/
 theorem upperDensity_le_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
+    (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := by
+  …
 
 /-! ## Lemmas 45 and 46 (corrected) -/
+
+/-- `q` points on the segment from `z + r` to `z + 2r`, pairwise at distance `≥ r/(q+1)` (they
+replace the paper's points `c_j` on a circle: only distinctness and separation matter). -/
+private theorem exists_cluster (q : ℕ) (z : ℂ) {r : ℝ} (hr : 0 < r) :
+    ∃ S : Finset ℂ, S.card = q ∧ (∀ c ∈ S, r ≤ dist c z ∧ dist c z ≤ 2 * r) ∧
+      ∀ c ∈ S, ∀ c' ∈ S, c ≠ c' → r / (q + 1) ≤ dist c c' := by
+  …
+
+/-- **Division by finitely many zeros**: an entire function vanishing on a finite set `S` is
+`Π_{σ ∈ S} (z - σ)` times an entire function.  (Copied from `Peak.lean`, where it is private.) -/
+private theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F)
+    (S : Finset ℂ) (hS : ∀ σ ∈ S, F σ = 0) :
+    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = (∏ σ ∈ S, (z - σ)) * Q z := by
+  …
+
+/-- `g · Π_{c ∈ S} (z_k - c)/(z - c)` as an entire function, for `g` vanishing on `S`. -/
+private theorem exists_divided {g : ℂ → ℂ} (hg : Differentiable ℂ g) (S : Finset ℂ)
+    (hS : ∀ c ∈ S, g c = 0) (zk : ℂ) :
+    ∃ G : ℂ → ℂ, Differentiable ℂ G ∧
+      ∀ z, G z * ∏ c ∈ S, (z - c) = g z * ∏ c ∈ S, (zk - c) := by
+  …
+
+/-- Far from the cluster `S ⊆ D̄(z_k, 2sρ)`, i.e. for `|z - z_k| ≥ 4sρ`, the factor
+`Π_{c ∈ S} (z_k - c)/(z - c)` is `≤ ((1 + 4s)/(1 + |z - z_k|/ρ))^{#S}`. -/
+private theorem norm_mul_pow_le_of_far {G g : ℂ → ℂ} {S : Finset ℂ} {zk z : ℂ} {ρ s : ℝ}
+    (hρ : 0 < ρ) (hs : 0 < s) (hS : ∀ c ∈ S, dist c zk ≤ 2 * s * ρ)
+    (hz : 4 * s * ρ ≤ dist zk z)
+    (hG : G z * ∏ c ∈ S, (z - c) = g z * ∏ c ∈ S, (zk - c)) :
+    ‖G z‖ * (1 + dist zk z / ρ) ^ S.card ≤ ‖g z‖ * (1 + 4 * s) ^ S.card := by
+  …
+
+/-- The factors killing the points `σ` of `Γ` near `z_k`:
+`|Π_σ (z - σ)/(z_k - σ)| ≤ (δ₀⁻¹ (1 + |z - z_k|/ρ))^{#T}` if `|σ - z_k| ≥ δ₀ ρ`, `δ₀ ≤ 1`. -/
+private theorem norm_prod_div_le {T : Finset ℂ} {zk z : ℂ} {ρ δ₀ : ℝ} (hρ : 0 < ρ)
+    (hδ₀ : 0 < δ₀) (hδ₀1 : δ₀ ≤ 1) (hT : ∀ σ ∈ T, δ₀ * ρ ≤ dist zk σ) :
+    ‖∏ σ ∈ T, (z - σ) / (zk - σ)‖ ≤ (δ₀⁻¹ * (1 + dist zk z / ρ)) ^ T.card := by
+  …
+
+/-- `‖v|Λ‖ ≤ ‖v|S‖` when `v` vanishes on `Λ ∖ S` (copied from `NoSampInt.lean`, where it is
+private). -/
+private theorem seqNorm_le_of_eq_zero' {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ S : Set ℂ}
+    {v : ℂ → ℂ} (hv : ∀ a ∈ Λ, a ∉ S → v a = 0) : seqNorm φ p Λ v ≤ seqNorm φ p S v := by
+  …
+
+/-- The `ℓ^p_φ` norm of the datum `δ_{a}` is `≤ e^{-φ(a)}`. -/
+private theorem seqNorm_ite_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ : Set ℂ) (a : ℂ) :
+    seqNorm φ p Λ (fun z ↦ if z = a then 1 else 0) ≤ ENNReal.ofReal (Real.exp (-φ a)) := by
+  …
 
 /-- **Lemma 45** (p. 909), corrected.  Let `Λ ∈ Int F^p_φ`, `δ > 0` and `m, N ∈ ℕ`.  There is `C`
 such that for every `Γ` and `R` with `Z = Λ ∪ Γ` `δ`-separated, and every `z_k ∈ Z` with
@@ -578,7 +670,31 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
           (∀ a ∈ Γ ∩ rhoClosedBall (densityMeasure w) zk R, a ≠ zk → f a = 0) ∧
           fockNorm φ (densityMeasure w) ∞ f ≤ ENNReal.ofReal (C * Real.exp (-φ zk)) ∧
           ∀ z, ‖f z‖ ≤
-            C * Real.exp (φ z - φ zk) * (1 + qdist (densityMeasure w) zk z) ^ (-(m : ℝ)) := sorry
+            C * Real.exp (φ z - φ zk) * (1 + qdist (densityMeasure w) zk z) ^ (-(m : ℝ)) := by
+  …
+
+/-- A nonnegative family whose `ofReal`-sum is `≤ ofReal c` is summable with sum `≤ c`. -/
+private theorem summable_of_tsum_ofReal_le {ι : Type*} {g : ι → ℝ} (hg : ∀ i, 0 ≤ g i) {c : ℝ}
+    (hc : 0 ≤ c) (h : ∑' i, ENNReal.ofReal (g i) ≤ ENNReal.ofReal c) :
+    Summable g ∧ ∑' i, g i ≤ c := by
+  …
+
+/-- **The proof of Lemma 46** (pp. 909–910), abstractly: if the functions `f_k`, `k ∈ Z`, are
+entire, `f_k(k) = 1`, `|f_k(z)| ≤ C e^{φ(z) - φ(k)} (1 + |z - k|/ρ(k))^{-m}` with
+`sup_z Σ_k (1 + |z - k|/ρ(k))^{-m} ≤ C₆`, and the error `Σ_{k ≠ j} |f_k(j)| e^{φ(k) - φ(j)}` is
+`≤ 1/2` at every `j ∈ Z`, then `Z ∈ Int F^∞_φ`.  The pseudo-extension
+`E(v) = Σ_k v(k) f_k` satisfies `‖v - E(v)|_Z‖ ≤ ‖v‖/2`, and `Σ_n E(v_n)`, `v_{n+1} = v_n - E(v_n)`,
+interpolates `v` (no operator algebra). -/
+private theorem isInterpolating_top_of_family {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφc : Continuous φ) {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {Z : Set ℂ} {m : ℕ}
+    {C C₆ : ℝ} (hC : 0 < C) (hC₆ : 0 ≤ C₆)
+    (h6 : ∀ z, ∑' a : Z, ENNReal.ofReal (((1 + qdist μ a z) ^ m)⁻¹) ≤ ENNReal.ofReal C₆)
+    (f : ℂ → ℂ → ℂ) (hfd : ∀ k ∈ Z, Differentiable ℂ (f k)) (hf1 : ∀ k ∈ Z, f k k = 1)
+    (hfb : ∀ k ∈ Z, ∀ z, ‖f k z‖ ≤ C * Real.exp (φ z - φ k) * ((1 + qdist μ k z) ^ m)⁻¹)
+    (herr : ∀ j ∈ Z, ∑' k : Z, ENNReal.ofReal
+        (if (k : ℂ) = j then 0 else ‖f k j‖ * Real.exp (φ k - φ j)) ≤ ENNReal.ofReal (1 / 2)) :
+    IsInterpolating φ μ ∞ Z := by
+  …
 
 /-- **Lemma 46** (p. 909), corrected: `Z = Λ ∪ Γ ∈ Int F^∞_φ` (same `φ`, NOTEBOOK) as soon as
 `Z` is `δ`-separated and `Γ` is sparse at a scale `R` that depends only on `Λ`, `δ`, `N`. -/
@@ -587,7 +703,8 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
     (hδ : 0 < δ) (N : ℕ) :
     ∃ R : ℝ, 0 < R ∧ ∀ Γ : Set ℂ, IsRhoSeparatedWith (densityMeasure w) δ (Λ ∪ Γ) →
       (∀ z ∈ Λ ∪ Γ, (Γ ∩ rhoClosedBall (densityMeasure w) z R).encard ≤ N) →
-      IsInterpolating φ (densityMeasure w) ∞ (Λ ∪ Γ) := sorry
+      IsInterpolating φ (densityMeasure w) ∞ (Λ ∪ Γ) := by
+  …
 
 /-! ## The strict inequality -/
 
@@ -596,7 +713,8 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
 theorem interpolation_necessity {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
     (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
-    upperDensity (densityMeasure w) Λ < criticalDensity := sorry
+    upperDensity (densityMeasure w) Λ < criticalDensity := by
+  …
 
 end MMO
 ```
@@ -614,8 +732,66 @@ end MMO
   regular class); `hδ` for the circle radius; `hp` for `fockNorm_top_le` and Lemma 33.
 - `lemma46`, choice: `f : Z → ℂ → ℂ` by `Classical.choose` from `lemma45`; the iteration `v_n` is a `Nat.rec` on
   functions `ℂ → ℂ`.
-- `exists_sparse_avoiding`: the moved point `σ̃` via `Classical.choose` on the pigeonhole; `Γ := (fun σ ↦ σ̃) '' Σ₀`.
+- `exists_sparse_avoiding`: (planned) the moved point `σ̃` via `Classical.choose` on the pigeonhole;
+  `Γ := (fun σ ↦ σ̃) '' Σ₀`. *Superseded:* the formal proof uses a simpler construction, see below.
 - `theorem44`: the rewriting of `lemma38`'s weight and measure into `(1+ε)φ`, `ofReal(1+ε) • μ` goes through
   `lemma40_general`'s hypotheses `hψ : ∀ z, ψ₂ z = c * ψ₁ z` and `hν : ν₂ = ofReal c • ν₁` (no `funext` needed).
-- Hypotheses are minimal: `exists_sparse_avoiding`'s `hδ` for `countRho_le`; no `R ≥ 1` hypothesis (internally
-  `R₁ = max(R, 1)`).
+- Hypotheses are minimal: `exists_sparse_avoiding`'s `hδ` for `countRho_le` (formal proof: for `c = min(δ,1)/4 > 0`);
+  no `R ≥ 1` hypothesis (internally `R₁ = max(R, 1)`).
+
+### Formal proof (2026-11-04, branch `impl/im-intnec`)
+
+All eight statements are proved in `InterpolationNecessity.lean` (no new file; every auxiliary lemma is `private`).
+`#print axioms`: `upperDensity_add_lowerDensity_le`, `encard_inter_rhoClosedBall_le_one`, `exists_sparse_avoiding`
+use only `propext, Classical.choice, Quot.sound`; the other five also `sorryAx`, coming only from the upstream
+statements still being proved (`exists_isNet`, `lemma37`, `lemma38`, `lemma40_general`, `theorem35`,
+`IsInterpolating.exists_isInterpolatingWith`, `lemma27a`, and `lemma33_uniform` through them). No unused hypothesis in
+any frozen statement. Deviations from §4:
+
+- **§4.1** (superadditivity). Mathlib's `le_limsup_add` needs an `AddCommGroup`, so the inequality is proved directly
+  with `le_limsup_iff`: for `y < D⁺(Λ) + D⁻(Γ)` either one of the two densities is `0`, or
+  `ENNReal.exists_lt_add_of_lt_add` splits `y < y₁ + y₂`, and `frequently_lt_of_lt_limsup` /
+  `eventually_lt_of_lt_liminf` combine with `a(r) + b(r) ≤ u(r)`. No `Monotone.map_limsup_of_continuousAt`.
+- **§4.3 replaced by a simpler construction** (`exists_sparse_avoiding`): no counting (`countRho_le` is not used) and
+  no moving of points. Put `c := min(δ, 1)/4`, `h := c/8`.
+  1. `exists_far_point`: for every `z` there is `z'` with `|z' − z| ≤ (c/2)ρ(z)` and `|z' − λ| ≥ (c/4)ρ(z)` for all
+     `λ ∈ Λ`. Two candidates `z` and `z + (c/2)ρ(z)` suffice: if each had a point `λ₁`, `λ₂` of `Λ` within
+     `(c/4)ρ(z)`, then `λ₁ ≠ λ₂`, `|λ₁ − λ₂| < cρ(z)`, while `ρ(λ₁) ≥ (3/4)ρ(z)` gives
+     `|λ₁ − λ₂| ≥ δρ(λ₁) ≥ 3cρ(z)`.
+  2. `Ω := {x : |x − λ| ≥ hρ(x) ∀ λ ∈ Λ}` (the point `z'` of 1 lies in `Ω` since `ρ(z') ≤ 2ρ(z)`), and `Γ` a maximal
+     `R₁`-separated subset of `Ω`, `R₁ = max(R, 1)` (`exists_maximal_rhoSeparated`, Zorn as in
+     `../MR1682065`, `Sampling/Lemma5.lean`). Then `Λ ∩ Γ = ∅`, `Γ` is `R`-separated, and `Λ ∪ Γ` is
+     `δ'`-separated with `δ' = min(δ, h/(1+h))` (cross pairs: `max(ρ(λ), ρ(σ)) ≤ ρ(σ) + |λ − σ| ≤ (1/h + 1)|λ − σ|`).
+  3. Covering: for every `w`, take `x ∈ Ω` as in 1 and, by maximality, `γ ∈ Γ` with `|x − γ| < R₁ max(ρ(x), ρ(γ))`;
+     `dist_le_of_lt_mul_max` (the blueprint's `T₁ = (1 + R₁A₂)^{1/δ₂}`, from `massRadius_comparison`) gives
+     `|w − γ| ≤ (c/2 + 2T₁)ρ(w)`.
+  4. `lowerDensity_pos_of_covering` (any countable `Γ` with a point within `Tρ(w)` of every `w`): with `2^k > 2T + 1`
+     and `t ≥ 1`, `D^t(z) ⊆ ⋃_{γ ∈ Γ ∩ D̄^{2^k t}(z)} D^{T₄}(γ)`, using only `ρ(w) ≤ (1 + t)ρ(z) ≤ 2tρ(z)` (Lipschitz)
+     and then `μ(D^{2^k t}(z)) ≤ Cd^k μ(D^t(z))` (`measure_ball_two_pow_le`), instead of the sublinear growth and the
+     threshold `t₀` of step 9. Result: `D⁻(Γ) ≥ (Cd^k K₄)⁻¹`.
+  The docstring of `exists_sparse_avoiding` was updated accordingly (it described the planned `δ'`).
+- **§4.5–4.6.** `ε := πη` (resp. `2πη`), so that the excess `ofReal(1 + c)·crit = crit + ofReal(c/2π)`
+  (`ofReal_one_add_mul_criticalDensity`) is exactly `η`; `ENNReal.le_of_forall_pos_le_add`. `lemma38`'s conclusion is
+  passed to `lemma40_general` unchanged, `hψ`/`hν` by `(1 − ε')(1 + 2ε) = 1 + ε`.
+- **§4.7 (Lemma 45).** The `q = m + N` points are on a **segment**, not on a circle: `c_j = z_k + sρ_k(1 + j/(q+1))`,
+  `j < q`, `s = δ₀/4` (`exists_cluster`: `sρ_k ≤ |c_j − z_k| ≤ 2sρ_k`, pairwise `≥ sρ_k/(q+1)`), so no roots of unity.
+  Distances: other points of `Z` are at `≥ 4sρ_k` from `z_k`, hence `≥ 2sρ_k` from the `c_j`; on the cluster
+  `ρ ≤ 2ρ_k`, so Lemma 33 applies with `ε₀ = s/(2(q+1))`. Far region `|z − z_k| ≥ 4sρ_k = δ₀ρ_k`, with the factor
+  bound `|z_k − c|(1 + t) ≤ (1 + 4s)|z − c|` (`norm_mul_pow_le_of_far`, `(t − 4s)(1 + 2s) ≥ 0`); maximum principle on
+  the circle of radius `δ₀ρ_k`. `G` is obtained from `exists_eq_prod_mul_of_eq_zero` (copied, private, from
+  `Peak.lean`) through the identity `G(z) Π(z − c) = g(z) Π(z_k − c)` (`exists_divided`), which avoids division.
+  The pointwise bound for `g_k` uses `norm_le_fockNorm` directly; `‖δ_{z_k}‖_{ℓ^p} ≤ e^{−φ(z_k)}` is
+  `seqNorm_ite_le` (with a private copy of `NoSampInt`'s `seqNorm_le_of_eq_zero`). `P` is bounded by
+  `norm_prod_div_le`. Constant: `C = C₁ C_∞ (M* + 1)(1 + 4s)^q δ₀^{−N}`.
+- **§4.8 (Lemma 46).** Split into an abstract lemma `isInterpolating_top_of_family` (hypotheses: `f_k` entire,
+  `f_k(k) = 1`, the decay bound, `sup_z Σ_k (1 + |z − k|/ρ(k))^{−m} ≤ C₆`, and error `Σ_{k≠j}|f_k(j)|e^{φ(k)−φ(j)} ≤ 1/2`)
+  and the combinatorics in `lemma46` (vanishing of `f_k(j)` for `j ∈ D̄^R(k)`, transfer to `corollary7'` by
+  indicators on `ℂ` and `tsum_subtype`). All bounds are real, with `B = ‖v‖_{ℓ^∞}.toReal`. Local uniform bound on
+  `D(z₀, ρ(z₀)/2)`: `1 + |k − z₀|/ρ(k) ≤ 2(1 + |k − w|/ρ(k))` from `ρ(z₀) ≤ ρ(k) + |k − z₀|` (no case split).
+  Lemmas 6 and Corollary 7' are applied with `δ` itself (no `δ₀`). The error splits off the diagonal term with
+  `Summable.tsum_eq_add_tsum_ite`; the series `Σ_n E(v_n)` is entire by `differentiableOn_tsum_of_summable_norm`, and
+  `F(z_j) = v(z_j)` by telescoping (`Finset.sum_range_sub'`) and `tendsto_nhds_unique`.
+- **NOTEBOOK.** No new item about the paper (N18-1 … N18-12 stand). The construction of `Γ` above is a further
+  simplification of N18-3 (S): the auxiliary sequence needs neither a net nor the counting bound — a maximal separated
+  subset of the points at distance `≳ ρ` from `Λ` works, and its positive lower density follows from the covering
+  property and doubling alone.
