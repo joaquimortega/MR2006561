@@ -51,7 +51,7 @@ Main statements (`comparator/statements.lean`):
 | Theorem B (p. 865) | `MMO.theoremB` | M19 |
 | Theorem C (pp. 867, 885) | `MMO.theoremC`, `MMO.theoremC_uniform` | M10 |
 | Theorem 31 (p. 894) | `MMO.theorem31` | M13 |
-| Theorem 14 + Remark 5 (p. 876) | `MMO.theorem14` | M08 |
+| Theorem 14 + Remark 5 (p. 876), including `ψ ∈ C^∞` | `MMO.theorem14` | M08 |
 | Theorem 17 (p. 880) | `MMO.theorem17` | M09 |
 | Theorem 18 (p. 882) | `MMO.theorem18` | M09 |
 | Lemma 21 / Remark 6 (p. 886) | `MMO.remark6` | M09 |
@@ -139,4 +139,3 @@ M19 ◄─ M08 M13 M14 M15 M16 M17 M18        M20 ◄─ M08
 
 - The Appendix (pp. 911–914: an alternative proof of Theorem 18 via Hörmander's theorem and [Be, Lemma 3.1]): it is an alternative to the proof in §2.4.
 - The motivating examples of the introduction (Lyubarskiĭ's Paley–Wiener theorem for convex sets, Lutsenko–Yulmukhametov), which are not claims of the paper.
-- The smoothness `ψ ∈ C^∞` in Theorem 14: we prove `Δψ = w dm` with `w ∈ C^∞` and the bounds, which is all that is used (NOTEBOOK).
