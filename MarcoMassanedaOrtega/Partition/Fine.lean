@@ -90,8 +90,7 @@ theorem exists_unit_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublin
     rw [hCE, ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_coe_nnreal]
     exact this
   have hpart := OC.exists_rect_partition hμ.measure_re_eq hμ.measure_im_eq
-    (fun _ _ _ _ ↦ True) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ ↦ trivial)
-    (fun x₁ x₂ y₁ y₂ _ ↦ measure_rect_lt_top hμ x₁ x₂ y₁ y₂) C₀ hC₀'
+    (fun _ _ _ _ ↦ True) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ ↦ trivial) C₀ hC₀'
     (fun x₁ x₂ y₁ y₂ ↦ max (x₂ - x₁) (y₂ - y₁)) C_E 1 one_pos hσ'
   -- the coarse blocks and their fine pieces
   obtain ⟨B, hBdisj, hBcov, hB⟩ := exists_coarse_partition hμ

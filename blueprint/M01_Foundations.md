@@ -1,8 +1,8 @@
 # M01 — Foundations: what is reused (vendored OC library, Mathlib, companion projects)
 
 **Lean files:**
-- vendored, unmodified, namespace `OC`: `OrtegaCerdaMultipliers/**` (see `OrtegaCerdaMultipliers/VENDORED.md`; copy of
-  MR1949832 at commit `0b811f4`); bridge `MarcoMassanedaOrtega/Bridge.lean`;
+- vendored, namespace `OC`: `OrtegaCerdaMultipliers/**` (see `OrtegaCerdaMultipliers/VENDORED.md`; copy of
+  MR1949832 at commit `0b811f4`, modified only by lint fixes (unused hypotheses removed) and the module conversion); bridge `MarcoMassanedaOrtega/Bridge.lean`;
 - new, **fully proved**, namespace `MMO`: `MarcoMassanedaOrtega/Foundations/NormalFamily.lean` (Montel, Arzelà–Ascoli).
 
 **Paper:** none (tools used throughout).
@@ -46,7 +46,7 @@ Test functions are `ContDiff ℝ (⊤ : ℕ∞) χ ∧ HasCompactSupport χ` (`�
 ```lean
 def OC.dz (f : ℂ → ℂ) (z : ℂ) : ℂ := (1 / 2 : ℂ) * (fderiv ℝ f z 1 - I * fderiv ℝ f z I)
 def OC.cplx (φ : ℂ → ℝ) : ℂ → ℂ := fun z ↦ (φ z : ℂ)
-theorem OC.fderiv_apply_eq_dz_dbar {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) (w : ℂ) :
+theorem OC.fderiv_apply_eq_dz_dbar (f : ℂ → ℂ) (z w : ℂ) :
     fderiv ℝ f z w = dz f z * w + dbar f z * conj w
 theorem OC.differentiableAt_iff_dbar_eq_zero {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     DifferentiableAt ℂ f z ↔ dbar f z = 0
@@ -57,7 +57,7 @@ theorem OC.dbar_cexp {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
 theorem OC.dz_dbar_eq_laplacian {f : ℂ → ℂ} {z : ℂ} (hf : ContDiffAt ℝ 2 f z) :
     dz (dbar f) z = (1 / 4 : ℂ) * Laplacian.laplacian f z
 theorem OC.dz_dbar_cplx {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) : dz (dbar (cplx φ)) z = (lap φ z : ℂ)
-theorem OC.fderiv_real_eq_two_re_dz {φ : ℂ → ℝ} {z : ℂ} (hφ : DifferentiableAt ℝ φ z) (w : ℂ) :
+theorem OC.fderiv_real_eq_two_re_dz (φ : ℂ → ℝ) (z w : ℂ) :
     fderiv ℝ φ z w = 2 * (dz (cplx φ) z * w).re
 theorem OC.lap_comp_normSq {F : ℝ → ℝ} {z : ℂ} (hF : ContDiffAt ℝ 2 F (‖z‖ ^ 2)) : …   -- radial Laplacian
 theorem OC.lap_log_normSq {z : ℂ} (hz : z ≠ 0) : lap (fun w ↦ Real.log (‖w‖ ^ 2)) z = 0
@@ -84,20 +84,20 @@ theorem OC.contDiff_cauchyTransform {β : ℂ → ℂ} (hβ : ContDiff ℝ (⊤ 
     ContDiff ℝ (⊤ : ℕ∞) (cauchyTransform β)
 theorem OC.continuous_cauchyTransform {f : ℂ → ℂ} (hf : Continuous f) (hc : HasCompactSupport f) :
     Continuous (cauchyTransform f)
-theorem OC.norm_cauchyTransform_le {f : ℂ → ℂ} {M R : ℝ} {c w : ℂ} (hf : Continuous f)
-    (hM : ∀ z, ‖f z‖ ≤ M) (hsupp : tsupport f ⊆ Metric.closedBall c R)
-    (hw : w ∈ Metric.closedBall c R) : ‖cauchyTransform f w‖ ≤ 4 * M * R
-theorem OC.differentiableOn_cauchyTransform {f : ℂ → ℂ} (hf : Integrable f) (hc : HasCompactSupport f)
-    {U : Set ℂ} (hU : IsOpen U) (hdisj : Disjoint (tsupport f) U) : DifferentiableOn ℂ (cauchyTransform f) U
+theorem OC.norm_cauchyTransform_le {f : ℂ → ℂ} {M R : ℝ} {c w : ℂ} (hM : ∀ z, ‖f z‖ ≤ M)
+    (hsupp : tsupport f ⊆ Metric.closedBall c R) (hw : w ∈ Metric.closedBall c R) :
+    ‖cauchyTransform f w‖ ≤ 4 * M * R
+theorem OC.differentiableOn_cauchyTransform {f : ℂ → ℂ} (hf : Integrable f) {U : Set ℂ}
+    (hdisj : Disjoint (tsupport f) U) : DifferentiableOn ℂ (cauchyTransform f) U
 theorem OC.integral_mul_cauchyTransform_comm {f g : ℂ → ℂ} (hf : Integrable f) (hg : Continuous g)
     (hgc : HasCompactSupport g) : ∫ w, g w * cauchyTransform f w = -∫ z, f z * cauchyTransform g z
 lemma OC.lintegral_inv_norm_sub_le_of_set (K : Set ℂ) (z : ℂ) :
     ∫⁻ w in K, ENNReal.ofReal ‖w - z‖⁻¹ ≤ ENNReal.ofReal (2 * Real.pi) + volume K
 lemma OC.locallyIntegrable_inv_complex : LocallyIntegrable (fun z : ℂ ↦ z⁻¹)
 ```
-`cauchyTransform f = (1/π) (z⁻¹ ⋆ f)` (`OC.cauchyTransform_eq_convolution`). Note: the hypothesis `hf` of
-`norm_cauchyTransform_le` and `hc`, `hU` of `differentiableOn_cauchyTransform` are unused in the vendored proofs
-(linter warnings), harmless.
+`cauchyTransform f = (1/π) (z⁻¹ ⋆ f)` (`OC.cauchyTransform_eq_convolution`). (The hypotheses `hf` of
+`norm_cauchyTransform_le` and `hc`, `hU` of `differentiableOn_cauchyTransform` in MR1949832 were unused and have been
+removed from the vendored copy; see `VENDORED.md`.)
 
 ## 3. Weyl's lemma for `∂̄` and weak solutions (`Foundations/Weyl.lean`)
 
@@ -280,7 +280,6 @@ theorem OC.exists_rect_partition {ν : Measure ℂ} (hre : ∀ x : ℝ, ν {w | 
     (P : ℝ → ℝ → ℝ → ℝ → Prop)
     (hP : ∀ x₁ x₂ y₁ y₂ x₁' x₂' y₁' y₂' : ℝ, P x₁ x₂ y₁ y₂ → x₁ ≤ x₁' → x₂' ≤ x₂ → y₁ ≤ y₁' →
       y₂' ≤ y₂ → P x₁' x₂' y₁' y₂')
-    (hfin : ∀ x₁ x₂ y₁ y₂ : ℝ, P x₁ x₂ y₁ y₂ → ν (rect x₁ x₂ y₁ y₂) < ∞)
     (C₀ : ℕ) (hC₀ : ∀ x₁ x₂ y₁ y₂ : ℝ, IsRectLE 3 x₁ x₂ y₁ y₂ → P x₁ x₂ y₁ y₂ →
       (C₀ : ℝ≥0∞) < ν (rect x₁ x₂ y₁ y₂) → 1 < ν (midThird x₁ x₂ y₁ y₂))
     (σ : ℝ → ℝ → ℝ → ℝ → ℝ) (C_E κ : ℝ) (hκ : 0 < κ)
@@ -301,7 +300,7 @@ theorem OC.exists_rect_partition {ν : Measure ℂ} (hre : ∀ x : ℝ, ν {w | 
 ```
 A rectangle of integer mass `n`, of side ratio `≤ 3`, is cut into `n` rectangles of mass 1 with side ratio bounded by
 `rectRatioBound C₀ C_E κ`, each inside a "parent" of mass `≤ C₀`. For a global doubling μ (M05): `hre`, `him` are
-`IsDoublingMeasure.measure_re_eq/im_eq`; `P := fun _ _ _ _ ↦ True` works (`hfin`: rectangles are bounded); `hσ` holds
+`IsDoublingMeasure.measure_re_eq/im_eq`; `P := fun _ _ _ _ ↦ True` works; `hσ` holds
 with `σ := max (x₂ − x₁) (y₂ − y₁)`, `κ = 1`, `C_E = Cd³` (`ν(B(w,4r)) ≤ Cd³ ν(B(w,r/2))`,
 `IsDoublingMeasure.measure_ball_two_pow_le` with `k = 3`, `2³ (r/2) = 4r`)
 at all scales; `hC₀` (a heavy rectangle has heavy middle third) is the content of the paper's stopping argument.
