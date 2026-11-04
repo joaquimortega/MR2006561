@@ -12,7 +12,7 @@ open scoped ENNReal NNReal
 
 noncomputable section
 
-namespace MMO
+namespace MMO.Cells
 
 /-- **(G1) far threshold**: for every `T` there is `L₀ ≥ 1` such that `|z - c| ≥ L₀ ρ(z)`
 implies `|z - c| ≥ T ρ(c)`. -/
@@ -179,4 +179,4 @@ theorem exists_series_bound (Cd : ℝ≥0) (hδ : 0 < δ) :
 
 end Centres
 
-end MMO
+end MMO.Cells

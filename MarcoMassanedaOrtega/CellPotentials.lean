@@ -32,6 +32,7 @@ by Theorems 17 and 41).
 
 open MeasureTheory Metric Set Complex Filter Topology
 open scoped ENNReal NNReal
+open MMO.Cells
 
 noncomputable section
 
@@ -215,46 +216,46 @@ namespace IsBalancedCells
 variable {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ} {c : ℕ → ℂ} {α β : ℕ → Measure ℂ}
   {Λ : ℕ → Finset ℂ}
 
-theorem M_nonneg (hC : IsBalancedCells μ δ A M E m c α β Λ) : 0 ≤ M :=
+private theorem M_nonneg (hC : IsBalancedCells μ δ A M E m c α β Λ) : 0 ≤ M :=
   (Nat.cast_nonneg _).trans (hC.card_le 0)
 
-theorem isFiniteMeasure_α (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem isFiniteMeasure_α (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     IsFiniteMeasure (α k) :=
   ⟨(hC.measure_α_le k).trans_lt ENNReal.ofReal_lt_top⟩
 
-theorem isFiniteMeasure_β (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem isFiniteMeasure_β (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     IsFiniteMeasure (β k) :=
   ⟨(hC.measure_β_le k).trans_lt ENNReal.ofReal_lt_top⟩
 
-theorem closedBall_subset (μ : Measure ℂ) (A : ℝ) (c : ℕ → ℂ) (k : ℕ) :
+private theorem closedBall_subset (μ : Measure ℂ) (A : ℝ) (c : ℕ → ℂ) (k : ℕ) :
     closedBall (c k) (A * massRadius μ (c k)) ⊆
       closedBall (c k) (max A 0 * massRadius μ (c k)) :=
   closedBall_subset_closedBall
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
 
-theorem support_α' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem support_α' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     α k (closedBall (c k) (max A 0 * massRadius μ (c k)))ᶜ = 0 :=
   measure_mono_null (compl_subset_compl.2 (closedBall_subset μ A c k)) (hC.support_α k)
 
-theorem support_β' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem support_β' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     β k (closedBall (c k) (max A 0 * massRadius μ (c k)))ᶜ = 0 :=
   measure_mono_null (compl_subset_compl.2 (closedBall_subset μ A c k)) (hC.support_β k)
 
-theorem atoms_mem' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) (w : ℂ) (hw : w ∈ Λ k) :
+private theorem atoms_mem' (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) (w : ℂ) (hw : w ∈ Λ k) :
     dist w (c k) ≤ max A 0 * massRadius μ (c k) :=
   (hC.atoms_mem k w hw).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
 
-theorem toReal_α_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem toReal_α_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     (α k univ).toReal ≤ M :=
   ENNReal.toReal_le_of_le_ofReal hC.M_nonneg (hC.measure_α_le k)
 
-theorem toReal_β_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem toReal_β_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     (β k univ).toReal ≤ M :=
   ENNReal.toReal_le_of_le_ofReal hC.M_nonneg (hC.measure_β_le k)
 
 /-- Mass balance (the moment of order `0`). -/
-theorem mass_balance (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) (k : ℕ) :
+private theorem mass_balance (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) (k : ℕ) :
     (α k univ).toReal = (β k univ).toReal + (Λ k).card := by
   have h0 := hC.moments k 0 hm
   simp only [pow_zero, Finset.sum_const, nsmul_eq_mul, mul_one, integral_const,
@@ -264,7 +265,7 @@ theorem mass_balance (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤
   exact_mod_cast h1
 
 /-- The cell bound far from the cell. -/
-theorem abs_cellPot_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ}
+private theorem abs_cellPot_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ}
     (h : 2 * max A 0 * massRadius μ (c k) ≤ dist z (c k)) :
     |cellPot α β Λ k z| ≤ 6 * M * (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m := by
   have := hC.isFiniteMeasure_α k
@@ -287,7 +288,7 @@ theorem abs_cellPot_le (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 �
 end IsBalancedCells
 
 /-- `ρ/d ≤ 2 (1 + d/ρ)⁻¹` for `0 < ρ ≤ d`. -/
-theorem div_le_two_mul_inv_one_add {ρ d : ℝ} (hρ : 0 < ρ) (hd : ρ ≤ d) :
+private theorem div_le_two_mul_inv_one_add {ρ d : ℝ} (hρ : 0 < ρ) (hd : ρ ≤ d) :
     ρ / d ≤ 2 * (1 + d / ρ)⁻¹ := by
   have hd0 : 0 < d := hρ.trans_le hd
   have h1 : ρ / d ≤ 1 := (div_le_one hd0).2 hd
@@ -296,7 +297,7 @@ theorem div_le_two_mul_inv_one_add {ρ d : ℝ} (hρ : 0 < ρ) (hd : ρ ≤ d) :
   linarith
 
 /-- The far-field cell bound in the summable form. -/
-theorem IsBalancedCells.abs_cellPot_le_series {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+private theorem IsBalancedCells.abs_cellPot_le_series {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingMeasure μ Cd) (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m)
     {k : ℕ} {z : ℂ} (h : max (2 * max A 0) 1 * massRadius μ (c k) ≤ dist z (c k)) :
@@ -370,7 +371,7 @@ theorem balancedCells_farField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       _ ≤ K * C₆ + 1 := by linarith
 
 /-- Near cells: the diffuse part plus the atoms, at the scale `ρ(z)`. -/
-theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+private theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hμ : IsDoublingMeasure μ Cd)
     (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm : 1 ≤ m) {k : ℕ} {z : ℂ} {B : ℝ}
     (hz : z ∉ Λ k)
@@ -648,7 +649,7 @@ variable {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ} {c : ℕ → ℂ} {α β 
   {Λ : ℕ → Finset ℂ}
 
 /-- Each cell potential is continuous off its atoms. -/
-theorem continuousAt_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k : ℕ} {z : ℂ}
+private theorem continuousAt_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k : ℕ} {z : ℂ}
     (hz : z ∉ Λ k) : ContinuousAt (cellPot α β Λ k) z := by
   have h1 := (hC.tame_α k).continuous_logPot.continuousAt (x := z)
   have h2 := (hC.tame_β k).continuous_logPot.continuousAt (x := z)
@@ -659,12 +660,12 @@ theorem continuousAt_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k 
       (norm_ne_zero_iff.2 hne) :)
   exact (h1.sub h2).sub h3
 
-theorem continuousOn_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k : ℕ} {s : Set ℂ}
+private theorem continuousOn_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) {k : ℕ} {s : Set ℂ}
     (hs : ∀ z ∈ s, z ∉ Λ k) : ContinuousOn (cellPot α β Λ k) s :=
   fun z hz ↦ (hC.continuousAt_cellPot (hs z hz)).continuousWithinAt
 
 /-- Each cell potential is locally integrable. -/
-theorem locallyIntegrable_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
+private theorem locallyIntegrable_cellPot (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) :
     LocallyIntegrable (cellPot α β Λ k) := by
   have h1 := (hC.tame_α k).continuous_logPot.locallyIntegrable (μ := volume)
   have h2 := (hC.tame_β k).continuous_logPot.locallyIntegrable (μ := volume)
@@ -677,7 +678,7 @@ end IsBalancedCells
 
 /-- **Local control of the tail**: around every point, all but finitely many cells are
 uniformly far, with a summable bound. -/
-theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+private theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     ∃ m₀ : ℕ, 1 ≤ m₀ ∧ ∀ m : ℕ, m₀ ≤ m → ∀ (A M E : ℝ) (μ : Measure ℂ),
       IsDoublingMeasure μ Cd → ∀ (c : ℕ → ℂ) (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ),
       IsBalancedCells μ δ A M E m c α β Λ → ∀ (z₀ : ℂ) (R : ℝ), ∃ (F : Finset ℕ) (b : ℕ → ℝ),
@@ -744,7 +745,7 @@ theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     linarith
 
 /-- Local decomposition `U = Σ_{k ∈ F} cellPot k + tail` on a disc, with a continuous tail. -/
-theorem IsBalancedCells.local_decomposition {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+private theorem IsBalancedCells.local_decomposition {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
     (hC : IsBalancedCells μ δ A M E m c α β Λ) {z₀ : ℂ} {R : ℝ} {F : Finset ℕ} {b : ℕ → ℝ}
     (hb0 : ∀ k, 0 ≤ b k) (hb : Summable b)
@@ -774,7 +775,7 @@ theorem IsBalancedCells.local_decomposition {μ : Measure ℂ} {δ A M E : ℝ} 
     exact tsum_eq_sum_add_tsum_ite hsum F
 
 /-- The distributional Laplacian of one cell potential. -/
-theorem IsBalancedCells.integral_cellPot_mul_laplacian {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+private theorem IsBalancedCells.integral_cellPot_mul_laplacian {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
     (hC : IsBalancedCells μ δ A M E m c α β Λ) (k : ℕ) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) :
@@ -956,7 +957,7 @@ theorem balancedCells_laplacian (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
 /-! ## The multiplier -/
 
 /-- A test function supported in `D̄(z₀, R)` vanishes on the cells that are far from `D̄(z₀, R)`. -/
-theorem IsBalancedCells.eq_zero_of_far {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+private theorem IsBalancedCells.eq_zero_of_far {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
     {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
     (hC : IsBalancedCells μ δ A M E m c α β Λ) {z₀ : ℂ} {R : ℝ} {k : ℕ}
     (hk : ∀ z ∈ closedBall z₀ R, max A 0 * massRadius μ (c k) < dist z (c k))
@@ -976,7 +977,7 @@ theorem IsBalancedCells.eq_zero_of_far {μ : Measure ℂ} {δ A M E : ℝ} {m : 
     exact hfarχ ζ hζ
 
 /-- A simple zero: analytic order `1` gives a nonzero derivative. -/
-theorem deriv_ne_zero_of_analyticOrderAt_eq_one {g : ℂ → ℂ} {w : ℂ} (hg : AnalyticAt ℂ g w)
+private theorem deriv_ne_zero_of_analyticOrderAt_eq_one {g : ℂ → ℂ} {w : ℂ} (hg : AnalyticAt ℂ g w)
     (h : analyticOrderAt g w = 1) : deriv g w ≠ 0 := by
   obtain ⟨h₁, hh₁, hh₁w, hev⟩ := (hg.analyticOrderAt_eq_natCast (n := 1)).1 (by simpa using h)
   have hd : HasDerivAt (fun z ↦ (z - w) ^ 1 • h₁ z) (h₁ w) w := by

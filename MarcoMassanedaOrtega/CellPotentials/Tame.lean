@@ -12,7 +12,7 @@ open scoped ENNReal NNReal
 
 noncomputable section
 
-namespace MMO
+namespace MMO.Cells
 
 /-- **No atoms**: a measure with bounded logarithmic energy at the scale `ρ_μ` (`μ` doubling)
 has no atoms. -/
@@ -380,4 +380,4 @@ theorem continuous_logPot_of_le_smul {Cd : ℝ≥0} {C₅ : ℝ}
     _ < η + η + η := by gcongr <;> linarith
     _ = ε := by rw [hη]; ring
 
-end MMO
+end MMO.Cells

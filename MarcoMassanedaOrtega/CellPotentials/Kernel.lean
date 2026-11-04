@@ -16,7 +16,7 @@ open scoped ENNReal NNReal
 
 noncomputable section
 
-namespace MMO
+namespace MMO.Cells
 
 /-- Taylor polynomial of degree `< m` of `ζ ↦ log|z − ζ|` at `c`
 (copied from `../MR1949832`, `OC.taylorPlane`). -/
@@ -192,4 +192,4 @@ theorem tsum_eq_sum_add_tsum_ite {f : ℕ → ℝ} (hf : Summable f) (G : Finset
   congr 1
   exact Finset.sum_congr rfl fun i hi ↦ by simp [hi]
 
-end MMO
+end MMO.Cells
