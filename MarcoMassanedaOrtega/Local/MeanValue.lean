@@ -84,7 +84,8 @@ theorem enorm_mul_volume_le_lintegral_annulus {G : ℂ → ℂ} {c : ℂ} {r' s 
       simp [Real.volume_Ioc]
     have hf1 : ∫⁻ θ in Ioc 0 (2 * Real.pi), f (circleMap c τ θ) =
         ∫⁻ θ in Ioc 0 (2 * Real.pi), ‖G (circleMap c τ θ)‖ₑ :=
-      setLIntegral_congr_fun measurableSet_Ioc (fun θ _ ↦ by rw [hf_def, indicator_of_mem (hcirc θ)])
+      setLIntegral_congr_fun measurableSet_Ioc
+        (fun θ _ ↦ by rw [hf_def, indicator_of_mem (hcirc θ)])
     rw [hg1, hf1]
     have hsub : closedBall c |τ| ⊆ ball c s := by
       rw [abs_of_pos hτ.1]; exact closedBall_subset_ball hτ.2
