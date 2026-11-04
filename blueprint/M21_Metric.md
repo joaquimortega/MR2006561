@@ -11,12 +11,14 @@
 **Depends on:**
 - **M00** (`Defs.lean`, `Basic.lean`): uses `massRadius`, `IsRhoSeparated`, `IsDoublingMeasure`, `qdist`.
 - **M02** (`Doubling/Basic.lean`): uses `massRadius_nonneg` (§2, §4.1; no hypothesis on `μ`),
-  `IsDoublingMeasure.massRadius_pos` (§4.2–4.4), `IsDoublingMeasure.continuous_massRadius` (§4.2, §4.3: continuity of
-  the integrands), `massRadius_comparison` (second inequality in §4.2, first inequality in §4.3).
+  `IsDoublingMeasure.massRadius_pos` (§4.2–4.4), `continuous_massRadius_any` (§4.2, §4.3: continuity of
+  the integrands; the formal proof uses this hypothesis-free form), `massRadius_comparison` (second inequality in §4.2,
+  first inequality in §4.3).
 - **Mathlib:** `intervalIntegral.integral_nonneg`, `intervalIntegral.integral_comp_sub_left`,
-  `intervalIntegral.integral_mono_on`, `intervalIntegral.integral_hasDerivAt_right`,
-  `image_norm_le_of_norm_deriv_right_le_deriv_boundary`, `ciInf_le`, `le_ciInf`, `List.reverse_cons`,
-  `Real.rpow_le_rpow`, `Real.rpow_le_rpow_of_exponent_le`.
+  `intervalIntegral.integral_mono_on`, `Continuous.integral_hasStrictDerivAt`,
+  `image_le_of_deriv_right_le_deriv_boundary`, `DifferentiableAt.norm`, `norm_deriv_le_of_lipschitz`,
+  `ciInf_le`, `le_ciInf`, `le_ciInf_add_ciInf`, `Function.Surjective.iInf_comp`, `List.reverse_cons`,
+  `Real.rpow_le_rpow`, `Real.rpow_le_rpow_of_exponent_le`, `Real.mul_rpow`, `Real.rpow_add`.
 
 **Used by:** nobody (README §2.5: the project works with `qdist`). It documents that the replacement of `d_φ` by
 `qdist` is harmless and records the error in Lemma 4(b).
@@ -158,7 +160,7 @@ monotone in `q` (`q/(1+q)^{1−δ_c} = q^{δ_c}(q/(1+q))^{1−δ_c}`), `rhoDist 
 `ε ≤ C₁ qdist μ a b`; so `qdist μ a b ≥ min(1, ε/C₁)`, i.e. `|a−b| ≥ min(1, ε/C₁) ρ(a)`. By `rhoDist_comm` the same
 holds with `ρ(b)`. So Λ is ρ-separated with `δ₀ := min(1, ε/C₁)`.
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Metric.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Metric.lean`, proofs omitted)
 
 ```lean
 import MarcoMassanedaOrtega.Doubling.Basic
@@ -198,18 +200,108 @@ paths `z = z₀, z₁, …, z_n, z_{n+1} = ζ`. -/
 def rhoDist (μ : Measure ℂ) (z ζ : ℂ) : ℝ :=
   ⨅ l : List ℂ, polyLength μ (z :: (l ++ [ζ]))
 
-theorem segLength_nonneg (μ : Measure ℂ) (a b : ℂ) : 0 ≤ segLength μ a b := sorry
+/-! ## Elementary properties of polygonal lengths -/
 
-theorem rhoDist_nonneg (μ : Measure ℂ) (z ζ : ℂ) : 0 ≤ rhoDist μ z ζ := sorry
+theorem segLength_nonneg (μ : Measure ℂ) (a b : ℂ) : 0 ≤ segLength μ a b :=
+  mul_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg zero_le_one
+    fun _ _ ↦ inv_nonneg.2 (massRadius_nonneg μ _))
 
-theorem rhoDist_le_segLength (μ : Measure ℂ) (z ζ : ℂ) : rhoDist μ z ζ ≤ segLength μ z ζ := sorry
+private theorem polyLength_nonneg (μ : Measure ℂ) : ∀ L : List ℂ, 0 ≤ polyLength μ L
+  | a :: b :: l => add_nonneg (segLength_nonneg μ a b) (polyLength_nonneg μ (b :: l))
+  | [] => by simp [polyLength]
+  | [_] => by simp [polyLength]
 
-theorem rhoDist_self (μ : Measure ℂ) (z : ℂ) : rhoDist μ z z = 0 := sorry
+private theorem bddBelow_polyLength (μ : Measure ℂ) (z ζ : ℂ) :
+    BddBelow (range fun l : List ℂ ↦ polyLength μ (z :: (l ++ [ζ]))) :=
+  ⟨0, by rintro _ ⟨l, rfl⟩; exact polyLength_nonneg μ _⟩
 
-theorem rhoDist_comm (μ : Measure ℂ) (z ζ : ℂ) : rhoDist μ z ζ = rhoDist μ ζ z := sorry
+private theorem rhoDist_le_polyLength (μ : Measure ℂ) (z ζ : ℂ) (l : List ℂ) :
+    rhoDist μ z ζ ≤ polyLength μ (z :: (l ++ [ζ])) :=
+  ciInf_le (bddBelow_polyLength μ z ζ) l
+
+theorem rhoDist_nonneg (μ : Measure ℂ) (z ζ : ℂ) : 0 ≤ rhoDist μ z ζ :=
+  le_ciInf fun _ ↦ polyLength_nonneg μ _
+
+theorem rhoDist_le_segLength (μ : Measure ℂ) (z ζ : ℂ) : rhoDist μ z ζ ≤ segLength μ z ζ := by
+  …
+
+theorem rhoDist_self (μ : Measure ℂ) (z : ℂ) : rhoDist μ z z = 0 :=
+  le_antisymm ((rhoDist_le_segLength μ z z).trans_eq (by simp [segLength]))
+    (rhoDist_nonneg μ z z)
+
+/-- `segLength` is symmetric (substitution `t ↦ 1 - t`). -/
+private theorem segLength_comm (μ : Measure ℂ) (a b : ℂ) :
+    segLength μ a b = segLength μ b a := by
+  …
+
+/-- Concatenation of polygonal paths at a common vertex. -/
+private theorem polyLength_append (μ : Measure ℂ) (w : ℂ) (B : List ℂ) :
+    ∀ A : List ℂ, polyLength μ (A ++ [w]) + polyLength μ (w :: B) = polyLength μ (A ++ w :: B)
+  | [] => by simp [polyLength]
+  | [a] => by simp [polyLength]
+  | a :: b :: A => by
+    have h := polyLength_append μ w B (b :: A)
+    simp only [List.cons_append, polyLength] at h ⊢
+    linarith
+
+private theorem polyLength_reverse (μ : Measure ℂ) :
+    ∀ L : List ℂ, polyLength μ L.reverse = polyLength μ L
+  | [] => rfl
+  | [_] => rfl
+  | a :: b :: L => by
+    have h1 := polyLength_reverse μ (b :: L)
+    have h2 := polyLength_append μ b [a] L.reverse
+    have h3 : (a :: b :: L).reverse = L.reverse ++ b :: [a] := by simp
+    rw [h3, ← h2, ← List.reverse_cons, h1]
+    simp only [polyLength, segLength_comm μ b a]
+    ring
+
+theorem rhoDist_comm (μ : Measure ℂ) (z ζ : ℂ) : rhoDist μ z ζ = rhoDist μ ζ z := by
+  …
 
 theorem rhoDist_triangle (μ : Measure ℂ) (z w ζ : ℂ) :
-    rhoDist μ z ζ ≤ rhoDist μ z w + rhoDist μ w ζ := sorry
+    rhoDist μ z ζ ≤ rhoDist μ z w + rhoDist μ w ζ := by
+  …
+
+/-! ## The radial potential: lower bound for `d_φ` (blueprint §4.3) -/
+
+/-- For a continuous `g ≥ 0` with `g(|w - z|) ≤ ρ(w)⁻¹`, the potential
+`G(s) = ∫₀ˢ g` satisfies `G(|b - z|) - G(|a - z|) ≤ segLength μ a b`. -/
+private theorem sub_le_segLength {μ : Measure ℂ} (hρ : ∀ w, 0 < massRadius μ w) {z : ℂ}
+    {g : ℝ → ℝ} (hg : Continuous g) (hg0 : ∀ u, 0 ≤ g u)
+    (hgρ : ∀ w, g ‖w - z‖ ≤ (massRadius μ w)⁻¹) (a b : ℂ) :
+    (∫ u in (0 : ℝ)..‖b - z‖, g u) - ∫ u in (0 : ℝ)..‖a - z‖, g u ≤ segLength μ a b := by
+  …
+
+/-- Telescoping the segment bound along a polygonal path. -/
+private theorem sub_le_polyLength {μ : Measure ℂ} (F : ℂ → ℝ)
+    (hF : ∀ a b, F b - F a ≤ segLength μ a b) :
+    ∀ (l : List ℂ) (a c : ℂ), F c - F a ≤ polyLength μ (a :: (l ++ [c]))
+  | [], a, c => by simpa [polyLength] using hF a c
+  | b :: l, a, c => by
+    have h1 := sub_le_polyLength F hF l b c
+    have h2 := hF a b
+    simp only [List.cons_append, polyLength] at h1 ⊢
+    linarith
+
+private theorem integral_le_rhoDist {μ : Measure ℂ} (hρ : ∀ w, 0 < massRadius μ w) {z : ℂ}
+    {g : ℝ → ℝ} (hg : Continuous g) (hg0 : ∀ u, 0 ≤ g u)
+    (hgρ : ∀ w, g ‖w - z‖ ≤ (massRadius μ w)⁻¹) (ζ : ℂ) :
+    ∫ u in (0 : ℝ)..‖ζ - z‖, g u ≤ rhoDist μ z ζ := by
+  …
+
+/-- The lower bound (L) and the upper bound (U) of blueprint §4.2–4.3, for the constants of
+`massRadius_comparison`: with `q = |z - ζ|/ρ(z)`,
+`q / (A (1 + q)^{1-δ}) ≤ d_φ(z, ζ) ≤ A q (1 + q)^η`. -/
+private theorem rhoDist_bounds {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {A δ η : ℝ} (hA : 1 ≤ A) (hδ1 : δ < 1) (hη : 0 < η)
+    (hcomp : ∀ z ζ : ℂ, massRadius μ ζ ≤ A * massRadius μ z * (1 + qdist μ z ζ) ^ (1 - δ) ∧
+      massRadius μ z ≤ A * massRadius μ ζ * (1 + qdist μ z ζ) ^ η) (z ζ : ℂ) :
+    qdist μ z ζ / (A * (1 + qdist μ z ζ) ^ (1 - δ)) ≤ rhoDist μ z ζ ∧
+      rhoDist μ z ζ ≤ A * qdist μ z ζ * (1 + qdist μ z ζ) ^ η := by
+  …
+
+/-! ## Lemma 4 -/
 
 /-- **Lemma 4(a)** (p. 869): at bounded scale, `d_φ(z, ζ) ≃ |z - ζ|/ρ(z)`:
 for every `r` there is `C` (depending on `Cd`, `r`) with
@@ -217,7 +309,8 @@ for every `r` there is `C` (depending on `Cd`, `r`) with
 theorem lemma4a (Cd : ℝ≥0) (r : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z ζ : ℂ,
       dist z ζ ≤ r * massRadius μ z →
-        C⁻¹ * qdist μ z ζ ≤ rhoDist μ z ζ ∧ rhoDist μ z ζ ≤ C * qdist μ z ζ := sorry
+        C⁻¹ * qdist μ z ζ ≤ rhoDist μ z ζ ∧ rhoDist μ z ζ ≤ C * qdist μ z ζ := by
+  …
 
 /-- **Lemma 4(b)** (p. 869), corrected: there is `δ ∈ (0, 1)` (depending on `Cd`) such that for
 every `r > 0`, `C⁻¹ (|z-ζ|/ρ(z))^δ ≤ d_φ(z,ζ) ≤ C (|z-ζ|/ρ(z))^{1/δ}` if `|z - ζ| > rρ(z)`.
@@ -226,13 +319,14 @@ The paper prints the upper exponent `2 - δ`, which is false in general (NOTEBOO
 theorem lemma4b (Cd : ℝ≥0) :
     ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ r : ℝ, 0 < r → ∃ C : ℝ, 0 < C ∧
       ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z ζ : ℂ, r * massRadius μ z < dist z ζ →
-        C⁻¹ * qdist μ z ζ ^ δ ≤ rhoDist μ z ζ ∧ rhoDist μ z ζ ≤ C * qdist μ z ζ ^ (1 / δ) :=
-  sorry
+        C⁻¹ * qdist μ z ζ ^ δ ≤ rhoDist μ z ζ ∧ rhoDist μ z ζ ≤ C * qdist μ z ζ ^ (1 / δ) := by
+  …
 
 /-- (p. 869, after Lemma 4): `Λ` is `ρ`-separated iff `inf_{λ ≠ λ'} d_φ(λ, λ') > 0`. -/
 theorem isRhoSeparated_iff_rhoDist {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingMeasure μ Cd)
     (Λ : Set ℂ) :
-    IsRhoSeparated μ Λ ↔ ∃ ε : ℝ, 0 < ε ∧ ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → ε ≤ rhoDist μ a b := sorry
+    IsRhoSeparated μ Λ ↔ ∃ ε : ℝ, 0 < ε ∧ ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → ε ≤ rhoDist μ a b := by
+  …
 
 end MMO
 ```
@@ -244,3 +338,39 @@ end MMO
   the mean-value argument on the two subintervals where `γ(t) ≠ z` and use continuity.
 - `polyLength` is defined by structural recursion with the pattern `a :: b :: l`; the concatenation and reversal lemmas
   are proved by induction on the first list.
+
+### 6.1 The formal proof (implementation, 2026-11-04)
+
+**Status.** All nine statements are proved; `Metric.lean` has no `sorry` and builds without warnings. `#print axioms`
+of every statement: only `propext, Classical.choice, Quot.sound` (M02 is sorry-free). No unused hypotheses in the
+frozen statements.
+
+**Auxiliary lemmas** (all `private`, in `Metric.lean`):
+- list API: `polyLength_nonneg`, `bddBelow_polyLength`, `rhoDist_le_polyLength` (`ciInf_le`),
+  `segLength_comm` (substitution `t ↦ 1 − t`), `polyLength_append`
+  (`polyLength (A ++ [w]) + polyLength (w :: B) = polyLength (A ++ w :: B)`; the only induction needed: it gives the
+  triangle inequality and, with `B = [a]`, the step of `polyLength_reverse`);
+- (L): `sub_le_segLength` (the segment claim of §4.3 for an arbitrary continuous `g ≥ 0` with
+  `g(|w − z|) ≤ ρ(w)⁻¹` and `G = ∫₀ g`; only the one-sided bound `G(|b−z|) − G(|a−z|) ≤ segLength μ a b` is proved,
+  which is all the telescoping needs), `sub_le_polyLength` (telescoping, induction on the list),
+  `integral_le_rhoDist` (`G(|ζ − z|) ≤ rhoDist μ z ζ`);
+- `rhoDist_bounds`: (L) and (U) together, with the constants `A, δ, η` and the two inequalities of
+  `massRadius_comparison` as explicit hypotheses (so that `lemma4a`, `lemma4b` take them from one `obtain`).
+
+**Deviations from §4 (all minor).**
+- The envelope is `U(u) = Aρ(z)(1 + |u|/ρ(z))^{1−δ_c}` (with `|u|`), continuous and positive on all of `ℝ`, so
+  `Continuous.integral_hasStrictDerivAt` gives `G' = 1/U` everywhere; the same lemma differentiates
+  `B(t) = G(|a−z|) + |b−a| ∫₀ᵗ ρ(γ(u))⁻¹ du`. The fencing theorem used is the scalar one-sided
+  `image_le_of_deriv_right_le_deriv_boundary` (instead of the norm version).
+- Right derivative of `φ(t) = |γ(t) − z|`: at `γ(t) ≠ z`, `DifferentiableAt.norm` gives a derivative, bounded by
+  `|b − a|` via `norm_deriv_le_of_lipschitz` (`φ` is `|b−a|`-Lipschitz); no inner-product formula is needed. At
+  `γ(t) = z`, `φ(s) = (s − t)|b − a|` on `[t, ∞)` (`HasDerivWithinAt.congr_of_mem`).
+- `G(d) ≥ d/U(d)` by `intervalIntegral.integral_mono_on` against the constant `1/U(d)`.
+- `lemma4b`: `δ := min(δ_c, 1/(1+η))` (the `1/2` of §3 is not needed, `δ ≤ δ_c < 1`), and
+  `C := A(1 + 1/r)^{1/δ}` for both bounds. Both bounds use `1 + q ≤ (1 + 1/r) q` (from `q > r`), with no case split:
+  lower, `A(1+q)^{1−δ_c} ≤ A(1+q)^{1−δ} ≤ A(1+1/r)^{1−δ} q^{1−δ} ≤ C q^{1−δ}` and `q/q^{1−δ} = q^δ`;
+  upper, `A q (1+q)^η ≤ A(1+q)^{1+η} ≤ A(1+q)^{1/δ} ≤ C q^{1/δ}`.
+- `isRhoSeparated_iff_rhoDist` (⇒) uses the lower bound of `lemma4b` at `r = δ₀/2` (`q ≥ δ₀` gives
+  `rhoDist ≥ C⁻¹ δ₀^δ`) instead of the monotonicity of `q ↦ q/(1+q)^{1−δ_c}`.
+
+No new mistakes or gaps in the paper were found beyond the [NOTEBOOK] items of §1.
