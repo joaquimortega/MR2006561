@@ -42,24 +42,6 @@ theorem sigma_partition {n : ℕ → ℕ} (hn : ∀ j, 1 ≤ n j) (B : ℕ → S
   rw [e.surjective.iUnion_comp f, iUnion_sigma]
   exact iUnion_congr hfB
 
-/-- Bounded rectangles.  (Copied from `../MR1949832/OrtegaCerdaMultipliers/Partition/Lemma4.lean`,
-commit `0b811f4`, `OC.l4_rect_subset_ball`.) -/
-theorem rect_subset_ball (x₁ x₂ y₁ y₂ : ℝ) :
-    OC.rect x₁ x₂ y₁ y₂ ⊆ ball 0 (|x₁| + |x₂| + |y₁| + |y₂| + 1) := by
-  rintro z ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
-  rw [mem_ball_zero_iff]
-  have h0 := Complex.norm_le_abs_re_add_abs_im z
-  have : |z.re| ≤ |x₁| + |x₂| := by
-    rw [abs_le]; constructor <;> linarith [neg_abs_le x₁, le_abs_self x₂, abs_nonneg x₁, abs_nonneg x₂]
-  have : |z.im| ≤ |y₁| + |y₂| := by
-    rw [abs_le]; constructor <;> linarith [neg_abs_le y₁, le_abs_self y₂, abs_nonneg y₁, abs_nonneg y₂]
-  linarith
-
-/-- Rectangles have finite mass. -/
-theorem measure_rect_lt_top {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
-    (x₁ x₂ y₁ y₂ : ℝ) : μ (OC.rect x₁ x₂ y₁ y₂) < ∞ :=
-  (measure_mono (rect_subset_ball x₁ x₂ y₁ y₂)).trans_lt (hμ.measure_ball_lt_top _ _)
-
 /-- The side-ratio bound of the fine partition: `OC.rectRatioBound ⌈Cd⁵⌉ Cd³ 1`. -/
 def unitRatioBound (Cd : ℝ≥0) : ℝ :=
   OC.rectRatioBound ⌈(Cd : ℝ) ^ 5⌉₊ ((Cd : ℝ) ^ 3) 1
