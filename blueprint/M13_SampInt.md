@@ -701,8 +701,11 @@ M18's use — a bounded cluster around `z_k` — is a special case.)
 ### 5.1 `MarcoMassanedaOrtega/SampInt.lean`
 
 ```lean
-import MarcoMassanedaOrtega.WeakLimits
-import MarcoMassanedaOrtega.TheoremC
+import MarcoMassanedaOrtega.SampInt.Lemma27b
+import MarcoMassanedaOrtega.SampInt.Cutoff
+import MarcoMassanedaOrtega.SampInt.Interp
+import MarcoMassanedaOrtega.SampInt.Lemma29
+import MarcoMassanedaOrtega.SampInt.ApproxMain
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -736,29 +739,25 @@ def IsUniquenessSet (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (Λ :
   ∀ f : ℂ → ℂ, MemFock φ μ p f → (∀ a ∈ Λ, f a = 0) → f = 0
 
 theorem isSampling_iff_exists_isSamplingWith (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞)
-    (Λ : Set ℂ) : IsSampling φ μ p Λ ↔ ∃ C : ℝ≥0, 0 < C ∧ IsSamplingWith φ μ p Λ C := sorry
+    (Λ : Set ℂ) : IsSampling φ μ p Λ ↔ ∃ C : ℝ≥0, 0 < C ∧ IsSamplingWith φ μ p Λ C := Iff.rfl
 
 theorem IsInterpolatingWith.isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
     {Λ : Set ℂ} {M : ℝ≥0} (h : IsInterpolatingWith φ μ p Λ M) : IsInterpolating φ μ p Λ :=
-  sorry
+  fun v hv ↦ (h v hv).imp fun _ hf ↦ ⟨hf.1, hf.2.1⟩
 
 /-- **The interpolation constant** (paper, p. 864): an interpolating sequence interpolates with
 a bound `‖f‖ ≤ M ‖v‖`.  Proof by the Baire category theorem in `ℓ^p(Λ)`, normal families and
 Fatou's lemma. -/
 theorem IsInterpolating.exists_isInterpolatingWith {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
     {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
-    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M := sorry
+    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M :=
+  SampIntAux.exists_isInterpolatingWith_of_isInterpolating hφ hp h
 
 /-- A sampling sequence is a uniqueness set.  (The weight hypothesis matters: for `μ = 0` the
 measure `σ` vanishes and `∅` is sampling for every `p < ∞`.) -/
 theorem IsSampling.isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
-    (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ := sorry
-
-/-- An interpolating uniqueness set is sampling (paper, p. 896: "otherwise `Λ` would also be
-sampling"): the interpolant of `f|Λ` is `f` itself. -/
-theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ}
-    {p : ℝ≥0∞} {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p)
-    (hI : IsInterpolating φ μ p Λ) (hU : IsUniquenessSet φ μ p Λ) : IsSampling φ μ p Λ := sorry
+    (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ := by
+  …
 
 /-! ## Lemma 27 -/
 
@@ -766,36 +765,50 @@ theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ 
 `δ`-separated, `δ = δ(Cd, p, M)`. -/
 theorem lemma27a_uniform (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) (M : ℝ≥0) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ := sorry
+      ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ := by
+  …
 
 /-- **Lemma 27(a)** (p. 891): interpolating sequences are `ρ`-separated. -/
 theorem lemma27a {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
-    IsRhoSeparated μ Λ := sorry
+    IsRhoSeparated μ Λ := by
+  …
+
+/-- An interpolating uniqueness set is sampling (paper, p. 896: "otherwise `Λ` would also be
+sampling"): the interpolant of `f|Λ` is `f` itself. -/
+theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ}
+    {p : ℝ≥0∞} {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p)
+    (hI : IsInterpolating φ μ p Λ) (hU : IsUniquenessSet φ μ p Λ) : IsSampling φ μ p Λ := by
+  …
 
 /-- The counting bound in the proof of **Lemma 27(c)**: for `p < ∞`, a sampling sequence has at
 most `N` points in every disc `D^r(z)`, for some `r > 0`. -/
 theorem lemma27c_count {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hp' : p ≠ ∞) (h : IsSampling φ μ p Λ) :
-    ∃ (r : ℝ) (N : ℕ), 0 < r ∧ ∀ z : ℂ, (Λ ∩ rhoBall μ z r).encard ≤ N := sorry
+    ∃ (r : ℝ) (N : ℕ), 0 < r ∧ ∀ z : ℂ, (Λ ∩ rhoBall μ z r).encard ≤ N := by
+  …
 
 /-- **Lemma 27(c)** (p. 891): for `p < ∞`, a sampling sequence is a finite union of `ρ`-separated
 sequences. -/
 theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hp' : p ≠ ∞) (h : IsSampling φ μ p Λ) :
-    IsFiniteUnionRhoSeparated μ Λ := sorry
+    IsFiniteUnionRhoSeparated μ Λ := by
+  …
 
 /-- **Lemma 27(b)** (p. 891): a sampling sequence contains a `ρ`-separated sampling
 subsequence. -/
 theorem lemma27b {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsSampling φ μ p Λ) :
-    ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ IsSampling φ μ p Λ' := sorry
+    ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ IsSampling φ μ p Λ' :=
+  SampIntAux.lemma27b_aux hφ hp h (fun hpt ↦ lemma27c_count hφ hp hpt h)
+    (fun hpt ↦ lemma27c hφ hp hpt h)
 
 /-- **Lemma 27(d)** (p. 891): the discs `D^r(λ)`, `λ` in a `ρ`-separated sampling sequence,
 cover `ℂ` for some `r > 0`. -/
 theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsSampling φ μ p Λ)
-    (hsep : IsRhoSeparated μ Λ) : ∃ r : ℝ, 0 < r ∧ ⋃ a ∈ Λ, rhoBall μ a r = univ := sorry
+    (hsep : IsRhoSeparated μ Λ) : ∃ r : ℝ, 0 < r ∧ ⋃ a ∈ Λ, rhoBall μ a r = univ := by
+  …
 
 /-! ## Transfer between a weak limit and its approximants -/
 
@@ -804,7 +817,8 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
 theorem exists_cutoff : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 < R₁ → R₁ < R₂ →
     ∃ X : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) X ∧ (∀ z, 0 ≤ X z ∧ X z ≤ 1) ∧
       (∀ z, ‖z‖ ≤ R₁ → X z = 1) ∧ (∀ z, R₂ ≤ ‖z‖ → X z = 0) ∧
-      ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁) := sorry
+      ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁) :=
+  SampIntAux.exists_cutoff_aux
 
 /-- The product rule for `∂̄` with a smooth real cut-off (proof of Proposition 28(a)):
 `∂̄(f X) = f ∂̄X` weakly on `ℂ` for `f` entire and `X` smooth.  (From the vendored
@@ -812,7 +826,7 @@ theorem exists_cutoff : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 < R�
 theorem isWeakDbarSol_mul_smooth {f : ℂ → ℂ} (hf : Differentiable ℂ f) {X : ℂ → ℝ}
     (hX : ContDiff ℝ (⊤ : ℕ∞) X) :
     IsWeakDbarSol univ (fun z ↦ f z * (X z : ℂ)) (fun z ↦ f z * dbar (fun ζ ↦ (X ζ : ℂ)) z) :=
-  sorry
+  SampIntAux.isWeakDbarSol_mul_smooth_aux hf hX
 
 /-- **Transfer from the limit to the approximants** (the construction in the proof of
 Proposition 28(a), p. 892, and of Lemma 33, p. 897): a function `f ∈ F^p_{φ'}` of the limit space
@@ -831,7 +845,8 @@ theorem exists_approx_of_tendstoWeak {ι : Type*} {l : Filter ι} {Λs : ι → 
       fockNorm (φs i) (densityMeasure (ws i)) p G ≤
         fockNorm φ' (densityMeasure w') p f + ENNReal.ofReal η ∧
       seqNorm (φs i) p (Λs i) G ≤ seqNorm φ' p Λ' f + ENNReal.ofReal η ∧
-      ∀ z, ‖z‖ ≤ R → ‖G z - f z‖ ≤ η := sorry
+      ∀ z, ‖z‖ ≤ R → ‖G z - f z‖ ≤ η :=
+  SampIntAux.exists_approx_of_tendstoWeak_aux hp hreg hreg' hδ hsep hlim hf hη R
 
 /-- **Proposition 28(a), abstract form**: weak limits of uniformly separated sequences that are
 sampling with a common constant are sampling. -/
@@ -842,7 +857,8 @@ theorem isSampling_of_tendstoWeak {ι : Type*} {l : Filter ι} [l.NeBot] {Λs : 
     (hsep : ∀ i, IsRhoSeparatedWith (densityMeasure (ws i)) δ (Λs i))
     (hS : ∀ i, IsSamplingWith (φs i) (densityMeasure (ws i)) p (Λs i) C)
     (hlim : TendstoWeak Λs φs ws l Λ' φ' w') :
-    IsSampling φ' (densityMeasure w') p Λ' := sorry
+    IsSampling φ' (densityMeasure w') p Λ' := by
+  …
 
 /-- **Proposition 28(b), abstract form** (transfer from the approximants to the limit): weak
 limits of sequences that are interpolating with a common constant `M` are interpolating with
@@ -852,19 +868,22 @@ theorem isInterpolatingWith_of_tendstoWeak {Λs : ℕ → Set ℂ} {φs ws : ℕ
     (hreg : ∀ n, IsRegularWeight (φs n) (ws n) Cd K) (hreg' : IsRegularWeight φ' w' Cd K)
     (hI : ∀ n, IsInterpolatingWith (φs n) (densityMeasure (ws n)) p (Λs n) M)
     (hlim : TendstoWeak Λs φs ws atTop Λ' φ' w') :
-    IsInterpolatingWith φ' (densityMeasure w') p Λ' M := sorry
+    IsInterpolatingWith φ' (densityMeasure w') p Λ' M := by
+  …
 
 /-- **Proposition 28(a)** (p. 892). -/
 theorem proposition28a {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hsep : IsRhoSeparated (densityMeasure w) Λ)
     (hS : IsSampling φ (densityMeasure w) p Λ) (hL : IsWeakLimit φ w Λ φ' w' Λ') :
-    IsSampling φ' (densityMeasure w') p Λ' := sorry
+    IsSampling φ' (densityMeasure w') p Λ' := by
+  …
 
 /-- **Proposition 28(b)** (p. 892).  (The printed hypothesis "`Λ` `ρ`-separated" is automatic,
 Lemma 27(a).) -/
 theorem proposition28b {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hI : IsInterpolating φ (densityMeasure w) p Λ)
-    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ' := sorry
+    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ' := by
+  …
 
 /-! ## Lemma 29 and Corollary 30 -/
 
@@ -876,21 +895,23 @@ theorem exists_isWeakLimit_not_isUniquenessSet {φ w : ℂ → ℝ} {Cd : ℝ≥
     (hns : ∀ n : ℕ, ¬ IsSamplingWith (fun z ↦ (1 + ε n) * φ z)
       (ENNReal.ofReal (1 + ε n) • densityMeasure w) ∞ Λ ((n : ℝ≥0) + 1)) :
     ∃ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' ∧
-      ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
+      ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ' :=
+  SampIntAux.exists_isWeakLimit_not_isUniquenessSet_aux hφ ε hε hns
 
 /-- **Lemma 29** (p. 894). -/
 theorem lemma29 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ}
     (h : ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' →
       IsUniquenessSet φ' (densityMeasure w') ∞ Λ') :
     ∃ ε : ℝ, 0 < ε ∧
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
-  sorry
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ := by
+  …
 
 /-- **Corollary 30** (p. 894). -/
 theorem corollary30 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ) :
     IsSampling φ (densityMeasure w) ∞ Λ ↔ ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ),
-      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
+      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := by
+  …
 
 end MMO
 ```
@@ -1274,6 +1295,89 @@ end MMO
   `∑_k vol(E_{t_k})/t_k²`, comparing each `E_{t_k}` with the discs `D^r(a)` that meet it.
 - §4.6: the colouring is a `def` by well-founded recursion on `e a`; the bound `c(a) < N` comes from
   `Nat.find_min'`-style reasoning (`0, …, c(a)−1 ∈ U(a)`) and `Finset.card_le_card`.
+
+### 8.1 Implementation notes for `SampInt.lean` (formal proof, branch `impl/im-sampint`)
+
+All 21 declarations of `SampInt.lean` are proved; no frozen statement changed
+(`scripts/check_statements.py` reports no change; `isSampling_of_isInterpolating_of_isUniquenessSet` was moved after
+`lemma27a`, which it uses). The proofs depend on `sorryAx` only through upstream declarations that are still
+`sorry` in main at the time of writing: M09 `theorem18_strong` (via M06 `CellPotentials`), used by
+`lemma27c_count`, `lemma27c`, `lemma27b`, `lemma27d`, and M10 `theoremC_sigma_uniform` (same origin), used by
+`exists_approx_of_tendstoWeak`, `isSampling_of_tendstoWeak`, `proposition28a`, `corollary30`. All other theorems
+(including the Baire argument, Lemma 27(a), Proposition 28(b), Lemma 29) depend only on
+`propext, Classical.choice, Quot.sound`.
+
+**Files.** The frozen statements stay in `SampInt.lean`, whose proofs are short; the work is in seven auxiliary
+files under `MarcoMassanedaOrtega/SampInt/` (all names in the namespace `MMO.SampIntAux`, to avoid clashes):
+- `Basic.lean`: `continuous_of_isDoublingWeight`, `eLpNorm_restrict_le_fockNorm` (local norm ≤ global norm; needs
+  continuity, since a non-measurable function has infinite `eLpNorm`), `eq_zero_of_fockNorm_eq_zero`, `seqNorm_congr`,
+  `fockNorm_zero`, `memFock_zero`, the `ℓ^p` bridge `lpData`, `seqNorm_lpData`, `exists_lp_of_seqNorm_lt_top`, the Baire
+  proof `isClosed_interpSet`, `exists_isInterpolatingWith_of_isInterpolating`, `seqNorm_le_of_eq_zero_of_ne`,
+  `differentiable_dslope`, peak functions `exists_peak` and `fockNorm_le_of_le_decay` (§4.4), `encard_le_floor_of_le_ofReal`,
+  `seqNorm_rpow`, `exists_maximal_rhoSeparated` (Zorn).
+- `Lemma27b.lean`: `tsum_ite_eq_encard_mul`, `tsum_comp_le_of_mem_rhoBall` (bounded fibres),
+  `tsum_setLIntegral_le` (bounded overlap), `exists_near_of_maximal`, `eLpNorm_rpow_toReal`, `le_two_mul_of_le_add_mul`,
+  `lemma27b_aux` (Lemma 27(b) with the two consequences of 27(c) as hypotheses).
+- `Cutoff.lean`: `exists_abs_deriv_smoothTransition_le`, `norm_dbar_le`, `exists_cutoff_aux`,
+  `isWeakDbarSol_mul_smooth_aux`.
+- `Limits.lean`: `tlu_reindex`, `tlu_mul_of_tendsto_one`, `exists_pos_eventually_le`,
+  `finite_inter_closedBall_of_sep`, `finite_inter_closedBall_zero`, `seqNorm_le_of_injOn`.
+- `Interp.lean`: `isInterpolatingWith_of_tendstoWeak_aux` (§4.12, with the separation of the `Λ_n` as hypothesis).
+- `Lemma29.lean`: `exists_normalized_of_not_isSamplingWith`, `exists_isWeakLimit_not_isUniquenessSet_aux` (§4.14).
+- `Approx.lean`: `tsum_rpow_add_le` (Minkowski for `ℝ≥0∞` series), `seqNorm_le_add` (triangle inequality for
+  `seqNorm`, not in M07), `sq_le_of_abs_sub_le`, `eventually_close`, `eLpNorm_compare` (comparison of local norms of two
+  close weights), `exists_massRadius_le_rpow`, `exists_tail_le`, `dbar_eq_zero_of_eventuallyEq`, `exists_correction`
+  (§4.10 steps 2–3 for one weight), `fockNorm_eq_eLpNorm_of_continuous`, `eLpNorm_le_restrict_add_compl`;
+  `ApproxMain.lean`: `approx_values_fin` (estimate (c) of §4.10 for `p < ∞`, extracted to keep each declaration
+  within the default heartbeat budget), `exists_approx_of_tendstoWeak_aux` (§4.10).
+
+**Deviations from §4.**
+- §4.1, `IsSampling.isUniquenessSet`: the statement has no hypothesis `1 ≤ p`; the case `p = 0` is degenerate and
+  handled separately (`seqNorm φ 0 Λ f = 1`, `fockNorm φ μ 0 f = 0`, so no sequence is sampling for `p = 0`).
+- §4.2: as in the blueprint (Baire in `lp (fun _ : Λ ↦ ℂ) p`); the symmetrisation uses `(f₁ − f₂)/2` with the
+  interpolants of `u₀ ± u`; the final constant is `(2n/r).toNNReal`.
+- §4.3: Lemma 19(c) at the centre `a` on the annulus `D^1(a) ∖ D^{1/2}(a)`, as planned; `δ = 1/(4 max(1, C₁M))`.
+- §4.4–4.5: the peak functions are normalised once and for all (`exists_peak`); the decay is written with
+  `(1 + qdist)^{-m}` (real exponent) to match `lemma5b_sigma` and `corollary7`; the norm bound `fockNorm_le_of_le_decay`
+  is uniform in the weight for fixed `(Cd, p, m, C)`.
+- §4.6 (`lemma27c`): **no graph colouring.** Iterated maximal `δ'`-separated subsets (`δ' = r/(1+r)`):
+  `R₀ = Λ`, `R_{k+1} = R_k ∖ M(R_k)`, `M(T)` a maximal `δ'`-separated subset of `T` (Zorn). If `a ∈ R_N`, maximality
+  gives a `δ'`-neighbour `b_k ∈ M(R_k)` for each `k < N`; these are pairwise distinct and together with `a` lie in
+  `Λ ∩ D^r(a)`, contradicting `#(Λ ∩ D^r(a)) ≤ N`. So `R_N = ∅` and `Λ = ⋃_{k<N} M(R_k)`. No countability argument is
+  needed.
+- §4.7 (`lemma27b`): the fibre bound is proved by `∑_a G(b(a)) ≤ ∑_a ∑_{c∈Λ'} 1[a ∈ D^r(c)] G(c)` and swapping the
+  sums (`ENNReal.tsum_comm`), not with `Equiv.sigmaFiberEquiv`; `θ = min(1/4, r/4, (ε₀/C_osc)^{1/κ}/2)` with
+  `ε₀ = 1/(2C_s(N''+1))`; the sampling constant of `Λ'` is `2C_s(N + 1)`.
+- §4.8: `s = max(R, 1)` resp. `max(1, 2C_sC)`; `m` must also satisfy `m ≥ 1` for the case `p = ∞`.
+- §4.9 (`exists_cutoff`): **the blueprint's cut-off `smoothTransition((R₂ − |z|)/(R₂ − R₁))` is not smooth at
+  `z = 0` as a composition** (`|·|` is not differentiable there; it is constant near `0`, but this needs gluing).
+  We use `X(z) = smoothTransition((R₂² − |z|²)/(R₂² − R₁²))`, globally smooth; `|∂̄X| ≤ ‖DX‖ ≤ 2M R₂/(R₂² − R₁²)
+  ≤ 2M/(R₂ − R₁)` on the annulus (`M = sup |smoothTransition'|`), `0` elsewhere; `C₀ = 2M + 1`.
+- §4.10 (`exists_approx_of_tendstoWeak`):
+  * the case `l = ⊥` is trivial (the statement has no `[l.NeBot]`);
+  * **`R₂ = 2R₁` instead of `R₁²`, with the growth bound `ρ'(z) ≤ B R^β` on `D̄(0, R)`, `β < 1`, from M02
+    `remark1_five`** (`exists_massRadius_le_rpow`) instead of `massRadius_comparison`: then `|∂̄X| ρ' ≲ R₁^{β−1} → 0`;
+  * Theorem C is applied in the form `exists_correction` (admissibility with `p₀ = ∞`: the datum is continuous with
+    compact support); `G` is the holomorphic representative of `fX − u` (`OC.IsWeakDbarSol.exists_holomorphic`), and
+    `ũ = fX − G` is continuous, `= u` a.e.;
+  * all comparisons of the two weights on `D̄(0, 10R₁)` are packaged in `eventually_close` and `eLpNorm_compare`
+    (factor `e^θ(1+θ) ≤ 1 + ε`); a single error parameter `ε = min(1, η/(2F + 5 + S + 5C_BL))` controls all terms;
+  * (c) for `p < ∞`: the decomposition `Λ^{in} = Λ_i ∩ D̄(0, R₁/2)`, `Λ^{ann}`, `Λ^{out} = {|a| ≥ 6R₁}` (`3R₂`), with
+    the Euclidean separation for `eventually_tsum_le` from `exists_pos_eventually_le`; the sum over `Λ^{in}` is
+    compared at the level of `p`-th powers and `(a^p + b^p)^{1/p} ≤ a + b` (`ENNReal.rpow_add_le_add_rpow`);
+  * (c) for `p = ∞`, (b) for `p = ∞`: as in the blueprint (uniform continuity of `F'` on `D̄(0, R₂ + 1)`, (W2), and a
+    near-maximum point `z₀`).
+- §4.12: the transported data are `v(z) e^{φ_n(a) − φ'(z)}` at the point `a ∈ Λ_n` near `z ∈ Λ' ∩ D̄(0,k)`, so that
+  `‖v_k|Λ_n‖_{φ_n} ≤ ‖v|Λ'‖_{φ'}` exactly (`seqNorm_le_of_injOn`) and no factor `(1 + 1/(k+1))` is needed; the values
+  converge because `φ_n(a) → φ'(z)`.
+- §4.14: no sign hypothesis on `ε_n` is needed (only `ε_n → 0` in the limit; `tlu_mul_of_tendsto_one`); the identity
+  `|g_k| e^{−(1+ε)ψ_k} = |F(τζ)| e^{−(1+ε)φ(τζ)}` is checked directly from `Complex.norm_exp`.
+
+**[NOTEBOOK] candidates.** No new errata of the paper beyond S-1–S-31. Two remarks on the *blueprint* (not the
+paper): the cut-off of §4.9 must be built from `|z|²` (or glued near `0`) to be smooth; the choice `R₂ = R₁²` of §4.10
+is unnecessary (`R₂ = 2R₁` works with the sublinear growth of `ρ`).
+
+**Unused hypotheses of frozen statements.** None (the build has no linter warnings).
 
 ### 8.2 Implementation record: `NoSampInt.lean` (worktree `im-nosampint`, 2026-11-04)
 
