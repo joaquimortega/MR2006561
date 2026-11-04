@@ -231,7 +231,152 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
       MemFock (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h →
       ∀ z : ℂ, ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z))) ≤ ENNReal.ofReal C' *
         ∑' a : {w | g w = 0}, ENNReal.ofReal
-          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) :=
+          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) := by
+  classical
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  have hρ : ∀ z, 0 < massRadius μ z := hμ.massRadius_pos
+  obtain ⟨hne, hinv, hfd, hform, hfδ, hfM⟩ := dual_props hg hφ hC hδ
+  set M := 1 + 2 * C ^ 2 * max 1 R with hMdef
+  have hM0 : 0 < M := by positivity
+  set Z := {w | g w = 0} with hZ
+  set f : ℂ → ℂ → ℂ := fun a z ↦ dslope g a z / deriv g a with hf
+  have hZne : Z.Nonempty := by obtain ⟨w, hw, -⟩ := hg.dense 0; exact ⟨w, hw⟩
+  obtain ⟨m₆, -, h6⟩ := lemma6 Cd δ hδ
+  set k := ⌈m₆⌉₊ with hk
+  obtain ⟨C₆, hC₆, h6m⟩ := h6 k (Nat.le_ceil _)
+  set m' := max m (k + 1) with hm'
+  have hmm' : m ≤ m' := le_max_left _ _
+  have hkm' : k + 1 ≤ m' := le_max_right _ _
+  obtain ⟨C₁₈, hP⟩ := theorem18 φ μ hφ ε hε m'
+  set Cp := max C₁₈ 0 with hCp
+  have hCp0 : 0 ≤ Cp := le_max_right _ _
+  set c₀ := δ / (2 + δ) with hc₀
+  have hc₀0 : 0 < c₀ := by positivity
+  have hc₀δ : c₀ * (2 + δ) = δ := by rw [hc₀]; field_simp
+  refine ⟨2 * Cp * M + 1, by positivity, fun h hh z ↦ ?_⟩
+  obtain ⟨P, hPd, hP1, hPb⟩ := hP z
+  set ρz := massRadius μ z with hρz
+  have hρz0 : 0 < ρz := hρ z
+  -- the decay `b(ζ) = 1/(1 + (|ζ - z|/ρ(z))^{m'})`
+  set x : ℂ → ℝ := fun ζ ↦ dist ζ z / ρz with hx
+  have hx0 : ∀ ζ, 0 ≤ x ζ := fun ζ ↦ div_nonneg dist_nonneg hρz0.le
+  set bz : ℂ → ℝ := fun ζ ↦ 1 / (1 + x ζ ^ m') with hbz
+  have hbz0 : ∀ ζ, 0 ≤ bz ζ := fun ζ ↦ by have := hx0 ζ; positivity
+  have hbz1 : ∀ ζ, bz ζ ≤ 1 := fun ζ ↦ by
+    rw [hbz, div_le_one (by have := hx0 ζ; positivity)]
+    have := pow_nonneg (hx0 ζ) m'; linarith
+  -- sums over `Z` (Lemma 6)
+  set wz : ℂ → ℝ := fun a ↦ (1 + qdist μ z a) ^ (-(k : ℝ)) with hwz
+  have hwz0 : ∀ a, 0 ≤ wz a := fun a ↦
+    Real.rpow_nonneg (by have := qdist_nonneg μ z a; linarith) _
+  have hwsumE := (h6m μ hμ Z hg.separated z).1
+  have hwsum : Summable fun a : Z ↦ wz a :=
+    Incl.summable_of_tsum_ofReal_ne_top (fun a ↦ hwz0 _)
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hwsumE)
+  have hwtsum : ∑' a : Z, wz a ≤ C₆ := by
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a ↦ hwz0 _) hwsum] at hwsumE
+    exact (ENNReal.ofReal_le_ofReal_iff hC₆.le).1 hwsumE
+  have hxq : ∀ a, qdist μ z a = x a := fun a ↦ by rw [qdist, dist_comm]
+  have hB2 : ∀ a, (1 + x a) * bz a ≤ 2 ^ m' * wz a := by
+    intro a
+    have h1 := Incl.inv_one_add_pow_le (hx0 a) m'
+    have hb : 1 ≤ 1 + x a := le_add_of_nonneg_right (hx0 a)
+    calc (1 + x a) * bz a ≤ (1 + x a) * (2 ^ m' * (1 + x a) ^ (-(m' : ℝ))) := by
+          gcongr
+      _ = 2 ^ m' * ((1 + x a) ^ (1 : ℝ) * (1 + x a) ^ (-(m' : ℝ))) := by
+          rw [Real.rpow_one]; ring
+      _ = 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) := by
+          rw [Real.rpow_add (by linarith)]
+      _ ≤ 2 ^ m' * wz a := by
+          show 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) ≤ 2 ^ m' * (1 + qdist μ z a) ^ (-(k : ℝ))
+          rw [hxq]
+          gcongr
+          have : ((k + 1 : ℕ) : ℝ) ≤ m' := by exact_mod_cast hkm'
+          push_cast at this; linarith
+  have hB1 : ∀ a, bz a ≤ 2 ^ m' * wz a := fun a ↦
+    (le_mul_of_one_le_left (hbz0 a) (le_add_of_nonneg_right (hx0 a))).trans (hB2 a)
+  have hbsum : Summable fun a : Z ↦ bz a :=
+    Summable.of_nonneg_of_le (fun a ↦ hbz0 _) (fun a ↦ hB1 a) (hwsum.mul_left _)
+  have hxbsum : Summable fun a : Z ↦ (1 + x a) * bz a :=
+    Summable.of_nonneg_of_le (fun a ↦ mul_nonneg (by linarith [hx0 a]) (hbz0 _))
+      (fun a ↦ hB2 a) (hwsum.mul_left _)
+  set C₆' := 2 ^ m' * C₆ with hC₆'
+  have hbtsum : ∑' a : Z, bz a ≤ C₆' :=
+    (hbsum.tsum_le_tsum (fun a : Z ↦ hB1 a) (hwsum.mul_left _)).trans
+      (by rw [tsum_mul_left, hC₆']; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
+  have hxbtsum : ∑' a : Z, (1 + x a) * bz a ≤ C₆' :=
+    (hxbsum.tsum_le_tsum (fun a : Z ↦ hB2 a) (hwsum.mul_left _)).trans
+      (by rw [tsum_mul_left, hC₆']; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
+  -- the bound on `h`
+  set H := (fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h).toReal with hH
+  have hH0 : 0 ≤ H := ENNReal.toReal_nonneg
+  have hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ) := fun ζ ↦ by
+    have h1 : ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ))) ≤
+        fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h := by
+      rw [fockNorm_top]
+      exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ)))) ζ
+    have h2 := (ENNReal.ofReal_le_iff_le_toReal hh.2.ne).1 h1
+    calc ‖h ζ‖ = ‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ)) * Real.exp ((1 - ε) * φ ζ) := by
+          rw [mul_assoc, ← Real.exp_add]; simp
+      _ ≤ H * Real.exp ((1 - ε) * φ ζ) := by gcongr
+  have hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ := fun ζ ↦ by
+    have hD : 0 < 1 + x ζ ^ m' := by have := hx0 ζ; positivity
+    calc ‖P ζ‖ ≤ C₁₈ * Real.exp (ε * (φ ζ - φ z)) / (1 + (dist ζ z / massRadius μ z) ^ m') :=
+          hPb ζ
+      _ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) / (1 + x ζ ^ m') :=
+          div_le_div_of_nonneg_right
+            (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le) hD.le
+      _ = _ := by rw [hbz]; ring
+  set K₀ := H * Cp * Real.exp (-(ε * φ z)) with hK₀
+  have hK₀0 : 0 ≤ K₀ := by positivity
+  have hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ := fun ζ ↦ by
+    calc ‖h ζ‖ * ‖P ζ‖ ≤ (H * Real.exp ((1 - ε) * φ ζ)) *
+          (Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ) :=
+          mul_le_mul (hhH ζ) (hPb' ζ) (norm_nonneg _) (by positivity)
+      _ = H * Cp * (Real.exp ((1 - ε) * φ ζ) * Real.exp (ε * (φ ζ - φ z))) * bz ζ := by ring
+      _ = K₀ * Real.exp (φ ζ) * bz ζ := by
+          have he : Real.exp ((1 - ε) * φ ζ) * Real.exp (ε * (φ ζ - φ z)) =
+              Real.exp (-(ε * φ z)) * Real.exp (φ ζ) := by
+            rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+          rw [he, hK₀]; ring
+  set u : ℂ → ℂ := fun a ↦ h a * P a with hu
+  have hT2 : ∀ a ∈ Z, ∀ ζ, ‖u a * f a ζ‖ ≤ K₀ * M * Real.exp (φ ζ) * bz a := by
+    intro a ha ζ
+    rw [norm_mul, hu, norm_mul]
+    calc ‖h a‖ * ‖P a‖ * ‖f a ζ‖ ≤ (K₀ * Real.exp (φ a) * bz a) *
+          (M * Real.exp (φ ζ - φ a)) :=
+          mul_le_mul (hhP a) (hfM a ha ζ) (norm_nonneg _)
+            (mul_nonneg (mul_nonneg hK₀0 (Real.exp_pos _).le) (hbz0 _))
+      _ = K₀ * M * (Real.exp (φ a) * Real.exp (φ ζ - φ a)) * bz a := by ring
+      _ = K₀ * M * Real.exp (φ ζ) * bz a := by rw [← Real.exp_add]; ring_nf
+  have hsumT : ∀ ζ, Summable fun a : Z ↦ ‖u a * f a ζ‖ := fun ζ ↦
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ hT2 a a.2 ζ) (hbsum.mul_left _)
+  set L : ℂ → ℂ := fun ζ ↦ ∑' a : Z, u a * f a ζ with hL
+  have hLd : Differentiable ℂ L := by
+    refine Incl.differentiable_tsum (fun a ↦ (hfd a).const_mul (u a)) fun ζ₀ ↦ ?_
+    obtain ⟨Kb, hKb⟩ := (isCompact_closedBall ζ₀ 1).exists_bound_of_continuousOn
+      (continuousOn_univ.1 hφ.weight.continuousOn).continuousOn
+    refine ⟨1, one_pos, fun a : Z ↦ K₀ * M * Real.exp Kb * bz a, hbsum.mul_left _,
+      fun a ζ hζ ↦ (hT2 a a.2 ζ).trans ?_⟩
+    have : φ ζ ≤ Kb := (le_abs_self _).trans
+      (by simpa [Real.norm_eq_abs] using hKb ζ (ball_subset_closedBall hζ))
+    show K₀ * M * Real.exp (φ ζ) * bz a ≤ K₀ * M * Real.exp Kb * bz a
+    have := hbz0 a
+    gcongr
+  have hLZ : ∀ b ∈ Z, L b = u b := by
+    intro b hb
+    simp only [hL]
+    rw [tsum_eq_single (⟨b, hb⟩ : Z)]
+    · simp only [hf, hfδ b hb b hb, ↓reduceIte, mul_one]
+    · intro a ha
+      have : (a : ℂ) ≠ b := fun h ↦ ha (Subtype.ext h)
+      simp only [hf, hfδ a a.2 b hb, this, ↓reduceIte, mul_zero]
+  set Φ : ℂ → ℂ := fun ζ ↦ h ζ * P ζ - L ζ with hΦ
+  have hΦd : Differentiable ℂ Φ := (hh.1.mul hPd).sub hLd
+  have hΦZ : ∀ a, g a = 0 → Φ a = 0 := fun a ha ↦ by
+    simp only [hΦ, hLZ a ha, hu, sub_self]
+  obtain ⟨Q, hQd, hΦQ⟩ := exists_differentiable_eq_mul_of_simple_zeros hΦd
+    hg.differentiable hne hΦZ
   sorry
 
 /-- **Lemma 38, interpolation, for zero sets of multipliers**:
