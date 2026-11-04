@@ -983,7 +983,7 @@ theorem beurlingSigma_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
 point evaluation at `z` (`C₀ = 1` for `p = ∞`; the paper's `(1 + 2M)/σ` is the case `C₀ = 1`).
 (`hφ` makes the triangle inequality `fockNorm_add_le` of M07 available.) -/
 theorem beurling_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ} {M C₀ c : ℝ≥0}
-    {z : ℂ} (hφ : Continuous φ) (hp : 1 ≤ p) (hM : IsInterpolatingWith φ μ p Λ M)
+    {z : ℂ} (hp : 1 ≤ p) (hM : IsInterpolatingWith φ μ p Λ M)
     (hC₀ : ∀ f : ℂ → ℂ, MemFock φ μ p f →
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ C₀ * fockNorm φ μ p f)
     (hc : 0 < c) (hσ : (c : ℝ≥0∞) < beurlingSigma φ μ p z Λ) :
@@ -1072,7 +1072,7 @@ theorem isInterpolating_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥
   obtain ⟨C, -, hev⟩ := norm_le_fockNorm Cd
   obtain ⟨c, hc0, hcσ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (beurlingSigma_pos hφ hp hI hz)
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
-  exact (beurling_insert (C₀ := C.toNNReal) hφc hp hM
+  exact (beurling_insert (C₀ := C.toNNReal) hp hM
     (fun f hf ↦ hev φ μ hφ hμ.doublingWith p hp f hf.1 z) (ENNReal.coe_pos.1 hc0)
     hcσ).isInterpolating
 
@@ -1384,7 +1384,7 @@ theorem lemma33 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {
   obtain ⟨Cev, -, hev⟩ := norm_le_fockNorm Cd
   have hφc : Continuous φ := continuousOn_univ.1 hφ.doublingWeight.weight.continuousOn
   refine ⟨1 + (1 + Cev.toNNReal) / A, fun M hM z hz ↦ ?_⟩
-  have h1 := beurling_insert (C₀ := Cev.toNNReal) hφc hp hM
+  have h1 := beurling_insert (C₀ := Cev.toNNReal) hp hM
     (fun f hf ↦ hev φ _ hφ.doublingWeight hφ.doublingWith p hp f hf.1 z) hA (hAσ z hz)
   refine NSI.interpolatingWith_mono h1 ?_
   have hA' : (0 : ℝ) < A := hA
@@ -1520,7 +1520,7 @@ theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ�
           simp [hbF]
         · simp [hz]
       rw [heq]
-      have h2 := beurling_insert (C₀ := C₀) hφc hp h1
+      have h2 := beurling_insert (C₀ := C₀) hp h1
         (fun f hf ↦ hev φ _ hφ.doublingWeight hφ.doublingWith p hp f hf.1 b) hc
         (hcσ F hFc hFa b hbF hbΛ)
       refine NSI.interpolatingWith_mono h2 ?_
