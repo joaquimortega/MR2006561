@@ -1,4 +1,6 @@
-import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Peak
+import MarcoMassanedaOrtega.NoSampInt
+import MarcoMassanedaOrtega.Regularization
 
 /-!
 # M14 — Inclusions between spaces of interpolating and sampling sequences
@@ -12,10 +14,14 @@ Blueprint: `blueprint/M14_Inclusions.md`.
   (`isInterpolating_of_dualFamily`).
 * **Lemma 34** (`lemma34`) and **Theorem 35** (`theorem35`), for general doubling weights.
 * Sampling from a pointwise domination (`isSampling_of_forall_le_tsum`); a sampling set for
-  `F^p` is a uniqueness set for `F^∞` (`eq_zero_of_isSampling`).
+  `F^p` is a uniqueness set for `F^∞` (`IsSampling.isUniquenessSet_top`).
 * **Theorem 36**: steps (a), (b) for regular weights (`theorem36a`, `theorem36b`, via the weak
   limits of M12–M13), step (c) for general doubling weights without duality (`theorem36c`), the
   regular form (`theorem36_regular`) and the main statement (`theorem36`, via the transfer of M08).
+
+Imports: M09 (`theorem18`, `remark6`), M13 (Lemma 27(a), the interpolation constant, Corollary 32,
+Proposition 28(a), Lemma 29, `IsUniquenessSet`), M08 (Theorem 14, transfer).  M13 must not import
+this file (Theorem 31 and Corollary 32 are proved there without Theorems 35 and 36).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -85,7 +91,8 @@ theorem isInterpolating_of_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ
 (a) `g_λ(λ') = δ_λ^{λ'}`;
 (b) `‖g_λ‖_{F^p_{(1+ε)φ}} ≃ e^{-(1+ε)φ(λ)}`;
 (c) `|g_λ(z)| ≲ e^{(1+ε)(φ(z) - φ(λ))} / (1 + (|z - λ|/ρ(λ))^m)`;
-(d) `‖v‖_{ℓ^p_{(1+ε)φ}} ≲ ‖∑ v_λ g_λ‖_{F^p_{(1+ε)φ}} ≲ ‖v‖_{ℓ^p_{(1+ε)φ}}` for `v ∈ ℓ^p_{(1+ε)φ}(Λ)`;
+(d) `‖v‖_{ℓ^p_{(1+ε)φ}} ≲ ‖∑ v_λ g_λ‖_{F^p_{(1+ε)φ}} ≲ ‖v‖_{ℓ^p_{(1+ε)φ}}` for
+`v ∈ ℓ^p_{(1+ε)φ}(Λ)`;
 (e) for `p < ∞`, `sup_λ e^{p(1+ε)φ(λ)} ∫_{ℂ ∖ D^r(λ)} |g_λ|^p e^{-p(1+ε)φ} dσ → 0` as `r → ∞`.
 (The paper's `d_φ(z, λ)^m` is replaced by `(|z - λ|/ρ(λ))^m`; (e) is meaningful only for
 `p < ∞`.) -/
@@ -144,10 +151,10 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
 
 /-- A sampling set for `F^p_φ` is a uniqueness set for `F^∞_φ` (proof of Theorem 36(a); for
 `p < ∞` it uses Corollary 32: `f/((z - λ₁)⋯(z - λ_m)) ∈ F^p_φ` vanishes on the sampling set
-`Λ ∖ {λ₁, …, λ_m}`). -/
-theorem eq_zero_of_isSampling {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsSampling φ μ p Λ) {f : ℂ → ℂ}
-    (hf : MemFock φ μ ∞ f) (hfΛ : ∀ a ∈ Λ, f a = 0) : f = 0 := sorry
+`Λ ∖ {λ₁, …, λ_m}`).  This is the form of the hypothesis of M13's `lemma29`. -/
+theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hΛ : IsSampling φ μ p Λ) :
+    IsUniquenessSet φ μ ∞ Λ := sorry
 
 /-! ## Theorem 36 -/
 
