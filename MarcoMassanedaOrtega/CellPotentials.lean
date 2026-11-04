@@ -953,6 +953,40 @@ theorem balancedCells_laplacian (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         integral_add hhead_int htail_int
     _ = _ := by rw [hhead, htail, hRHS, add_zero]
 
+/-! ## The multiplier -/
+
+/-- A test function supported in `D̄(z₀, R)` vanishes on the cells that are far from `D̄(z₀, R)`. -/
+theorem IsBalancedCells.eq_zero_of_far {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+    {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
+    (hC : IsBalancedCells μ δ A M E m c α β Λ) {z₀ : ℂ} {R : ℝ} {k : ℕ}
+    (hk : ∀ z ∈ closedBall z₀ R, max A 0 * massRadius μ (c k) < dist z (c k))
+    {χ : ℂ → ℝ} (hR : tsupport χ ⊆ closedBall z₀ R) :
+    ∫ ζ, χ ζ ∂(α k) = 0 ∧ ∫ ζ, χ ζ ∂(β k) = 0 ∧ ∀ w ∈ Λ k, χ w = 0 := by
+  have hfarχ : ∀ ζ ∈ closedBall (c k) (max A 0 * massRadius μ (c k)), χ ζ = 0 := by
+    intro ζ hζ
+    refine image_eq_zero_of_notMem_tsupport fun hζt ↦ ?_
+    have := hk ζ (hR hζt)
+    rw [mem_closedBall] at hζ
+    linarith
+  refine ⟨integral_eq_zero_of_ae ?_, integral_eq_zero_of_ae ?_, fun w hw ↦
+    hfarχ w (by rw [mem_closedBall]; exact hC.atoms_mem' k w hw)⟩
+  · filter_upwards [mem_ae_iff.mpr (hC.support_α' k)] with ζ hζ
+    exact hfarχ ζ hζ
+  · filter_upwards [mem_ae_iff.mpr (hC.support_β' k)] with ζ hζ
+    exact hfarχ ζ hζ
+
+/-- A simple zero: analytic order `1` gives a nonzero derivative. -/
+theorem deriv_ne_zero_of_analyticOrderAt_eq_one {g : ℂ → ℂ} {w : ℂ} (hg : AnalyticAt ℂ g w)
+    (h : analyticOrderAt g w = 1) : deriv g w ≠ 0 := by
+  obtain ⟨h₁, hh₁, hh₁w, hev⟩ := (hg.analyticOrderAt_eq_natCast (n := 1)).1 (by simpa using h)
+  have hd : HasDerivAt (fun z ↦ (z - w) ^ 1 • h₁ z) (h₁ w) w := by
+    have h2 : HasDerivAt (fun z ↦ (z - w) * h₁ z) (1 * h₁ w + (w - w) * deriv h₁ w) w :=
+      ((hasDerivAt_id w).sub_const w).mul hh₁.differentiableAt.hasDerivAt
+    simp only [sub_self, zero_mul, add_zero, one_mul] at h2
+    simpa only [pow_one, smul_eq_mul] using h2
+  rw [(hd.congr_of_eventuallyEq hev).deriv]
+  exact hh₁w
+
 /-- **The multiplier** (pp. 880, 908): if `Δφ = ν` and `ν = 2π Σ_k (α_k - β_k)` as distributions,
 there is an entire `g` vanishing exactly on the atoms, with simple zeros, and
 `log|g| = φ - U` off the atoms. -/
@@ -965,7 +999,93 @@ theorem exists_multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < 
           ∫ ζ, χ ζ ∂ν = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k))) →
         ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ (∀ w, g w = 0 ↔ w ∈ atomSet Λ) ∧
           (∀ w ∈ atomSet Λ, deriv g w ≠ 0) ∧
-          ∀ z, z ∉ atomSet Λ → Real.log ‖g z‖ = φ z - cellSum α β Λ z := sorry
+          ∀ z, z ∉ atomSet Λ → Real.log ‖g z‖ = φ z - cellSum α β Λ z := by
+  classical
+  obtain ⟨m₁, hcont⟩ := balancedCells_continuousOn Cd δ hδ
+  obtain ⟨m₂, hli⟩ := balancedCells_locallyIntegrable Cd δ hδ
+  obtain ⟨m₃, hlap⟩ := balancedCells_laplacian Cd δ hδ
+  obtain ⟨m₄, -, hloc⟩ := exists_local_bound Cd hδ
+  refine ⟨max (max m₁ m₂) (max m₃ m₄), fun m hm A M E μ hμ φ ν hφ c α β Λ hC hν ↦ ?_⟩
+  have hm1 : m₁ ≤ m := (le_max_left _ _).trans ((le_max_left _ _).trans hm)
+  have hm2 : m₂ ≤ m := (le_max_right _ _).trans ((le_max_left _ _).trans hm)
+  have hm3 : m₃ ≤ m := (le_max_left _ _).trans ((le_max_right _ _).trans hm)
+  have hm4 : m₄ ≤ m := (le_max_right _ _).trans ((le_max_right _ _).trans hm)
+  set n : ℂ → ℕ := fun z ↦ if z ∈ atomSet Λ then 1 else 0 with hn
+  set v : ℂ → ℝ := fun z ↦ φ z - cellSum α β Λ z with hv
+  have hsupp_n : Function.support n = atomSet Λ := by
+    ext z; by_cases hz : z ∈ atomSet Λ <;> simp [hn, hz]
+  have hU := hli m hm2 A M E μ hμ c α β Λ hC
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.continuousOn
+  have hweak : OC.IsWeakLogModulus univ n v := by
+    refine
+      { finite_support := fun K _ hK ↦ by
+          rw [hsupp_n]; exact balancedCells_atomSet_finite hμ hδ hC K hK.isBounded
+        locallyIntegrableOn := (hφc.locallyIntegrable.sub hU).locallyIntegrableOn univ
+        continuousOn := by
+          rw [hsupp_n, ← compl_eq_univ_sdiff]
+          exact hφc.continuousOn.sub (hcont m hm1 A M E μ hμ c α β Λ hC)
+        laplacian_eq := fun χ hχ hc _ ↦ ?_ }
+    have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+    have hΔc := OC.continuous_laplacian hχ2
+    have hΔs := OC.hasCompactSupport_laplacian hc
+    obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
+    obtain ⟨F, b, -, -, hF⟩ := hloc m hm4 A M E μ hμ c α β Λ hC 0 R
+    have hfar := fun k (hk : k ∉ F) ↦
+      hC.eq_zero_of_far (fun z hz ↦ (hF k hk z hz).2) hR
+    have i1 : Integrable fun z ↦ φ z * Laplacian.laplacian χ z :=
+      (hφc.mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
+    have i2 : Integrable fun z ↦ cellSum α β Λ z * Laplacian.laplacian χ z := by
+      simpa [smul_eq_mul] using hU.integrable_smul_right_of_hasCompactSupport hΔc hΔs
+    have e1 : ∫ z, v z * Laplacian.laplacian χ z =
+        (∫ z, φ z * Laplacian.laplacian χ z) - ∫ z, cellSum α β Λ z * Laplacian.laplacian χ z := by
+      rw [← integral_sub i1 i2]; congr 1; ext z; simp [hv, sub_mul]
+    rw [e1, hφ.laplacian_eq χ hχ hc (subset_univ _), hν χ hχ hc,
+      hlap m hm3 A M E μ hμ c α β Λ hC χ hχ hc,
+      tsum_eq_sum (s := F) fun k hk ↦ by simp [(hfar k hk).1, (hfar k hk).2.1],
+      tsum_eq_sum (s := F) fun k hk ↦ by
+        simp [(hfar k hk).1, (hfar k hk).2.1, Finset.sum_eq_zero (hfar k hk).2.2]]
+    -- the atoms
+    set S := F.biUnion Λ with hS
+    have hdisj : (F : Set ℕ).PairwiseDisjoint Λ := fun k _ l _ hkl ↦ hC.disjoint_atoms hkl
+    have hsub : Function.support (fun ζ ↦ (n ζ : ℝ) * χ ζ) ⊆ S := by
+      intro ζ hζ
+      have hnz : n ζ ≠ 0 := fun h ↦ hζ (by simp [h])
+      have hχz : χ ζ ≠ 0 := fun h ↦ hζ (by simp [h])
+      have hza : ζ ∈ atomSet Λ := by rw [← hsupp_n]; exact hnz
+      obtain ⟨k, hk⟩ := mem_iUnion.1 hza
+      refine Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨k, ?_, hk⟩)
+      by_contra hkF
+      exact hχz ((hfar k hkF).2.2 ζ hk)
+    rw [finsum_eq_sum_of_support_subset _ hsub, hS, Finset.sum_biUnion hdisj]
+    have hnS : ∀ k ∈ F, ∀ w ∈ Λ k, (n w : ℝ) * χ w = χ w := fun k _ w hw ↦ by
+      have : w ∈ atomSet Λ := mem_iUnion.2 ⟨k, hw⟩
+      simp [hn, this]
+    rw [Finset.sum_congr rfl fun k hk ↦ Finset.sum_congr rfl (hnS k hk), ← mul_sub,
+      ← Finset.sum_sub_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    ring
+  obtain ⟨g, hga, hgn, hgo⟩ := OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus (c := 0)
+    (fun z _ ↦ ⟨‖z‖ + 1, by simp, subset_univ _⟩) hweak
+  have hgA : ∀ z, AnalyticAt ℂ g z := fun z ↦ hga z (mem_univ z)
+  refine ⟨g, fun z ↦ (hgA z).differentiableAt, fun w ↦ ?_, fun w hw ↦ ?_, fun z hz ↦ ?_⟩
+  · constructor
+    · intro h0
+      by_contra hw
+      have := hgn w (mem_univ w) (by simp [hn, hw])
+      rw [h0, norm_zero] at this
+      exact (Real.exp_pos _).ne' this.symm
+    · intro hw
+      have h1 := hgo w (mem_univ w)
+      simp only [hn, hw, ↓reduceIte, Nat.cast_one] at h1
+      by_contra h0
+      have := ((hgA w).analyticOrderAt_eq_zero).2 h0
+      rw [this] at h1
+      exact zero_ne_one h1
+  · have h1 := hgo w (mem_univ w)
+    simp only [hn, hw, ↓reduceIte, Nat.cast_one] at h1
+    exact deriv_ne_zero_of_analyticOrderAt_eq_one (hgA w) h1
+  · rw [hgn z (mem_univ z) (by simp [hn, hz]), Real.log_exp]
 
 /-- **The multiplier with its two-sided bound** (the last step of Theorems 17 and 41, pp. 881,
 908): if moreover the centres are `D`-dense (every `z` is within `D ρ(c_k)` of some `c_k`), every
@@ -986,7 +1106,182 @@ theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ {w | g w = 0} = atomSet Λ ∧
         (∀ z, ∃ w ∈ atomSet Λ, dist z w ≤ R * massRadius μ z) ∧
         ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) ≤ ‖g z‖ ∧
-          ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) := sorry
+          ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z (atomSet Λ) / massRadius μ z)) := by
+  classical
+  obtain ⟨m₁, hmult⟩ := exists_multiplier_of_balancedCells Cd δ hδ
+  obtain ⟨m₂, hnf⟩ := balancedCells_nearField Cd δ hδ
+  refine ⟨max m₁ m₂, fun m hm A M E c₁ D hc₁ ↦ ?_⟩
+  set A' := max A 0 with hA'
+  set D' := max D 0 with hD'
+  have hA'0 : 0 ≤ A' := le_max_right _ _
+  have hD'0 : 0 ≤ D' := le_max_right _ _
+  obtain ⟨Kc, hKc1, hKc⟩ := exists_massRadius_le_of_dist_le Cd D'
+  set R := (D' + A') * Kc with hR
+  have hR0 : 0 ≤ R := by positivity
+  set L := R + 1 with hL
+  have hL1 : 1 ≤ L := by linarith
+  obtain ⟨Cnf, hCnf, hnf'⟩ := hnf m ((le_max_right _ _).trans hm) A M E L (by linarith)
+  obtain ⟨Cc, sc, hCc, hsc, hcount⟩ := exists_card_le_of_separated Cd c₁ hc₁
+  set NL := Cc * L ^ sc with hNL
+  have hNL0 : 0 ≤ NL := by positivity
+  set κ := min (c₁ / 2) 1 / 2 with hκ
+  have hκ0 : 0 < κ := by positivity
+  set X := Cnf + NL * (max (Real.log L) 0 + |Real.log κ|) with hX
+  refine ⟨Real.exp X, R, Real.exp_pos _, fun μ hμ φ ν hφ c α β Λ hC hdense hne hsep hν ↦ ?_⟩
+  obtain ⟨g, hgd, hg0, -, hglog⟩ := hmult m ((le_max_left _ _).trans hm) A M E μ hμ φ ν hφ c α β
+    Λ hC hν
+  set Z := atomSet Λ with hZ
+  -- density of the atoms
+  have hdensity : ∀ z, ∃ w ∈ Z, dist z w ≤ R * massRadius μ z := by
+    intro z
+    obtain ⟨k, hk⟩ := hdense z
+    obtain ⟨w, hw⟩ := hne k
+    refine ⟨w, mem_iUnion.2 ⟨k, hw⟩, ?_⟩
+    have hwk := hC.atoms_mem' k w hw
+    have hρk : massRadius μ (c k) ≤ Kc * massRadius μ z :=
+      hKc μ hμ (c k) z (by
+        rw [dist_comm]
+        exact hk.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _)))
+    calc dist z w ≤ dist z (c k) + dist w (c k) := by
+          rw [dist_comm w]; exact dist_triangle _ _ _
+      _ ≤ D' * massRadius μ (c k) + A' * massRadius μ (c k) := by
+          gcongr
+          exact hk.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
+      _ = (D' + A') * massRadius μ (c k) := by ring
+      _ ≤ (D' + A') * (Kc * massRadius μ z) := by gcongr
+      _ = R * massRadius μ z := by rw [hR]; ring
+  refine ⟨g, hgd, by ext w; exact hg0 w, hdensity, fun z ↦ ?_⟩
+  by_cases hz : z ∈ Z
+  · have h1 : g z = 0 := (hg0 z).2 hz
+    rw [h1, norm_zero, infDist_zero_of_mem hz]
+    simp
+  have hρ := hμ.massRadius_pos z
+  set ρ := massRadius μ z with hρdef
+  -- the nearest atom
+  have hFfin := balancedCells_atomSet_finite hμ hδ hC (closedBall z (R * ρ)) isBounded_closedBall
+  obtain ⟨w₀, hw₀Z, hw₀d⟩ := hdensity z
+  have hFne : (hFfin.toFinset).Nonempty :=
+    ⟨w₀, hFfin.mem_toFinset.2 ⟨by rw [mem_closedBall, dist_comm]; exact hw₀d, hw₀Z⟩⟩
+  obtain ⟨ws, hwsF, hwsmin⟩ := Finset.exists_min_image _ (dist z) hFne
+  rw [hFfin.mem_toFinset] at hwsF
+  obtain ⟨hwsB, hwsZ⟩ := hwsF
+  rw [mem_closedBall] at hwsB
+  have hmin : ∀ y ∈ Z, dist z ws ≤ dist z y := by
+    intro y hy
+    by_cases hyB : y ∈ closedBall z (R * ρ)
+    · exact hwsmin y (hFfin.mem_toFinset.2 ⟨hyB, hy⟩)
+    · rw [mem_closedBall, not_le, dist_comm] at hyB
+      rw [dist_comm] at hwsB
+      linarith
+  have hZne : Z.Nonempty := ⟨ws, hwsZ⟩
+  have hd : infDist z Z = dist z ws :=
+    le_antisymm (infDist_le_dist_of_mem hwsZ) ((le_infDist hZne).2 fun y hy ↦ hmin y hy)
+  set d := dist z ws with hddef
+  have hd0 : 0 < d := dist_pos.2 fun h ↦ hz (h ▸ hwsZ)
+  have hdR : d ≤ R * ρ := by rw [hddef, dist_comm]; exact hwsB
+  -- near field
+  have hnear := hnf' μ hμ c α β Λ hC z hz
+  set T := Z ∩ ball z (L * ρ) with hT
+  have hTfin : T.Finite := (balancedCells_atomSet_finite hμ hδ hC (ball z (L * ρ))
+    isBounded_ball).subset (by rw [hT, inter_comm])
+  rw [finsum_mem_eq_finite_toFinset_sum _ hTfin] at hnear
+  set Tf := hTfin.toFinset with hTf
+  have hwsT : ws ∈ Tf := hTfin.mem_toFinset.2 ⟨hwsZ, by
+    rw [mem_ball, dist_comm]; rw [hL]; nlinarith⟩
+  have hcardT : ((Tf.erase ws).card : ℝ) ≤ NL := by
+    have h1 : (Tf.card : ℝ) ≤ NL := by
+      refine hcount μ hμ Z hsep z L hL1 Tf fun w hw ↦ ?_
+      rw [Finset.mem_coe, hTfin.mem_toFinset] at hw
+      exact ⟨hw.1, ball_subset_closedBall hw.2⟩
+    have h2 : (Tf.erase ws).card ≤ Tf.card := Finset.card_erase_le
+    calc ((Tf.erase ws).card : ℝ) ≤ Tf.card := by exact_mod_cast h2
+      _ ≤ NL := h1
+  set f : ℂ → ℝ := fun w ↦ Real.log (‖z - w‖ / ρ) with hf
+  have hsplit := Finset.add_sum_erase Tf f hwsT
+  have hfws : f ws = Real.log (d / ρ) := by
+    show Real.log (‖z - ws‖ / ρ) = Real.log (d / ρ)
+    rw [hddef, dist_eq_norm]
+  have hup : ∀ w ∈ Tf.erase ws, f w ≤ max (Real.log L) 0 := by
+    intro w hw
+    obtain ⟨hwZ, hwb⟩ := hTfin.mem_toFinset.1 (Finset.mem_of_mem_erase hw)
+    rw [mem_ball, dist_eq_norm, norm_sub_rev] at hwb
+    have hpos : 0 < ‖z - w‖ := by
+      refine norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hz ?_)
+      rw [h]; exact hwZ
+    refine (Real.log_le_log (div_pos hpos hρ) ?_).trans (le_max_left _ _)
+    rw [div_le_iff₀ hρ]; exact hwb.le
+  have hlow : ∀ w ∈ Tf.erase ws, -|Real.log κ| ≤ f w := by
+    intro w hw
+    have hwne : w ≠ ws := Finset.ne_of_mem_erase hw
+    have hw' := hTfin.mem_toFinset.1 (Finset.mem_of_mem_erase hw)
+    have hwZ := hw'.1
+    have h1 : d ≤ dist z w := hmin w hwZ
+    have h2 := hsep w hwZ ws hwsZ hwne
+    have h3 : dist w ws ≤ dist z w + d := by
+      rw [dist_comm z w]; exact dist_triangle _ _ _
+    have h4 : c₁ * massRadius μ ws ≤ c₁ * max (massRadius μ w) (massRadius μ ws) := by
+      gcongr; exact le_max_right _ _
+    have h5 : ρ ≤ massRadius μ ws + d := by
+      have := massRadius_le_add_dist μ z ws; rw [← hρdef] at this; exact this
+    have hmin1 : min (c₁ / 2) 1 ≤ c₁ / 2 := min_le_left _ _
+    have hmin2 : min (c₁ / 2) 1 ≤ 1 := min_le_right _ _
+    have hmin0 : 0 < min (c₁ / 2) 1 := by positivity
+    have hρws := hμ.massRadius_pos ws
+    have h6 : κ * ρ ≤ dist z w := by
+      have e0 : c₁ / 2 * massRadius μ ws ≤ dist z w := by linarith
+      have e1 : min (c₁ / 2) 1 * massRadius μ ws ≤ dist z w :=
+        (mul_le_mul_of_nonneg_right hmin1 hρws.le).trans e0
+      have e2 : min (c₁ / 2) 1 * d ≤ dist z w :=
+        (mul_le_of_le_one_left hd0.le hmin2).trans h1
+      have e3 : κ * ρ ≤ κ * (massRadius μ ws + d) := mul_le_mul_of_nonneg_left h5 hκ0.le
+      have e4 : κ * (massRadius μ ws + d) =
+          (min (c₁ / 2) 1 * massRadius μ ws + min (c₁ / 2) 1 * d) / 2 := by rw [hκ]; ring
+      linarith
+    have hpos : 0 < dist z w := lt_of_lt_of_le (by positivity) h6
+    calc -|Real.log κ| ≤ Real.log κ := neg_abs_le _
+      _ ≤ f w := by
+        show Real.log κ ≤ Real.log (‖z - w‖ / ρ)
+        rw [← dist_eq_norm]
+        exact Real.log_le_log hκ0 ((le_div_iff₀ hρ).2 h6)
+  have hSup : ∑ w ∈ Tf, f w ≤ Real.log (d / ρ) + NL * max (Real.log L) 0 := by
+    rw [← hsplit, hfws]
+    have : ∑ w ∈ Tf.erase ws, f w ≤ ((Tf.erase ws).card : ℝ) * max (Real.log L) 0 := by
+      have := Finset.sum_le_sum hup
+      rwa [Finset.sum_const, nsmul_eq_mul] at this
+    have h2 : ((Tf.erase ws).card : ℝ) * max (Real.log L) 0 ≤ NL * max (Real.log L) 0 :=
+      mul_le_mul_of_nonneg_right hcardT (le_max_right _ _)
+    linarith
+  have hSlow : Real.log (d / ρ) - NL * |Real.log κ| ≤ ∑ w ∈ Tf, f w := by
+    rw [← hsplit, hfws]
+    have : ((Tf.erase ws).card : ℝ) * (-|Real.log κ|) ≤ ∑ w ∈ Tf.erase ws, f w := by
+      have := Finset.sum_le_sum hlow
+      rwa [Finset.sum_const, nsmul_eq_mul] at this
+    have h2 : ((Tf.erase ws).card : ℝ) * |Real.log κ| ≤ NL * |Real.log κ| :=
+      mul_le_mul_of_nonneg_right hcardT (abs_nonneg _)
+    linarith
+  have hgz : g z ≠ 0 := fun h ↦ hz ((hg0 z).1 h)
+  have hlogg := hglog z hz
+  rw [abs_le] at hnear
+  have hmax0 := le_max_right (Real.log L) 0
+  have habs0 := abs_nonneg (Real.log κ)
+  have hupper : Real.log ‖g z‖ ≤ φ z + Real.log (d / ρ) + X := by
+    rw [hlogg, hX]; nlinarith [hnear.1, hnear.2]
+  have hlower : φ z + Real.log (d / ρ) - X ≤ Real.log ‖g z‖ := by
+    rw [hlogg, hX]; nlinarith [hnear.1, hnear.2]
+  have hgpos : 0 < ‖g z‖ := norm_pos_iff.2 hgz
+  have hdρ : 0 < d / ρ := div_pos hd0 hρ
+  rw [hd]
+  clear_value X
+  constructor
+  · calc (Real.exp X)⁻¹ * (Real.exp (φ z) * (d / ρ))
+        = Real.exp (φ z + Real.log (d / ρ) - X) := by
+          rw [Real.exp_sub, Real.exp_add, Real.exp_log hdρ]; field_simp
+      _ ≤ Real.exp (Real.log ‖g z‖) := Real.exp_le_exp.2 hlower
+      _ = ‖g z‖ := Real.exp_log hgpos
+  · calc ‖g z‖ = Real.exp (Real.log ‖g z‖) := (Real.exp_log hgpos).symm
+      _ ≤ Real.exp (φ z + Real.log (d / ρ) + X) := Real.exp_le_exp.2 hupper
+      _ = Real.exp X * (Real.exp (φ z) * (d / ρ)) := by
+          rw [Real.exp_add, Real.exp_add, Real.exp_log hdρ]; ring
 
 /-- **Balanced cells from a quasi-square partition** (Theorems 17 and 41): the cells
 `α_k = μ|R_k`, `β_k = 0`, with atoms `Λ_k` carried by `D̄(c_k, B ρ_ν(c_k))` that match the
