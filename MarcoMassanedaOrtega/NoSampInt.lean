@@ -607,11 +607,326 @@ theorem theorem31 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
 
 /-! ## Corollary 32 -/
 
+/-- `seqNorm` is monotone in the moduli of the values. -/
+private theorem seqNorm_le_of_norm_le {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {u v : ℂ → ℂ}
+    (h : ∀ a ∈ Λ, ‖u a‖ ≤ ‖v a‖) : seqNorm φ p Λ u ≤ seqNorm φ p Λ v := by
+  have hle : ∀ a ∈ Λ, ENNReal.ofReal (‖u a‖ * Real.exp (-φ a)) ≤
+      ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) := fun a ha ↦
+    ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (h a ha) (Real.exp_pos _).le)
+  rw [seqNorm, seqNorm]
+  split_ifs with hpt
+  · exact iSup₂_mono hle
+  · exact ENNReal.rpow_le_rpow (ENNReal.tsum_le_tsum fun a ↦
+      ENNReal.rpow_le_rpow (hle a a.2) ENNReal.toReal_nonneg) (by positivity)
+
+/-- The zero function is in `F^p_φ`. -/
+private theorem memFock_zero (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) :
+    MemFock φ μ p (fun _ ↦ 0) := by
+  refine ⟨differentiable_const 0, ?_⟩
+  have h := fockNorm_const_mul φ μ p 0 (fun _ ↦ 0)
+  simp only [zero_mul, enorm_zero] at h
+  rw [h]
+  exact ENNReal.zero_lt_top
+
+/-- Finite sums of functions of `F^p_φ` are in `F^p_φ` (`1 ≤ p`). -/
+private theorem memFock_sum {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p) {ι : Type*}
+    (E : Finset ι) {f : ι → ℂ → ℂ} (hf : ∀ i ∈ E, MemFock φ μ p (f i)) :
+    MemFock φ μ p (fun ζ ↦ ∑ i ∈ E, f i ζ) := by
+  classical
+  induction E using Finset.induction_on with
+  | empty => simpa using memFock_zero φ μ p
+  | insert i E hi ih =>
+    have h1 := hf i (Finset.mem_insert_self i E)
+    have h2 := ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+    simp only [Finset.sum_insert hi]
+    exact ⟨h1.1.add h2.1, (fockNorm_add_le μ hp _ _).trans_lt (ENNReal.add_lt_top.2 ⟨h1.2, h2.2⟩)⟩
+
+/-- The zero set of an entire function that does not vanish identically is countable. -/
+private theorem countable_setOf_eq_zero {G : ℂ → ℂ} (hG : Differentiable ℂ G) {w : ℂ}
+    (hw : G w ≠ 0) : {z | G z = 0}.Countable := by
+  have han : AnalyticOnNhd ℂ G univ := hG.differentiableOn.analyticOnNhd isOpen_univ
+  have hcod : ∀ᶠ x in codiscreteWithin univ, G x ≠ 0 := by
+    refine (han.eqOn_zero_or_eventually_ne_zero_of_preconnected isPreconnected_univ).resolve_left ?_
+    exact fun h ↦ hw (h (mem_univ w))
+  have hfin : ∀ n : ℕ, ({z | G z = 0} ∩ closedBall (0 : ℂ) n).Finite := by
+    intro n
+    have h1 : {x | G x ≠ 0} ∈ codiscreteWithin (closedBall (0 : ℂ) n) :=
+      Filter.codiscreteWithin_mono (subset_univ _) hcod
+    have h2 := (isCompact_closedBall (0 : ℂ) n).finite_sdiff_of_mem_codiscreteWithin h1
+    refine h2.subset fun z hz ↦ ⟨hz.2, fun h ↦ h hz.1⟩
+  have hcov : {z | G z = 0} = ⋃ n : ℕ, ({z | G z = 0} ∩ closedBall (0 : ℂ) n) := by
+    ext z
+    simp only [mem_iUnion, mem_inter_iff, mem_closedBall, dist_zero_right]
+    constructor
+    · intro hz
+      obtain ⟨n, hn⟩ := exists_nat_ge ‖z‖
+      exact ⟨n, hz, hn⟩
+    · rintro ⟨n, hz, -⟩
+      exact hz
+  rw [hcov]
+  exact countable_iUnion fun n ↦ (hfin n).countable
+
+/-- Locally uniform convergence implies pointwise convergence. -/
+private theorem tendsto_apply_of_tendstoLocallyUniformly {ι β : Type*} [UniformSpace β]
+    {l : Filter ι} {F : ι → ℂ → β} {f : ℂ → β} (h : TendstoLocallyUniformly F f l) (z : ℂ) :
+    Tendsto (fun i ↦ F i z) l (𝓝 (f z)) :=
+  (tendstoLocallyUniformlyOn_univ.2 h).tendsto_at (mem_univ z)
+
+/-- The constant sequence of weights converges locally uniformly. -/
+private theorem tendstoLocallyUniformly_const' (φ : ℂ → ℝ) :
+    TendstoLocallyUniformly (fun _ : ℕ ↦ φ) φ atTop :=
+  fun _ hu _ ↦ ⟨univ, univ_mem, Eventually.of_forall fun _ _ _ ↦ refl_mem_uniformity hu⟩
+
+/-- If `G ∈ F^p_φ` vanishes on `Λ ∖ {b}` and `G(b) ≠ 0`, every point of `Λ` has a function of
+`F^p_φ` that is `1` there and vanishes at the other points of `Λ` (blueprint §4.19). -/
+private theorem exists_delta_function {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
+    (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ} {b : ℂ} {G : ℂ → ℂ} (hG : MemFock φ μ p G)
+    (hGb : G b ≠ 0) (hG0 : ∀ a ∈ Λ, a ≠ b → G a = 0) {m : ℂ} (hm : m ∈ Λ) :
+    ∃ e : ℂ → ℂ, MemFock φ μ p e ∧ e m = 1 ∧ ∀ a ∈ Λ, a ≠ m → e a = 0 := by
+  set f₀ : ℂ → ℂ := fun ζ ↦ (ζ - b) * G ζ with hf₀
+  have hf₀d : Differentiable ℂ f₀ := (differentiable_id.sub_const b).mul hG.1
+  have hf₀Λ : ∀ a ∈ Λ, f₀ a = 0 := by
+    intro a ha
+    by_cases hab : a = b
+    · simp [f₀, hab]
+    · simp [f₀, hG0 a ha hab]
+  obtain ⟨w, hw⟩ : ∃ w, f₀ w ≠ 0 := by
+    have h1 : ∀ᶠ ζ in 𝓝[≠] b, G ζ ≠ 0 ∧ ζ ≠ b :=
+      ((hG.1.continuous.continuousAt.eventually_ne hGb).filter_mono nhdsWithin_le_nhds).and
+        self_mem_nhdsWithin
+    obtain ⟨w, hw1, hw2⟩ := h1.exists
+    exact ⟨w, mul_ne_zero (sub_ne_zero.2 hw2) hw1⟩
+  obtain ⟨k, q, hq, hqm, hfq⟩ := exists_eq_pow_mul_of_ne_zero hf₀d hw m
+  have hk : 1 ≤ k := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · have := hfq m
+      rw [hf₀Λ m hm, pow_zero, one_mul] at this
+      exact absurd this.symm hqm
+    · exact hk
+  have hqF : MemFock φ μ p q := by
+    refine hG.of_norm_le hφ hq (R := 1 + 2 * (‖b‖ + ‖m‖)) (C := 3) fun ζ hζ ↦ ?_
+    have hb0 := norm_nonneg b
+    have hm0 := norm_nonneg m
+    have h1 : 1 ≤ ‖ζ - m‖ := by
+      have := norm_sub_norm_le ζ m
+      linarith
+    have h2 : ‖ζ - b‖ ≤ 3 * ‖ζ - m‖ := by
+      have := norm_sub_norm_le ζ m
+      have := norm_sub_le ζ b
+      linarith
+    have h3 : ‖ζ - m‖ ≤ ‖ζ - m‖ ^ k := le_self_pow₀ h1 (by omega)
+    have h4 : ‖q ζ‖ * ‖ζ - m‖ ^ k = ‖ζ - b‖ * ‖G ζ‖ := by
+      have := congrArg norm (hfq ζ)
+      simp only [f₀, norm_mul, norm_pow] at this
+      linarith
+    have h5 : ‖q ζ‖ * ‖ζ - m‖ ≤ 3 * ‖G ζ‖ * ‖ζ - m‖ := by
+      calc ‖q ζ‖ * ‖ζ - m‖ ≤ ‖q ζ‖ * ‖ζ - m‖ ^ k :=
+            mul_le_mul_of_nonneg_left h3 (norm_nonneg _)
+        _ = ‖ζ - b‖ * ‖G ζ‖ := h4
+        _ ≤ 3 * ‖ζ - m‖ * ‖G ζ‖ := mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
+        _ = 3 * ‖G ζ‖ * ‖ζ - m‖ := by ring
+    exact le_of_mul_le_mul_right h5 (by linarith)
+  refine ⟨fun ζ ↦ (q m)⁻¹ * q ζ, ⟨hq.const_mul _, ?_⟩, inv_mul_cancel₀ hqm, fun a ha ham ↦ ?_⟩
+  · rw [fockNorm_const_mul]
+    exact ENNReal.mul_lt_top enorm_lt_top hqF.2
+  · have h1 := hfq a
+    rw [hf₀Λ a ha] at h1
+    have h2 : q a = 0 :=
+      (mul_eq_zero.1 h1.symm).resolve_left (pow_ne_zero _ (sub_ne_zero.2 ham))
+    simp [h2]
+
+/-- Removing one point from a sampling sequence (the core of Corollary 32, blueprint §4.19). -/
+private theorem isSampling_diff_singleton {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ) (b : ℂ) :
+    IsSampling φ μ p (Λ \ {b}) := by
+  classical
+  by_cases hb : b ∈ Λ
+  swap
+  · rwa [sdiff_singleton_eq_self hb]
+  by_contra hns
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨Cs, hCs0, hCs⟩ := hS
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  -- Step A: functions with small values on `Λ ∖ {b}`
+  have hA : ∀ n : ℕ, ∃ g : ℂ → ℂ, MemFock φ μ p g ∧ fockNorm φ μ p g ≤ 1 ∧
+      (∀ a ∈ Λ \ {b}, ‖g a‖ * Real.exp (-φ a) ≤ 1 / (n + 1)) ∧
+      1 ≤ (Cs : ℝ) * (1 / (n + 1) + ‖g b‖ * Real.exp (-φ b)) := by
+    intro n
+    set C : ℝ≥0 := Cs + n + 1 with hC
+    have hC0 : 0 < C := by positivity
+    have hCsC : Cs ≤ C := by
+      rw [hC, add_assoc]
+      exact le_add_of_nonneg_right (by positivity)
+    have hnot : ¬ ∀ f : ℂ → ℂ, MemFock φ μ p f →
+        (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm φ p (Λ \ {b}) f ≤ fockNorm φ μ p f) ∧
+          fockNorm φ μ p f ≤ C * seqNorm φ p (Λ \ {b}) f := fun h ↦ hns ⟨C, hC0, h⟩
+    simp only [not_forall] at hnot
+    obtain ⟨f, hf, hfAB⟩ := hnot
+    have hA' : p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm φ p (Λ \ {b}) f ≤ fockNorm φ μ p f := by
+      intro hpt
+      calc (C : ℝ≥0∞)⁻¹ * seqNorm φ p (Λ \ {b}) f ≤ (Cs : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f := by
+            exact mul_le_mul' (ENNReal.inv_le_inv.2 (by exact_mod_cast hCsC))
+              (seqNorm_mono sdiff_subset f)
+        _ ≤ fockNorm φ μ p f := (hCs f hf).1 hpt
+    have hlt : (C : ℝ≥0∞) * seqNorm φ p (Λ \ {b}) f < fockNorm φ μ p f :=
+      not_le.1 fun h ↦ hfAB ⟨hA', h⟩
+    set N := fockNorm φ μ p f with hN
+    set s := seqNorm φ p (Λ \ {b}) f with hs
+    have hN0 : N ≠ 0 := (lt_of_le_of_lt zero_le hlt).ne'
+    have hNt : N ≠ ∞ := hf.2.ne
+    have hst : s ≠ ∞ := by
+      intro h
+      rw [h, ENNReal.mul_top (by exact_mod_cast hC0.ne')] at hlt
+      exact not_top_lt hlt
+    have hNr : 0 < N.toReal := ENNReal.toReal_pos hN0 hNt
+    have hsr : (C : ℝ) * s.toReal < N.toReal := by
+      have := (ENNReal.toReal_lt_toReal (ENNReal.mul_ne_top ENNReal.coe_ne_top hst) hNt).2 hlt
+      rwa [ENNReal.toReal_mul, ENNReal.coe_toReal] at this
+    have hCn : (n + 1 : ℝ) ≤ C := by
+      rw [hC]
+      push_cast
+      linarith [Cs.2]
+    have hsmall' : N.toReal⁻¹ * s.toReal ≤ 1 / (n + 1) := by
+      rw [inv_mul_le_iff₀ hNr]
+      have h1 : (n + 1 : ℝ) * s.toReal ≤ C * s.toReal :=
+        mul_le_mul_of_nonneg_right hCn ENNReal.toReal_nonneg
+      rw [mul_one_div, le_div_iff₀ (by positivity)]
+      linarith
+    set c : ℂ := ((N.toReal⁻¹ : ℝ) : ℂ) with hc
+    have hcn : ‖c‖ₑ = ENNReal.ofReal N.toReal⁻¹ := by
+      rw [hc, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 hNr.le)]
+    have hcn' : ‖c‖ₑ = N⁻¹ := by
+      rw [hcn, ENNReal.ofReal_inv_of_pos hNr, ENNReal.ofReal_toReal hNt]
+    have hgn : fockNorm φ μ p (fun ζ ↦ c * f ζ) = 1 := by
+      rw [fockNorm_const_mul, hcn', ENNReal.inv_mul_cancel hN0 hNt]
+    have hseq : seqNorm φ p (Λ \ {b}) (fun ζ ↦ c * f ζ) =
+        ENNReal.ofReal (N.toReal⁻¹ * s.toReal) := by
+      rw [seqNorm_const_mul hp0, hcn, ENNReal.ofReal_mul (inv_nonneg.2 hNr.le),
+        ENNReal.ofReal_toReal hst]
+    have hsmall : seqNorm φ p (Λ \ {b}) (fun ζ ↦ c * f ζ) ≤ ENNReal.ofReal (1 / (n + 1)) := by
+      rw [hseq]
+      exact ENNReal.ofReal_le_ofReal hsmall'
+    have hgm : MemFock φ μ p (fun ζ ↦ c * f ζ) :=
+      ⟨hf.1.const_mul c, by rw [hgn]; exact ENNReal.one_lt_top⟩
+    refine ⟨fun ζ ↦ c * f ζ, hgm, hgn.le, fun a ha ↦ ?_, ?_⟩
+    · have h1 := (ofReal_le_seqNorm hp0 ha (fun ζ ↦ c * f ζ)).trans hsmall
+      exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h1
+    · have h1 : (1 : ℝ≥0∞) ≤ Cs * seqNorm φ p Λ (fun ζ ↦ c * f ζ) := hgn ▸ (hCs _ hgm).2
+      have h2 : seqNorm φ p Λ (fun ζ ↦ c * f ζ) ≤
+          seqNorm φ p (Λ \ {b}) (fun ζ ↦ c * f ζ) + seqNorm φ p {b} (fun ζ ↦ c * f ζ) :=
+        (seqNorm_mono (fun a ha ↦ by
+          by_cases hab : a = b
+          · exact Or.inr hab
+          · exact Or.inl ⟨ha, hab⟩) _).trans (seqNorm_union_le hp _ _ _)
+      rw [seqNorm_singleton hp0] at h2
+      have h3 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal ((Cs : ℝ) * (1 / (n + 1) +
+          ‖c * f b‖ * Real.exp (-φ b))) := by
+        refine h1.trans ((mul_le_mul_right h2 _).trans ?_)
+        calc (Cs : ℝ≥0∞) * (seqNorm φ p (Λ \ {b}) (fun ζ ↦ c * f ζ) +
+              ENNReal.ofReal (‖c * f b‖ * Real.exp (-φ b)))
+            ≤ Cs * (ENNReal.ofReal (1 / (n + 1)) +
+              ENNReal.ofReal (‖c * f b‖ * Real.exp (-φ b))) := by gcongr
+          _ = _ := by
+              rw [ENNReal.ofReal_mul (NNReal.coe_nonneg Cs), ENNReal.ofReal_coe_nnreal,
+                ENNReal.ofReal_add (by positivity) (by positivity)]
+      exact ENNReal.one_le_ofReal.1 h3
+  choose g hgm hgn hgsmall hgb using hA
+  have hconst := tendstoLocallyUniformly_const' φ
+  obtain ⟨ns, G, hns_mono, hGd, hGlim, hGn⟩ := exists_subseq_tendsto_fock Cd hp
+    (φs := fun _ ↦ φ) (μs := fun _ ↦ μ) (fun _ ↦ hφ) (fun _ ↦ hμ.doublingWith) hconst
+    (fun _ ↦ tendsto_const_nhds) (fs := g) (fun n ↦ (hgm n).1) (M := 1)
+    (fun n ↦ (hgn n).trans (by simp))
+  have hGm : MemFock φ μ p G := ⟨hGd, hGn.trans_lt ((liminf_le_of_frequently_le'
+    (Frequently.of_forall hgn)).trans_lt ENNReal.one_lt_top)⟩
+  have hpt : ∀ z, Tendsto (fun k ↦ g (ns k) z) atTop (𝓝 (G z)) := fun z ↦ tendsto_apply_of_tendstoLocallyUniformly hGlim z
+  have h2 : Tendsto (fun k ↦ 1 / ((ns k : ℝ) + 1)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat.comp hns_mono.tendsto_atTop
+  have hG0 : ∀ a ∈ Λ, a ≠ b → G a = 0 := by
+    intro a ha hab
+    have h1 : Tendsto (fun k ↦ ‖g (ns k) a‖ * Real.exp (-φ a)) atTop
+        (𝓝 (‖G a‖ * Real.exp (-φ a))) := ((hpt a).norm).mul_const _
+    have h3 : ‖G a‖ * Real.exp (-φ a) ≤ 0 :=
+      le_of_tendsto_of_tendsto' h1 h2 fun k ↦ hgsmall (ns k) a ⟨ha, hab⟩
+    have := Real.exp_pos (-φ a)
+    exact norm_le_zero_iff.1 (by nlinarith [norm_nonneg (G a)])
+  have hGb : G b ≠ 0 := by
+    intro h0
+    have h1 : Tendsto (fun k ↦ (Cs : ℝ) * (1 / ((ns k : ℝ) + 1) + ‖g (ns k) b‖ * Real.exp (-φ b)))
+        atTop (𝓝 ((Cs : ℝ) * (0 + ‖G b‖ * Real.exp (-φ b)))) :=
+      (h2.add ((hpt b).norm.mul_const _)).const_mul _
+    rw [h0, norm_zero, zero_mul, add_zero, mul_zero] at h1
+    have := ge_of_tendsto' h1 fun k ↦ hgb (ns k)
+    linarith
+  -- `Λ` is countable
+  have hcount : Λ.Countable :=
+    ((countable_setOf_eq_zero hGd hGb).insert b).mono fun a ha ↦ by
+      by_cases hab : a = b
+      · exact Or.inl hab
+      · exact Or.inr (hG0 a ha hab)
+  -- `Λ` is interpolating
+  have hInt : IsInterpolating φ μ p Λ := by
+    intro v hv
+    choose! e he using fun m (hm : m ∈ Λ) ↦ exists_delta_function hφ hGm hGb hG0 hm
+    obtain ⟨enum, henum⟩ := hcount.exists_eq_range ⟨b, hb⟩
+    set E : ℕ → Finset ℂ := fun j ↦ (Finset.range j).image enum with hE
+    have hEΛ : ∀ j, ∀ m ∈ E j, m ∈ Λ := by
+      intro j m hm
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hm
+      rw [henum]
+      exact mem_range_self i
+    set h : ℕ → ℂ → ℂ := fun j ζ ↦ ∑ m ∈ E j, v m * e m ζ with hh
+    have hhm : ∀ j, MemFock φ μ p (h j) := fun j ↦ memFock_sum hp _ fun m hm ↦
+      ⟨(he m (hEΛ j m hm)).1.1.const_mul _, by
+        rw [fockNorm_const_mul]
+        exact ENNReal.mul_lt_top enorm_lt_top (he m (hEΛ j m hm)).1.2⟩
+    have hhval : ∀ j, ∀ a ∈ Λ, h j a = if a ∈ E j then v a else 0 := by
+      intro j a ha
+      show ∑ m ∈ E j, v m * e m a = _
+      split_ifs with haE
+      · rw [Finset.sum_eq_single a (fun m hm hma ↦ by
+            rw [(he m (hEΛ j m hm)).2.2 a ha (Ne.symm hma), mul_zero])
+          (fun h ↦ (h haE).elim), (he a ha).2.1, mul_one]
+      · exact Finset.sum_eq_zero fun m hm ↦ by
+          rw [(he m (hEΛ j m hm)).2.2 a ha (fun h ↦ haE (h ▸ hm)), mul_zero]
+    have hhn : ∀ j, fockNorm φ μ p (h j) ≤ Cs * seqNorm φ p Λ v := fun j ↦
+      (hCs _ (hhm j)).2.trans (by
+        gcongr
+        exact seqNorm_le_of_norm_le fun a ha ↦ by
+          rw [hhval j a ha]
+          split_ifs <;> simp)
+    have hBt : (Cs : ℝ≥0∞) * seqNorm φ p Λ v ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top hv.ne
+    obtain ⟨ns', H, hns', hHd, hHlim, hHn⟩ := exists_subseq_tendsto_fock Cd hp
+      (φs := fun _ ↦ φ) (μs := fun _ ↦ μ) (fun _ ↦ hφ) (fun _ ↦ hμ.doublingWith) hconst
+      (fun _ ↦ tendsto_const_nhds) (fs := h) (fun j ↦ (hhm j).1)
+      (M := ((Cs : ℝ≥0∞) * seqNorm φ p Λ v).toNNReal)
+      (fun j ↦ by rw [ENNReal.coe_toNNReal hBt]; exact hhn j)
+    refine ⟨H, ⟨hHd, hHn.trans_lt ((liminf_le_of_frequently_le'
+      (Frequently.of_forall hhn)).trans_lt hBt.lt_top)⟩, fun m hm ↦ ?_⟩
+    have hmr : m ∈ range enum := henum ▸ hm
+    obtain ⟨i, rfl⟩ := hmr
+    have hev : ∀ᶠ k in atTop, h (ns' k) (enum i) = v (enum i) := by
+      filter_upwards [hns'.tendsto_atTop.eventually (eventually_gt_atTop i)] with k hk
+      rw [hhval _ _ hm]
+      simp [E, Finset.mem_image.2 ⟨i, Finset.mem_range.2 hk, rfl⟩]
+    exact tendsto_nhds_unique (tendsto_apply_of_tendstoLocallyUniformly hHlim (enum i))
+      (tendsto_const_nhds.congr' (hev.mono fun k hk ↦ hk.symm))
+  exact theorem31 φ μ hφ p hp Λ ⟨⟨Cs, hCs0, hCs⟩, hInt⟩
+
+
 /-- **Corollary 32** (p. 895): deleting finitely many points of a sampling sequence leaves a
 sampling sequence. -/
 theorem corollary32 {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ) {F : Set ℂ}
-    (hF : F.Finite) : IsSampling φ μ p (Λ \ F) := sorry
+    (hF : F.Finite) : IsSampling φ μ p (Λ \ F) := by
+  induction F, hF using Set.Finite.induction_on with
+  | empty => simpa using hS
+  | @insert a s _ _ ih =>
+    have h : Λ \ insert a s = (Λ \ s) \ {a} := by
+      ext z
+      simp only [Set.mem_sdiff, mem_insert_iff, mem_singleton_iff]
+      tauto
+    rw [h]
+    exact isSampling_diff_singleton hφ hp ih a
 
 /-! ## Beurling's `σ` and Lemma 33 -/
 
