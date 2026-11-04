@@ -589,12 +589,184 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
       rw [hS]
       simp only [seqNorm, hpt, ↓reduceIte, hCu]
 
+/-- Dividing out finitely many zeros one at a time (`dslope`): an entire `f` vanishing on `Λ`
+is `∏_{s ∈ t} (z - s) · Q` with `Q` entire vanishing on `Λ ∖ t`, for every finite `t ⊆ Λ`. -/
+private theorem exists_eq_prod_mul {f : ℂ → ℂ} (hf : Differentiable ℂ f) {Λ : Set ℂ}
+    (hf0 : ∀ a ∈ Λ, f a = 0) (t : Finset ℂ) (ht : ↑t ⊆ Λ) :
+    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ (∀ z, f z = (∏ s ∈ t, (z - s)) * Q z) ∧
+      ∀ b ∈ Λ, b ∉ t → Q b = 0 := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => exact ⟨f, hf, fun z ↦ by simp, fun b hb _ ↦ hf0 b hb⟩
+  | insert a t hat ih =>
+    obtain ⟨Q, hQd, hfQ, hQ0⟩ :=
+      ih ((Finset.coe_subset.2 (Finset.subset_insert a t)).trans ht)
+    have ha : a ∈ Λ := ht (by simp)
+    have hQa : Q a = 0 := hQ0 a ha hat
+    refine ⟨dslope Q a, differentiableOn_univ.1
+      ((Complex.differentiableOn_dslope univ_mem).2 hQd.differentiableOn), fun z ↦ ?_,
+      fun b hb hbt ↦ ?_⟩
+    · have h := sub_smul_dslope Q a z
+      rw [hQa, sub_zero, smul_eq_mul] at h
+      rw [Finset.prod_insert hat, hfQ z, ← h]
+      ring
+    · have hba : b ≠ a := fun h ↦ hbt (h ▸ Finset.mem_insert_self _ _)
+      have hbt' : b ∉ t := fun h ↦ hbt (Finset.mem_insert_of_mem h)
+      rw [dslope_of_ne _ hba, slope_def_field, hQ0 b hb hbt', hQa]
+      simp
+
 /-- A sampling set for `F^p_φ` is a uniqueness set for `F^∞_φ` (proof of Theorem 36(a); for
 `p < ∞` it uses Corollary 32: `f/((z - λ₁)⋯(z - λ_m)) ∈ F^p_φ` vanishes on the sampling set
 `Λ ∖ {λ₁, …, λ_m}`).  This is the form of the hypothesis of M13's `lemma29`. -/
 theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hΛ : IsSampling φ μ p Λ) :
-    IsUniquenessSet φ μ ∞ Λ := sorry
+    IsUniquenessSet φ μ ∞ Λ := by
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · exact hΛ.isUniquenessSet hφ
+  intro f hf hf0
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨m₅, -, h5⟩ := lemma5b_sigma Cd
+  set m : ℕ := ⌈m₅⌉₊ with hm
+  obtain ⟨C₅, hC₅, h5m⟩ := h5 m (Nat.le_ceil _)
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  by_cases hfin : Λ.Finite
+  · -- then `∅ ∈ Samp F^p_φ`, impossible
+    exfalso
+    have hS := corollary32 hφ hp hΛ hfin
+    rw [sdiff_self] at hS
+    obtain ⟨C, hC, hR⟩ := remark6 φ μ hφ p hp
+    obtain ⟨g, hg, -, hg0⟩ := (hR 0).2
+    have h0 := hS.isUniquenessSet hφ g hg (by simp)
+    rw [h0, Pi.zero_apply, norm_zero] at hg0
+    have : 0 < C⁻¹ * Real.exp (φ 0) := by positivity
+    linarith
+  obtain ⟨t, ht, htcard⟩ := Set.Infinite.exists_subset_card_eq hfin m
+  obtain ⟨Q, hQd, hfQ, hQ0⟩ := exists_eq_prod_mul hf.1 hf0 t ht
+  -- `Q ∈ F^p_φ`
+  set H := (fockNorm φ μ ∞ f).toReal with hH
+  have hfH : ∀ z, ‖f z‖ ≤ H * Real.exp (φ z) := fun z ↦ by
+    have h1 : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ fockNorm φ μ ∞ f := by
+      rw [fockNorm_top]; exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ))) z
+    have h2 := (ENNReal.ofReal_le_iff_le_toReal hf.2.ne).1 h1
+    calc ‖f z‖ = ‖f z‖ * Real.exp (-φ z) * Real.exp (φ z) := by
+          rw [mul_assoc, ← Real.exp_add]; simp
+      _ ≤ H * Real.exp (φ z) := by gcongr
+  have hH0 : 0 ≤ H := ENNReal.toReal_nonneg
+  set R₀ := 1 + 2 * ∑ s ∈ t, ‖s‖ with hR₀
+  have hR₀1 : 1 ≤ R₀ := by
+    have : 0 ≤ ∑ s ∈ t, ‖s‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+    linarith
+  set ρ₀ := massRadius μ 0 with hρ₀
+  have hρ₀0 : 0 < ρ₀ := hμ.massRadius_pos 0
+  have hQc : Continuous fun z ↦ ‖Q z‖ * Real.exp (-φ z) :=
+    hQd.continuous.norm.mul (Real.continuous_exp.comp hφc.neg)
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R₀).exists_bound_of_continuousOn
+    hQc.continuousOn
+  set Mp := max M 0 with hMp
+  set K := Mp * (1 + R₀ / ρ₀) ^ (m : ℝ) + H * 2 ^ m * (1 + 1 / ρ₀) ^ (m : ℝ) with hK
+  have hK0 : 0 ≤ K := by positivity
+  have hstar : ∀ z, ‖Q z‖ * Real.exp (-φ z) ≤ K * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
+    intro z
+    have hv : 0 < 1 + ‖z‖ / ρ₀ := by positivity
+    have hpow0 : 0 ≤ (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by positivity
+    by_cases hz : ‖z‖ ≤ R₀
+    · have h1 : ‖Q z‖ * Real.exp (-φ z) ≤ Mp := by
+        have := hM z (by simpa using hz)
+        rw [Real.norm_eq_abs] at this
+        exact (le_abs_self _).trans (this.trans (le_max_left _ _))
+      have h2 : 1 ≤ (1 + R₀ / ρ₀) ^ (m : ℝ) * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
+        have h3 := rpow_neg_le_mul_rpow_neg (u := 1 + ‖z‖ / ρ₀) (v := 1 + R₀ / ρ₀) (L := 1)
+          (m := m) hv (by positivity) one_pos (by
+            rw [one_mul]; gcongr) (Nat.cast_nonneg m)
+        rw [Real.one_rpow, one_mul] at h3
+        calc (1 : ℝ) = (1 + R₀ / ρ₀) ^ (m : ℝ) * (1 + R₀ / ρ₀) ^ (-(m : ℝ)) := by
+              rw [← Real.rpow_add (by positivity)]; simp
+          _ ≤ _ := by gcongr
+      calc ‖Q z‖ * Real.exp (-φ z) ≤ Mp * 1 := by rw [mul_one]; exact h1
+        _ ≤ Mp * ((1 + R₀ / ρ₀) ^ (m : ℝ) * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ))) := by
+            gcongr
+        _ = Mp * (1 + R₀ / ρ₀) ^ (m : ℝ) * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by ring
+        _ ≤ K * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
+            gcongr
+            rw [hK]; exact le_add_of_nonneg_right (by positivity)
+    · push Not at hz
+      have hz1 : 1 ≤ ‖z‖ := hR₀1.trans hz.le
+      have hz0 : 0 < ‖z‖ := by linarith
+      -- `|∏ (z - s)| ≥ (|z|/2)^m`
+      have hzs : ∀ s ∈ t, ‖z‖ / 2 ≤ ‖z - s‖ := by
+        intro s hs
+        have h1 : ‖s‖ ≤ ∑ s ∈ t, ‖s‖ :=
+          Finset.single_le_sum (f := fun s ↦ ‖s‖) (fun _ _ ↦ norm_nonneg _) hs
+        have h2 := norm_sub_norm_le z s
+        linarith
+      have hprod : (‖z‖ / 2) ^ m ≤ ‖∏ s ∈ t, (z - s)‖ := by
+        rw [norm_prod, ← htcard, ← Finset.prod_const]
+        exact Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) hzs
+      have hprod0 : 0 < (‖z‖ / 2) ^ m := by positivity
+      have hQz : ‖Q z‖ ≤ H * Real.exp (φ z) * (2 ^ m * ‖z‖ ^ (-(m : ℝ))) := by
+        have h1 : ‖f z‖ = ‖∏ s ∈ t, (z - s)‖ * ‖Q z‖ := by rw [hfQ z, norm_mul]
+        have h2 : ‖Q z‖ ≤ ‖f z‖ / (‖z‖ / 2) ^ m := by
+          rw [le_div_iff₀ hprod0, h1, mul_comm]
+          exact mul_le_mul_of_nonneg_right hprod (norm_nonneg _)
+        refine h2.trans ?_
+        rw [Real.rpow_neg hz0.le, Real.rpow_natCast, div_pow, div_div_eq_mul_div]
+        calc ‖f z‖ * 2 ^ m / ‖z‖ ^ m ≤ H * Real.exp (φ z) * 2 ^ m / ‖z‖ ^ m := by
+              gcongr; exact hfH z
+          _ = _ := by ring
+      have h3 : ‖z‖ ^ (-(m : ℝ)) ≤ (1 + 1 / ρ₀) ^ (m : ℝ) * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) :=
+        rpow_neg_le_mul_rpow_neg (u := 1 + ‖z‖ / ρ₀) (v := ‖z‖) (L := 1 + 1 / ρ₀) hv hz0
+          (by positivity) (by
+            rw [add_mul, one_mul, one_div_mul_eq_div]
+            have : 0 ≤ ‖z‖ / ρ₀ := by positivity
+            linarith) (Nat.cast_nonneg m)
+      calc ‖Q z‖ * Real.exp (-φ z)
+          ≤ H * Real.exp (φ z) * (2 ^ m * ‖z‖ ^ (-(m : ℝ))) * Real.exp (-φ z) := by gcongr
+        _ = H * 2 ^ m * ‖z‖ ^ (-(m : ℝ)) := by
+            rw [show H * Real.exp (φ z) * (2 ^ m * ‖z‖ ^ (-(m : ℝ))) * Real.exp (-φ z) =
+              H * 2 ^ m * ‖z‖ ^ (-(m : ℝ)) * (Real.exp (φ z) * Real.exp (-φ z)) by ring,
+              ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+        _ ≤ H * 2 ^ m * ((1 + 1 / ρ₀) ^ (m : ℝ) * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ))) := by gcongr
+        _ = H * 2 ^ m * (1 + 1 / ρ₀) ^ (m : ℝ) * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by ring
+        _ ≤ K * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
+            gcongr
+            rw [hK]; exact le_add_of_nonneg_left (by positivity)
+  have hq : 1 ≤ p.toReal := by rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt hp
+  have hint : ∫⁻ z, ENNReal.ofReal (‖Q z‖ * Real.exp (-φ z)) ^ p.toReal ∂(sigmaMeasure μ) ≤
+      ENNReal.ofReal (K ^ p.toReal) * ENNReal.ofReal C₅ := by
+    calc ∫⁻ z, ENNReal.ofReal (‖Q z‖ * Real.exp (-φ z)) ^ p.toReal ∂(sigmaMeasure μ)
+        ≤ ∫⁻ z, ENNReal.ofReal (K ^ p.toReal) *
+            ENNReal.ofReal ((1 + qdist μ 0 z) ^ (-(m : ℝ))) ∂(sigmaMeasure μ) := by
+          refine lintegral_mono fun z ↦ ?_
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith),
+            ← ENNReal.ofReal_mul (by positivity)]
+          refine ENNReal.ofReal_le_ofReal ?_
+          have hv : 1 ≤ 1 + ‖z‖ / ρ₀ := le_add_of_nonneg_right (by positivity)
+          have hqd : qdist μ 0 z = ‖z‖ / ρ₀ := by rw [qdist, dist_zero_left]
+          rw [hqd]
+          calc (‖Q z‖ * Real.exp (-φ z)) ^ p.toReal
+              ≤ (K * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ))) ^ p.toReal :=
+                Real.rpow_le_rpow (by positivity) (hstar z) (by linarith)
+            _ = K ^ p.toReal * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ) * p.toReal) := by
+                rw [Real.mul_rpow hK0 (by positivity), ← Real.rpow_mul (by positivity)]
+            _ ≤ K ^ p.toReal * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
+                gcongr
+                have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+                nlinarith
+      _ = ENNReal.ofReal (K ^ p.toReal) *
+            ∫⁻ z, ENNReal.ofReal ((1 + qdist μ 0 z) ^ (-(m : ℝ))) ∂(sigmaMeasure μ) :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ ≤ _ := by gcongr; exact (h5m μ hμ 0).1
+  have hQmem : MemFock φ μ p Q := by
+    refine ⟨hQd, ?_⟩
+    rw [Incl.fockNorm_eq_lintegral_sigma hp0 hpt hQd.continuous hφc]
+    exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
+      (ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top) hint)
+  have hS := corollary32 hφ hp hΛ t.finite_toSet
+  have hQ := hS.isUniquenessSet hφ Q hQmem fun b hb ↦ hQ0 b hb.1 hb.2
+  funext z
+  rw [hfQ z, hQ]
+  simp
 
 /-! ## Theorem 36 -/
 
