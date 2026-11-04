@@ -21,7 +21,9 @@ Blueprint: `blueprint/M17_InterpolationSufficiency.md`.
 The rectangles `rhoRect μ z α s` are the half-open quasi-squares
 `[x - sρ, x + sρ) × [y - αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`) of M04.
 
-All statements are proved in the blueprint; proofs here are `sorry`.
+All statements are proved here (deviations from the blueprint proofs: blueprint §6.1).
+`theorem41` and `interpolation_sufficiency` use M06 (`lemma15`, `isBalancedCells_of_partition`,
+`multiplier_of_balancedCells`) and M14 (`lemma38_int`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
