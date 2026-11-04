@@ -80,8 +80,8 @@ theorem mem_rhoRect {μ : Measure ℂ} {z w : ℂ} {α r : ℝ} :
     exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
 
 theorem measurableSet_rhoRect (μ : Measure ℂ) (z : ℂ) (α r : ℝ) :
-    MeasurableSet (rhoRect μ z α r) :=
-  OC.measurableSet_rect _ _ _ _
+    MeasurableSet (rhoRect μ z α r) := by
+  exact OC.measurableSet_rect _ _ _ _
 
 /-- The open rectangle `Q^{rρ(z)}_α(z)`, the ball of radius `rρ(z)` of the gauge `rectGauge α`:
 the proof device for Remark 4 (Lemma 12 and annular decay for gauges). -/
@@ -134,13 +134,11 @@ theorem measure_rhoRect_eq_open {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoubl
         (measure_union_le _ _).trans (add_le_add_left (measure_union_le _ _) _)
     _ = μ (rhoRectOpen μ z α r) := by rw [hμ.measure_re_eq, hμ.measure_im_eq, add_zero, add_zero]
 
-theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 :=
-  { one_le := le_rfl
-    smul := fun t w ht ↦ by rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht]
-    neg := norm_neg
-    add_le := norm_add_le
-    norm_le := fun w ↦ by rw [one_mul]
-    le_norm := fun w ↦ by rw [one_mul] }
+theorem isComparableGauge_norm : IsComparableGauge (fun w : ℂ ↦ ‖w‖) 1 := by
+  refine ⟨le_rfl, fun t w ht ↦ ?_, norm_neg, norm_add_le, fun w ↦ ?_, fun w ↦ ?_⟩
+  · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht]
+  · rw [one_mul]
+  · rw [one_mul]
 
 /-- The rectangle gauges with ratio `α ∈ [L⁻¹, L]` are comparable to the norm with the uniform
 constant `2L`. -/
@@ -413,18 +411,17 @@ theorem gaugeProj_ball {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) 
   rw [gaugeProj_apply hN μ z measurableSet_ball]
   simp only [mem_ball, Real.dist_eq]
 
-/-- **Lemma 12 for a gauge** (the projection of Remark 4): the constant depends only on `Cd` and
-the comparability constant `c`. -/
-theorem lemma12_gauge (Cd : ℝ≥0) (c : ℝ) :
-    ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ N : ℂ → ℝ, IsComparableGauge N c →
-      ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
-        gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) := by
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (6 * (max c 1) ^ 2) (by norm_num : (1 : ℝ) < 2)
-  refine ⟨Cd ^ k, fun μ hμ N hN z x r hx hr ↦ ?_⟩
-  have hc : 1 ≤ c := hN.one_le
+/-- **Lemma 12 for a gauge, explicit constant** (blueprint §3.3, with Vitali's covering lemma in
+place of a maximal separated set): `ν(I^{2r}(x)) ≤ Cd^k ν(I^r(x))` for `x ≥ 0`, `r > 0`, whenever
+`6c² ≤ 2^k`.  The balls `D(b, r/(2c))` centred on the gauge sphere `{N(· - z) = x}` given by
+`Vitali.exists_disjoint_subfamily_covering_enlargement` are disjoint, lie in `A^r` and, enlarged
+to `D(b, 3cr)`, cover `A^{2r}`; their family is countable (disjoint open sets of `ℂ`). -/
+theorem gaugeProj_ball_two_mul_le {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) {k : ℕ} (hk : 6 * c ^ 2 ≤ 2 ^ k) (z : ℂ)
+    {x r : ℝ} (hx : 0 ≤ x) (hr : 0 < r) :
+    gaugeProj μ N z (ball x (2 * r)) ≤ (Cd : ℝ≥0∞) ^ k * gaugeProj μ N z (ball x r) := by
   have hc0 : 0 < c := hN.pos_const
-  rw [max_eq_left hc] at hk
-  rw [gaugeProj_ball hN, gaugeProj_ball hN, ENNReal.coe_pow]
+  rw [gaugeProj_ball hN, gaugeProj_ball hN]
   set ε₀ := r / (2 * c) with hε₀def
   have hε₀ : 0 < ε₀ := by positivity
   have hcε : c * ε₀ = r / 2 := by rw [hε₀def]; field_simp
@@ -474,7 +471,7 @@ theorem lemma12_gauge (Cd : ℝ≥0) (c : ℝ) :
     intro b _
     have hle : 3 * c * r ≤ 2 ^ k * ε₀ := by
       rw [hε₀def, mul_div_assoc', le_div_iff₀ (by positivity)]
-      have : 6 * c ^ 2 * r ≤ 2 ^ k * r := mul_le_mul_of_nonneg_right hk.le hr.le
+      have : 6 * c ^ 2 * r ≤ 2 ^ k * r := mul_le_mul_of_nonneg_right hk hr.le
       nlinarith
     calc μ (ball b (3 * c * r)) ≤ μ (ball b (2 ^ k * ε₀)) := measure_mono (ball_subset_ball hle)
       _ ≤ (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := hμ.measure_ball_two_pow_le b ε₀ k
@@ -488,14 +485,27 @@ theorem lemma12_gauge (Cd : ℝ≥0) (c : ℝ) :
         gcongr
         exact iUnion₂_subset hsmall
 
+/-- **Lemma 12 for a gauge** (the projection of Remark 4): the constant depends only on `Cd` and
+the comparability constant `c`. -/
+theorem lemma12_gauge (Cd : ℝ≥0) (c : ℝ) :
+    ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ N : ℂ → ℝ, IsComparableGauge N c →
+      ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
+        gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) := by
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (6 * (max c 1) ^ 2) (by norm_num : (1 : ℝ) < 2)
+  refine ⟨Cd ^ k, fun μ hμ N hN z x r hx hr ↦ ?_⟩
+  rw [max_eq_left hN.one_le] at hk
+  rw [ENNReal.coe_pow]
+  exact gaugeProj_ball_two_mul_le hμ hN hk.le z hx hr
+
 /-- **Lemma 12** (p. 874), with a corrected proof (NOTEBOOK, B18): `ν_z` is doubling at every
 centre `x ≥ 0`, `ν_z(I^{2r}(x)) ≤ K ν_z(I^r(x))`, with `K` depending only on `Cd` (the proof
 gives `K = Cd³`), uniformly in `z` and `μ`.  (For centres `x < 0` the inequality fails.) -/
 theorem lemma12 (Cd : ℝ≥0) :
     ∃ K : ℝ≥0, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (x r : ℝ), 0 ≤ x → 0 < r →
       radialProj μ z (ball x (2 * r)) ≤ K * radialProj μ z (ball x r) := by
-  obtain ⟨K, hK⟩ := lemma12_gauge Cd 1
-  exact ⟨K, fun μ hμ z x r hx hr ↦ hK μ hμ _ isComparableGauge_norm z x r hx hr⟩
+  refine ⟨Cd ^ 3, fun μ hμ z x r hx hr ↦ ?_⟩
+  rw [ENNReal.coe_pow]
+  exact gaugeProj_ball_two_mul_le hμ isComparableGauge_norm (by norm_num) z hx hr
 
 /-! ## The one-dimensional decay lemma and annular decay (quantitative Lemma 11) -/
 
@@ -784,6 +794,120 @@ theorem annular_decay (Cd : ℝ≥0) :
 
 /-! ## Lemma 11 and Remark 4 (limit form) -/
 
+/-- `μ(s) ≤ μ(t) + μ(s \ t)`. -/
+private theorem measure_le_add_sdiff (μ : Measure ℂ) (s t : Set ℂ) : μ s ≤ μ t + μ (s \ t) :=
+  calc μ s ≤ μ (t ∪ s \ t) := measure_mono fun x hx ↦ by
+        by_cases hxt : x ∈ t
+        · exact Or.inl hxt
+        · exact Or.inr ⟨hx, hxt⟩
+    _ ≤ μ t + μ (s \ t) := measure_union_le _ _
+
+theorem gaugeBall_mono {N : ℂ → ℝ} (z : ℂ) {t t' : ℝ} (h : t ≤ t') :
+    gaugeBall N z t ⊆ gaugeBall N z t' :=
+  fun _ hw ↦ lt_of_lt_of_le hw h
+
+/-- **Lemma 11 for gauge balls, at every scale** (the common core of `lemma11`, `lemma11_ratio`
+and `remark4`): for `η > 0` there is `θ > 0`, depending only on `Cd`, `c` and `η`, with
+`μ(B_N(z, R + h)) ≤ (1 + η) μ(B_N(z, R))` and `μ(B_N(z, R)) ≤ (1 + η) μ(B_N(z, R - h))` whenever
+`|h| ≤ θ R` (either sign of `h`). -/
+theorem gauge_ratio (Cd : ℝ≥0) (c : ℝ) {η : ℝ} (hη : 0 < η) :
+    ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ N : ℂ → ℝ,
+      IsComparableGauge N c → ∀ (z : ℂ) (R h : ℝ), 0 < R → |h| ≤ θ * R →
+        μ (gaugeBall N z (R + h)) ≤ ENNReal.ofReal (1 + η) * μ (gaugeBall N z R) ∧
+          μ (gaugeBall N z R) ≤ ENNReal.ofReal (1 + η) * μ (gaugeBall N z (R - h)) := by
+  obtain ⟨A, γ, hA, hγ, H⟩ := annular_decay_gauge Cd c
+  set κ := η / (1 + η) with hκdef
+  have hκ : 0 < κ := by positivity
+  have hκη : (1 + η) * κ = η := by rw [hκdef]; field_simp
+  have hκ1 : κ ≤ η := div_le_self hη.le (by linarith)
+  set θ := min 1 ((κ / A) ^ γ⁻¹) with hθdef
+  have hθ : 0 < θ := lt_min one_pos (Real.rpow_pos_of_pos (div_pos hκ hA) _)
+  refine ⟨θ, hθ, fun μ hμ N hN z R h hR hh ↦ ?_⟩
+  have hθ1 : θ ≤ 1 := min_le_left _ _
+  have hθγ : A * θ ^ γ ≤ κ := by
+    have h1 : θ ^ γ ≤ ((κ / A) ^ γ⁻¹) ^ γ := Real.rpow_le_rpow hθ.le (min_le_right _ _) hγ.le
+    rw [← Real.rpow_mul (div_pos hκ hA).le, inv_mul_cancel₀ hγ.ne', Real.rpow_one,
+      le_div_iff₀ hA] at h1
+    linarith
+  have ha0 : 0 ≤ |h| := abs_nonneg h
+  have haR : |h| ≤ R := hh.trans (by nlinarith)
+  have hdec := H μ hμ N hN z R |h| hR ha0 haR
+  have hratio : A * (|h| / R) ^ γ ≤ κ := by
+    have h1 : (|h| / R) ^ γ ≤ θ ^ γ :=
+      Real.rpow_le_rpow (by positivity) (by rw [div_le_iff₀ hR]; linarith) hγ.le
+    nlinarith
+  have hfinB : μ (gaugeBall N z R) ≠ ∞ :=
+    (lt_of_le_of_lt (measure_mono (hN.gaugeBall_subset_ball z R))
+      (hμ.measure_ball_lt_top z _)).ne
+  have h1η : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (1 + η) := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (by linarith)
+  constructor
+  · rcases le_or_gt h 0 with hneg | hpos
+    · calc μ (gaugeBall N z (R + h)) ≤ μ (gaugeBall N z R) :=
+            measure_mono (gaugeBall_mono z (by linarith))
+        _ ≤ _ := le_mul_of_one_le_left zero_le h1η
+    · rw [abs_of_pos hpos] at hdec hratio
+      calc μ (gaugeBall N z (R + h))
+          ≤ μ (gaugeBall N z R) + μ (gaugeBall N z (R + h) \ gaugeBall N z R) :=
+            measure_le_add_sdiff _ _ _
+        _ ≤ μ (gaugeBall N z R) + ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) := by
+            gcongr
+            exact hdec.1
+        _ = ENNReal.ofReal (1 + A * (h / R) ^ γ) * μ (gaugeBall N z R) := by
+            rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, add_mul,
+              one_mul]
+        _ ≤ ENNReal.ofReal (1 + η) * μ (gaugeBall N z R) := by
+            gcongr
+            linarith
+  · rcases le_or_gt h 0 with hneg | hpos
+    · calc μ (gaugeBall N z R) ≤ μ (gaugeBall N z (R - h)) :=
+            measure_mono (gaugeBall_mono z (by linarith))
+        _ ≤ _ := le_mul_of_one_le_left zero_le h1η
+    · rw [abs_of_pos hpos] at hdec hratio
+      have h2 : μ (gaugeBall N z R) ≤ μ (gaugeBall N z (R - h)) +
+          ENNReal.ofReal (A * (h / R) ^ γ) * μ (gaugeBall N z R) :=
+        (measure_le_add_sdiff _ _ _).trans (by gcongr; exact hdec.2)
+      have hfinB' : μ (gaugeBall N z (R - h)) ≠ ∞ :=
+        ne_top_of_le_ne_top hfinB (measure_mono (gaugeBall_mono z (by linarith)))
+      have h3 : (μ (gaugeBall N z R)).toReal ≤ (μ (gaugeBall N z (R - h))).toReal +
+          A * (h / R) ^ γ * (μ (gaugeBall N z R)).toReal := by
+        have := ENNReal.toReal_mono
+          (ENNReal.add_ne_top.2 ⟨hfinB', ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfinB⟩) h2
+        rwa [ENNReal.toReal_add hfinB' (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfinB),
+          ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at this
+      have h4 : (μ (gaugeBall N z R)).toReal ≤ (1 + η) * (μ (gaugeBall N z (R - h))).toReal := by
+        have ha : 0 ≤ (μ (gaugeBall N z R)).toReal := ENNReal.toReal_nonneg
+        have h5 : A * (h / R) ^ γ * (μ (gaugeBall N z R)).toReal ≤
+            κ * (μ (gaugeBall N z R)).toReal := mul_le_mul_of_nonneg_right hratio ha
+        have h6 : (μ (gaugeBall N z R)).toReal ≤
+            (μ (gaugeBall N z (R - h))).toReal + κ * (μ (gaugeBall N z R)).toReal := by linarith
+        have h7 := mul_le_mul_of_nonneg_left h6 (by linarith : (0 : ℝ) ≤ 1 + η)
+        have h8 : (1 + η) * ((μ (gaugeBall N z (R - h))).toReal +
+            κ * (μ (gaugeBall N z R)).toReal) = (1 + η) * (μ (gaugeBall N z (R - h))).toReal +
+              η * (μ (gaugeBall N z R)).toReal := by
+          rw [mul_add, ← mul_assoc, hκη]
+        linarith
+      calc μ (gaugeBall N z R) = ENNReal.ofReal (μ (gaugeBall N z R)).toReal :=
+            (ENNReal.ofReal_toReal hfinB).symm
+        _ ≤ ENNReal.ofReal ((1 + η) * (μ (gaugeBall N z (R - h))).toReal) :=
+            ENNReal.ofReal_le_ofReal h4
+        _ = ENNReal.ofReal (1 + η) * μ (gaugeBall N z (R - h)) := by
+            rw [ENNReal.ofReal_mul (by linarith), ENNReal.ofReal_toReal hfinB']
+
+/-- From `ε(r)/r → 0`: there is `R₀ ≥ 1` with `|ε(r)| ≤ θ r` for `r ≥ R₀`. -/
+theorem exists_abs_le_of_tendsto {ε : ℝ → ℝ} (hε : Tendsto (fun r ↦ ε r / r) atTop (𝓝 0))
+    {θ : ℝ} (hθ : 0 < θ) : ∃ R₀ : ℝ, 1 ≤ R₀ ∧ ∀ r : ℝ, R₀ ≤ r → |ε r| ≤ θ * r := by
+  have hev : ∀ᶠ r in atTop, |ε r / r| < θ := by
+    have := (Metric.tendsto_nhds.1 hε) θ hθ
+    simpa only [Real.dist_eq, sub_zero] using this
+  obtain ⟨R₁, hR₁⟩ := Filter.eventually_atTop.1 hev
+  refine ⟨max R₁ 1, le_max_right _ _, fun r hr ↦ ?_⟩
+  have hr0 : 0 < r := lt_of_lt_of_le one_pos ((le_max_right _ _).trans hr)
+  have := hR₁ r ((le_max_left _ _).trans hr)
+  rw [abs_div, abs_of_pos hr0, div_lt_iff₀ hr0] at this
+  exact this.le
+
 /-- **Lemma 11** (p. 874): if `ε(r)/r → 0` then `μ(D^{r ± ε(r)}(z))/μ(D^r(z)) → 1` uniformly in
 `z` (and in `μ` with doubling constant `Cd`).  Stated as: for every `η > 0` there is `R₀` with
 `μ(D^{r+ε(r)}(z)) ≤ (1 + η) μ(D^r(z))` and `μ(D^r(z)) ≤ (1 + η) μ(D^{r-ε(r)}(z))` for `r ≥ R₀`.
@@ -792,7 +916,20 @@ theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r
     (hη : 0 < η) :
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r : ℝ), R₀ ≤ r →
       μ (rhoBall μ z (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) ∧
-        μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r)) := sorry
+        μ (rhoBall μ z r) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z (r - ε r)) := by
+  obtain ⟨θ, hθ, H⟩ := gauge_ratio Cd 1 hη
+  obtain ⟨R₀, hR₀, hεR⟩ := exists_abs_le_of_tendsto hε hθ
+  refine ⟨R₀, by linarith, fun μ hμ z r hr ↦ ?_⟩
+  have hρ := hμ.massRadius_pos z
+  have hεr : |ε r * massRadius μ z| ≤ θ * (r * massRadius μ z) := by
+    rw [abs_mul, abs_of_pos hρ, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hεR r hr) hρ.le
+  have := H μ hμ _ isComparableGauge_norm z (r * massRadius μ z) (ε r * massRadius μ z)
+    (by have : 0 < r := by linarith
+        positivity) hεr
+  simp only [gaugeBall_norm] at this
+  rw [rhoBall, rhoBall, rhoBall, add_mul, sub_mul]
+  exact this
 
 /-- **Lemma 11, quantitative form** (what the proof gives, at every scale):
 `μ(D^{r+t}(z)) ≤ (1 + A (t/r)^γ) μ(D^r(z))` for `0 ≤ t ≤ r`, with `A, γ` depending only on `Cd`.
@@ -800,8 +937,23 @@ theorem lemma11 (Cd : ℝ≥0) (ε : ℝ → ℝ) (hε : Tendsto (fun r ↦ ε r
 theorem lemma11_quant (Cd : ℝ≥0) :
     ∃ A γ : ℝ, 0 < A ∧ 0 < γ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (r t : ℝ),
       0 < r → 0 ≤ t → t ≤ r →
-        μ (rhoBall μ z (r + t)) ≤ ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (rhoBall μ z r) :=
-  sorry
+        μ (rhoBall μ z (r + t)) ≤ ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (rhoBall μ z r) := by
+  obtain ⟨A, γ, hA, hγ, H⟩ := annular_decay Cd
+  refine ⟨A, γ, hA, hγ, fun μ hμ z r t hr ht htr ↦ ?_⟩
+  have hρ := hμ.massRadius_pos z
+  have hdec := (H μ hμ z (r * massRadius μ z) (t * massRadius μ z) (by positivity)
+    (by positivity) (mul_le_mul_of_nonneg_right htr hρ.le)).1
+  rw [mul_div_mul_right _ _ hρ.ne'] at hdec
+  rw [rhoBall, rhoBall, add_mul]
+  calc μ (ball z (r * massRadius μ z + t * massRadius μ z))
+      ≤ μ (ball z (r * massRadius μ z)) +
+          μ (ball z (r * massRadius μ z + t * massRadius μ z) \ ball z (r * massRadius μ z)) :=
+        measure_le_add_sdiff _ _ _
+    _ ≤ μ (ball z (r * massRadius μ z)) +
+          ENNReal.ofReal (A * (t / r) ^ γ) * μ (ball z (r * massRadius μ z)) := by
+        gcongr
+    _ = ENNReal.ofReal (1 + A * (t / r) ^ γ) * μ (ball z (r * massRadius μ z)) := by
+        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, add_mul, one_mul]
 
 /-- **Lemma 11, scale-invariant ratio form**: for every `η > 0` there is `θ > 0`, depending only
 on `Cd` and `η`, with `μ(D^s(z)) ≤ (1 + η) μ(D^r(z))` whenever `0 < r` and `s ≤ (1 + θ) r`.
@@ -809,7 +961,26 @@ on `Cd` and `η`, with `μ(D^s(z)) ≤ (1 + η) μ(D^r(z))` whenever `0 < r` and
 theorem lemma11_ratio (Cd : ℝ≥0) :
     ∀ η : ℝ, 0 < η → ∃ θ : ℝ, 0 < θ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z : ℂ) (r s : ℝ), 0 < r → s ≤ (1 + θ) * r →
-        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) := sorry
+        μ (rhoBall μ z s) ≤ ENNReal.ofReal (1 + η) * μ (rhoBall μ z r) := by
+  intro η hη
+  obtain ⟨θ, hθ, H⟩ := gauge_ratio Cd 1 hη
+  refine ⟨θ, hθ, fun μ hμ z r s hr hs ↦ ?_⟩
+  have hρ := hμ.massRadius_pos z
+  have h1η : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (1 + η) := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (by linarith)
+  rcases le_or_gt s r with hsr | hsr
+  · calc μ (rhoBall μ z s) ≤ μ (rhoBall μ z r) :=
+          measure_mono (ball_subset_ball (mul_le_mul_of_nonneg_right hsr hρ.le))
+      _ ≤ _ := le_mul_of_one_le_left zero_le h1η
+  · have hh : |(s - r) * massRadius μ z| ≤ θ * (r * massRadius μ z) := by
+      rw [abs_mul, abs_of_pos hρ, abs_of_pos (by linarith), ← mul_assoc]
+      exact mul_le_mul_of_nonneg_right (by linarith) hρ.le
+    have := (H μ hμ _ isComparableGauge_norm z (r * massRadius μ z) ((s - r) * massRadius μ z)
+      (by positivity) hh).1
+    simp only [gaugeBall_norm] at this
+    rw [rhoBall, rhoBall]
+    rwa [← add_mul, add_sub_cancel] at this
 
 /-- **Remark 4** (p. 875), with the second limit corrected to `r - ε(r)` (NOTEBOOK, B26): the
 analogue of Lemma 11 for the (half-open) quasi-squares `R^r_α(z)`, uniformly in `z`, in `μ` and
@@ -819,6 +990,20 @@ theorem remark4 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) (ε : ℝ → ℝ)
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z : ℂ) (α r : ℝ),
       L⁻¹ ≤ α → α ≤ L → R₀ ≤ r →
         μ (rhoRect μ z α (r + ε r)) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α r) ∧
-          μ (rhoRect μ z α r) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α (r - ε r)) := sorry
+          μ (rhoRect μ z α r) ≤ ENNReal.ofReal (1 + η) * μ (rhoRect μ z α (r - ε r)) := by
+  obtain ⟨θ, hθ, H⟩ := gauge_ratio Cd (2 * L) hη
+  obtain ⟨R₀, hR₀, hεR⟩ := exists_abs_le_of_tendsto hε hθ
+  refine ⟨R₀, by linarith, fun μ hμ z α r hα₁ hα₂ hr ↦ ?_⟩
+  have hα : 0 < α := lt_of_lt_of_le (inv_pos.2 (by linarith)) hα₁
+  have hρ := hμ.massRadius_pos z
+  have hεr : |ε r * massRadius μ z| ≤ θ * (r * massRadius μ z) := by
+    rw [abs_mul, abs_of_pos hρ, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hεR r hr) hρ.le
+  have := H μ hμ (rectGauge α) (isComparableGauge_rectGauge hL hα₁ hα₂) z (r * massRadius μ z)
+    (ε r * massRadius μ z) (by have : 0 < r := by linarith
+                               positivity) hεr
+  simp only [measure_rhoRect_eq_open hμ z hα, rhoRectOpen]
+  rw [add_mul, sub_mul]
+  exact this
 
 end MMO
