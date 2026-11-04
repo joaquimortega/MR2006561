@@ -55,16 +55,79 @@ theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
 
 /-! ## The non-strict inequality -/
 
+/-- `(1 + c) · (1/2π) = 1/2π + c/2π`. -/
+private theorem ofReal_one_add_mul_criticalDensity {c : ℝ} (hc : 0 ≤ c) :
+    ENNReal.ofReal (1 + c) * criticalDensity =
+      criticalDensity + ENNReal.ofReal (c / (2 * Real.pi)) := by
+  unfold criticalDensity
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  congr 1
+  ring
+
 /-- **Theorem 44** (p. 908): if `Λ ∈ Int F²_φ` then `D⁺_{Δφ}(Λ) ≤ 1/2π` (general doubling
 weights). -/
 theorem theorem44 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
+    (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  refine ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_
+  set ε : ℝ := Real.pi * η with hεdef
+  have hε : 0 < ε := mul_pos Real.pi_pos (by exact_mod_cast hη)
+  have h₂ : (0 : ℝ) < 1 + 2 * ε := by linarith
+  have hφ₂ := hφ.const_mul h₂
+  have hμ₂ : IsDoublingMeasure (ENNReal.ofReal (1 + 2 * ε) • μ) Cd :=
+    hμ.smul (ENNReal.ofReal_pos.2 h₂).ne' ENNReal.ofReal_ne_top
+  -- the net `S` for `(1 + 2ε)φ`
+  obtain ⟨S, hS⟩ := exists_isNet hφ₂
+  have hSd := (lemma37 hφ₂ hS).1
+  obtain ⟨g, C, R, δ, -, hδ, hg, hgS⟩ := hS.exists_multiplier
+  have hSsep : IsRhoSeparated (ENNReal.ofReal (1 + 2 * ε) • μ) S := hgS ▸ hg.isRhoSeparated hδ
+  -- `S` is sampling for `(1 - ε')(1 + 2ε)φ = (1 + ε)φ`
+  set ε' : ℝ := ε / (1 + 2 * ε) with hε'def
+  have hε' : 0 < ε' := div_pos hε h₂
+  have hε'1 : ε' < 1 := (div_lt_one h₂).2 (by linarith)
+  have h1ε' : 0 < 1 - ε' := by linarith
+  have hsamp := (lemma38 hφ₂ hS hε' one_le_two).2 hε'1
+  have hsep' : IsRhoSeparated (ENNReal.ofReal (1 - ε') • ENNReal.ofReal (1 + 2 * ε) • μ) S :=
+    (isRhoSeparated_smul_iff hμ₂ h1ε' S).2 hSsep
+  have hkey : (1 - ε') * (1 + 2 * ε) = 1 + ε := by
+    rw [hε'def]
+    field_simp
+    ring
+  have hc : (1 : ℝ) < 1 + ε := by linarith
+  obtain ⟨A, δ', -, hδ', -, hcount⟩ := lemma40_general hφ hc
+    (fun z ↦ by rw [← mul_assoc, hkey])
+    (by rw [smul_smul, ← ENNReal.ofReal_mul h1ε'.le, hkey]) hΛ hsamp hsep'
+  have hle := (density_le_of_countRho_le hμ hδ' fun z t ht ↦ (hcount z t ht).1).2
+  -- `D⁺_μ(S) = (1 + 2ε) / 2π`
+  rw [upperDensity_smul hμ h₂ S] at hSd
+  have hD : upperDensity μ S = ENNReal.ofReal (1 + 2 * ε) * criticalDensity := by
+    rw [← hSd, ← mul_assoc, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 h₂).ne'
+      ENNReal.ofReal_ne_top, one_mul]
+  rw [hD, ofReal_one_add_mul_criticalDensity (by positivity)] at hle
+  refine hle.trans_eq ?_
+  rw [← ENNReal.ofReal_coe_nnreal]
+  congr 2
+  rw [hεdef]
+  field_simp
 
 /-- **Theorem 44 for every `p`** (p. 908, "by Theorem 35 it is enough to consider `p = 2`"):
 `Λ ∈ Int F^p_φ ⇒ D⁺_{Δφ}(Λ) ≤ 1/2π`, `1 ≤ p ≤ ∞` (general doubling weights). -/
 theorem upperDensity_le_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
+    (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  refine ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_
+  set ε : ℝ := 2 * Real.pi * η with hεdef
+  have hε : 0 < ε := mul_pos (by positivity) (by exact_mod_cast hη)
+  have h₁ : (0 : ℝ) < 1 + ε := by linarith
+  have h44 := theorem44 (hφ.const_mul h₁) (theorem35 φ μ hφ ε hε p 2 hp one_le_two Λ hΛ)
+  rw [upperDensity_smul hμ h₁, ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 h₁).ne'
+    ENNReal.ofReal_ne_top, ofReal_one_add_mul_criticalDensity hε.le] at h44
+  refine h44.trans_eq ?_
+  rw [← ENNReal.ofReal_coe_nnreal]
+  congr 2
+  rw [hεdef]
+  field_simp
 
 /-! ## Lemmas 45 and 46 (corrected) -/
 
@@ -102,6 +165,19 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
 theorem interpolation_necessity {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
     (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
-    upperDensity (densityMeasure w) Λ < criticalDensity := sorry
+    upperDensity (densityMeasure w) Λ < criticalDensity := by
+  have hμ : IsDoublingMeasure (densityMeasure w) Cd :=
+    hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
+  obtain ⟨δΛ, hδΛ, hΛsep⟩ := (isRhoSeparated_iff _ _).1 (lemma27a hφ.doublingWeight hp hΛ)
+  obtain ⟨δ', hδ', hsparse⟩ := exists_sparse_avoiding hμ hδΛ hΛsep
+  obtain ⟨R, -, h46⟩ := lemma46 hφ hp hΛ hδ' 1
+  obtain ⟨R', -, hR'⟩ := encard_inter_rhoClosedBall_le_one Cd R
+  obtain ⟨Γ, hdisj, hsepZ, hsepΓ, hlow⟩ := hsparse R'
+  have hZ := h46 Γ hsepZ fun z _ ↦ by exact_mod_cast hR' _ hμ Γ hsepΓ z
+  have hadd := (upperDensity_add_lowerDensity_le _ hdisj).trans
+    (upperDensity_le_of_isInterpolating hφ.doublingWeight le_top hZ)
+  by_contra hcon
+  have hlt := ENNReal.lt_add_right (a := criticalDensity) ENNReal.ofReal_ne_top hlow.ne'
+  exact absurd (hlt.trans_le ((add_le_add (not_lt.1 hcon) le_rfl).trans hadd)) (lt_irrefl _)
 
 end MMO
