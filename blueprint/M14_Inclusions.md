@@ -520,6 +520,7 @@ at present: M18 (Theorem 44) applies `exists_isNet`, `lemma37`, `lemma38` direct
 import MarcoMassanedaOrtega.Peak
 import MarcoMassanedaOrtega.NoSampInt
 import MarcoMassanedaOrtega.Regularization
+import MarcoMassanedaOrtega.Inclusions.Estimates
 
 /-!
 # M14 — Inclusions between spaces of interpolating and sampling sequences
@@ -557,7 +558,8 @@ then `F = Q g` with `Q` entire. -/
 theorem exists_differentiable_eq_mul_of_simple_zeros {F g : ℂ → ℂ} (hF : Differentiable ℂ F)
     (hg : Differentiable ℂ g) (hsimple : ∀ a, g a = 0 → deriv g a ≠ 0)
     (hFg : ∀ a, g a = 0 → F a = 0) :
-    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = Q z * g z := sorry
+    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = Q z * g z := by
+  …
 
 /-! ## Synthesis with families of fast decay -/
 
@@ -576,7 +578,8 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
         (∀ z, Summable fun a : Λ ↦ v a * g a z) ∧
         MemFock φ μ p (fun z ↦ ∑' a : Λ, v a * g a z) ∧
         fockNorm φ μ p (fun z ↦ ∑' a : Λ, v a * g a z) ≤
-          ENNReal.ofReal C' * seqNorm φ p Λ v := sorry
+          ENNReal.ofReal C' * seqNorm φ p Λ v := by
+  …
 
 /-- **Peak family from a dual family** (proof of Lemma 34): if the entire functions `f a`
 (`a ∈ Λ`) satisfy `f_a(b) = δ_{ab}` on `Λ` and `|f_a(z)| ≤ M e^{φ(z) - φ(a)}`, then
@@ -589,7 +592,8 @@ theorem exists_peakFamily_of_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ} (h
     ∃ (C : ℝ) (g : ℂ → ℂ → ℂ), 0 < C ∧ (∀ a ∈ Λ, Differentiable ℂ (g a)) ∧
       (∀ a ∈ Λ, ∀ b ∈ Λ, g a b = if a = b then 1 else 0) ∧
       ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤
-        C * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m) := sorry
+        C * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m) := by
+  …
 
 /-- **Interpolation from a dual family** (proofs of Theorem 35 and Lemma 38): if `Λ` is
 `ρ`-separated and there are entire `f a` with `f_a(b) = δ_{ab}` on `Λ` and
@@ -600,9 +604,21 @@ theorem isInterpolating_of_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ
     (hδ : ∀ a ∈ Λ, ∀ b ∈ Λ, f a b = if a = b then 1 else 0)
     (hM : ∀ a ∈ Λ, ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a)) {ε : ℝ} (hε : 0 < ε)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ := sorry
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ := by
+  …
 
 /-! ## Lemma 34 and Theorem 35 -/
+
+/-- **Step 0 of Lemma 34**: an interpolating sequence has a dual family
+`f_a(b) = δ_{ab}`, `|f_a(z)| ≤ M e^{φ(z) - φ(a)}` (interpolation constant and the pointwise
+bound of Lemma 19(a)). -/
+private theorem exists_dualFamily_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    (hΛ : IsInterpolating φ μ p Λ) :
+    ∃ (M : ℝ) (f : ℂ → ℂ → ℂ), (∀ a ∈ Λ, Differentiable ℂ (f a)) ∧
+      (∀ a ∈ Λ, ∀ b ∈ Λ, f a b = if a = b then 1 else 0) ∧
+      ∀ a ∈ Λ, ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a) := by
+  …
 
 /-- **Lemma 34** (paper, p. 897): peak functions for an interpolating sequence.  Let
 `Λ ∈ Int F^p_φ`, `1 ≤ p ≤ ∞`.  Given `ε > 0` and `m ∈ ℕ` there are `C > 0` and
@@ -645,13 +661,15 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
         ENNReal.ofReal (Real.exp (p.toReal * ((1 + ε) * φ a))) *
           ∫⁻ z in (rhoBall μ a R)ᶜ,
             ENNReal.ofReal (‖g a z‖ * Real.exp (-((1 + ε) * φ z))) ^ p.toReal
-              ∂(sigmaMeasure (ENNReal.ofReal (1 + ε) • μ)) ≤ ENNReal.ofReal η) := sorry
+              ∂(sigmaMeasure (ENNReal.ofReal (1 + ε) • μ)) ≤ ENNReal.ofReal η) := by
+  …
 
 /-- **Theorem 35** (paper, p. 898): `Int F^p_φ ⊆ Int F^{p'}_{(1+ε)φ}` for all `ε > 0` and
 `1 ≤ p, p' ≤ ∞`.  The weight `(1+ε)φ` has Laplacian `(1+ε)μ`. -/
 theorem theorem35 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (ε : ℝ) (hε : 0 < ε)
     (p p' : ℝ≥0∞) (hp : 1 ≤ p) (hp' : 1 ≤ p') (Λ : Set ℂ) (hΛ : IsInterpolating φ μ p Λ) :
-    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := sorry
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := by
+  …
 
 /-! ## Sampling from a pointwise domination; uniqueness -/
 
@@ -666,22 +684,54 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C *
         ∑' a : Λ, ENNReal.ofReal
           (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)))
-    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := sorry
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := by
+  …
+
+/-- Dividing out finitely many zeros one at a time (`dslope`): an entire `f` vanishing on `Λ`
+is `∏_{s ∈ t} (z - s) · Q` with `Q` entire vanishing on `Λ ∖ t`, for every finite `t ⊆ Λ`. -/
+private theorem exists_eq_prod_mul {f : ℂ → ℂ} (hf : Differentiable ℂ f) {Λ : Set ℂ}
+    (hf0 : ∀ a ∈ Λ, f a = 0) (t : Finset ℂ) (ht : ↑t ⊆ Λ) :
+    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ (∀ z, f z = (∏ s ∈ t, (z - s)) * Q z) ∧
+      ∀ b ∈ Λ, b ∉ t → Q b = 0 := by
+  …
 
 /-- A sampling set for `F^p_φ` is a uniqueness set for `F^∞_φ` (proof of Theorem 36(a); for
 `p < ∞` it uses Corollary 32: `f/((z - λ₁)⋯(z - λ_m)) ∈ F^p_φ` vanishes on the sampling set
 `Λ ∖ {λ₁, …, λ_m}`).  This is the form of the hypothesis of M13's `lemma29`. -/
 theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hΛ : IsSampling φ μ p Λ) :
-    IsUniquenessSet φ μ ∞ Λ := sorry
+    IsUniquenessSet φ μ ∞ Λ := by
+  …
 
 /-! ## Theorem 36 -/
+
+/-- **Theorem 36, step (c)** (paper, pp. 900–901), general doubling weights: if a `ρ`-separated
+`Λ` is in `Samp F^∞_{(1+ε)φ}` for some `ε > 0`, then `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`.
+(Proved without duality: apply the `F^∞_{(1+ε)φ}` sampling inequality to `f P_z`.) -/
+theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {ε : ℝ} (hε : 0 < ε)
+    {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ)
+    (hΛ : IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) ∞ Λ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := by
+  …
+
+/-- The hypothesis of M13's `lemma29` for a separated sampling sequence of a regular weight:
+every weak limit is a uniqueness set for `F^∞` (Proposition 28(a) and
+`IsSampling.isUniquenessSet_top`). -/
+private theorem exists_isSampling_one_add {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ}
+    (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    (hsep : IsRhoSeparated (densityMeasure w) Λ) (hΛ : IsSampling φ (densityMeasure w) p Λ) :
+    ∃ ε : ℝ, 0 < ε ∧
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
+  lemma29 hφ fun _ _ _ hL ↦
+    (proposition28a hφ hp hsep hΛ hL).isUniquenessSet_top (hL.isRegularWeight hφ).doublingWeight
+      hp
 
 /-- **Theorem 36, step (a)** (paper, p. 899), regular weights: a `ρ`-separated
 `Λ ∈ Samp F^p_φ` is in `Samp F^∞_φ`. -/
 theorem theorem36a {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : IsRegularWeight φ w Cd K)
     {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ)
-    (hΛ : IsSampling φ (densityMeasure w) p Λ) : IsSampling φ (densityMeasure w) ∞ Λ := sorry
+    (hΛ : IsSampling φ (densityMeasure w) p Λ) : IsSampling φ (densityMeasure w) ∞ Λ := by
+  …
 
 /-- **Theorem 36, step (b)** (paper, pp. 899–900), regular weights: a `ρ`-separated
 `Λ ∈ Samp F^∞_φ` is in `Samp F^∞_{(1+ε)φ}` for some `ε > 0`. -/
@@ -690,15 +740,7 @@ theorem theorem36b {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : IsRegula
     (hΛ : IsSampling φ (densityMeasure w) ∞ Λ) :
     ∃ ε : ℝ, 0 < ε ∧
       IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
-  sorry
-
-/-- **Theorem 36, step (c)** (paper, pp. 900–901), general doubling weights: if a `ρ`-separated
-`Λ` is in `Samp F^∞_{(1+ε)φ}` for some `ε > 0`, then `Λ ∈ Samp F^p_φ` for every `p ∈ [1, ∞]`.
-(Proved without duality: apply the `F^∞_{(1+ε)φ}` sampling inequality to `f P_z`.) -/
-theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {ε : ℝ} (hε : 0 < ε)
-    {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ)
-    (hΛ : IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) ∞ Λ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) : IsSampling φ μ p Λ := sorry
+  exists_isSampling_one_add hφ le_top hsep hΛ
 
 /-- **Theorem 36 for regular weights**: if `Λ ∈ Samp F^p_φ` is `ρ`-separated, there is `ε > 0`
 with `Λ ∈ Samp F^{p'}_{(1+ε)φ}` for all `p' ∈ [1, ∞]`. -/
@@ -706,15 +748,16 @@ theorem theorem36_regular {Cd : ℝ≥0} {K : ℝ} {φ w : ℂ → ℝ} (hφ : I
     {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsSampling φ (densityMeasure w) p Λ)
     (hsep : IsRhoSeparated (densityMeasure w) Λ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ p' : ℝ≥0∞, 1 ≤ p' →
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) p' Λ :=
-  sorry
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) p' Λ := by
+  …
 
 /-- **Theorem 36** (paper, p. 899): if `Λ ∈ Samp F^p_φ` is `ρ`-separated, there is `ε > 0` such
 that `Λ ∈ Samp F^{p'}_{(1+ε)φ}` for all `p' ∈ [1, ∞]`. -/
 theorem theorem36 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞)
     (hp : 1 ≤ p) (Λ : Set ℂ) (hΛ : IsSampling φ μ p Λ) (hsep : IsRhoSeparated μ Λ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ p' : ℝ≥0∞, 1 ≤ p' →
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := sorry
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p' Λ := by
+  …
 
 end MMO
 ```
@@ -769,14 +812,29 @@ structure IsNet (φ : ℂ → ℝ) (μ : Measure ℂ) (Λ : Set ℂ) : Prop wher
 /-- Nets exist (the multiplier constructed in the proof of Theorem 17, with the counting bound of
 the proof of Lemma 37; from the counting form of Theorem 17 of M09). -/
 theorem exists_isNet {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
-    ∃ Λ : Set ℂ, IsNet φ μ Λ := sorry
+    ∃ Λ : Set ℂ, IsNet φ μ Λ := by
+  …
 
 /-- **Lemma 37** (paper, p. 901): a net associated to `φ` has `D⁺_{Δφ}(Λ) = D⁻_{Δφ}(Λ) = 1/2π`. -/
 theorem lemma37 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
     (hΛ : IsNet φ μ Λ) :
-    upperDensity μ Λ = criticalDensity ∧ lowerDensity μ Λ = criticalDensity := sorry
+    upperDensity μ Λ = criticalDensity ∧ lowerDensity μ Λ = criticalDensity := by
+  …
 
 /-! ## Multipliers: dual family, representation -/
+
+/-- The explicit dual functions `g_a = dslope g a / g'(a) = g/((z - a) g'(a))` of a multiplier and
+their properties (proof of Lemma 38, §4.7.2 of the blueprint). -/
+private theorem dual_props {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hφ : IsDoublingWeight φ μ) (hC : 0 < C) (hδ : 0 < δ) :
+    (∀ a, g a = 0 → deriv g a ≠ 0) ∧
+    (∀ a, g a = 0 → ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a)) ∧
+    (∀ a, Differentiable ℂ fun z ↦ dslope g a z / deriv g a) ∧
+    (∀ a, g a = 0 → ∀ z, z ≠ a → dslope g a z / deriv g a = g z / ((z - a) * deriv g a)) ∧
+    (∀ a, g a = 0 → ∀ b, g b = 0 → dslope g a b / deriv g a = if a = b then 1 else 0) ∧
+    ∀ a, g a = 0 → ∀ z, ‖dslope g a z / deriv g a‖ ≤
+      (1 + 2 * C ^ 2 * max 1 R) * Real.exp (φ z - φ a) := by
+  …
 
 /-- **The dual family of a multiplier** (proof of Lemma 38): `g_λ(z) = g(z)/((z - λ) g'(λ))` is
 entire, `g_λ(λ') = δ_{λλ'}` on `Z(g)`, and `|g_λ(z)| ≤ M e^{φ(z) - φ(λ)}`. -/
@@ -785,7 +843,8 @@ theorem IsMultiplierWith.exists_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hδ : 0 < δ) :
     ∃ (M : ℝ) (f : ℂ → ℂ → ℂ), 0 < M ∧ (∀ a, g a = 0 → Differentiable ℂ (f a)) ∧
       (∀ a, g a = 0 → ∀ b, g b = 0 → f a b = if a = b then 1 else 0) ∧
-      ∀ a, g a = 0 → ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a) := sorry
+      ∀ a, g a = 0 → ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a) := by
+  …
 
 /-- **Pointwise domination on the zero set of a multiplier** (proof of Lemma 38, sampling part).
 For `ε > 0` and `m ∈ ℕ` there is `C' > 0` such that every `h ∈ F^∞_{(1-ε)φ}` satisfies
@@ -799,16 +858,16 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
       MemFock (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h →
       ∀ z : ℂ, ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z))) ≤ ENNReal.ofReal C' *
         ∑' a : {w | g w = 0}, ENNReal.ofReal
-          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) :=
-  sorry
+          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) := by
+  …
 
 /-- **Lemma 38, interpolation, for zero sets of multipliers**:
 `Z(g) ∈ Int F^p_{(1+ε)φ}` for every `ε > 0` and `p ∈ [1, ∞]`. -/
 theorem IsMultiplierWith.isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
     (hg : IsMultiplierWith φ μ C R δ g) (hφ : IsDoublingWeight φ μ) (hC : 0 < C) (hδ : 0 < δ)
     {ε : ℝ} (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p {w | g w = 0} :=
-  sorry
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p {w | g w = 0} := by
+  …
 
 /-- **Lemma 38, interpolation part, in the form of the conclusion of `theorem17`** (used by M17,
 Theorem 41): the zero set of an entire `g` with `ρ`-separated, `ρ`-dense zeros and
@@ -819,15 +878,16 @@ theorem lemma38_int {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeigh
     (hbd : ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖ ∧
       ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)))
     {ε : ℝ} (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p {w | g w = 0} :=
-  sorry
+    IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p {w | g w = 0} := by
+  …
 
 /-- **Lemma 38, sampling, for zero sets of multipliers**:
 `Z(g) ∈ Samp F^p_{(1-ε)φ}` for every `0 < ε < 1` and `p ∈ [1, ∞]`. -/
 theorem IsMultiplierWith.isSampling {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
     (hg : IsMultiplierWith φ μ C R δ g) (hφ : IsDoublingWeight φ μ) (hC : 0 < C) (hδ : 0 < δ)
     {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p {w | g w = 0} := sorry
+    IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p {w | g w = 0} := by
+  …
 
 /-- **Lemma 38** (paper, p. 901): a net `Λ` associated to `φ` is in `Int F^p_{(1+ε)φ}` and,
 for `ε < 1`, in `Samp F^p_{(1-ε)φ}`, for all `ε > 0` and `1 ≤ p ≤ ∞`.  (The paper says "for all
@@ -835,7 +895,8 @@ for `ε < 1`, in `Samp F^p_{(1-ε)φ}`, for all `ε > 0` and `1 ≤ p ≤ ∞`. 
 theorem lemma38 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
     (hΛ : IsNet φ μ Λ) {ε : ℝ} (hε : 0 < ε) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ ∧
-      (ε < 1 → IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p Λ) := sorry
+      (ε < 1 → IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p Λ) := by
+  …
 
 /-- **Nets for regular weights, packaged** (Theorem 17 + Lemma 37 + Lemma 38, sampling part):
 there is a `ρ`-separated `S` with `D⁺_{Δφ}(S) = D⁻_{Δφ}(S) = 1/2π`
@@ -846,8 +907,8 @@ theorem exists_net {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegula
       upperDensity (densityMeasure w) S = criticalDensity ∧
       lowerDensity (densityMeasure w) S = criticalDensity ∧
       ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ p : ℝ≥0∞, 1 ≤ p →
-        IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • densityMeasure w) p S :=
-  sorry
+        IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • densityMeasure w) p S := by
+  …
 
 end MMO
 ```
@@ -886,6 +947,54 @@ end MMO
   `DiffContOnCl` from `Differentiable.diffContOnCl`, `frontier_ball`.
 - **Lemma 37.** The limsup/liminf manipulations in `ℝ≥0∞` are as in M12's density stability; the bound
   `densityQuot μ Λ t z ≤ (1+η) crit` uses `ENNReal.div_le_of_le_mul`.
+
+### 6.1 Implementation (2026-11, branch `impl/im-incl`): all of M14 is proved
+
+`Inclusions.lean` and `Nets.lean` contain no `sorry`; the `sorryAx` in `#print axioms theorem35/theorem36/lemma38/…`
+comes only from upstream declarations that were still `sorry` in the worktree (`theorem18`, `remark6`, `lemma27a`,
+`IsInterpolating.exists_isInterpolatingWith`, `corollary32`, `IsSampling.isUniquenessSet`, `proposition28a`,
+`lemma29`, `IsWeakLimit.isRegularWeight`, the M09 multiplier lemmas). `synthesis`,
+`exists_differentiable_eq_mul_of_simple_zeros` and `isSampling_of_forall_le_tsum` are axiom-clean.
+
+**Auxiliary file** `MarcoMassanedaOrtega/Inclusions/Estimates.lean` (namespace `MMO.Incl`, imported by
+`Inclusions.lean`): (E') `inv_one_add_pow_le`, (E'') `inv_one_add_pow_le_of_le`, change of radius function in the
+decay `inv_one_add_div_pow_le` (§3 (iii)), `inv_one_add_pow_le_inv` (`1/(1+x^m) ≤ 1/x`, `m ≥ 1`), Hölder for weighted
+sums in `ℝ≥0∞` `tsum_mul_rpow_le` (finite Hölder `ENNReal.inner_le_Lp_mul_Lq` + `ENNReal.tsum_eq_iSup_sum`), its
+integrated form `lintegral_tsum_rpow_le` (the common core of `synthesis` and `isSampling_of_forall_le_tsum`),
+`differentiable_tsum` (local summable majorant ⇒ entire), `summable_of_tsum_ofReal_ne_top`,
+`fockNorm_eq_lintegral_sigma` (continuous data, `p < ∞`), `seqNorm_congr`, `seqNorm_indicator`.
+**Private helpers:** `exists_dualFamily_of_isInterpolating` (Step 0 of §4.4), `exists_eq_prod_mul`,
+`exists_isSampling_one_add` (the `lemma29 ∘ (U_p)` line of §4.6) in `Inclusions.lean`; `dual_props` (the explicit dual
+functions `dslope g a / g'(a)` and all their properties) in `Nets.lean`.
+
+**Deviations from §4 (all simplifications; no statement changed, no hypothesis unused):**
+1. The pointwise bound `|f(z)| e^{-φ(z)} ≤ C ‖f‖_{F^p_φ}` is M07's (proved) `norm_le_fockNorm`, not the first part of
+   `remark6`; `remark6` (second part) is used only in the finite case of `IsSampling.isUniquenessSet_top`.
+2. `synthesis`, holomorphy (§4.2 step 3): no finiteness argument. On `D(z₀, ρ(z₀)/4)` the Lipschitz property of `ρ`
+   gives `1 + |z₀-a|/ρ(a) ≤ 2(1 + |z-a|/ρ(a))` for **every** `a`, so `b_a(z) ≤ 2^m b_a(z₀)` is a summable majorant.
+3. `IsSampling.isUniquenessSet_top`, `p < ∞`: the zeros `λ_1,…,λ_m` (`m = ⌈m₅⌉₊`, chosen with
+   `Set.Infinite.exists_subset_card_eq`) are divided out one at a time with `dslope` (`exists_eq_prod_mul`, induction on
+   the `Finset`), so no derivative of `∏(z-λ_j)` is computed. `Q ∈ F^p_φ` from the single pointwise bound
+   `|Q(z)| e^{-φ(z)} ≤ K (1 + |z|/ρ(0))^{-m}` (compactness on `|z| ≤ R₀ = 1 + 2Σ|λ_j|`, `|z-λ_j| ≥ |z|/2` outside) and
+   the first conjunct of `lemma5b_sigma` at `0`.
+4. Lemma 34(e) uses `lemma5b_sigma` for the scaled measure `ν = (1+ε)μ` itself (same doubling constant), with the decay
+   converted from `ρ_μ(a)` to `ρ_ν(a)` and `|z-a| ≥ Rρ_μ(a) ⇒ |z-a|/ρ_ν(a) ≥ R/A`; no comparison `σ_ν ≤ A²σ_μ` is
+   needed. Exponents: `k = ⌈m₅⌉₊`, `m' = max(m, m₀, k+1)`, `R = A K₁^q C₅/η`.
+5. Lemma 37: `η → 0` by `ge_of_tendsto` for `η ↦ ofReal(1+η)·x` along `𝓝[>] 0` (both directions; the lower one in
+   the form `crit ≤ (1+η) D⁻`).
+6. `IsMultiplierWith.norm_le_tsum` (§4.7.3 step 8): no dominated convergence. On `F = {infDist(ζ, Λ) ≥ c₀ρ(ζ)}` one
+   has `ρ(λ)/|ζ-λ| ≤ 2(1/c₀+1)(1 + |λ-z|/ρ(z)) ρ(z)/|ζ-z|` (cases `|λ-z| ≤ |ζ-z|/2` or not), whence, with Lemma 6 at
+   exponent `k = ⌈m₆⌉₊ ≤ m'-1`, `|Q(ζ)| ≤ K₂ ρ(z)/|ζ-z|` on `F`. Points of `F` arbitrarily far from `z`: if
+   `ζ₁ = z + D + 1 ∉ F`, the point `λ + δρ(λ)/2` of the circle around the nearest `λ` lies in `F` and has real part
+   `> Re z + D`. Since `Q` is constant (maximum principle on the discs `D(λ, δρ(λ)/2)` + Liouville), `Q ≡ 0`. The
+   division `Q = Φ/g` uses the general `exists_differentiable_eq_mul_of_simple_zeros` (simple zeros from
+   `norm_deriv_bounds`).
+7. `theorem36_regular`: `ε = √(1+ε₀) - 1`; `theorem36` transfers with `isSampling_iff_of_comparable` using
+   `Measurable φ` (continuity) and `Measurable ψ` (`hreg.doublingWeight`), as in the approved statement (NOTEBOOK I-01).
+8. Declaration order: `theorem36c` now precedes `theorem36a` (it is used there).
+
+**[NOTEBOOK] candidates from the implementation:** none beyond §1.1 (items 1–15 were all confirmed by the formal proofs;
+items 6, 8, 10, 13, 14 are exactly the routes formalized).
 
 ---
 
