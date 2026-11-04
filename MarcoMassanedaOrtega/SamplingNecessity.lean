@@ -10,8 +10,8 @@ Blueprint: `blueprint/M16_SamplingNecessity.md`.
   `ψ₂ = c ψ₁`, `c > 1`, then `#(I ∩ D̄^t(z)) ≤ #(S ∩ D̄^{t + A(1+t)^{1-δ}}(z))` for all `z` and
   `t ≥ 0`, with discs measured with the `ρ` of either weight.  The printed form is `lemma40`.
 * Comparison of densities from a counting inequality with an `o(t)` loss in the radius
-  (`density_le_of_countRho_le`, Lemma 11), and Lemma 40 in density form for regular weights
-  (`lemma40_density`, used by M18).
+  (`density_le_of_countRho_le`, Lemma 11; used by M18), and Lemma 40 in density form for regular
+  weights (`lemma40_density`).
 * **Theorem 39** (`theorem39`): `D⁻_{Δφ}(Λ) ≥ 1/2π` for `ρ`-separated `Λ ∈ Samp F²_φ`, general
   doubling weights.
 -/
@@ -59,7 +59,7 @@ theorem density_le_of_countRho_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDou
       countRho μ I z t ≤ countRho μ S z (t + A * (1 + t) ^ (1 - δ))) :
     lowerDensity μ I ≤ lowerDensity μ S ∧ upperDensity μ I ≤ upperDensity μ S := sorry
 
-/-- **Lemma 40 in density form** (Lemma 40 + Lemma 11; used by M18, Theorem 44): for
+/-- **Lemma 40 in density form** (Lemma 40 + Lemma 11): for
 `0 < ε < 1`, if `I ∈ Int F²_{(1-ε)ψ}` and `S ∈ Samp F²_ψ` is `ρ`-separated, then
 `D⁺_{Δψ}(I) ≤ D⁺_{Δψ}(S)` and `D⁻_{Δψ}(I) ≤ D⁻_{Δψ}(S)`.  (Only the doubling-weight part of
 `IsRegularWeight` is used.) -/

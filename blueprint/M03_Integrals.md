@@ -302,6 +302,22 @@ inequality for the pair `(z, a)`), `t_a := qdist μ z a`. Hence `1 + t_a < (1 + 
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Integrals.lean`)
 
 ```lean
+import MarcoMassanedaOrtega.Doubling.Basic
+
+/-!
+# M03 — Integrability of doubling measures and sums over separated sequences
+(paper, §2.1, pp. 870–871): core API
+
+Pre-agreed interface (blueprint `M00_Defs.md` §4, `M03_Integrals.md`).  The paper's
+`1/(1 + d_φ(z, ζ)^m)` is replaced by `(1 + |z - ζ|/ρ(z))^{-m}` (blueprint §2.5).  All constants
+depend only on the doubling constant `Cd` and the explicit parameters.
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
 namespace MMO
 
 /-! ## Lemma 5 (a): the logarithmic integral -/

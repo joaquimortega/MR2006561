@@ -99,8 +99,7 @@ theorem IsMultiplierWith.isRhoSeparated {φ : ℂ → ℝ} {μ : Measure ℂ} {C
 
 /-- **Bundled and unbundled multipliers**: `IsMultiplierWith` for some constants `C, δ > 0` is
 equivalent to the fields of `theorem17` without the prescribed zero (entire, `ρ`-separated and
-`ρ`-dense zero set, `|g| ≃ e^φ d(·, Z(g))/ρ`).  The right-hand side is the provisional
-`IsMultiplier` of M14. -/
+`ρ`-dense zero set, `|g| ≃ e^φ d(·, Z(g))/ρ`), the form in which §4 (M14) uses multipliers. -/
 theorem exists_isMultiplierWith_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ} :
     (∃ C R δ : ℝ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g) ↔
       Differentiable ℂ g ∧ IsRhoSeparated μ {w | g w = 0} ∧

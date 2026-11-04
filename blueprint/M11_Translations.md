@@ -48,7 +48,7 @@ multiples `exists_isRegularWeight_const_mul`, `IsRegularWeight.const_mul`, `dens
   `MeasurableEmbedding.map_apply`, `MeasurableEmbedding.lintegral_map`,
   `MeasurableEmbedding.eLpNorm_map_measure`, `Homeomorph.toMeasurableEquiv`, `Real.sInf_smul_of_nonneg`,
   `iteratedFDeriv_comp_sub`, `ContinuousLinearMap.iteratedFDeriv_comp_right`,
-  `laplacian_eq_iteratedFDeriv_complexPlane`, `Measure.integral_comp_smul`, `Equiv.tsum_eq`,
+  `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`, `Measure.integral_comp_smul`, `Equiv.tsum_eq`,
   `withDensity_smul'`, `ENNReal.ofReal_mul`, `TendstoLocallyUniformly.continuous` (hypothesis
   `∃ᶠ n in p, Continuous (F n)`), `TendstoLocallyUniformly.tendstoLocallyUniformlyOn`,
   `TendstoLocallyUniformlyOn.tendsto_at`, `le_of_tendsto'`, `Filter.Frequently.of_forall`,
@@ -213,7 +213,7 @@ are finite by `pullback_ball`.
 **`IsSubharmonicWeight.comp_tau`.** Continuity: composition. `finite_of_compact`:
 `μ_{x,s}(K) = μ(τ(K))`, `τ(K)` compact. `carried`: trivial. `laplacian_eq`: let `χ` be a test function
 and `χ̃ = χ ∘ tauInv`, again smooth with compact support. **Chain rule for `Δ`:**
-`Δχ̃(ζ) = s⁻² Δχ(tauInv ζ)` (`laplacian_eq_iteratedFDeriv_complexPlane`; `iteratedFDeriv_comp_sub` for
+`Δχ̃(ζ) = s⁻² Δχ(tauInv ζ)` (`InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`; `iteratedFDeriv_comp_sub` for
 the translation and `ContinuousLinearMap.iteratedFDeriv_comp_right` for `ζ ↦ s⁻¹ζ`:
 `D²(χ ∘ L)(ζ)(v,v) = D²χ(Lζ)(Lv, Lv)`, `Lv = s⁻¹v`). **Change of variables** (`ζ = τz`,
 `Measure.integral_comp_smul` and translation invariance): `∫ g(τz) dz = s⁻² ∫ g(ζ) dζ`. Hence
@@ -462,7 +462,7 @@ to `ℝ≥0∞` in the norm bound). (⇒) Let `‖v‖_{ℓ^p_φ(Λ)} < ∞`; `v
   `0`); only the continuity and the uniform bound of the approximating densities are required, the
   limit density inherits them.
 
-## 6. Lean statements (verbatim copy of the scaffold)
+## 6. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Translations.lean`)
 
 ```lean
 import MarcoMassanedaOrtega.Integrals
@@ -794,7 +794,7 @@ end MMO
   ofReal |s²|⁻¹ • volume`, and `map (x + ·) volume = volume`.
 - **Chain rule for the Laplacian** (`comp_tau`): it is convenient to prove a small private lemma (to
   be written, not part of the scaffold) `laplacian_comp_tau : Δ(χ ∘ tau x s) z = s² Δχ (tau x s z)` from
-  `laplacian_eq_iteratedFDeriv_complexPlane`, `iteratedFDeriv_comp_add_left` and
+  `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`, `iteratedFDeriv_comp_add_left` and
   `ContinuousLinearMap.iteratedFDeriv_comp_right`, and apply it to `χ ∘ tauInv` (which is
   `χ ∘ tau (−x/s) (1/s)`).
 - **`kappa`.** The `if` is on `1 ≤ ‖ζ‖` only, so measurability in `ζ` and continuity in `z` (for

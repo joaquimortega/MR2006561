@@ -512,12 +512,9 @@ at present: M18 (Theorem 44) applies `exists_isNet`, `lemma37`, `lemma38` direct
 
 ---
 
-## 5. Lean statements
+## 5. Lean statements (verbatim copies of the scaffold files)
 
-Verbatim copies of the scaffold (all compile, proofs `sorry`; `theorem35`, `theorem36` are character-for-character
-those of `comparator/statements.lean`, docstrings included).
-
-### `MarcoMassanedaOrtega/Inclusions.lean`
+### 5.1 `MarcoMassanedaOrtega/Inclusions.lean`
 
 ```lean
 import MarcoMassanedaOrtega.Peak
@@ -722,7 +719,7 @@ theorem theorem36 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
 end MMO
 ```
 
-### `MarcoMassanedaOrtega/Nets.lean`
+### 5.2 `MarcoMassanedaOrtega/Nets.lean`
 
 ```lean
 import MarcoMassanedaOrtega.Inclusions
@@ -744,8 +741,8 @@ Blueprint: `blueprint/M14_Inclusions.md`, §4.7.
 * **Lemma 38** (`lemma38`), and its multiplier form (`IsMultiplierWith.isInterpolating`,
   `IsMultiplierWith.isSampling`), for general doubling weights.  The sampling half is proved
   without weak limits (Lagrange-type representation, maximum principle and Liouville).
-* The forms used downstream: `lemma38_int` (M17: the conclusion of `theorem17` unpacked) and
-  `exists_net` (M18: nets for regular weights, packaged).
+* Packaged forms: `lemma38_int` (used by M17: the conclusion of `theorem17` unpacked) and
+  `exists_net` (nets for regular weights; no consumer, M18 uses the unpacked lemmas).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -840,8 +837,8 @@ theorem lemma38 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
     IsInterpolating (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • μ) p Λ ∧
       (ε < 1 → IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) p Λ) := sorry
 
-/-- **Nets for regular weights, packaged** (Theorem 17 + Lemma 37 + Lemma 38, sampling part;
-used by M18, Theorem 44): there is a `ρ`-separated `S` with `D⁺_{Δφ}(S) = D⁻_{Δφ}(S) = 1/2π`
+/-- **Nets for regular weights, packaged** (Theorem 17 + Lemma 37 + Lemma 38, sampling part):
+there is a `ρ`-separated `S` with `D⁺_{Δφ}(S) = D⁻_{Δφ}(S) = 1/2π`
 and `S ∈ Samp F^p_{(1-ε)φ}` for all `0 < ε < 1` and `p ∈ [1, ∞]`.  (Only the doubling-weight
 part of `IsRegularWeight` is used.) -/
 theorem exists_net {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) :
@@ -854,7 +851,6 @@ theorem exists_net {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegula
 
 end MMO
 ```
-
 
 ---
 

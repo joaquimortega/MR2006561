@@ -195,7 +195,6 @@ function `P_η` with `P_η(η) = 1` and `|P_η(z)| ≤ C e^{ε(φ(z)−φ(η))} 
   `Λ(s) := A₃ max(s,1)^{γ₃}`.
 - `massRadius_comparison Cd`: `A_c, δ_c ∈ (0,1)` with `ρ(ζ) ≤ A_c ρ(z)(1 + |z−ζ|/ρ(z))^{1−δ_c}`.
 - `measure_rhoBall_bounds Cd`: `γ, A_γ`; `m(s) := A_γ max(s^γ, s^{1/γ})`.
-- `lemma5a Cd`: `C₅`.
 
 ---
 
@@ -484,11 +483,52 @@ All constants depend only on `(Cd, ε, m)`.
 
 ---
 
-## 5. Lean statements (verbatim)
+## 5. Lean statements (verbatim copies of the scaffold files)
 
-`Multiplier.lean`:
+### 5.1 `MarcoMassanedaOrtega/Multiplier.lean`
 
 ```lean
+import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Discretization
+
+/-!
+# M09 — The multiplier (paper, Theorem 17, pp. 880–881)
+
+Blueprint: `blueprint/M09_Multiplier.md`.
+
+* `IsMultiplierWith φ μ C R δ g`: `g` is a multiplier for `φ` with explicit constants: entire,
+  zero set `ρ`-separated (`δ`) and `ρ`-dense (`R`), `|g| ≃ e^φ d(·, Z(g))/ρ` (`C`).
+* `theorem17_strong`: the uniform construction (constants depending only on `Cd` and the
+  separation `δ₀` of `Λ₀`), with zeros avoiding a given separated set `Λ₀`, `Z ∪ Λ₀` separated,
+  and the counting bound
+  `(1/2π) μ(D^{t - ε(t)}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{t + ε(t)}(z))`,
+  `ε(t) = C₁ (1 + t)^κ`, `κ < 1` (used by Lemma 37 and by §8).
+* `IsMultiplierWith.replace_zero`: moving one zero; `theorem17_uniform` (prescribed zero `z₀`,
+  uniform constants); `theorem17` (the main statement).
+* `IsMultiplierWith.norm_deriv_bounds`: `|g'(λ)| ≃ e^{φ(λ)}/ρ(λ)` at the zeros (used by
+  Lemma 38).
+* `exists_countRho_ge`: a lower counting bound gives `#(Z ∩ D̄^r(z)) ≥ M` for some `r = r(M)`
+  (used by Theorem 18).
+* For §4 (M14): `IsMultiplierWith.isRhoSeparated`, `exists_isMultiplierWith_iff` (the bundled
+  form with some constants `C, δ > 0` is equivalent to the unbundled fields of `theorem17`), and
+  `theorem17_counting` (a multiplier whose zero set has the counting bound
+  `(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))` for `t ≥ t₀(θ)`; nets).
+
+The construction uses the partitions of M05 (`Partition.lean`) and the cell-potential machinery
+of M06 (`CellPotentials.lean`, `Discretization.lean`); the exact interface is listed in the
+blueprint, §"Interface: needed from other modules".
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-- `g` is a **multiplier** for the weight `φ` (paper, Theorem 17 and p. 880), with explicit
+constants: `g` is entire, its zero set `Z(g)` is `ρ`-separated with constant `δ` and `ρ`-dense
+(`d(z, Z(g)) ≤ R ρ(z)`), and `C⁻¹ e^{φ(z)} d(z, Z(g))/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, Z(g))/ρ(z)`. -/
 structure IsMultiplierWith (φ : ℂ → ℝ) (μ : Measure ℂ) (C R δ : ℝ) (g : ℂ → ℂ) : Prop where
   differentiable : Differentiable ℂ g
   separated : IsRhoSeparatedWith μ δ {w | g w = 0}
@@ -496,6 +536,12 @@ structure IsMultiplierWith (φ : ℂ → ℝ) (μ : Measure ℂ) (C R δ : ℝ) 
   le_norm : ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖
   norm_le : ∀ z, ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z))
 
+/-- **Theorem 17, uniform strong form.**  Given `δ₀ > 0`, with constants depending only on
+`(Cd, δ₀)`: for every set `Λ₀` that is `ρ`-separated with constant `δ₀` there is a multiplier `g`
+for `φ` whose zeros avoid `Λ₀`, such that `Z(g) ∪ Λ₀` is `ρ`-separated with constant `δ`
+(depending only on `Cd, δ₀`), and whose zeros satisfy the counting bound
+`(1/2π) μ(D^{t - ε(t)}(z)) ≤ #(Z(g) ∩ D̄^t(z)) ≤ (1/2π) μ(D^{t + ε(t)}(z))` with
+`ε(t) = C₁ (1 + t)^κ`, `κ < 1`. -/
 theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
     ∃ (C R δ C₁ κ : ℝ), 0 < C ∧ 0 < R ∧ 0 < δ ∧ 0 < C₁ ∧ 0 < κ ∧ κ < 1 ∧
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -509,6 +555,10 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
               ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t + C₁ * (1 + t) ^ κ)) :=
   sorry
 
+/-- **Moving one zero of a multiplier.**  If `g` is a multiplier, `a` a zero of `g`, `w` a point
+with `|w - a| ≤ K ρ(a)` that is not another zero of `g`, and `(Z(g) \ {a}) ∪ {w}` is separated
+with constant `δ'`, then `(z - w) · (g(z)/(z - a))` is a multiplier, with constants depending
+only on `Cd, C, R, δ, K, δ'`. -/
 theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ : 0 < δ) (hδ' : 0 < δ') :
     ∃ C' R' : ℝ, 0 < C' ∧ 0 < R' ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g →
@@ -516,11 +566,16 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
         IsRhoSeparatedWith μ δ' (insert w ({z | g z = 0} \ {a})) →
         IsMultiplierWith φ μ C' R' δ' (fun z ↦ (z - w) * dslope g a z) := sorry
 
+/-- **Theorem 17, uniform form with a prescribed zero**: constants depending only on `Cd`. -/
 theorem theorem17_uniform (Cd : ℝ≥0) :
     ∃ C R δ : ℝ, 0 < C ∧ 0 < R ∧ 0 < δ ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ z₀ : ℂ, ∃ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g ∧ g z₀ = 0 :=
   sorry
 
+/-- **Theorem 17** (paper, p. 880): the multiplier.  There is an entire `g`, vanishing at a
+prescribed `z₀`, whose zero set `Z` is `ρ`-separated and `ρ`-dense (every `z` is within
+`R ρ(z)` of `Z`; equivalently `sup_z d_φ(z, Z) < ∞`), with `|g(z)| ≃ e^{φ(z)} d(z, Z)/ρ(z)`
+(equivalently `≃ e^{φ(z)} d_φ(z, Z)`, by Lemma 4(a)). -/
 theorem theorem17 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (z₀ : ℂ) :
     ∃ (g : ℂ → ℂ) (R C : ℝ), Differentiable ℂ g ∧ g z₀ = 0 ∧ 0 < C ∧
       IsRhoSeparated μ {w | g w = 0} ∧
@@ -528,9 +583,13 @@ theorem theorem17 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       ∀ z, C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖ ∧
         ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) := sorry
 
+/-- The zero set of a multiplier with `δ > 0` is `ρ`-separated. -/
 theorem IsMultiplierWith.isRhoSeparated {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
     (hg : IsMultiplierWith φ μ C R δ g) (hδ : 0 < δ) : IsRhoSeparated μ {w | g w = 0} := sorry
 
+/-- **Bundled and unbundled multipliers**: `IsMultiplierWith` for some constants `C, δ > 0` is
+equivalent to the fields of `theorem17` without the prescribed zero (entire, `ρ`-separated and
+`ρ`-dense zero set, `|g| ≃ e^φ d(·, Z(g))/ρ`), the form in which §4 (M14) uses multipliers. -/
 theorem exists_isMultiplierWith_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ} :
     (∃ C R δ : ℝ, 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g) ↔
       Differentiable ℂ g ∧ IsRhoSeparated μ {w | g w = 0} ∧
@@ -539,6 +598,9 @@ theorem exists_isMultiplierWith_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {g : �
           C⁻¹ * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) ≤ ‖g z‖ ∧
             ‖g z‖ ≤ C * (Real.exp (φ z) * (infDist z {w | g w = 0} / massRadius μ z)) := sorry
 
+/-- **Multipliers with the counting bound** (nets, Lemma 37): a multiplier whose zero set `Z`
+satisfies, for every `θ > 0` and `t ≥ t₀(θ)`,
+`(1/2π) μ(D^{(1-θ)t}(z)) ≤ #(Z ∩ D̄^t(z)) ≤ (1/2π) μ(D^{(1+θ)t}(z))`. -/
 theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) :
     ∃ (g : ℂ → ℂ) (C R δ : ℝ), 0 < C ∧ 0 < δ ∧ IsMultiplierWith φ μ C R δ g ∧
       ∀ θ : ℝ, 0 < θ → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, t₀ ≤ t → ∀ z : ℂ,
@@ -546,22 +608,57 @@ theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
           (countRho μ {w | g w = 0} z t : ℝ≥0∞) ≤
             criticalDensity * μ (rhoBall μ z ((1 + θ) * t)) := sorry
 
+/-- **Derivative of a multiplier at its zeros**: `|g'(a)| ≃ e^{φ(a)}/ρ(a)` (paper, p. 902,
+"the growth condition of the multiplier gives `|f'(λ)| ≃ e^{φ(λ)}/ρ(λ)`"). -/
 theorem IsMultiplierWith.norm_deriv_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ}
     {g : ℂ → ℂ} (hg : IsMultiplierWith φ μ C R δ g) (hφ : IsDoublingWeight φ μ) (hδ : 0 < δ)
     {a : ℂ} (ha : g a = 0) :
     C⁻¹ * (Real.exp (φ a) / massRadius μ a) ≤ ‖deriv g a‖ ∧
       ‖deriv g a‖ ≤ C * (Real.exp (φ a) / massRadius μ a) := sorry
 
+/-- **Many points in large discs** (paper, proof of Theorem 18, "for each `M` there exists `r`
+such that `#(Σ ∩ B(λ, r)) ≳ M`"): a lower counting bound as in `theorem17_strong` gives
+`#(Z ∩ D̄^r(z)) ≥ M` with `r = r(Cd, C₁, κ, M)`. -/
 theorem exists_countRho_ge (Cd : ℝ≥0) (C₁ κ : ℝ) (hκ : κ < 1) (M : ℕ) :
     ∃ r : ℝ, 0 < r ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (Z : Set ℂ) (z : ℂ),
       (∀ t : ℝ, 0 ≤ t → ENNReal.ofReal (1 / (2 * Real.pi)) *
           μ (rhoBall μ z (t - C₁ * (1 + t) ^ κ)) ≤ (countRho μ Z z t : ℝ≥0∞)) →
         (M : ℕ∞) ≤ countRho μ Z z r := sorry
+
+end MMO
 ```
 
-`Peak.lean`:
+### 5.2 `MarcoMassanedaOrtega/Peak.lean`
 
 ```lean
+import MarcoMassanedaOrtega.Multiplier
+
+/-!
+# M09 — Peak functions and point evaluations (paper, Theorem 18, p. 882; Lemma 21 and
+Remark 6, p. 886)
+
+Blueprint: `blueprint/M09_Multiplier.md`.
+
+* `theorem18_strong`: uniform constants (depending on `Cd, ε, m`), decay
+  `(1 + |z - η|/ρ(η))^{-m}`, and the lower bound `|P_η| ≥ c e^{ε(φ - φ(η))}` on `D^r(η)` (needed
+  by Theorem C and Lemma 27; the paper derives it from Lemma 19(b)).
+* `theorem18`: the main statement.
+* `remark6_uniform`, `remark6`: `sup {|f(z)| : ‖f‖_{F^p_φ} ≤ 1} ≃ e^{φ(z)}`, uniformly in
+  `p ∈ [1, ∞]`.
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-- **Theorem 18, uniform strong form**: for `ε > 0` and `m ∈ ℕ` there are `C, c, r > 0`
+depending only on `(Cd, ε, m)` such that for every doubling weight with constant `Cd` and every
+`η` there is an entire `P` with `P(η) = 1`,
+`|P(z)| ≤ C e^{ε(φ(z) - φ(η))} (1 + |z - η|/ρ(η))^{-m}` on `ℂ`, and
+`|P(z)| ≥ c e^{ε(φ(z) - φ(η))}` on `D^r(η)`. -/
 theorem theorem18_strong (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
     ∃ C c r : ℝ, 0 < C ∧ 0 < c ∧ 0 < r ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ η : ℂ, ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P η = 1 ∧
@@ -569,12 +666,18 @@ theorem theorem18_strong (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
           C * Real.exp (ε * (φ z - φ η)) / (1 + dist z η / massRadius μ η) ^ m) ∧
         ∀ z ∈ rhoBall μ η r, c * Real.exp (ε * (φ z - φ η)) ≤ ‖P z‖ := sorry
 
+/-- **Theorem 18** (paper, p. 882): peak functions.  Given `ε > 0` and `m ∈ ℕ` there is `C` such
+that for every `η` there is an entire `P_η` with `P_η(η) = 1` and
+`|P_η(z)| ≤ C e^{ε(φ(z) - φ(η))} / (1 + (|z - η|/ρ(η))^m)`.  (The paper writes `d_φ(z, η)^m`;
+by Lemma 4 the two forms are equivalent for statements quantified over all `m`.) -/
 theorem theorem18 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (ε : ℝ) (hε : 0 < ε)
     (m : ℕ) :
     ∃ C : ℝ, ∀ η : ℂ, ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P η = 1 ∧
       ∀ z, ‖P z‖ ≤ C * Real.exp (ε * (φ z - φ η)) / (1 + (dist z η / massRadius μ η) ^ m) :=
   sorry
 
+/-- **Lemma 21 and Remark 6, uniform form**: one constant `C = C(Cd)` for all doubling weights
+with constant `Cd`, all `p ∈ [1, ∞]` and all `z`. -/
 theorem remark6_uniform (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ p : ℝ≥0∞, 1 ≤ p → ∀ z : ℂ,
@@ -583,12 +686,17 @@ theorem remark6_uniform (Cd : ℝ≥0) :
         ∃ f : ℂ → ℂ, MemFock φ μ p f ∧ fockNorm φ μ p f ≤ 1 ∧ C⁻¹ * Real.exp (φ z) ≤ ‖f z‖ :=
   sorry
 
+/-- **Lemma 21 and Remark 6** (paper, p. 886): for every `p ∈ [1, ∞]`,
+`sup {|f(z)| : ‖f‖_{F^p_φ} ≤ 1} ≃ e^{φ(z)}`.  (For `p = 2` the left side is `√K_φ(z,z)`, so this
+is Lemma 21, `K_φ(z,z) ≃ e^{2φ(z)}`.) -/
 theorem remark6 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞) (hp : 1 ≤ p) :
     ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ,
       (∀ f : ℂ → ℂ, MemFock φ μ p f →
         ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C * fockNorm φ μ p f) ∧
       ∃ f : ℂ → ℂ, MemFock φ μ p f ∧ fockNorm φ μ p f ≤ 1 ∧ C⁻¹ * Real.exp (φ z) ≤ ‖f z‖ :=
   sorry
+
+end MMO
 ```
 
 ---
@@ -612,7 +720,8 @@ theorem remark6 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
     and `ε`. This suffices, since `ε` is fixed in that argument.
   - The density of `Σ` relative to `Δφ` follows from the counting bound for `ν`. Since `ν = 2εΔφ`, the discs of
     `D^±_{Δφ}` are discs of `ν`-radius `tρ_φ/ρ_ν ≥ t/A_{2ε} → ∞`.
-- **Lemma 38.** `theorem17_uniform` for `εφ*` with a prescribed zero `z₀ ∉ Λ*` gives a zero outside `Λ*`. The bounds
+- **Lemma 38.** `theorem17` (or `theorem17_uniform`) for `εφ*` with a prescribed zero `z₀ ∉ Λ*` gives a zero outside
+  `Λ*`. The bounds
   `|f'(λ)| ≃ e^{φ(λ)}/ρ(λ)` come from `norm_deriv_bounds`.
 - **Theorem C, Lemma 27(c), (d).** `theorem18_strong` with `ε = 1` and its lower bound on `D^r(η)`.
 
@@ -620,10 +729,25 @@ theorem remark6 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
 
 ## 7. Interface: needed from other modules
 
-### From M05/M06 (statements on `main`; used as is)
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`
+  (§4.4), `.lipschitzWith_massRadius` (§4.1, §4.6), `.continuous_massRadius` (§4.3, §4.4),
+  `.tendsto_measure_ball_atTop` (§4.1, step 4), `.smul` (§4.1), `measure_rhoBall_bounds` (§4.2), `corollary3` (§4.1,
+  §4.3, §4.5, §4.6), `massRadius_comparison` (§4.1, remark), `massRadius_smul_comparison` (§4.1, §4.6),
+  `massRadius_antitone_measure` (§4.1), `isDoublingWith_smul`, `IsDoublingWeight.const_mul` (§4.6),
+  `massRadius_le_add_dist` (§4.3, §4.5), `massRadius_nonneg` (§4.2, §4.5′).
+- **M03** (`Integrals.lean`): uses `lemma5b_sigma` (first conjunct, §4.8), `countRho_le` (§4.1, step 6),
+  `IsRhoSeparatedWith`, `IsRhoSeparatedWith.mono` (§4.1), `isRhoSeparated_iff` (§4.5, §4.5′).
+- **M05** (`Partition.lean`): uses `remark3` (§4.1, step 1), `IsQuasiSquarePartition` (fields `iUnion_eq`,
+  `measure_eq`, `subset_closedBall`), `IsQuasiSquarePartition.separated`, `.sum_restrict`, `corollary10` (§4.1).
+- **M06** (`Discretization.lean`, `CellPotentials.lean`): uses `lemma15`, `isBalancedCells_of_partition`,
+  `exists_multiplier_of_balancedCells`, `balancedCells_nearField`, `balancedCells_atomSet_finite`, `IsBalancedCells`,
+  `cellSum`, `atomSet` (§4.1).
+- **M07** (`Local.lean`): uses `norm_le_fockNorm` (§4.8).
+- **OC** (vendored): nothing directly (M06's `exists_multiplier_of_balancedCells` rests on
+  `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`).
 
-The proof of `theorem17_strong` (§4.1) uses these statements of `Partition.lean`, `Discretization.lean` and
-`CellPotentials.lean` on `main` (checked field by field by rv6, F8):
+The M05/M06 statements used in §4.1, `remark3` and `lemma15` verbatim (identical to the scaffold), the others
+summarised:
 
 ```lean
 theorem remark3 (Cd : ℝ≥0) :
@@ -663,32 +787,14 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
   |cellSum α β Λ z + ∑ᶠ w ∈ atomSet Λ ∩ ball z (Lρ(z)), log(‖z − w‖/ρ(z))| ≤ C` (a `finsum` over a finite set, by
   `balancedCells_atomSet_finite`, so not the junk value `0`).
 
-The earlier request to M06 about the quantifier order of `lemma15` is satisfied on `main` (`N₀(m)` first, then
-`B(m, A, K)`, then `c₀(δ, N₁)`), and has been withdrawn.
-
-**If M06's `balancedCells_nearField` changes form,** §4.1 contains a self-contained near-field argument from the far field
-(`balancedCells_farField`) and `lemma5a`.
-
-### From M02 (on `main`)
-
-- `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any`: `ρ` is nonnegative and 1-Lipschitz for
-  **every** measure (first stated in `Local.lean`, M07).
-- `isDoublingWith_smul`, `IsDoublingWeight.const_mul`: the weight `cφ` with Laplacian `cμ` (first stated in
-  `Peak.lean`). Used for `εφ` in Theorem 18; M14 needs `const_mul` for `(1+ε)φ` and M18 for `2εφ`.
-- All five were moved to `Doubling/Basic.lean` by the coordinator; their proofs are in `M02_Doubling.md` §4.0.
-
-### From M01 / vendored OC (exist)
-
-Only through M06's `exists_multiplier_of_balancedCells`: `OC.IsWeakLogModulus` and
-`OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus` (`LogModulusWeak.lean`, unconditional).
+`lemma15` has the quantifier order `N₀(m)`, then `B(m, A, K)`, then `c₀(δ, N₁)`, as §4.1 needs.
 
 ## 8. Implementation notes
 
-- **Imports.** `Multiplier.lean` needs `MarcoMassanedaOrtega.Bridge` (for `OC.IsWeakLogModulus`) and M06's
-  `CellPotentials`, `Discretization` (`lemma15`) and M05's `Partition` (`remark3`, `corollary10`). It must **not**
-  declare `IsMultiplier` (the name of M14's former provisional predicate); the bridge `exists_isMultiplierWith_iff` is
-  stated with the unbundled fields.
-- **Auxiliary lemmas** to add (new declarations are allowed after the freeze):
+- **Imports.** `Multiplier.lean` imports `MarcoMassanedaOrtega.Local` (M07) and `MarcoMassanedaOrtega.Discretization`
+  (M06; through it `CellPotentials`, `Partition` (M05), `Integrals`, `Doubling/Basic` and `Bridge`). `Peak.lean`
+  imports `Multiplier.lean`, which covers everything it uses (`norm_le_fockNorm`, `lemma5b_sigma`).
+- **Auxiliary lemmas** (private, not part of the frozen interface; names provisional):
   - `exists_eq_prod_mul` (division by `Π(z − σ)`, §4.6);
   - `infDist` attained on a locally finite closed set (§4.1);
   - the near-cell counting (§4.1, step 6).

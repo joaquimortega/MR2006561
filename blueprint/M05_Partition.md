@@ -314,7 +314,7 @@ Notation: `b` a box, `W := b.width = x₂ − x₁`, `H := b.height = y₂ − y
 
 ---
 
-## 4. Lean statements (verbatim from `MarcoMassanedaOrtega/Partition.lean`)
+## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Partition.lean`)
 
 ```lean
 import MarcoMassanedaOrtega.Corona

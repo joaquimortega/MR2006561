@@ -17,27 +17,30 @@
 | `theoremC`, `theoremC_uniform` | **main statements** (exact copies of `comparator/statements.lean`) |
 | `theoremC_sigma_uniform` | Theorem C in `L^p(σ)`, uniform (the form Proposition 28 uses) |
 
-**Depends on.**
-- M00: `IsDoublingWeight`, `IsDoublingWith`, `massRadius`, `IsWeakDbarSol`, `rhoBall`, `sigmaMeasure`.
+**Depends on** (resolved list in §6).
+- M00: `IsDoublingWeight`, `IsDoublingWith`, `massRadius`, `IsWeakDbarSol`, `rhoBall`, `sigmaMeasure`, `qdist`.
 - M02: `IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`, `.lipschitzWith_massRadius`,
   `.continuous_massRadius`, `continuous_massRadius_any` (for every measure; measurability of `rhoKernel`),
   `massRadius_comparison` (second conjunct, for the `σ`-columns).
 - M03: `lemma5b_sigma` (second conjunct: decay measured from the variable `ζ`).
 - M09: `theorem18_strong` (with `ε = 1`: decay `(1 + |z−λ|/ρ(λ))^{−M}` and the lower bound on `D^{r}(λ)`).
-- Vendored OC (`ModelKernels.lean`, `Foundations/Polar.lean`; signatures quoted in §6):
+- Vendored OC (`ModelKernels.lean`, `Foundations/Polar.lean`; statements quoted in §6):
   - `OC.isWeakDbarSol_kernel`: weak `∂̄` for holomorphic perturbations of the Cauchy kernel, built on `OC.pompeiu`;
   - `OC.schur_test_le_max`;
   - `OC.lintegral_lt_top_of_eLpNorm_volume`;
   - `OC.lintegral_inv_norm_sub_le`;
   - `OC.lintegral_comp_norm_sub` (radial integrals: `∫ F(|z−a|) dm(z) = 2π ∫₀^∞ s F(s) ds`).
 - Mathlib:
-  - covers and partitions: `isOpen_biUnion_countable`, `Set.Countable.exists_eq_range`, `Measurable.find`;
+  - covers and partitions: `TopologicalSpace.isOpen_biUnion_countable`, `Set.Countable.exists_eq_range`,
+    `Measurable.find`;
   - measurability: `Measurable.div`, `measurable_fst`, `measurable_snd`, `AEStronglyMeasurable.mono_ac`,
-    `withDensity_absolutelyContinuous`, `Measurable.lintegral_prod_right'`;
+    `withDensity_absolutelyContinuous`, `Measurable.lintegral_prod_right'`,
+    `MeasureTheory.AEStronglyMeasurable.integral_prod_right'`;
   - integrals: `enorm_integral_le_lintegral_enorm`, `lintegral_withDensity_eq_lintegral_mul`, `Measure.restrict_univ`,
-    `integral_Ioi_rpow_of_lt`, `Measure.withDensity.instSFinite` (instance: `σ` is s-finite);
-  - `L^p` seminorms: `eLpNorm_mono_enorm`, `eLpNorm_const_mul_ennreal` (constants out of the `eLpNorm` of an
-    `ℝ≥0∞`-valued function), `eLpNorm_mono_measure`, `eLpNorm_smul_measure_of_ne_zero`, `eLpNorm_indicator_eq_eLpNorm_restrict`;
+    `integral_Ioi_rpow_of_lt`, `integral_comp_mul_left_Ioi`, `ofReal_integral_eq_lintegral_ofReal`,
+    `Measure.withDensity.instSFinite` (instance: `σ` is s-finite);
+  - `L^p` seminorms: `eLpNorm_mono_enorm`, `eLpNorm_const_mul_ennreal`, `eLpNorm_const_mul_ennreal_of_pos` (constants
+    out of the `eLpNorm` of an `ℝ≥0∞`-valued function), `eLpNorm_enorm`, `eLpNorm_mono_measure`, `eLpNorm_smul_measure_of_ne_zero`, `eLpNorm_indicator_eq_eLpNorm_restrict`;
   - local integrability: `locallyIntegrable_iff`, `isFiniteMeasure_restrict`, `IsCompact.exists_bound_of_continuousOn`.
 
 **Used by.**
@@ -134,10 +137,10 @@ solution `u` to the equation `∂̄u = f` such that `‖u e^{−φ}‖_{L^p(ℂ)
    - The constant of `theoremC_uniform` depends only on `Cd`, through `theorem18_strong Cd 1 M` and the Schur bound
      `B(Cd, M)`.
    - `theoremC` follows by choosing `Cd` from `hφ.doubling`.
-5. **Exported intermediate statements** (`exists_dbar_kernel`, `dbar_kernel_operator`) mirror OC's
-   `exists_plane_solution_kernel` and `OC.plane_kernel_operator`. They make the operator, and hence its linearity,
-   available to M13.
-6. **The `σ`-version** (`theoremC_sigma_uniform`, requested by M13 for Proposition 28) uses the *same* kernel `H` and
+5. **Exported intermediate statements** (`exists_dbar_kernel`, `dbar_kernel_operator`) mirror the kernel lemma of
+   OC's Theorem 1 (`Theorem1.lean` of MR1949832, not vendored here) and the vendored `OC.plane_kernel_operator`. They
+   make the operator, and hence its linearity, available to later users.
+6. **The `σ`-version** (`theoremC_sigma_uniform`, used by M13 for Proposition 28) uses the *same* kernel `H` and
    the same operator. Only the measure of the Schur test changes:
    - `dm(ζ) = ρ(ζ)² dσ(ζ)`, so `∫ k(z,ζ)F(ζ) dm(ζ) = ∫ K(z,ζ)F(ζ) dσ(ζ)` with `K(z,ζ) := k(z,ζ)ρ(ζ)²`;
    - `OC.schur_test_le_max` on `(ℂ, σ)` with `K` (`lintegral_rhoKernel_sigma_le`: rows = the old rows, columns new);
@@ -156,7 +159,7 @@ solution `u` to the equation `∂̄u = f` such that `‖u e^{−φ}‖_{L^p(ℂ)
 | Holomorphic factor | `h_i(z)/h_i(ζ) · e^{2c(ζ̄z − |ζ|²)}`: finitely many multipliers `h_i` for the auxiliary weight `φ − c|z|²`, plus the Bargmann factor | `P_λ(z)/P_λ(ζ)`: peak functions of Theorem 18 (one per disc of a countable cover) |
 | Kernel decay | `e^{φ(z)−φ(ζ)} e^{−c|z−ζ|²}/|z−ζ|` (Gaussian, scale 1) | `e^{φ(z)−φ(ζ)} (1 + |z−ζ|/ρ(ζ))^{−M}/|z−ζ|` (polynomial, at scale `ρ`) |
 | Schur bounds | explicit Gaussian integrals (`OC.lintegral_planeModel_left/right`) | Lemma 5(b) for `σ` (rows) and a radial integral (columns), §4.4 |
-| Partition | `OC.exists_measurable_partition` with closed "good sets" | `Nat.find` index over a countable cover |
+| Partition | a measurable partition with closed "good sets" (MR1949832, `SeveralMultipliers.lean`; not vendored) | `Nat.find` index over a countable cover |
 | Reused verbatim | — | `OC.isWeakDbarSol_kernel`, `OC.schur_test_le_max`, `OC.lintegral_lt_top_of_eLpNorm_volume`, and the admissibility argument of `OC.plane_kernel_operator` |
 
 The Gaussian factor cannot work here: there is no global auxiliary weight `φ − c|z|²` with doubling Laplacian when `ρ`
@@ -186,7 +189,7 @@ The weight `ρ` on `f` is exactly what makes the row integrals converge. In the 
 ### 4.1 `exists_rhoBall_cover`
 
 - For `r > 0`, each `D^r(z)` is open and contains `z`, since `rρ(z) > 0` by `massRadius_pos`.
-- `isOpen_biUnion_countable univ (fun z ↦ rhoBall μ z r)` gives a countable `T ⊆ ℂ` with
+- `TopologicalSpace.isOpen_biUnion_countable univ (fun z ↦ rhoBall μ z r)` gives a countable `T ⊆ ℂ` with
   `⋃_{z∈T} D^r(z) = ⋃_z D^r(z) = ℂ`.
 - `T` is nonempty, as `ℂ ≠ ∅`. `Set.Countable.exists_eq_range` gives `c : ℕ → ℂ` with `range c = T`.
 
@@ -230,7 +233,8 @@ Take `M ≥ M₀` and `B := B(Cd, M)`.
 
 **Row bound (fixed `z`).** Let `D := D(z, ρ(z)/2)`.
 - On `D`: `ρ(ζ) ≥ ρ(z)/2`, so `k(z,ζ) ≤ 2/(ρ(z)|z−ζ|)`, and
-  `∫_D dm(ζ)/|z−ζ| ≤ 4π(ρ(z)/2)` (`OC.lintegral_inv_norm_sub_le` with `c = w = z`, `R = ρ(z)/2`).
+  `∫_D dm(ζ)/|z−ζ| ≤ 4π(ρ(z)/2)` (`OC.lintegral_inv_norm_sub_le` with `c = w = z`, `R = ρ(z)/2`, over `closedBall z R ⊇ D`, `lintegral_mono_set`;
+  `norm_sub_rev`).
   Hence `∫_D k ≤ 4π`.
 - Off `D`: `|z − ζ| ≥ ρ(z)/2`, so `ρ(ζ) ≤ ρ(z) + |z−ζ| ≤ 3|z − ζ|`, so `1/(|z−ζ|ρ(ζ)) ≤ 3/ρ(ζ)²`. Then
   `∫_{Dᶜ} k dm ≤ 3∫ (1 + |ζ − z|/ρ(ζ))^{−M} ρ(ζ)^{−2} dm(ζ) = 3∫ (1 + qdist μ ζ z)^{−M} dσ(ζ) ≤ 3C_σ(M)`.
@@ -359,12 +363,13 @@ absorbed by the decay `(1+q)^{−M}` of the peak functions, which is why `M` mus
 - (σ3) **Local comparison.** For compact `K`, `ρ ≤ R_K` on `K` (`IsCompact.exists_bound_of_continuousOn`), so
   `d ≥ c_K := ofReal(R_K^{−2}) > 0` on `K` and `volume.restrict K ≤ c_K⁻¹ • σ.restrict K` (for measurable `E`,
   `vol(E∩K) = ∫_{E∩K} 1 ≤ c_K⁻¹∫_{E∩K} d = c_K⁻¹σ(E∩K)`).
-- (σ4) **`L^{p₀}(σ) ⊂ L¹_loc(dm)`.** For `g : ℂ → ℝ≥0∞` AEStronglyMeasurable with `eLpNorm g p₀ σ < ∞` (`p₀ ≥ 1`) and
-  `K` compact: `eLpNorm (K.indicator g) p₀ volume = eLpNorm g p₀ (volume.restrict K)`
+- (σ4) **`L^{p₀}(σ) ⊂ L¹_loc(dm)`.** For `g : ℂ → ℝ≥0∞` AEStronglyMeasurable for `volume` (hence for `σ ≪ volume`)
+  with `eLpNorm g p₀ σ < ∞` (`p₀ ≥ 1`) and `K` compact: `eLpNorm (K.indicator g) p₀ volume = eLpNorm g p₀ (volume.restrict K)`
   (`eLpNorm_indicator_eq_eLpNorm_restrict`) `≤ c_K^{−1/p₀} eLpNorm g p₀ (σ.restrict K)` (σ3,
   `eLpNorm_mono_measure`, `eLpNorm_smul_measure_of_ne_zero`; for `p₀ = ∞` the factor is `1`)
   `≤ c_K^{−1/p₀} eLpNorm g p₀ σ < ∞`. Then `OC.lintegral_lt_top_of_eLpNorm_volume` applied to `K.indicator g` gives
-  `∫⁻_K g dm < ∞`. (Worth stating once as an auxiliary lemma, `lintegral_lt_top_of_eLpNorm_sigma`.)
+  `∫⁻_K g dm < ∞`. (Worth stating once as a private auxiliary lemma, e.g. `lintegral_lt_top_of_eLpNorm_sigma`; not
+  part of the frozen interface.)
 
 **Step 1 (pointwise domination).** Exactly §4.5 Step 1: `‖u(z)‖ₑ e^{−φ(z)} ≤ ofReal(max A 1/π)·TF(z)` with
 `TF(z) := ∫⁻ k(z,ζ)Fₑ(ζ) dm(ζ)`.
@@ -401,12 +406,48 @@ Exactly §4.6 with `dbar_kernel_operator_sigma`:
 
 ---
 
-## 5. Lean statements (verbatim from `MarcoMassanedaOrtega/TheoremC.lean`)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/TheoremC.lean`)
 
 ```lean
+import MarcoMassanedaOrtega.Peak
+
+/-!
+# M10 — Theorem C: `L^p` estimates for `∂̄` (paper, pp. 867 and 884–885)
+
+Blueprint: `blueprint/M10_TheoremC.md`.
+
+The solution is a single integral operator
+`u(z) = ∫ H(z, ζ) f(ζ) / (π (z - ζ)) dm(ζ)`, where `H(·, ζ) = m_λ/m_λ(ζ)` for the cell `λ` of a
+measurable partition subordinate to a cover by discs `D^r(λ)`, and `m_λ` are the peak functions
+of Theorem 18 (`ε = 1`).  The kernel satisfies
+`|H(z, ζ)| ≤ A e^{φ(z) - φ(ζ)} (1 + |z - ζ|/ρ(ζ))^{-M}` (`exists_dbar_kernel`), so that
+`|u| e^{-φ} ≤ ∫ k(z, ζ) |f(ζ)| e^{-φ(ζ)} ρ(ζ) dm(ζ)` with
+`k(z, ζ) = (1 + |z - ζ|/ρ(ζ))^{-M} / (|z - ζ| ρ(ζ))` (`rhoKernel`), whose row and column integrals
+are bounded (`lintegral_rhoKernel_le`).  The Schur test (`OC.schur_test_le_max`) gives the
+`L^p` bound for all `p ∈ [1, ∞]` at once; this replaces the paper's Marcinkiewicz interpolation.
+
+**The `σ`-version** (`theoremC_sigma_uniform`, used by Proposition 28): the same operator with
+both norms taken in `L^p(σ)`, `σ = ρ⁻² dm`.  Since `dm(ζ) = ρ(ζ)² dσ(ζ)`, the Schur test is run on
+`(ℂ, σ)` with the kernel `k(z, ζ) ρ(ζ)²` (`lintegral_rhoKernel_sigma_le`,
+`dbar_kernel_operator_sigma`); the column bound needs `ρ(z)⁻² ≲ ρ(ζ)⁻² (1 + |z - ζ|/ρ(ζ))^{2η}`
+(`massRadius_comparison`), hence a larger `M`.
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-- A countable cover of `ℂ` by discs `D^r(c_n)` (Lindelöf), for a doubling measure and `r > 0`. -/
 theorem exists_rhoBall_cover {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {r : ℝ}
     (hr : 0 < r) : ∃ c : ℕ → ℂ, (⋃ n, rhoBall μ (c n) r) = univ := sorry
 
+/-- **The kernel of the solution operator** (proof of Theorem C, p. 884): for every `M ∈ ℕ` there is
+`A = A(Cd, M)` and, for every doubling weight with constant `Cd`, a measurable
+`H : ℂ → ℂ → ℂ`, holomorphic in the first variable, with `H(ζ, ζ) = 1` and
+`|H(z, ζ)| ≤ A e^{φ(z) - φ(ζ)} (1 + |z - ζ|/ρ(ζ))^{-M}`. -/
 theorem exists_dbar_kernel (Cd : ℝ≥0) (M : ℕ) :
     ∃ A : ℝ, 0 < A ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∃ H : ℂ → ℂ → ℂ, Measurable (Function.uncurry H) ∧
@@ -414,17 +455,25 @@ theorem exists_dbar_kernel (Cd : ℝ≥0) (M : ℕ) :
         ∀ z ζ, ‖H z ζ‖ ≤
           A * Real.exp (φ z - φ ζ) / (1 + dist z ζ / massRadius μ ζ) ^ M := sorry
 
+/-- The positive kernel `k(z, ζ) = (1 + |z - ζ|/ρ(ζ))^{-M} / (|z - ζ| ρ(ζ))` of the Schur test in
+the proof of Theorem C (`0` on the diagonal). -/
 def rhoKernel (μ : Measure ℂ) (M : ℕ) (z ζ : ℂ) : ℝ≥0∞ :=
   ENNReal.ofReal (((1 + dist z ζ / massRadius μ ζ) ^ M * (dist z ζ * massRadius μ ζ))⁻¹)
 
 theorem measurable_rhoKernel (μ : Measure ℂ) (M : ℕ) :
     Measurable (Function.uncurry (rhoKernel μ M)) := sorry
 
+/-- **Schur bounds for `rhoKernel`**: for `M` large (depending only on `Cd`) the row and column
+integrals of `k` are bounded by a constant `B = B(Cd, M)`. -/
 theorem lintegral_rhoKernel_le (Cd : ℝ≥0) :
     ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∃ B : ℝ, 0 < B ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ z, ∫⁻ ζ, rhoKernel μ M z ζ ≤ ENNReal.ofReal B) ∧
         ∀ ζ, ∫⁻ z, rhoKernel μ M z ζ ≤ ENNReal.ofReal B := sorry
 
+/-- **Schur bounds on `(ℂ, σ)`** for the kernel `K(z, ζ) = k(z, ζ) ρ(ζ)²` (`k = rhoKernel`), which
+satisfies `∫ k(z, ζ) F(ζ) dm(ζ) = ∫ K(z, ζ) F(ζ) dσ(ζ)`: for `M` large (depending only on `Cd`;
+`M > 2η + 1` with `η` from `massRadius_comparison`) the row and column integrals of `K` with
+respect to `σ` are bounded by a constant `B = B(Cd, M)`. -/
 theorem lintegral_rhoKernel_sigma_le (Cd : ℝ≥0) :
     ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∃ B : ℝ, 0 < B ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ z, ∫⁻ ζ, rhoKernel μ M z ζ * ENNReal.ofReal (massRadius μ ζ ^ 2) ∂(sigmaMeasure μ) ≤
@@ -432,6 +481,9 @@ theorem lintegral_rhoKernel_sigma_le (Cd : ℝ≥0) :
         ∀ ζ, ∫⁻ z, rhoKernel μ M z ζ * ENNReal.ofReal (massRadius μ ζ ^ 2) ∂(sigmaMeasure μ) ≤
           ENNReal.ofReal B := sorry
 
+/-- **The kernel operator** (the analogue of `OC.plane_kernel_operator` with the weight
+`e^{-φ} ρ`): a kernel `H` as in `exists_dbar_kernel`, with `M ≥ M₀(Cd)`, gives a solution of
+`∂̄u = f` with `‖u e^{-φ}‖_p ≤ C ‖f e^{-φ} ρ‖_p` for every `p ∈ [1, ∞]`. -/
 theorem dbar_kernel_operator (Cd : ℝ≥0) :
     ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∀ A : ℝ, ∃ C : ℝ≥0, ∀ (φ : ℂ → ℝ) (μ : Measure ℂ),
       IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -448,6 +500,9 @@ theorem dbar_kernel_operator (Cd : ℝ≥0) :
               C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume :=
   sorry
 
+/-- **The kernel operator in `L^p(σ)`**: the same operator as in `dbar_kernel_operator`, with the
+admissibility hypothesis and both norms taken with respect to `σ = sigmaMeasure μ` (Schur test on
+`(ℂ, σ)` with the kernel `k(z, ζ) ρ(ζ)²`, `lintegral_rhoKernel_sigma_le`). -/
 theorem dbar_kernel_operator_sigma (Cd : ℝ≥0) :
     ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∀ A : ℝ, ∃ C : ℝ≥0, ∀ (φ : ℂ → ℝ) (μ : Measure ℂ),
       IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -466,6 +521,9 @@ theorem dbar_kernel_operator_sigma (Cd : ℝ≥0) :
                 (sigmaMeasure μ) :=
   sorry
 
+/-- **Theorem C** (paper, pp. 867 and 885).  There is a solution `u` of `∂̄u = f` with
+`‖u e^{-φ}‖_{L^p(ℂ)} ≲ ‖f e^{-φ} ρ‖_{L^p(ℂ)}` for every `1 ≤ p ≤ ∞`.  The solution is given by a
+linear operator, so one `u` works for all `p` at once. -/
 theorem theoremC (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
     ∃ C : ℝ≥0, ∀ f : ℂ → ℂ, AEStronglyMeasurable f volume →
       (∃ p : ℝ≥0∞, 1 ≤ p ∧
@@ -474,6 +532,8 @@ theorem theoremC (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight �
         eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p volume ≤
           C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := sorry
 
+/-- **Theorem C, uniform form**: the constant depends only on the doubling constant of `Δφ`.
+(This is what the proof gives and what §4 uses, for the translated weights `φ_x`.) -/
 theorem theoremC_uniform (Cd : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ f : ℂ → ℂ, AEStronglyMeasurable f volume →
@@ -483,6 +543,10 @@ theorem theoremC_uniform (Cd : ℝ≥0) :
         eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p volume ≤
           C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p volume := sorry
 
+/-- **Theorem C in `L^p(σ)`, uniform form** (used by Proposition 28 for the translated weights):
+`‖u e^{-φ}‖_{L^p(σ)} ≤ C ‖f e^{-φ} ρ‖_{L^p(σ)}` for every `p ∈ [1, ∞]`, one `u` for all `p`, with
+`C` depending only on the doubling constant.  (Not a corollary of `theoremC_uniform`: passing
+from `dm` to `dσ` would change the weight in a `p`-dependent way.) -/
 theorem theoremC_sigma_uniform (Cd : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ f : ℂ → ℂ, AEStronglyMeasurable f volume →
@@ -492,16 +556,25 @@ theorem theoremC_sigma_uniform (Cd : ℝ≥0) :
         eLpNorm (fun z ↦ u z * (Real.exp (-φ z) : ℝ)) p (sigmaMeasure μ) ≤
           C * eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p (sigmaMeasure μ) :=
   sorry
+
+end MMO
 ```
 
 ---
 
 ## 6. Interface: needed from other modules
 
-- From M09: `theorem18_strong` (same worktree; statement in `Peak.lean`).
-- From M02/M03: core API only (exists on `main`), including `continuous_massRadius_any` and `massRadius_comparison`
-  (`Doubling/Basic.lean`).
-- From vendored OC, all existing (`ModelKernels.lean`, `Foundations/Polar.lean`):
+- **M00** (`Defs.lean`, `Basic.lean`): `IsDoublingWeight` (fields `weight`, `doubling`), `IsDoublingWith`,
+  `massRadius`, `sigmaMeasure`, `rhoBall`, `qdist`, `IsWeakDbarSol`.
+- **M02** (`Doubling/Basic.lean`): uses `IsDoublingWeight.isDoublingMeasure` (§4.2, §4.5), `IsDoublingMeasure.massRadius_pos`
+  (§4.1, §4.4, §4.7), `.lipschitzWith_massRadius` (§4.2, §4.4), `.continuous_massRadius` (§4.5, §4.8),
+  `continuous_massRadius_any` (§4.3, §4.7), `massRadius_comparison` (second conjunct at `(ζ, z)`, §4.7).
+- **M03** (`Integrals.lean`): uses `lemma5b_sigma` (second conjunct, `qdist μ ζ z`, §4.4).
+- **M09** (`Peak.lean`): uses `theorem18_strong Cd 1 one_pos M` (decay and lower bound, §4.2).
+- **OC** (vendored, `ModelKernels.lean`, `Foundations/Polar.lean`): uses `OC.isWeakDbarSol_kernel` (§4.5, §4.8 Step 4),
+  `OC.schur_test_le_max` (§4.5, §4.8 Step 2), `OC.lintegral_lt_top_of_eLpNorm_volume` (§4.5 Step 4, §4.8 σ4),
+  `OC.lintegral_inv_norm_sub_le` (§4.4 rows), `OC.lintegral_comp_norm_sub` (§4.4 columns, §4.7). Their statements,
+  identical to the vendored files:
 
 ```lean
 theorem OC.isWeakDbarSol_kernel {Ω : Set ℂ} (hΩ : IsOpen Ω) {H : ℂ → ℂ → ℂ} {f : ℂ → ℂ}
@@ -530,15 +603,14 @@ theorem OC.lintegral_comp_norm_sub (a : ℂ) {F : ℝ → ℝ≥0∞} (hF : Meas
       ENNReal.ofReal (2 * Real.pi) * ∫⁻ s in Ioi (0 : ℝ), ENNReal.ofReal s * F s
 ```
 
-(Signatures checked against the vendored files: `ModelKernels.lean:759`, `:144`, `:1071`, `Foundations/Polar.lean:291`,
-`:193`.)
+(`ModelKernels.lean:759`, `:144`, `:1071`, `Foundations/Polar.lean:291`, `:193`.)
 
 ---
 
 ## 7. Implementation notes
 
-- **Imports.** `TheoremC.lean` needs `MarcoMassanedaOrtega.Bridge` (vendored `OC`), which `Doubling/Basic.lean` on
-  `main` already imports, and `MarcoMassanedaOrtega.Peak`.
+- **Imports.** `TheoremC.lean` imports `MarcoMassanedaOrtega.Peak` (M09), which brings `Local`, `Integrals`,
+  `Doubling/Basic` and `MarcoMassanedaOrtega.Bridge` (vendored `OC`); nothing else is needed.
 - **`Measurable.find`.** It needs `DecidablePred`; use `Classical.decPred`.
   Signature: `Measurable.find {f : ℕ → α → β} {p : ℕ → α → Prop} [∀ n, DecidablePred (p n)] (hf : ∀ n, Measurable (f n))
   (hp : ∀ n, MeasurableSet {x | p n x}) (h : ∀ x, ∃ n, p n x) : Measurable fun x ↦ f (Nat.find (h x)) x`.
@@ -551,7 +623,7 @@ theorem OC.lintegral_comp_norm_sub (a : ℂ) {F : ℝ → ℝ≥0∞} (hF : Meas
 - **Sharing between the two operators.** Prove once, as private lemmas: (i) the pointwise domination of §4.5 Step 1
   (it does not involve the measure of the norms); (ii) the radial integral
   `∫⁻ ofReal((1 + |z−ζ|/s)^{−a}/(|z−ζ|s)) dm(z) = ofReal(2π/(a − 1))` for real `a > 1`, `s > 0` (used by §4.4 with
-  `a = M` and by §4.7 with `a = M − 2η`); (iii) `lintegral_lt_top_of_eLpNorm_sigma` (§4.8, σ4). Then
+  `a = M` and by §4.7 with `a = M − 2η`); (iii) the private lemma `lintegral_lt_top_of_eLpNorm_sigma` (§4.8, σ4). Then
   `dbar_kernel_operator_sigma` differs from `dbar_kernel_operator` only in the Schur bounds and in the use of (iii)
   instead of `OC.lintegral_lt_top_of_eLpNorm_volume`.
 - **`M₀` of the `σ`-version.** `lintegral_rhoKernel_sigma_le` returns `M₀' = max(M₀, ⌊2η⌋₊ + 2)`; the `M₀` of

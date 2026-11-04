@@ -19,8 +19,7 @@ Blueprint: `blueprint/M17_InterpolationSufficiency.md`.
 * `interpolation_sufficiency`: the sufficiency part of Theorem B, for general doubling weights.
 
 The rectangles `rhoRect μ z α s` are the half-open quasi-squares
-`[x - sρ, x + sρ) × [y - αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`) of M04 (being introduced by the
-M04 revision; the statements here are meant for that definition).
+`[x - sρ, x + sρ) × [y - αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`) of M04.
 
 All statements are proved in the blueprint; proofs here are `sorry`.
 -/

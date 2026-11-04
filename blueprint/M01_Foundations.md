@@ -448,9 +448,45 @@ interpolation in Theorem C (M10). For a doubling measure `ν = μ`, `SFinite` fo
 - `../MR1949832` (OC): the full library (only a subset is vendored); its blueprint documents in detail the proofs of
   the vendored statements.
 
-## 13. Lean statements of the new file (verbatim copy of `MarcoMassanedaOrtega/Foundations/NormalFamily.lean`, proofs omitted)
+## 13. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Foundations/NormalFamily.lean`, proofs omitted)
 
 ```lean
+import MarcoMassanedaOrtega.Defs
+
+/-!
+# M01 (Foundations) — Normal families (Montel) and Arzelà–Ascoli
+
+See `blueprint/M01_Foundations.md`, §8.  All proofs in this file are complete.  The file imports
+`Defs.lean` only to inherit `Mathlib` (it uses none of the project definitions).
+
+* `tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz`: pointwise convergence plus local
+  equi-Lipschitz bounds give locally uniform convergence (the common core of Montel and
+  Arzelà–Ascoli).
+* **Montel**: `exists_tendstoLocallyUniformlyOn_of_ultrafilter` (ultrafilter form, on an open
+  set), `exists_holomorphic_clusterPt` (cluster point along any non-trivial filter),
+  `exists_subseq_tendstoLocallyUniformly_of_differentiable` (sequences of entire functions), all
+  with a continuous majorant; and the **locally bounded** forms (uniform bounds on compact sets,
+  no majorant): `exists_tendstoLocallyUniformlyOn_of_ultrafilter_of_locallyBounded` (ultrafilter
+  form, on an open set), `exists_subseq_tendstoLocallyUniformly_of_locallyBounded` (sequences of
+  entire functions) and `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (bounds on
+  the discs `D̄(0, R)`).
+* **Arzelà–Ascoli** for maps `ℂ → E` (`E` a proper normed group, e.g. `ℝ` or `ℂ`), pointwise
+  bounded and locally equi-Lipschitz: `exists_tendstoLocallyUniformly_of_ultrafilter_of_lipschitz`
+  (ultrafilter form) and `exists_subseq_tendstoLocallyUniformly_of_lipschitz` (sequences).
+
+**Provenance.** `exists_tendstoLocallyUniformlyOn_of_ultrafilter` and
+`exists_holomorphic_clusterPt` are copied from `OrtegaCerdaSeip/Bernstein/NormalFamily.lean` of
+the companion project `../MR1682065` (commit `3ac0194`, same author, Apache-2.0; itself a copy of
+`BOC.exists_holomorphic_clusterPt` of `../MR1340337`), namespace `OCS` → `MMO`.  The second half
+of the original proof (pointwise limits + Lipschitz bounds ⇒ locally uniform limits) is factored
+out as `tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz`; the subsequence lemmas follow the
+pattern of `OCS.MemBernstein.exists_subseq_tendstoLocallyUniformly`.
+-/
+
+open Metric Set Filter Topology
+
+noncomputable section
+
 namespace MMO
 
 /-- A function that is Lipschitz on a ball around every point is continuous. -/

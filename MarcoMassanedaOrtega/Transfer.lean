@@ -9,7 +9,7 @@ See `blueprint/M08_Regularization.md`, §4.1.  If `|φ - ψ| ≤ C` and `ρ_μ �
 The densities need more: they are unchanged by a bounded rescaling of the radius function
 (`densityWith_eq_of_comparable`), and by replacing `μ` by a measure `ν` that is asymptotically
 equal to `μ` on large discs (`density_eq_of_sandwich`; this uses Lemma 11 of M04, `lemma11`).
-The last section restates these facts in the forms requested by M14–M19.
+The last section restates these facts in the forms used by M14–M19.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

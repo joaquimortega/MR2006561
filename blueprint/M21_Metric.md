@@ -161,6 +161,27 @@ holds with `ρ(b)`. So Λ is ρ-separated with `δ₀ := min(1, ε/C₁)`.
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Metric.lean`)
 
 ```lean
+import MarcoMassanedaOrtega.Doubling.Basic
+
+/-!
+# M21 — The metric `d_φ` and Lemma 4 (paper, p. 869)
+
+The paper's distance `d_φ` is the path metric of `ρ⁻² dz ⊗ dz̄`,
+`d_φ(z, ζ) = inf ∫₀¹ |γ'(t)| ρ(γ(t))⁻¹ dt` over piecewise `C¹` curves from `z` to `ζ`.  We take
+the infimum over **polygonal** paths (finite lists of vertices), which gives the same value for
+continuous `ρ > 0` and avoids reparametrisation and concatenation of `C¹` curves.
+
+The rest of the project does not use `d_φ` (blueprint README §2.5): every statement is phrased
+with `qdist μ z ζ = |z - ζ|/ρ(z)`.  This module records the comparison (Lemma 4), with the upper
+exponent of Lemma 4(b) corrected (NOTEBOOK: the printed exponent `2 - δ` is false).
+See `blueprint/M21_Metric.md`.
+-/
+
+open MeasureTheory Metric Set Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
 namespace MMO
 
 /-- The `ρ`-length of the segment `[a, b]`: `|b - a| ∫₀¹ ρ(a + t(b - a))⁻¹ dt`. -/

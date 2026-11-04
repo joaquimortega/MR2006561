@@ -38,7 +38,12 @@ Before writing a proof from scratch, **search these projects** (`grep -rn` over 
 6. `comparator` check of the main results against the self-contained `MMOChallenge.lean`.
 7. `formalization.yaml`, `NOTEBOOK.md`, corrected TeX in `fixed/` (gitignored).
 
-**Status (2026-11-02):** blueprint and scaffold of all modules M01–M21 written (357 `sorry`s); independent review round 1 in progress (`reviews/`).
+**Status (2026-11-04):** blueprint and scaffold of all modules M01–M21 complete; `lake build MarcoMassanedaOrtega` succeeds
+with 402 declarations using `sorry` (all other proofs, e.g. `Foundations/NormalFamily.lean` and the three Jensen lemmas
+copied into `SamplingSufficiency.lean`, are complete). Review rounds rv1–rv7 (`reviews/`) and the revisions after them are
+merged; the final reconciliation rv8 (`reviews/rv8_reconciliation.md`) checked every cross-module reference, the
+doc ↔ scaffold copies (`scripts/sync_blueprint_statements.py --check`) and the main statements
+(`comparator/statements.lean` ↔ scaffold, character-identical). Next step: freeze (step 4).
 
 ## 1. What is formalized
 
@@ -80,9 +85,11 @@ with the exceptions listed in §4.
 7. **Regular weights.** From §3.4 on, the paper assumes (Remark 5) `φ ∈ C^∞`, `Δφ ≃ ρ⁻²`, `|∇Δφ| ≲ ρ⁻³`. We use instead the class
    `IsRegularWeight φ w Cd K` (`Basic.lean`): `Δφ = w dm`, `w` continuous, `K⁻¹ρ⁻² ≤ w ≤ Kρ⁻²`,
    `|w(z) − w(ζ)| ≤ K|z−ζ|ρ(z)⁻³` for `|z−ζ| ≤ ρ(z)`. It is invariant under scaled translations (same `Cd, K`) and closed
-   under locally uniform limits of densities, which `C^∞` is not. Sections 3.4–8 (M11–M18) are proved for regular weights; the
+   under locally uniform limits of densities, which `C^∞` is not. Sections 3.4–8 (M11–M18) work with regular weights; the
    transfer module (M08) shows that `Int`, `Samp`, `ρ`-separation and both densities are unchanged when `φ` is replaced by its
-   regularisation (Theorem 14), and M19 deduces Theorems A and B for general weights.
+   regularisation (Theorem 14). The results that M19 needs are stated for general doubling weights where the transfer is
+   done inside the module (`theorem36`, `theorem39`, `sampling_of_lowerDensity_gt`, `interpolation_sufficiency`); only
+   `interpolation_necessity` (M18) stays regular, and M19 transfers it with `exists_regularWeight_transfer` (M08).
 8. **Toolbox for general weights.** §§2–3.3 (M02–M10) are proved for general doubling weights (no regularity), because they are
    needed both for the regularisation itself and for weak limits.
 9. **Gradients avoided.** Lemma 19(b) (gradient of `|f|e^{-φ}`) is replaced by an oscillation estimate (M07); Theorem 18 includes the
@@ -102,37 +109,55 @@ with the exceptions listed in §4.
 | M04 | `M04_Corona.md` | `Corona.lean` | Lemma 9, Lemma 11, Lemma 12, Remark 4 (gauge balls, rectangles `rhoRect`) | pp. 873–875 |
 | M05 | `M05_Partition.md` | `Partition.lean` | Theorem 8, Remark 3, Corollary 10 | pp. 871–873 |
 | M06 | `M06_CellPotentials.md` | `CellPotentials.lean`, `Discretization.lean` | Lemma 15; balanced cells, far/near field, Laplacian, multiplier via `LogModulus` (used by Theorems 17, 41) | pp. 876–877, 880–881, 906–908 |
-| M07 | `M07_Local.md` | `Local.lean` | Lemma 13; Lemma 19(a)(c) + oscillation; Lemma 20; inclusions `F^p ⊆ F^q`; Bessel; completeness, Fatou, normal families | pp. 875, 883–885 |
-| M08 | `M08_Regularization.md` | `Transfer.lean`, `Regularization.lean` | transfer between comparable weights, densities with general radius functions, `D^±_{cμ} = c⁻¹D^±_μ`; Theorem 14 (by smoothing `μ`), Remark 5 | pp. 876–879 |
+| M07 | `M07_Local.md` | `Local.lean` | Lemma 13; Lemma 19(a)(c) + oscillation; Lemma 20; weighted maximum principle; inclusions `F^p ⊆ F^q`; Bessel (`bessel`, `bessel_local`, `bessel_inequality`); `fockNorm`/`seqNorm` API (incl. `seqNorm_mono`, `seqNorm_iUnion_le`); completeness, Fatou, normal families | pp. 875, 883–885 |
+| M08 | `M08_Regularization.md` | `Transfer.lean`, `Regularization.lean` | transfer between comparable weights, densities with general radius functions, `D^±_{cμ} = c⁻¹D^±_μ`; Theorem 14 (by smoothing `μ`; `ψ ∈ C^∞`), Remark 5; `exists_regularWeight_transfer` | pp. 876–879 |
 | M09 | `M09_Multiplier.md` | `Multiplier.lean`, `Peak.lean` | Theorem 17 (strong uniform form: avoidance, counting), Theorem 18 (with lower bound), Lemma 21/Remark 6 | pp. 880–883, 886 |
-| M10 | `M10_TheoremC.md` | `TheoremC.lean` | Theorem C (Schur test) | pp. 884–886 |
+| M10 | `M10_TheoremC.md` | `TheoremC.lean` | Theorem C (Schur test): `theoremC`, `theoremC_uniform`, and the `σ`-version `theoremC_sigma_uniform` (used by M13) | pp. 884–886 |
 | M11 | `M11_Translations.md` | `Translations.lean` | §3.4: `τ_x`, pull-back, (11), kernel `κ`, `K[f]`, `φ_x`, `T_x`, Lemma 22, Lemma 23 | pp. 886–888 |
 | M12 | `M12_WeakLimits.md` | `WeakLimits.lean` | §3.5: Definitions 6–7, Lemma 24, Corollary 25, Lemma 26 | pp. 888–891 |
 | M13 | `M13_SampInt.md` | `SampInt.lean`, `NoSampInt.lean` | §4.1–4.3: Lemma 27, interpolation constant, Proposition 28, Lemma 29, Corollary 30, Theorem 31, Corollary 32, Lemma 33 | pp. 891–897 |
 | M14 | `M14_Inclusions.md` | `Inclusions.lean`, `Nets.lean` | §4.4–4.6: Lemma 34, Theorem 35, Theorem 36, Lemma 37, Lemma 38 | pp. 897–903 |
-| M15 | `M15_SamplingSufficiency.md` | `SamplingSufficiency.lean` | §5 (Riesz–Jensen) | p. 903 |
+| M15 | `M15_SamplingSufficiency.md` | `SamplingSufficiency.lean` | §5 (Riesz–Jensen; three Jensen/zero-set lemmas copied with proofs from `../MR1682065`) | p. 903 |
 | M16 | `M16_SamplingNecessity.md` | `SamplingNecessity.lean` | §6: Lemma 40 (dimension argument), Theorem 39 | pp. 903–905 |
 | M17 | `M17_InterpolationSufficiency.md` | `InterpolationSufficiency.lean` | §7: Lemma 42, Theorem 43, Theorem 41 | pp. 905–908 |
 | M18 | `M18_InterpolationNecessity.md` | `InterpolationNecessity.lean` | §8: Theorem 44, Lemmas 45–46 (corrected), strict inequality | pp. 908–911 |
-| M19 | `M19_Main.md` | `Main.lean` | Theorems A and B | p. 865 |
+| M19 | `M19_Main.md` | `Main.lean` | Theorems A and B for general doubling weights; `IsSampling.of_subset`, `IsSampling.of_subset_top` | p. 865 |
 | M20 | `M20_WeightedSpaces.md` | `WeightedSpaces.lean` | §2.3: Lemma 16 and `weightedSpace` | pp. 863, 879–880 |
 | M21 | `M21_Metric.md` | `Metric.lean` | the metric `d_φ` (polygonal paths) and Lemma 4 (corrected) | pp. 869–870 |
 
-All provisional interface files have been removed (2026-11-04).
+There are no provisional interface files: every statement a module uses from another module exists in the scaffold
+with the form used (reconciliation rv8, `reviews/rv8_reconciliation.md`). The Lean-statements section of each module
+doc is a verbatim copy of its scaffold files (`python3 scripts/sync_blueprint_statements.py --check`).
 
 ### Dependency graph
 
+Derived from the `import` lines of the scaffold (transitive imports omitted; e.g. M13 sees M09 through M10).
+Each module doc's "Depends on" header lists the names it uses from each provider.
+
 ```
-M00 ── M01 ── M02 ─┬─ M03 ─┬─ M04 ── M05 ── M06 ─┬─ M09 (Thm 17, 18) ── M10 (Thm C)
-                   │       ├─ M07 ────────────────┘
-                   │       └─ M08 (Thm 14 by smoothing; transfer) ◄─ M04
-                   ├─ M11 (§3.4) ◄─ M08 (regular class)
-                   └─ M21 (d_φ, optional)
-M12 (weak limits) ◄─ M11 M04 M07 M09
-M13 ◄─ M07 M09 M10 M12          M14 ◄─ M13 M09 M05
-M15 ◄─ M12 M13 M14              M16 ◄─ M13 M14 M04
-M17 ◄─ M06 M05 M04 M14 M09      M18 ◄─ M16 M14 M13 M09
-M19 ◄─ M08 M13 M14 M15 M16 M17 M18        M20 ◄─ M08
+Mxx ◄─ modules imported directly by its files (from the `import` lines; OC = vendored library)
+M00 ◄─ Mathlib OC
+M01 ◄─ M00
+M02 ◄─ M00
+M03 ◄─ M02
+M04 ◄─ M03
+M05 ◄─ M04 OC
+M06 ◄─ M05 OC
+M07 ◄─ M01 M03
+M08 ◄─ M00 M04
+M09 ◄─ M06 M07
+M10 ◄─ M09
+M11 ◄─ M00 M03
+M12 ◄─ M01 M04 M07 M11
+M13 ◄─ M10 M12
+M14 ◄─ M04 M08 M09 M13
+M15 ◄─ M14
+M16 ◄─ M14
+M17 ◄─ M06 M08 M14
+M18 ◄─ M07 M08 M13 M16
+M19 ◄─ M07 M08 M13 M14 M15 M16 M17 M18
+M20 ◄─ M08
+M21 ◄─ M02
 ```
 
 ## 4. Not formalized / open

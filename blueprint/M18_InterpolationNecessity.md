@@ -291,7 +291,8 @@ a subsingleton and `encard ≤ 1` (`Set.encard_le_one_iff`). ∎
 ### 4.3 `exists_sparse_avoiding`
 
 Let `Λ` be `δ`-separated.
-1. **Counting.** `countRho_le Cd δ` gives `C₀`; put `N₀ := ⌊C₀⌋₊`, so `#(Λ ∩ D̄^1(z)) ≤ N₀` for all `z`.
+1. **Counting.** `countRho_le Cd δ hδ` gives `C₀` (its bound at `r = 1`); put `N₀ := ⌊C₀⌋₊`, so
+   `#(Λ ∩ D̄^1(z)) ≤ N₀` for all `z`.
 2. **`δ'`.** `δ' := min(δ, 1/(12N₀ + 13))` (independent of `R`).
 3. Fix `R`; `R₁ := max(R, 1)`.
 4. **Maximal set.** By `zorn_subset` on `S := {A ⊆ ℂ : IsRhoSeparatedWith μ (3R₁) A}` (the condition is pairwise, so
@@ -451,11 +452,11 @@ most `N` linear factors. For `q = 0` there are no `c_j`, `G = g_k` and `P = 1` (
 
 ### 4.8 Lemma 46
 
-Fix `Λ`, `δ`, `N`; `δ₀ := min(δ, 1)`.
-1. `m ∈ ℕ` with `(m : ℝ) ≥ max(m₀⁶, m₀⁷)`, where `m₀⁶` comes from `lemma6 Cd δ₀` and `m₀⁷` from `corollary7' Cd δ₀`;
-   `C₆` from `lemma6` at `m`.
-2. `C` from `lemma45 hφ hp hΛ (δ₀) m N`.
-3. `R` from `corollary7' Cd δ₀` at `m` and `ε := 1/(2C)`.
+Fix `Λ`, `δ`, `N`; `δ₀ := min(δ, 1)`, `hδ₀ : 0 < δ₀`.
+1. `m ∈ ℕ` with `(m : ℝ) ≥ max(m₀⁶, m₀⁷)`, where `m₀⁶` comes from `lemma6 Cd δ₀ hδ₀` and `m₀⁷` from
+   `corollary7' Cd δ₀ hδ₀`; `C₆` from `lemma6` at `m`.
+2. `C` from `lemma45 hφ hp hΛ hδ₀ m N`.
+3. `R` from `corollary7' Cd δ₀ hδ₀` at `m` and `ε := 1/(2C)`.
 Let `Γ` with `Z := Λ ∪ Γ` `δ`-separated and `#(Γ ∩ D̄^R(z)) ≤ N` on `Z`. For `k ∈ Z` let `f_k` be given by
 `lemma45` (with this `R`). For `v : ℂ → ℂ` write `‖v‖ := seqNorm φ ∞ Z v`.
 - **The extension operator.** For `‖v‖ < ∞`: `|v(k)| ≤ ‖v‖e^{φ(k)}`, hence `|v(k)f_k(z)| ≤ C‖v‖e^{φ(z)}(1+qdist μ k z)^{−m}`.
@@ -477,8 +478,8 @@ Let `Γ` with `Z := Λ ∪ Γ` `δ`-separated and `#(Γ ∩ D̄^R(z)) ≤ N` on 
 ### 4.9 `interpolation_necessity`
 
 1. `lemma27a hφ.doublingWeight hp hΛ`: `Λ` is `ρ`-separated; `isRhoSeparated_iff` gives `δ_Λ > 0`.
-2. `exists_sparse_avoiding hμ δ_Λ`: `δ' > 0`.
-3. `lemma46 hφ hp hΛ (δ') (N := 1)`: `R > 0`.
+2. `exists_sparse_avoiding hμ hδ_Λ hΛ_sep` (`hΛ_sep : IsRhoSeparatedWith μ δ_Λ Λ`): `δ' > 0`.
+3. `lemma46 hφ hp hΛ hδ' 1` (`N := 1`): `R > 0`.
 4. `encard_inter_rhoClosedBall_le_one Cd R`: `R'`.
 5. `exists_sparse_avoiding` at `R'`: `Γ` with `Λ ∩ Γ = ∅`, `Λ ∪ Γ` `δ'`-separated, `Γ` `R'`-separated (hence
    `#(Γ ∩ D̄^R(z)) ≤ 1` for all `z`), `lowerDensity μ Γ > 0`.
@@ -488,28 +489,85 @@ Let `Γ` with `Z := Λ ∪ Γ` `δ`-separated and `#(Γ ∩ D̄^R(z)) ≤ N` on 
    `D⁻(Γ) ≠ 0`, `crit < crit + D⁻(Γ) ≤ D⁺(Λ) + D⁻(Γ) ≤ crit` (`ENNReal.lt_add_right`), a contradiction. So
    `D⁺(Λ) < crit`. ∎
 
-## 5. Lean statements (verbatim from the scaffold)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationNecessity.lean`)
 
 ```lean
+import MarcoMassanedaOrtega.NoSampInt
+import MarcoMassanedaOrtega.SamplingNecessity
+import MarcoMassanedaOrtega.Transfer
+import MarcoMassanedaOrtega.Local
+
+/-!
+# M18 — Necessary conditions for interpolation (paper, §8, pp. 908–910)
+
+Blueprint: `blueprint/M18_InterpolationNecessity.md`.
+
+* Theorem 44 (`theorem44`) and its extension to all `p` (`upperDensity_le_of_isInterpolating`):
+  `Λ ∈ Int F^p_φ ⇒ D⁺(Λ) ≤ 1/2π`, for general doubling weights.
+* Lemmas 45 and 46 (`lemma45`, `lemma46`), **corrected** (NOTEBOOK): the paper vanishes on
+  `D^{1/ε}(z_k)` and claims `#Σ ∩ D^{1/ε}(z) ≤ C` uniformly in `ε` for a net `Σ` of density
+  `ε/π`, which is false (`≈ 1/(πε)` points for `φ = |z|²`).  Here the vanishing radius `R` is
+  fixed and the auxiliary sequence `Γ` (the paper's `Σ`) is sparse at scale `R`; the constant of
+  Lemma 45 does not depend on `Γ` or `R`.  Lemma 33 (M13, cluster form) is used only for the
+  bounded cluster `{z_k} ∪ {c_j}`; the at most `N` points of `Γ ∩ D̄^R(z_k)` are killed by
+  explicit linear factors.
+* `exists_sparse_avoiding`: the auxiliary sequence (a net is not needed).
+* `interpolation_necessity`: the strict inequality `D⁺(Λ) < 1/2π` (necessity in Theorem B), for
+  regular weights (Lemma 33 is only available in that class).
+
+All statements are proved in the blueprint; proofs here are `sorry`.
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-! ## Densities and sparse sets -/
+
+/-- Superadditivity of the densities on a disjoint union:
+`D⁺(Λ) + D⁻(Γ) ≤ D⁺(Λ ∪ Γ)`. -/
 theorem upperDensity_add_lowerDensity_le (μ : Measure ℂ) {Λ Γ : Set ℂ} (h : Disjoint Λ Γ) :
     upperDensity μ Λ + lowerDensity μ Γ ≤ upperDensity μ (Λ ∪ Γ) := sorry
 
+/-- A sufficiently separated set has at most one point in each disc `D̄^R(z)`. -/
 theorem encard_inter_rhoClosedBall_le_one (Cd : ℝ≥0) (R : ℝ) :
     ∃ R' : ℝ, 0 < R' ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Γ : Set ℂ,
       IsRhoSeparatedWith μ R' Γ → ∀ z : ℂ, (Γ ∩ rhoClosedBall μ z R).encard ≤ 1 := sorry
 
+/-- **The auxiliary sequence of §8.**  Given a `δ`-separated `Λ`, there is `δ' > 0` such that for
+every `R` there is a sequence `Γ`, disjoint from `Λ`, `R`-separated, of positive lower density,
+with `Λ ∪ Γ` `δ'`-separated; `δ'` does not depend on `R`.  (The paper uses a net for `2εφ`.)
+The proof gives `δ' = min(δ, 1/(12 N₀ + 13))`, where `N₀ = ⌊C₀⌋₊` and `C₀` is the constant of
+`countRho_le Cd δ` at radius `1` (blueprint M18 §4.3). -/
 theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ) (hΛ : IsRhoSeparatedWith μ δ Λ) :
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ R : ℝ, ∃ Γ : Set ℂ, Disjoint Λ Γ ∧
       IsRhoSeparatedWith μ δ' (Λ ∪ Γ) ∧ IsRhoSeparatedWith μ R Γ ∧ 0 < lowerDensity μ Γ := sorry
 
+/-! ## The non-strict inequality -/
+
+/-- **Theorem 44** (p. 908): if `Λ ∈ Int F²_φ` then `D⁺_{Δφ}(Λ) ≤ 1/2π` (general doubling
+weights). -/
 theorem theorem44 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
     (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
 
+/-- **Theorem 44 for every `p`** (p. 908, "by Theorem 35 it is enough to consider `p = 2`"):
+`Λ ∈ Int F^p_φ ⇒ D⁺_{Δφ}(Λ) ≤ 1/2π`, `1 ≤ p ≤ ∞` (general doubling weights). -/
 theorem upperDensity_le_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
     (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
 
+/-! ## Lemmas 45 and 46 (corrected) -/
+
+/-- **Lemma 45** (p. 909), corrected.  Let `Λ ∈ Int F^p_φ`, `δ > 0` and `m, N ∈ ℕ`.  There is `C`
+such that for every `Γ` and `R` with `Z = Λ ∪ Γ` `δ`-separated, and every `z_k ∈ Z` with
+`#(Γ ∩ D̄^R(z_k)) ≤ N`, there is `f_k ∈ F^∞_φ` with
+(a) `f_k(z_k) = 1`; (b) `f_k = 0` on `Λ ∖ {z_k}` and on `(Γ ∩ D̄^R(z_k)) ∖ {z_k}`;
+(c) `|f_k(z)| ≤ C e^{φ(z) - φ(z_k)} (1 + |z - z_k|/ρ(z_k))^{-m}`; (d) `‖f_k‖_{F^∞} ≤ C e^{-φ(z_k)}`.
+The constant does not depend on `Γ`, `R` or `z_k`. -/
 theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞}
     (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsInterpolating φ (densityMeasure w) p Λ) {δ : ℝ}
     (hδ : 0 < δ) (m N : ℕ) :
@@ -522,6 +580,8 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
           ∀ z, ‖f z‖ ≤
             C * Real.exp (φ z - φ zk) * (1 + qdist (densityMeasure w) zk z) ^ (-(m : ℝ)) := sorry
 
+/-- **Lemma 46** (p. 909), corrected: `Z = Λ ∪ Γ ∈ Int F^∞_φ` (same `φ`, NOTEBOOK) as soon as
+`Z` is `δ`-separated and `Γ` is sparse at a scale `R` that depends only on `Λ`, `δ`, `N`. -/
 theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞}
     (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsInterpolating φ (densityMeasure w) p Λ) {δ : ℝ}
     (hδ : 0 < δ) (N : ℕ) :
@@ -529,10 +589,16 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
       (∀ z ∈ Λ ∪ Γ, (Γ ∩ rhoClosedBall (densityMeasure w) z R).encard ≤ N) →
       IsInterpolating φ (densityMeasure w) ∞ (Λ ∪ Γ) := sorry
 
+/-! ## The strict inequality -/
+
+/-- **Necessity in Theorem B** for regular weights (pp. 908–910): if `Λ ∈ Int F^p_φ`,
+`1 ≤ p ≤ ∞`, then `D⁺_{Δφ}(Λ) < 1/2π`. -/
 theorem interpolation_necessity {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
     (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
     upperDensity (densityMeasure w) Λ < criticalDensity := sorry
+
+end MMO
 ```
 
 ## 6. Implementation notes

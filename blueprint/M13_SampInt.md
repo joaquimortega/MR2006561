@@ -696,63 +696,128 @@ constant of `Λ` (§4.2) and `δ ∈ (0, 1]` its separation constant (`lemma27a`
 (S-30. No locality hypothesis on the added points is needed, since the argument never uses finiteness of `F*`;
 M18's use — a bounded cluster around `z_k` — is a special case.)
 
-## 5. Lean statements (verbatim copy of `SampInt.lean` and `NoSampInt.lean`, docstrings and proofs omitted)
+## 5. Lean statements (verbatim copies of the scaffold files)
+
+### 5.1 `MarcoMassanedaOrtega/SampInt.lean`
 
 ```lean
--- SampInt.lean
+import MarcoMassanedaOrtega.WeakLimits
+import MarcoMassanedaOrtega.TheoremC
+
+/-!
+# M13, part 1 — Preliminary properties of sampling and interpolating sequences
+(paper, §4 and §4.1, pp. 890–894)
+
+Blueprint: `blueprint/M13_SampInt.md`.
+
+* The interpolation constant (`IsInterpolating.exists_isInterpolatingWith`, Baire category
+  in `ℓ^p(Λ)`; the paper's "closed graph theorem", p. 864).
+* Lemma 27 (a)–(d), with gradient-free proofs.
+* The two transfer lemmas between a weak limit and its approximants
+  (`exists_approx_of_tendstoWeak`, limit → approximants, via Theorem C in `L^p(σ)`;
+  `isInterpolatingWith_of_tendstoWeak`, approximants → limit, via normal families and Fatou),
+  and Proposition 28 (a), (b) in the abstract form (`isSampling_of_tendstoWeak`) and as printed.
+* Lemma 29 and Corollary 30 (Beurling's characterisation of `Samp F^∞_φ`).
+
+Lemma 27 and the interpolation constant are stated for general doubling weights (they are used
+in Theorem 31, which is a main statement for general weights); everything involving weak
+limits is stated for regular weights (`IsRegularWeight`, blueprint README §2.7).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-- `Λ` is a *uniqueness set* for `F^p_φ`: the only `f ∈ F^p_φ` vanishing on `Λ` is `0`. -/
 def IsUniquenessSet (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (Λ : Set ℂ) : Prop :=
   ∀ f : ℂ → ℂ, MemFock φ μ p f → (∀ a ∈ Λ, f a = 0) → f = 0
 
 theorem isSampling_iff_exists_isSamplingWith (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞)
-    (Λ : Set ℂ) : IsSampling φ μ p Λ ↔ ∃ C : ℝ≥0, 0 < C ∧ IsSamplingWith φ μ p Λ C
+    (Λ : Set ℂ) : IsSampling φ μ p Λ ↔ ∃ C : ℝ≥0, 0 < C ∧ IsSamplingWith φ μ p Λ C := sorry
 
 theorem IsInterpolatingWith.isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
-    {Λ : Set ℂ} {M : ℝ≥0} (h : IsInterpolatingWith φ μ p Λ M) : IsInterpolating φ μ p Λ
+    {Λ : Set ℂ} {M : ℝ≥0} (h : IsInterpolatingWith φ μ p Λ M) : IsInterpolating φ μ p Λ :=
+  sorry
 
+/-- **The interpolation constant** (paper, p. 864): an interpolating sequence interpolates with
+a bound `‖f‖ ≤ M ‖v‖`.  Proof by the Baire category theorem in `ℓ^p(Λ)`, normal families and
+Fatou's lemma. -/
 theorem IsInterpolating.exists_isInterpolatingWith {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
     {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
-    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M
+    ∃ M : ℝ≥0, IsInterpolatingWith φ μ p Λ M := sorry
 
+/-- A sampling sequence is a uniqueness set.  (The weight hypothesis matters: for `μ = 0` the
+measure `σ` vanishes and `∅` is sampling for every `p < ∞`.) -/
 theorem IsSampling.isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
-    (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ
+    (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ := sorry
 
+/-- An interpolating uniqueness set is sampling (paper, p. 896: "otherwise `Λ` would also be
+sampling"): the interpolant of `f|Λ` is `f` itself. -/
 theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ}
     {p : ℝ≥0∞} {Λ : Set ℂ} (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p)
-    (hI : IsInterpolating φ μ p Λ) (hU : IsUniquenessSet φ μ p Λ) : IsSampling φ μ p Λ
+    (hI : IsInterpolating φ μ p Λ) (hU : IsUniquenessSet φ μ p Λ) : IsSampling φ μ p Λ := sorry
 
+/-! ## Lemma 27 -/
+
+/-- **Lemma 27(a)**, uniform form: an interpolating sequence with constant `M` is
+`δ`-separated, `δ = δ(Cd, p, M)`. -/
 theorem lemma27a_uniform (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) (M : ℝ≥0) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
-      ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ
+      ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ := sorry
 
+/-- **Lemma 27(a)** (p. 891): interpolating sequences are `ρ`-separated. -/
 theorem lemma27a {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsInterpolating φ μ p Λ) :
-    IsRhoSeparated μ Λ
+    IsRhoSeparated μ Λ := sorry
 
+/-- The counting bound in the proof of **Lemma 27(c)**: for `p < ∞`, a sampling sequence has at
+most `N` points in every disc `D^r(z)`, for some `r > 0`. -/
 theorem lemma27c_count {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hp' : p ≠ ∞) (h : IsSampling φ μ p Λ) :
-    ∃ (r : ℝ) (N : ℕ), 0 < r ∧ ∀ z : ℂ, (Λ ∩ rhoBall μ z r).encard ≤ N
+    ∃ (r : ℝ) (N : ℕ), 0 < r ∧ ∀ z : ℂ, (Λ ∩ rhoBall μ z r).encard ≤ N := sorry
 
+/-- **Lemma 27(c)** (p. 891): for `p < ∞`, a sampling sequence is a finite union of `ρ`-separated
+sequences. -/
 theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hp' : p ≠ ∞) (h : IsSampling φ μ p Λ) :
-    IsFiniteUnionRhoSeparated μ Λ
+    IsFiniteUnionRhoSeparated μ Λ := sorry
 
+/-- **Lemma 27(b)** (p. 891): a sampling sequence contains a `ρ`-separated sampling
+subsequence. -/
 theorem lemma27b {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsSampling φ μ p Λ) :
-    ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ IsSampling φ μ p Λ'
+    ∃ Λ' ⊆ Λ, IsRhoSeparated μ Λ' ∧ IsSampling φ μ p Λ' := sorry
 
+/-- **Lemma 27(d)** (p. 891): the discs `D^r(λ)`, `λ` in a `ρ`-separated sampling sequence,
+cover `ℂ` for some `r > 0`. -/
 theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (h : IsSampling φ μ p Λ)
-    (hsep : IsRhoSeparated μ Λ) : ∃ r : ℝ, 0 < r ∧ ⋃ a ∈ Λ, rhoBall μ a r = univ
+    (hsep : IsRhoSeparated μ Λ) : ∃ r : ℝ, 0 < r ∧ ⋃ a ∈ Λ, rhoBall μ a r = univ := sorry
 
+/-! ## Transfer between a weak limit and its approximants -/
+
+/-- A smooth radial cut-off: `X = 1` on `‖z‖ ≤ R₁`, `X = 0` on `‖z‖ ≥ R₂`,
+`|∂̄X| ≤ C₀/(R₂ - R₁)` (paper, proof of Proposition 28). -/
 theorem exists_cutoff : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 < R₁ → R₁ < R₂ →
     ∃ X : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) X ∧ (∀ z, 0 ≤ X z ∧ X z ≤ 1) ∧
       (∀ z, ‖z‖ ≤ R₁ → X z = 1) ∧ (∀ z, R₂ ≤ ‖z‖ → X z = 0) ∧
-      ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁)
+      ∀ z, ‖dbar (fun ζ ↦ (X ζ : ℂ)) z‖ ≤ C₀ / (R₂ - R₁) := sorry
 
+/-- The product rule for `∂̄` with a smooth real cut-off (proof of Proposition 28(a)):
+`∂̄(f X) = f ∂̄X` weakly on `ℂ` for `f` entire and `X` smooth.  (From the vendored
+`OC.isWeakDbarSol_of_contDiffOn`, `OC.dbar_mul`, `OC.dbar_eq_zero_of_differentiableAt`.) -/
 theorem isWeakDbarSol_mul_smooth {f : ℂ → ℂ} (hf : Differentiable ℂ f) {X : ℂ → ℝ}
     (hX : ContDiff ℝ (⊤ : ℕ∞) X) :
-    IsWeakDbarSol univ (fun z ↦ f z * (X z : ℂ)) (fun z ↦ f z * dbar (fun ζ ↦ (X ζ : ℂ)) z)
+    IsWeakDbarSol univ (fun z ↦ f z * (X z : ℂ)) (fun z ↦ f z * dbar (fun ζ ↦ (X ζ : ℂ)) z) :=
+  sorry
 
+/-- **Transfer from the limit to the approximants** (the construction in the proof of
+Proposition 28(a), p. 892, and of Lemma 33, p. 897): a function `f ∈ F^p_{φ'}` of the limit space
+is approximated, for `i` eventually, by `G ∈ F^p_{φs i}` with almost the same norm, almost
+the same `ℓ^p` norm on the sets, and almost the same values on a given disc. -/
 theorem exists_approx_of_tendstoWeak {ι : Type*} {l : Filter ι} {Λs : ι → Set ℂ}
     {φs ws : ι → ℂ → ℝ} {Λ' : Set ℂ} {φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K δ : ℝ} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hreg : ∀ i, IsRegularWeight (φs i) (ws i) Cd K)
@@ -766,8 +831,10 @@ theorem exists_approx_of_tendstoWeak {ι : Type*} {l : Filter ι} {Λs : ι → 
       fockNorm (φs i) (densityMeasure (ws i)) p G ≤
         fockNorm φ' (densityMeasure w') p f + ENNReal.ofReal η ∧
       seqNorm (φs i) p (Λs i) G ≤ seqNorm φ' p Λ' f + ENNReal.ofReal η ∧
-      ∀ z, ‖z‖ ≤ R → ‖G z - f z‖ ≤ η
+      ∀ z, ‖z‖ ≤ R → ‖G z - f z‖ ≤ η := sorry
 
+/-- **Proposition 28(a), abstract form**: weak limits of uniformly separated sequences that are
+sampling with a common constant are sampling. -/
 theorem isSampling_of_tendstoWeak {ι : Type*} {l : Filter ι} [l.NeBot] {Λs : ι → Set ℂ}
     {φs ws : ι → ℂ → ℝ} {Λ' : Set ℂ} {φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K δ : ℝ} {p : ℝ≥0∞}
     {C : ℝ≥0} (hp : 1 ≤ p) (hreg : ∀ i, IsRegularWeight (φs i) (ws i) Cd K)
@@ -775,110 +842,190 @@ theorem isSampling_of_tendstoWeak {ι : Type*} {l : Filter ι} [l.NeBot] {Λs : 
     (hsep : ∀ i, IsRhoSeparatedWith (densityMeasure (ws i)) δ (Λs i))
     (hS : ∀ i, IsSamplingWith (φs i) (densityMeasure (ws i)) p (Λs i) C)
     (hlim : TendstoWeak Λs φs ws l Λ' φ' w') :
-    IsSampling φ' (densityMeasure w') p Λ'
+    IsSampling φ' (densityMeasure w') p Λ' := sorry
 
+/-- **Proposition 28(b), abstract form** (transfer from the approximants to the limit): weak
+limits of sequences that are interpolating with a common constant `M` are interpolating with
+the same constant. -/
 theorem isInterpolatingWith_of_tendstoWeak {Λs : ℕ → Set ℂ} {φs ws : ℕ → ℂ → ℝ}
     {Λ' : Set ℂ} {φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {M : ℝ≥0} (hp : 1 ≤ p)
     (hreg : ∀ n, IsRegularWeight (φs n) (ws n) Cd K) (hreg' : IsRegularWeight φ' w' Cd K)
     (hI : ∀ n, IsInterpolatingWith (φs n) (densityMeasure (ws n)) p (Λs n) M)
     (hlim : TendstoWeak Λs φs ws atTop Λ' φ' w') :
-    IsInterpolatingWith φ' (densityMeasure w') p Λ' M
+    IsInterpolatingWith φ' (densityMeasure w') p Λ' M := sorry
 
+/-- **Proposition 28(a)** (p. 892). -/
 theorem proposition28a {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hsep : IsRhoSeparated (densityMeasure w) Λ)
     (hS : IsSampling φ (densityMeasure w) p Λ) (hL : IsWeakLimit φ w Λ φ' w' Λ') :
-    IsSampling φ' (densityMeasure w') p Λ'
+    IsSampling φ' (densityMeasure w') p Λ' := sorry
 
+/-- **Proposition 28(b)** (p. 892).  (The printed hypothesis "`Λ` `ρ`-separated" is automatic,
+Lemma 27(a).) -/
 theorem proposition28b {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hI : IsInterpolating φ (densityMeasure w) p Λ)
-    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ'
+    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ' := sorry
 
+/-! ## Lemma 29 and Corollary 30 -/
+
+/-- The common core of Lemma 29 and Corollary 30: if `Λ` fails to be sampling for
+`F^∞_{(1+ε_n)φ}` with constant `n + 1`, `ε_n → 0`, some weak limit of `Λ` is not a uniqueness set
+for `F^∞_{φ'}`. -/
 theorem exists_isWeakLimit_not_isUniquenessSet {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ} (ε : ℕ → ℝ) (hε : Tendsto ε atTop (𝓝 0))
     (hns : ∀ n : ℕ, ¬ IsSamplingWith (fun z ↦ (1 + ε n) * φ z)
       (ENNReal.ofReal (1 + ε n) • densityMeasure w) ∞ Λ ((n : ℝ≥0) + 1)) :
     ∃ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' ∧
-      ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ'
+      ¬ IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
 
+/-- **Lemma 29** (p. 894). -/
 theorem lemma29 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ}
     (h : ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' →
       IsUniquenessSet φ' (densityMeasure w') ∞ Λ') :
     ∃ ε : ℝ, 0 < ε ∧
-      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ
+      IsSampling (fun z ↦ (1 + ε) * φ z) (ENNReal.ofReal (1 + ε) • densityMeasure w) ∞ Λ :=
+  sorry
 
+/-- **Corollary 30** (p. 894). -/
 theorem corollary30 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ) :
     IsSampling φ (densityMeasure w) ∞ Λ ↔ ∀ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ),
-      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ'
+      IsWeakLimit φ w Λ φ' w' Λ' → IsUniquenessSet φ' (densityMeasure w') ∞ Λ' := sorry
 
--- NoSampInt.lean
+end MMO
+```
+
+### 5.2 `MarcoMassanedaOrtega/NoSampInt.lean`
+
+```lean
+import MarcoMassanedaOrtega.SampInt
+
+/-!
+# M13, part 2 — No sequence is both sampling and interpolating; adding and deleting points
+(paper, §4.2 and the end of §4.1, pp. 894–897)
+
+Blueprint: `blueprint/M13_SampInt.md`.
+
+* Theorem 31 (main statement `theorem31`, for general doubling weights and all
+  `p ∈ [1, ∞]`), through the key estimate (15) (`sum_massRadius_mul_div_sq_le`, proved with finite
+  partial sums) and the geometric contradiction (`exists_sum_massRadius_mul_div_sq_gt`).
+* Corollary 32 (deleting finitely many points of a sampling sequence).
+* Beurling's `σ^p_φ(z, Λ)` (`beurlingSigma`), its positivity, Beurling's insertion bound,
+  Lemma 33 and a uniform version for adding a bounded number of separated points (used in §8).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-! ## Theorem 31 -/
+
+/-- **The key estimate (15)** (p. 894): if `Λ` is sampling and interpolating, then
+`sup_{λ* ∈ Λ} ∑_{λ ≠ λ*} ρ(λ) ρ(λ*) / |λ - λ*|² < ∞`, in the form of a bound on all finite partial
+sums (the series of the paper's auxiliary function `F` need not converge). -/
 theorem sum_massRadius_mul_div_sq_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ)
     (hI : IsInterpolating φ μ p Λ) :
     ∃ S : ℝ, ∀ b ∈ Λ, ∀ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ → b ∉ F →
-      ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S
+      ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 ≤ S := sorry
 
+/-- **The geometric half of Theorem 31** (p. 895): if the discs `D^r(λ)` of a `ρ`-separated `Λ`
+cover `ℂ`, the partial sums of (15) are unbounded. -/
 theorem exists_sum_massRadius_mul_div_sq_gt {μ : Measure ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) {r : ℝ}
     (hcov : ⋃ a ∈ Λ, rhoBall μ a r = univ) (S : ℝ) :
     ∃ b ∈ Λ, ∃ F : Finset ℂ, (↑F : Set ℂ) ⊆ Λ ∧ b ∉ F ∧
-      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2
+      S < ∑ a ∈ F, massRadius μ a * massRadius μ b / ‖a - b‖ ^ 2 := sorry
 
+/-- **Theorem 31** (paper, p. 894).  There is no sequence that is both sampling and
+interpolating for `F^p_φ`, `p ∈ [1, ∞]`. -/
 theorem theorem31 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ≥0∞)
     (hp : 1 ≤ p) (Λ : Set ℂ) :
-    ¬ (IsSampling φ μ p Λ ∧ IsInterpolating φ μ p Λ)
+    ¬ (IsSampling φ μ p Λ ∧ IsInterpolating φ μ p Λ) := sorry
 
+/-! ## Corollary 32 -/
+
+/-- **Corollary 32** (p. 895): deleting finitely many points of a sampling sequence leaves a
+sampling sequence. -/
 theorem corollary32 {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hS : IsSampling φ μ p Λ) {F : Set ℂ}
-    (hF : F.Finite) : IsSampling φ μ p (Λ \ F)
+    (hF : F.Finite) : IsSampling φ μ p (Λ \ F) := sorry
 
+/-! ## Beurling's `σ` and Lemma 33 -/
+
+/-- **Beurling's `σ^p_φ(z, Λ)`** (paper, p. 896, after [Beu, pp. 352–354]):
+`sup {|f(z)| e^{-φ(z)} : ‖f‖_{F^p_φ} ≤ 1, f|Λ ≡ 0}`. -/
 def beurlingSigma (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (z : ℂ) (Λ : Set ℂ) : ℝ≥0∞ :=
   ⨆ (f : ℂ → ℂ) (_ : MemFock φ μ p f ∧ fockNorm φ μ p f ≤ 1 ∧ ∀ a ∈ Λ, f a = 0),
     ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))
 
+/-- `σ^p_φ(z, Λ) > 0` for interpolating `Λ` and `z ∉ Λ` (p. 896; uses Theorem 31). -/
 theorem beurlingSigma_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hI : IsInterpolating φ μ p Λ) {z : ℂ}
-    (hz : z ∉ Λ) : 0 < beurlingSigma φ μ p z Λ
+    (hz : z ∉ Λ) : 0 < beurlingSigma φ μ p z Λ := sorry
 
+/-- **Beurling's insertion bound** ([Beu, Lemma 4, p. 353]; paper, proof of Lemma 33):
+`M(Λ ∪ {z}) ≤ M(Λ) + (1 + C₀ M(Λ)) / c` whenever `σ(z, Λ) > c > 0`, where `C₀` bounds the
+point evaluation at `z` (`C₀ = 1` for `p = ∞`; the paper's `(1 + 2M)/σ` is the case `C₀ = 1`).
+(`hφ` makes the triangle inequality `fockNorm_add_le` of M07 available.) -/
 theorem beurling_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ} {M C₀ c : ℝ≥0}
     {z : ℂ} (hφ : Continuous φ) (hp : 1 ≤ p) (hM : IsInterpolatingWith φ μ p Λ M)
     (hC₀ : ∀ f : ℂ → ℂ, MemFock φ μ p f →
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ C₀ * fockNorm φ μ p f)
     (hc : 0 < c) (hσ : (c : ℝ≥0∞) < beurlingSigma φ μ p z Λ) :
-    IsInterpolatingWith φ μ p (insert z Λ) (M + (1 + C₀ * M) / c)
+    IsInterpolatingWith φ μ p (insert z Λ) (M + (1 + C₀ * M) / c) := sorry
 
+/-- **Lemma 33**, first part (p. 896), for general doubling weights.  (For `z ∈ Λ` there is
+nothing to prove, so the printed hypothesis `z ∉ Λ` is dropped.) -/
 theorem isInterpolating_insert {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (hp : 1 ≤ p) (hI : IsInterpolating φ μ p Λ) (z : ℂ) :
-    IsInterpolating φ μ p (insert z Λ)
+    IsInterpolating φ μ p (insert z Λ) := sorry
 
+/-- Translation invariance of `σ` (Lemma 22(b) applied to the competitors), for the standard
+translate `τ_x = tau x (ρ(x))` (M11) and any entire `H`. -/
 theorem beurlingSigma_transl {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     (x : ℂ) {H : ℂ → ℂ} (hH : Differentiable ℂ H) (p : ℝ≥0∞) (z : ℂ) (Λ : Set ℂ) :
     beurlingSigma (fun ζ ↦ φ (tau x (massRadius (densityMeasure w) x) ζ) - (H ζ).re)
         (densityMeasure (pullbackDensity w x (massRadius (densityMeasure w) x))) p z
         (tau x (massRadius (densityMeasure w) x) ⁻¹' Λ) =
-      beurlingSigma φ (densityMeasure w) p (tau x (massRadius (densityMeasure w) x) z) Λ
+      beurlingSigma φ (densityMeasure w) p (tau x (massRadius (densityMeasure w) x) z) Λ := sorry
 
+/-- The lower bound for `σ` in the proof of Lemma 33 (p. 896): `σ(z, Λ) ≥ A > 0` whenever
+`|z - λ| ≥ ε ρ(z)` for all `λ ∈ Λ` (the paper's `d_φ(z, Λ) ≥ ε`). -/
 theorem lemma33_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) {ε : ℝ} (hε : 0 < ε) :
     ∃ A : ℝ≥0, 0 < A ∧ ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
-      (A : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p z Λ
+      (A : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p z Λ := sorry
 
+/-- **Lemma 33** (p. 896).  Adding a point to an interpolating sequence gives an interpolating
+sequence, and at `ρ`-distance `≥ ε` the interpolation constant grows at most by a constant
+factor: `M(Λ ∪ {z}) ≤ C (1 + M(Λ))`.  (The printed `C M(Λ)` fails for `Λ = ∅`, where `M(∅) = 0`.) -/
 theorem lemma33 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) :
     (∀ z ∉ Λ, IsInterpolating φ (densityMeasure w) p (insert z Λ)) ∧
       ∀ ε : ℝ, 0 < ε → ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
         ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
-          IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M))
+          IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M)) := sorry
 
+/-- **Lemma 33, uniform version for finite sets** (needed in the proof of Lemma 45, p. 909):
+adding at most `N` points, `ε`-separated from each other and from `Λ`
+(`ε ρ(b) ≤ |a - b|`), gives an interpolating sequence with constant `C (1 + M)`, where
+`C = C(N, ε, Λ)` does not depend on the added points nor on the interpolation constant `M` of `Λ`.
+(No bound on the diameter of the added set is needed.) -/
 theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
       ∀ F : Finset ℂ, F.card ≤ N →
         (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
-        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M))
+        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M)) := sorry
+
+end MMO
 ```
 
 ## 6. Degenerate cases checked

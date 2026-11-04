@@ -371,7 +371,7 @@ and `h/R = t/r` (`mul_div_mul_right`, `ρ ≠ 0`). Since `ball z (R+h) ⊆ ball 
 
 ---
 
-## 4. Lean statements (verbatim from `MarcoMassanedaOrtega/Corona.lean`)
+## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Corona.lean`)
 
 ```lean
 import MarcoMassanedaOrtega.Integrals

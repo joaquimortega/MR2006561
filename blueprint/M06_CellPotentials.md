@@ -41,10 +41,6 @@ PDF pages 15–20, 45–47.
   `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian` (§3.7), `OC.locallyIntegrable_log_norm_sub` (§3.6)
   (`Potential/Fundamental.lean`); `OC.IsWeakLogModulus` (`LogModulus.lean`),
   **`OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`** (`LogModulusWeak.lean`, unconditional) (§3.8).
-- The instances of §5 (proved in M09 and M17, not here) use in addition M02 `IsDoublingMeasure.smul`,
-  `massRadius_smul_comparison`, `IsDoublingWeight.const_mul`; M03 `IsRhoSeparatedWith.mono`; M04 `rhoRect`; M05
-  `remark3`, `IsQuasiSquarePartition.sum_restrict`, `Box.toSet_eq_rhoRect`, `Box.IsRatioLE.height_div_width_mem`,
-  `massRadius_inv_smul_ge`; M17 `encard_inter_rhoRect_le`.
 - Optional implementation helpers, to be copied from `../MR1949832` with a provenance line (not interface dependencies):
   see §7.
 - Mathlib: `Complex.norm_log_sub_logTaylor_le`, `Complex.logTaylor`, `Complex.log_re`, `integral_re` (root namespace, `RCLike`),
@@ -501,7 +497,11 @@ Verification.
 ## 5. Instances
 
 The instances are proved by the users (M09 §4.1, M17 §4.6, which are authoritative); this section records how the
-statements of this module fit together there.
+statements of this module fit together there. Besides the statements of this module they use M02
+`IsDoublingMeasure.smul`, `massRadius_antitone_measure`, `massRadius_smul_comparison`, `IsDoublingWeight.const_mul`;
+M03 `IsRhoSeparatedWith.mono`; M04 `rhoRect`; M05 `remark3`, `IsQuasiSquarePartition.sum_restrict`,
+`Box.toSet_eq_rhoRect`, `Box.IsRatioLE.height_div_width_mem`, `massRadius_inv_smul_ge`; M17 `encard_inter_rhoRect_le`
+(none of these is a dependency of this module).
 
 ### 5.1 Order of the choices (both instances)
 The moment threshold `m₀ = m₀(Cd, δ)` of §3 depends on the separation `δ` of the centres, and the number `N` of atoms per
@@ -520,8 +520,8 @@ depend on `N`; the users only need uniformity in the weight, not in `N`. Finally
 `δ₀`-separated set to avoid.
 1. `(L, a, A) := remark3 Cd`; `m :=` the maximum of the thresholds `m₀(Cd, a)` of `exists_multiplier_of_balancedCells`
    and `balancedCells_nearField` (`≥ 1`); `N := N₀(m)` (`lemma15 Cd m`); `K := 1`; `B := B(m, A, 1)`, `B' := max A B`.
-2. `ν := ofReal N⁻¹ • μ' = ofReal (2πN)⁻¹ • μ`; `A₀ ≥ 1` from `massRadius_smul_comparison Cd (2πN)⁻¹`, so
-   `ρ_μ ≤ ρ_ν ≤ A₀ρ_μ` and `Λ₀` is `δ₀/A₀`-separated for `ν`. `δ := min a (δ₀/A₀)` (`IsRhoSeparatedWith.mono`),
+2. `ν := ofReal N⁻¹ • μ' = ofReal (2πN)⁻¹ • μ`; `ρ_μ ≤ ρ_ν` (`massRadius_antitone_measure`, `ν ≤ μ`) and `ρ_ν ≤ A₀ρ_μ`
+   with `A₀ ≥ 1` from `massRadius_smul_comparison Cd (2πN)⁻¹`, so `Λ₀` is `δ₀/A₀`-separated for `ν`. `δ := min a (δ₀/A₀)` (`IsRhoSeparatedWith.mono`),
    `N₁ := N`, `c₀` from `lemma15`.
 3. `remark3` for `μ'`, `s = N`: `R` with `IsQuasiSquarePartition μ' ν N L a A R`.
 4. `lemma15` (reference `ν`; centres `c_k`, `a`-hence-`δ`-separated by `IsQuasiSquarePartition.separated`;
@@ -579,7 +579,7 @@ these `S_k` gives the counting bound of Theorem 17 (M09, `theorem17_strong`), fr
 
 ---
 
-## 6. Lean statements (verbatim)
+## 6. Lean statements (verbatim copies of the scaffold files)
 
 ### 6.1 `MarcoMassanedaOrtega/CellPotentials.lean`
 

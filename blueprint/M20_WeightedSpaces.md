@@ -26,7 +26,7 @@
   (§3.2).
 - **Mathlib:** `ContDiff.rpow` (with constant exponent), `ContDiff.log`, `Real.log_rpow`,
   `Real.rpow_def_of_pos`, `Real.rpow_add`, `Real.rpow_le_rpow`, `Real.rpow_neg`, `Real.exp_le_exp`,
-  `laplacian_eq_iteratedFDeriv_complexPlane`, `withDensity_mono`, `withDensity_smul'`,
+  `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`, `withDensity_mono`, `withDensity_smul'`,
   `integral_withDensity_eq_integral_toReal_smul`, `eLpNorm_eq_lintegral_rpow_enorm_toReal`,
   `lintegral_withDensity_eq_lintegral_mul_non_measurable` (the integrand `f` is arbitrary),
   `lintegral_mono`, `ENNReal.rpow_le_rpow`, `ENNReal.mul_rpow_of_nonneg`, `Measurable.pow_const`
@@ -137,7 +137,7 @@ Given `μ` with `IsDoublingMeasure μ Cd`, put `μ_r = ofReal(r⁻¹) • μ` (d
 2. `K^{−1/2}ρ_r ≤ ρ' ≤ K^{1/2}ρ_r` (from `K⁻¹ρ_r⁻² ≤ w_r ≤ Kρ_r⁻²`).
 3. **Laplacian.** `log ρ' = −½ log w_r` (`Real.log_rpow`). For `g = log ∘ w_r`:
    `Dg = Dw_r/w_r` and `D²g(v,v) = D²w_r(v,v)/w_r − (Dw_r(v))²/w_r²`. Since
-   `Δg = D²g(1,1) + D²g(I,I)` (`laplacian_eq_iteratedFDeriv_complexPlane`),
+   `Δg = D²g(1,1) + D²g(I,I)` (`InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`),
    `|Δg| ≤ 2(‖D²w_r‖/w_r + ‖Dw_r‖²/w_r²) ≤ 2(C_Dρ_r⁻⁴ · Kρ_r² + C_D²ρ_r⁻⁶ · K²ρ_r⁴) = 2C₁ρ_r⁻²`.
    Hence `|Δ log ρ'| ≤ C₁ ρ_r⁻²`.
 4. **Comparison of `ρ_r` with `ρ`.** `μ_r(D(z, ρ_r(z))) = 1` (`IsDoublingMeasure.measure_ball_massRadius`)
@@ -237,7 +237,7 @@ Resolved; signatures as in the scaffold files.
 - **OC** (vendored): uses `OC.integral_mul_laplacian_of_contDiffOn`, `OC.IsSubharmonicWeight.integrable_mul`,
   `OC.continuous_laplacian`, `OC.hasCompactSupport_laplacian` (§3.2).
 
-## 5. Lean statements (verbatim copy of the scaffold)
+## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/WeightedSpaces.lean`)
 
 ```lean
 import MarcoMassanedaOrtega.Regularization
@@ -317,7 +317,7 @@ end MMO
   `‖fderiv‖` and `‖iteratedFDeriv ℝ 2‖`); compute `iteratedFDeriv ℝ 2 (log ∘ w_r)` via
   `fderiv (fun x ↦ fderiv w_r x / w_r x)` or bound `Δ(log ∘ w_r) = Δw_r/w_r − ‖∇w_r‖²/w_r²` directly
   (product/quotient rules for `Laplacian.laplacian` are not in Mathlib; work with
-  `laplacian_eq_iteratedFDeriv_complexPlane` and `iteratedFDeriv_two_apply`).
+  `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane` and `iteratedFDeriv_two_apply`).
 - `Real.exp (-p * ψ z) = Real.exp (-p * φ̃ z) * ρ' z ^ (α + 2)` with `ψ = φ̃ − β log ρ'`,
   `p β = α + 2`: `Real.rpow_def_of_pos`, `Real.exp_add`, `field_simp` for `p * ((α+2)/p) = α + 2`.
 - `(massRadius ν z ^ 2)⁻¹` is a natural power; convert with `Real.rpow_natCast` and `Real.rpow_neg`
