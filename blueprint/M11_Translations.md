@@ -811,3 +811,69 @@ end MMO
   `∃ C, 0 < C ∧ IsSamplingWith φ μ p Λ C`); `lemma23b_interpolating` is proved directly by the same
   argument without the norm bound (no closed-graph constant is needed in M11). The interpolation constant `M(Λ)` of p. 864 (closed graph theorem) is M13's;
   `lemma23b_interpolating_with` shows that whatever constant works for `Λ` works for `Λ_x`.
+
+### 7.1 Implementation record (worktree `im-transl`, 2026-11-04)
+
+`Translations.lean` is proved except for `lemma22b`, which is **false as stated** (below) and keeps
+its `sorry`. Every other theorem depends only on `propext`, `Classical.choice`, `Quot.sound` and on
+upstream `sorry`s of M02/M03 (`IsDoublingWeight.isDoublingMeasure`, `IsDoublingMeasure.massRadius_pos`,
+`.smul`, `.measure_ball_massRadius`, `massRadius_antitone_measure`, `isDoublingWith_smul`,
+`IsDoublingWeight.const_mul`, `massRadius_smul_comparison`, `massRadius_comparison`, `corollary3`,
+`isRhoSeparated_iff`). The kernel block (`abs_kappa_le` … `tendstoLocallyUniformly_potK`) and
+Lemma 22(b)/23(b) are free of `sorryAx`.
+
+**`lemma22b` is false for `p < ∞` (statement problem, not a paper problem).** `fockNorm` for `p ≠ ∞`
+is an `eLpNorm`, and in this Mathlib `eLpNorm g p ν = ∞` whenever `g` is not a.e. strongly
+measurable. The statement has no measurability hypothesis on `H`. Counterexample: `φ = ψ = 0`,
+`x = 0`, `s = 1`, `μ = volume` (so `pullback μ 0 1 = volume`, `ρ ≡ π^{-1/2}`, `σ = π·m`),
+`f = 1_{D(0,1)}`, `H = iπ·1_N` with `N ⊆ D(0,1)` not Lebesgue measurable (`Re H = 0 = φ∘τ − ψ`).
+Then `(T f) e^{-ψ} = 1_D (1 − 2·1_N)` is not a.e. measurable, so the left side is `∞`, while the
+right side is `‖1_D‖_{L^p(πm)} < ∞` (any `p ∈ [1, ∞)`; also `p = 0`). **Proposed correction:** add
+`(hHm : Measurable H)` (or `(hHd : Differentiable ℂ H)`, as in `lemma22b_memFock`). This is proved as
+`lemma22b_of_measurable`, and `lemma22b_memFock`, `lemma23b_sampling(_with)`,
+`lemma23b_interpolating(_with)` use it (they already carry `hHd`). The M12 wrapper
+`fockNorm_transl` (`WeakLimits.lean`, "any `H`; no differentiability needed") inherits the same
+defect and needs the same extra hypothesis. The paper is not affected (its `H_x` is entire).
+
+**Deviations from §4 and auxiliary lemmas.**
+- §4.1: `tauHomeomorph` (+ `measurableEmbedding_tau(Inv)`, `tau_surjective`, `tau_injective`,
+  `preimage_tauInv`, `preimage_tau_ball`, `preimage_tau_closedBall`, `image_tau_ball`);
+  `map_tau_volume : map τ m = ofReal (s²)⁻¹ • m` and its consequences `lintegral_comp_tau`,
+  `integral_comp_tau`; `pullback_ne_zero` (from `Measure.map_eq_zero_iff`, no `s ≠ 0` needed);
+  `laplacian_comp_tau : Δ(g ∘ τ) = s² (Δg) ∘ τ` (`iteratedFDeriv_comp_add_left` and
+  `ContinuousLinearMap.iteratedFDeriv_comp_right`), applied to `χ ∘ tauInv` in
+  `IsSubharmonicWeight.comp_tau`; `contDiff_tauInv`.
+- §4.2: `exists_isRegularWeight_const_mul` **without the chaining argument** (simplification): if
+  `|z − ζ| ≤ ρ(z)` use the Lipschitz hypothesis; if `ρ(z) < |z − ζ| ≤ Bρ(z)`, then
+  `|w(z) − w(ζ)| ≤ w(z) + w(ζ) ≤ K(1 + L²)ρ(z)⁻² < K(1 + L²)|z − ζ|ρ(z)⁻³` with `L = A₃B^{γ₃}`
+  (`corollary3`, `r = B`). Constant `K' = max(1, c₀KB², c₀K(1+L²)B³)`. The uniform comparison of
+  `ρ_{cμ}` and `ρ_μ` for `c ∈ [c₀⁻¹, c₀]` is the auxiliary `exists_massRadius_smul_uniform`.
+  `densityMeasure_const_mul` was moved above `exists_isRegularWeight_const_mul`.
+- §4.3: shared bounds `norm_logTaylor_le` (`‖logTaylor n w‖ ≤ n(1+‖w‖)ⁿ`), `continuous_logTaylor`,
+  `measurable_kappa(_left)`, `abs_kappa_le_far` (`|κ| ≤ (2R₀)^{q+1}(1+|ζ|)^{-(q+1)}`),
+  `abs_kappa_le_near` (`|κ| ≤ (2π)⁻¹(|log|z−ζ|| + R + (q+1)(1+R₀)^{q+1})`),
+  `exists_integral_abs_kappa_near` (uniform `L¹` bound on `D̄(0,R)` via
+  `OC.integrableOn_log_norm_sub_uniform`), `integrable_one_add_norm_rpow`, `abs_kappa_mul_le_far`,
+  `nonneg_of_growth`, and `exists_integral_abs_kappa_mul_le` (uniform bound of `∫|κ(z,·) f|` for
+  `|z| ≤ R₀`), used by `integrable_kappa_mul`, the Fubini step and `tendstoLocallyUniformly_potK`.
+- `continuous_potK` **does not use the `δ`-splitting of the logarithm**: with a `ContDiffBump` cut-off
+  `χ` (`= 1` on `D̄(0,R)`, support `D(0,2R)`), `K[f] = (2π)⁻¹ (χf ⋆ log|·|) + ∫ kappaReg(·,ζ) χf +
+  ∫ κ(·,ζ)(1−χ)f` near `z₀`, where `kappaReg` is the part of the kernel that is regular on the
+  diagonal (`kappa_eq_log_add`, valid for `ζ ≠ z`). The first term is continuous by
+  `HasCompactSupport.continuous_convolution_left`, the other two by `continuousAt_of_dominated`
+  (`abs_kappaReg_le`, `continuousAt_kappa_far`).
+- `integral_potK_mul_laplacian`: Fubini as in `OC.integral_logPotential_mul_laplacian`; the inner
+  identity is `integral_kappa_mul_laplacian` (`∫ κ(z,ζ)Δχ(z) dm(z) = χ(ζ)` for every `ζ`), using
+  `harmonicOnNhd_kappaReg` (real part of a polynomial, or `0`).
+- `tendstoLocallyUniformly_potK`: as in §4.3; the tail `∫_{|ζ|>N}(1+|ζ|)^{a−q−1} → 0` comes from
+  `tendsto_setIntegral_of_monotone` over `closedBall 0 N`.
+- §4.4: `lemma22a` with `q₀ = ⌊a⌋₊ + 2`, `a` from `exists_density_growth Cd`, normalisation
+  `C₀ = s/ρ(x)`.
+- §4.5: the pointwise identities `norm_transOp_mul_exp`, `transOp_mul_exp_eq`
+  (`(Tf)e^{−ψ} = ((fe^{−φ})∘τ)e^{−i Im H}`), `eLpNorm_mul_of_norm_eq_one` (a measurable unimodular
+  factor does not change `eLpNorm`, also in the non-measurable case), `sigmaMeasure_pullback`
+  (`σ_{μ_{x,s}} = (σ_μ)_{x,s}`, from `pullback_densityMeasure` with `w = ρ⁻²`) and
+  `map_tau_sigmaMeasure_pullback`; `differentiable_tau(Inv)`, `differentiable_transOp(Inv)`.
+- §4.6 as in the blueprint (`seqNorm_transOp` via an explicit `τ⁻¹(Λ) ≃ Λ` and `iSup_image`).
+
+No new [NOTEBOOK] entries about the paper were found beyond those of §1.1.

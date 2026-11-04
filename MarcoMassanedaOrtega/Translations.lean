@@ -17,6 +17,18 @@ See `blueprint/M11_Translations.md`.
   `Re H = φ ∘ τ_{x,s} - ψ`.  This covers both `φ_x` and `(1 + ε) φ_x` (with `(1 + ε) H`): §4
   (Lemma 29, Theorem 36(b)) must translate `(1 + ε) φ` with the scale `ρ_φ(x)` of `φ`, not with
   `ρ_{(1+ε)φ}(x)` (NOTEBOOK).
+
+## Implementation notes
+
+* `lemma22b`, as frozen, has no measurability hypothesis on `H` and is false for `p < ∞`
+  (`eLpNorm` of a non-a.e.-strongly-measurable function is `∞`; take `H = iπ 1_N` with `N`
+  non-measurable).  It is left `sorry`; the corrected form `lemma22b_of_measurable` (with
+  `Measurable H`) is proved and used by `lemma22b_memFock` and Lemma 23(b).
+* `continuous_potK`: smooth cut-off `χ` (`ContDiffBump`); the near-field logarithmic part is a
+  convolution of `χ f` with `log |·|` (`HasCompactSupport.continuous_convolution_left`), the rest is
+  handled by dominated convergence (`kappaReg` is the part of the kernel regular on the diagonal).
+* `exists_isRegularWeight_const_mul`: no chaining along segments is needed (for
+  `ρ(z) < |z - ζ| ≤ Bρ(z)` the trivial bound `|w(z) - w(ζ)| ≤ w(z) + w(ζ) ≲ ρ(z)⁻²` suffices).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -597,9 +609,6 @@ theorem measurable_kappa (q : ℕ) : Measurable fun p : ℂ × ℂ ↦ kappa q p
 theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) :=
   (measurable_kappa q).comp (measurable_const.prodMk measurable_id)
 
-theorem measurable_kappa_right (q : ℕ) (ζ : ℂ) : Measurable fun z ↦ kappa q z ζ :=
-  (measurable_kappa q).comp (measurable_id.prodMk measurable_const)
-
 /-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`. -/
 theorem abs_kappa_le_far (q : ℕ) {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z ζ : ℂ} (hz : ‖z‖ ≤ R₀)
     (hζ1 : 1 ≤ ‖ζ‖) (hζ2 : 2 * R₀ ≤ ‖ζ‖) :
@@ -860,7 +869,6 @@ theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous
   have hgi : Integrable g := hgc.integrable_of_hasCompactSupport hgs
   have hnear : ∀ z ∈ ball z₀ 1, ‖z‖ ≤ R₀ := fun z hz ↦ by
     rw [mem_ball_iff_norm] at hz
-    have := norm_le_insert' z z₀
     linarith [norm_sub_norm_le z z₀]
   set C₂ : ℝ := (2 * Real.pi)⁻¹ * (2 * R + (q + 1) * (1 + R₀) ^ (q + 1)) with hC₂
   set G : ℂ → ℝ := fun ζ ↦ (2 * R₀) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) with hG
