@@ -714,3 +714,75 @@ end MMO
   hypothesis that does not occur in the final proof term; a hypothesis consumed implicitly (by `linarith`,
   `simp [*]`, `positivity`, …) counts as used when it ends up in the term (checked in review rv1, finding 10). Explicit
   references are therefore not required, only harmless.
+
+### 6.1 Implementation notes (formal proof, branch `impl/im-doubling`)
+
+**Status.** All 45 statements of `Doubling/Basic.lean` are proved: no `sorry`, no warnings, statements unchanged
+(`check_statements.py scaffold-reviewed`), and `#print axioms` gives `[propext, Classical.choice, Quot.sound]` for
+each of them (M02 imports only M00, `Bridge.lean` and the vendored `OC` library, all proved). Every top-level
+hypothesis is used (the unused-variables linter is silent); in particular `h` of `lipschitzWith_massRadius` /
+`continuous_massRadius` enters through `hne`, as prescribed in §4.2.4.
+
+**Auxiliary declarations** (all `private`, in `Doubling/Basic.lean`, to avoid name clashes with the modules being
+implemented in parallel; any of them can be made public on request):
+- `dist_add_ofReal z (ha : 0 ≤ a) : dist z (z + a) = a` — the point at prescribed distance used in
+  `reverse_doubling` and `strictMonoOn_measure_ball`.
+- `IsDoublingMeasure.exists_one_le h z : ∃ r, 0 < r ∧ 1 ≤ μ (ball z r)` — the hypothesis `hne` of §2.4
+  (from `tendsto_measure_ball_atTop`).
+- `IsDoublingMeasure.toReal_measure_ball_pos` (`0 < μ(B(z,r)).toReal` for `r > 0`),
+  `IsDoublingMeasure.toReal_measure_ball_massRadius` (`μ(B(z,ρ(z))).toReal = 1`),
+  `IsDoublingMeasure.massRadius_le_of_one_le_toReal` (`1 ≤ μ(B(z,r)).toReal → ρ(z) ≤ r`).
+- `toReal_le_mul_toReal`: `a ≤ ofReal x * b`, `b ≠ ∞` ⟹ `a.toReal ≤ x * b.toReal`.
+- `measure_ball_le_rpow_real`, `rpow_le_measure_ball_real`: the real-valued forms of the two basic estimates
+  (same constants), used by everything from `lemma1` on.
+- `massRadius_le_core` — (L2\*) in the form used by both consumers:
+  `ρ(ζ) ≤ |z−ζ| ⟹ ρ(z) ≤ A₂ ρ(ζ) (|z−ζ|/ρ(ζ))^{1−δ₂}`, with `1 ≤ A₂`, `0 < δ₂ ≤ 1/2`.
+
+**Deviations from §4 / the constants table §3** (all constants still depend only on `Cd`):
+- §4.1.9 `measure_closedBall_eq` is `OC.IsLocDoublingM.measure_closedBall` directly (same argument inside OC).
+- §4.1.11 `tendsto_measure_ball_atTop`: instead of Bernoulli, `q^k → ∞` for `q = 1 + Cd⁻³ > 1`
+  (`ENNReal.tendsto_pow_atTop_nhds_top_iff`), times `μ(B(z,1)) ≠ 0` (`ENNReal.Tendsto.mul_const`), then monotonicity
+  on `[2^k, ∞)` (`ENNReal.tendsto_nhds_top_iff_nnreal`).
+- §4.3.1 `measure_ball_le_rpow`: `k = ⌈logb 2 (R/r)⌉₊` and `B(z',R) ⊆ B(z, 2^{k+1} r)` (the arrangement of
+  `OC.IsLocDoublingM.measure_ball_le_rpow`); same constants `A_up = D²`, `s = logb 2 D`, `D = max Cd 2`.
+- §4.3.2 `rpow_le_measure_ball`: **the geometric step 1 (`r ≤ R` from the inclusion) is not needed**: if `R < r`
+  then `(R/r)^δ ≤ 1` and the inclusion itself gives `μ(B(z,r)) ≤ μ(B(z',R)) ≤ A μ(B(z',R))` (`A ≥ 1`); `R > 0`
+  because `z ∈ B(z',R)`. The reverse-doubling exponent is `δ₀ = logb 2 (1 + D⁻³)` with `D = max Cd 2` (reverse
+  doubling of `h.mono` at constant `D`), instead of `logb 2 (1 + (max Cd 1)⁻³)`; `A_low = 2D` as in §3.
+- §4.3.3 `lemma1`: built from the *existential* constants `(A_up, s)`, `(A_low, δ₀)` of the two previous lemmas,
+  `γ = min(1, 1/s, δ₀)`. Upper bound as in the blueprint. Lower bound simplified: since `q = r/r' ≥ 1` and
+  `γ ≤ δ₀`, `q^γ ≤ q^{δ₀} ≤ (3q)^{δ₀} ≤ K Q` with `K = A_low · A_up 3^s` (the factor
+  `μ(B(z,3r)) ≤ A_up 3^s μ(B(z,r))` comes from `measure_ball_le_rpow` instead of `D²`), hence
+  `q ≤ K^{1/γ} Q^{1/γ}`; the two-case argument with `Q ≥ 1/K` is avoided. `A₁ = max(1, 2A_up^{1/s}, K^{1/γ})`.
+- §4.3.4 `measure_rhoBall_bounds`: proved directly from `measure_ball_le_rpow` / `rpow_le_measure_ball` on the
+  concentric discs `B(z,ρ(z))`, `B(z,rρ(z))` (not via `lemma1`); `γ = min(1, 1/s, δ₀)`, `A = max(A_up, A_low)`.
+  The `min`/`max` are never evaluated: `min ≤ r^γ ≤ r^{δ₀}`, `r^s ≤ r^{1/γ} ≤ max` for `r ≥ 1`, and reversed for
+  `r < 1`.
+- §4.4.1 (L2\*): the auxiliary radius `τ₀` and its case split are replaced by a direct argument.
+  `B(ζ,ρ(ζ)) ⊆ B(z,2d)` gives `μ(B(z,2d)) ≥ 1`, i.e. `ρ(z) ≤ 2d`; then `rpow_le_measure_ball` on that inclusion and
+  `measure_ball_le_rpow` with the small disc `B(z,ρ(z))` (mass 1) give `y^{δ₀} ≤ K w^s` with `y = 2d/ρ(ζ) ≥ 2`,
+  `w = 2d/ρ(z)`, `K = A_low A_up`; so `y^{δ₀/s} ≤ K^{1/s} w` and
+  `ρ(z)/ρ(ζ) = y/w ≤ K^{1/s} y^{1−δ₀/s} ≤ K^{1/s} y^{1−δ₂} ≤ 2K^{1/s} (d/ρ(ζ))^{1−δ₂}`. Same `A₂ = 2(A_low A_up)^{1/s}`,
+  `δ₂ = min(δ₀/s, 1/2)`.
+- §4.4.3 `massRadius_comparison`: `A_c = max(2, A₂^{1/δ₂})` (equal to the table's value, since `A₂ ≤ A₂^{1/δ₂}`).
+- §4.4.4 `corollary3`: from the existential constants `(A, δ, η)` of `massRadius_comparison`:
+  `γ₃ = max(η, 1−δ)`, `A₃ = A 2^{γ₃}`.
+- §4.4.6 `massRadius_smul_comparison`: **no case split on `c ≥ 1` / `c < 1`.** One key step — if `λ(B(z,r)) ≥ m`
+  (real) and `A_low ≤ K^{δ₀} m` then `ρ_λ(z) ≤ K r`, by `rpow_le_measure_ball` for `B(z,r) ⊆ B(z,Kr)` — is applied
+  to `λ = μ`, `r = ρ_{cμ}(z)`, `m = c⁻¹` and to `λ = cμ` (doubling with the same `Cd`, `smul`), `r = ρ_μ(z)`, `m = c`.
+  With `K = (A_low max(c, c⁻¹))^{1/δ₀} ≥ 1` both hypotheses hold, giving `ρ_μ ≤ K ρ_{cμ}` and `ρ_{cμ} ≤ K ρ_μ`;
+  `A = K`.
+
+**Unused hypotheses of frozen statements:** none.
+
+**[NOTEBOOK] candidates:** no new problem in the paper. The formal proofs confirm the items of §1 (Lemma 1 with
+`r(D) ≥ r(D′)`, `γ ≤ 1` and constants depending only on `C_μ`; (4) for `0 < r ≤ 1`; (6) needs neither doubling nor
+the reduction to the real line; Lemma 2 with the hypothesis on `ρ(ζ)` and its general form; Corollary 3 with `γ`
+independent of `r`). One further simplification (S) for the proof of Lemma 2 (only cited in the paper, p. 869):
+the reverse-doubling bound at the pair `B(ζ,ρ(ζ)) ⊆ B(z,2|z−ζ|)` and the doubling bound at the small disc
+`B(z,ρ(z))`, both of mass 1, give `ρ(z)/ρ(ζ) ≲ (|z−ζ|/ρ(ζ))^{1−δ₀/s}` in two lines (see (L2\*) above).
+
+**Blueprint sync.** `scripts/sync_blueprint_statements.py --check` now reports §5 of this document as out of date,
+because §5 is the verbatim copy of the scaffold (with `sorry`). Regenerating it requires adding
+`Doubling/Basic.lean` to `PROVED` in the script (left to the coordinator; note that the script elides only
+`:= by` proofs, so the term-mode proofs of this file would still be shown).
