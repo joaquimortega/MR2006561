@@ -2,6 +2,7 @@ import MarcoMassanedaOrtega.SampInt.Lemma27b
 import MarcoMassanedaOrtega.SampInt.Cutoff
 import MarcoMassanedaOrtega.SampInt.Interp
 import MarcoMassanedaOrtega.SampInt.Lemma29
+import MarcoMassanedaOrtega.SampInt.ApproxMain
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -569,7 +570,8 @@ theorem exists_approx_of_tendstoWeak {ι : Type*} {l : Filter ι} {Λs : ι → 
       fockNorm (φs i) (densityMeasure (ws i)) p G ≤
         fockNorm φ' (densityMeasure w') p f + ENNReal.ofReal η ∧
       seqNorm (φs i) p (Λs i) G ≤ seqNorm φ' p Λ' f + ENNReal.ofReal η ∧
-      ∀ z, ‖z‖ ≤ R → ‖G z - f z‖ ≤ η := sorry
+      ∀ z, ‖z‖ ≤ R → ‖G z - f z‖ ≤ η :=
+  SampIntAux.exists_approx_of_tendstoWeak_aux hp hreg hreg' hδ hsep hlim hf hη R
 
 /-- **Proposition 28(a), abstract form**: weak limits of uniformly separated sequences that are
 sampling with a common constant are sampling. -/

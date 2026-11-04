@@ -37,5 +37,6 @@ import MarcoMassanedaOrtega.SampInt.Limits
 import MarcoMassanedaOrtega.SampInt.Interp
 import MarcoMassanedaOrtega.SampInt.Lemma29
 import MarcoMassanedaOrtega.SampInt.Approx
+import MarcoMassanedaOrtega.SampInt.ApproxMain
 import MarcoMassanedaOrtega.SampInt
 import MarcoMassanedaOrtega.NoSampInt

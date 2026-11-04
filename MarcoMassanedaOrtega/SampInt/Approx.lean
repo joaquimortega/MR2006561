@@ -320,6 +320,27 @@ theorem exists_correction (Cd : ℝ≥0) :
     rw [eLpNorm_congr_ae hae']
     exact hest p hp
 
+/-! ## Two facts on norms -/
+
+/-- For a doubling weight and a continuous `g`, `fockNorm` is an `eLpNorm` (also for `p = ∞`). -/
+theorem fockNorm_eq_eLpNorm_of_continuous {ψ : ℂ → ℝ} {ν : Measure ℂ}
+    (hψ : IsDoublingWeight ψ ν) {g : ℂ → ℂ} (hg : Continuous g) (p : ℝ≥0∞) :
+    fockNorm ψ ν p g = eLpNorm (fun z ↦ g z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν) := by
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · exact fockNorm_top_eq_eLpNorm hψ hg
+  · exact fockNorm_of_ne_top hpt
+
+/-- Splitting an `L^p` norm over a set and its complement (`p ≥ 1`). -/
+theorem eLpNorm_le_restrict_add_compl {g : ℂ → ℂ} {ν : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {B : Set ℂ} (hB : MeasurableSet B) :
+    eLpNorm g p ν ≤ eLpNorm g p (ν.restrict B) + eLpNorm g p (ν.restrict Bᶜ) := by
+  have h : g = B.indicator g + Bᶜ.indicator g := (indicator_self_add_compl B g).symm
+  calc eLpNorm g p ν = eLpNorm (B.indicator g + Bᶜ.indicator g) p ν := by rw [← h]
+    _ ≤ eLpNorm (B.indicator g) p ν + eLpNorm (Bᶜ.indicator g) p ν := eLpNorm_add_le hp
+    _ = _ := by
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict hB.nullMeasurableSet,
+          eLpNorm_indicator_eq_eLpNorm_restrict hB.compl.nullMeasurableSet]
+
 end SampIntAux
 
 end MMO
