@@ -1050,13 +1050,27 @@ theorem bessel_inequality {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublin
 
 /-! ## Completeness, Fatou, normal families -/
 
-/-- **Completeness of `F^p_φ`**: a Cauchy sequence converges, in norm and locally uniformly. -/
-theorem memFock_complete {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) {f : ℕ → ℂ → ℂ} (hf : ∀ n, MemFock φ μ p (f n))
-    (hc : ∀ ε : ℝ≥0∞, 0 < ε → ∃ N : ℕ, ∀ m, N ≤ m → ∀ n, N ≤ n →
-      fockNorm φ μ p (fun z ↦ f m z - f n z) < ε) :
-    ∃ g : ℂ → ℂ, MemFock φ μ p g ∧ TendstoLocallyUniformly f g atTop ∧
-      Tendsto (fun n ↦ fockNorm φ μ p (fun z ↦ f n z - g z)) atTop (𝓝 0) := sorry
+/-- For `0 < p < ∞`: `‖h‖_{F^p_ψ(ν)} = (∫ (|h| e^{-ψ})^p ρ_ν⁻² dm)^{1/p}` (measurable data;
+no hypothesis on `ν`). -/
+theorem fockNorm_eq_lintegral {ψ : ℂ → ℝ} {ν : Measure ℂ} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hpt : p ≠ ∞)
+    {h : ℂ → ℂ} (hm : Measurable fun z ↦ h z * (Real.exp (-ψ z) : ℂ)) :
+    fockNorm ψ ν p h = (∫⁻ z, ENNReal.ofReal ((‖h z‖ * Real.exp (-ψ z)) ^ p.toReal *
+      (massRadius ν z ^ 2)⁻¹)) ^ (1 / p.toReal) := by
+  rw [fockNorm_of_ne_top hpt, eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hm.aestronglyMeasurable,
+    sigmaMeasure, lintegral_withDensity_eq_lintegral_mul _ (measurable_sigmaDensity ν)
+      (hm.enorm.pow_const _)]
+  congr 1
+  refine lintegral_congr fun z ↦ ?_
+  simp only [Pi.mul_apply]
+  rw [← ofReal_norm, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) ENNReal.toReal_nonneg,
+    ← ENNReal.ofReal_mul (by positivity), mul_comm]
+
+theorem fockNorm_sub_comm (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (f g : ℂ → ℂ) :
+    fockNorm φ μ p (fun z ↦ f z - g z) = fockNorm φ μ p (fun z ↦ g z - f z) := by
+  have h := fockNorm_const_mul φ μ p (-1) (fun z ↦ g z - f z)
+  simp only [neg_mul, one_mul, neg_sub, enorm_neg, enorm_one] at h
+  exact h
 
 /-- **Fatou's lemma for `fockNorm` with varying weights**: if `f_n → g`, `φ_n → φ'` and
 `ρ_{μ_n} → ρ_{μ'}` pointwise, then `‖g‖_{F^p_{φ'}} ≤ liminf ‖f_n‖_{F^p_{φ_n}}`. -/
@@ -1066,7 +1080,127 @@ theorem fockNorm_le_liminf {p : ℝ≥0∞} {φs : ℕ → ℂ → ℝ} {μs : �
     (hφ : ∀ z, Tendsto (fun n ↦ φs n z) atTop (𝓝 (φ' z)))
     (hρ : ∀ z, Tendsto (fun n ↦ massRadius (μs n) z) atTop (𝓝 (massRadius μ' z)))
     (hg : ∀ z, Tendsto (fun n ↦ fs n z) atTop (𝓝 (g z))) :
-    fockNorm φ' μ' p g ≤ liminf (fun n ↦ fockNorm (φs n) (μs n) p (fs n)) atTop := sorry
+    fockNorm φ' μ' p g ≤ liminf (fun n ↦ fockNorm (φs n) (μs n) p (fs n)) atTop := by
+  have hexp : ∀ z, Tendsto (fun n ↦ Real.exp (-φs n z)) atTop (𝓝 (Real.exp (-φ' z))) :=
+    fun z ↦ (Real.continuous_exp.tendsto _).comp (hφ z).neg
+  have hval : ∀ z, Tendsto (fun n ↦ ‖fs n z‖ * Real.exp (-φs n z)) atTop
+      (𝓝 (‖g z‖ * Real.exp (-φ' z))) := fun z ↦ (hg z).norm.mul (hexp z)
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · rw [fockNorm_top]
+    refine iSup_le fun z ↦ ?_
+    calc ENNReal.ofReal (‖g z‖ * Real.exp (-φ' z))
+        = liminf (fun n ↦ ENNReal.ofReal (‖fs n z‖ * Real.exp (-φs n z))) atTop :=
+          ((ENNReal.tendsto_ofReal (hval z)).liminf_eq).symm
+      _ ≤ _ := liminf_le_liminf (Eventually.of_forall fun n ↦ by
+          rw [fockNorm_top]
+          exact le_iSup (fun z ↦ ENNReal.ofReal (‖fs n z‖ * Real.exp (-φs n z))) z)
+  have hφ'm : Measurable φ' :=
+    measurable_of_tendsto_metrizable (fun n ↦ (hφc n).measurable) (tendsto_pi_nhds.2 hφ)
+  have hgm : Measurable g :=
+    measurable_of_tendsto_metrizable (fun n ↦ (hfc n).measurable) (tendsto_pi_nhds.2 hg)
+  have hGm : Measurable fun z ↦ g z * (Real.exp (-φ' z) : ℂ) :=
+    hgm.mul (Complex.measurable_ofReal.comp (Real.measurable_exp.comp hφ'm.neg))
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [fockNorm_of_ne_top ENNReal.zero_ne_top, eLpNorm_exponent_zero hGm.aestronglyMeasurable]
+    exact zero_le
+  set t := p.toReal with ht
+  have ht0 : 0 < t := ENNReal.toReal_pos hp0 hpt
+  have hFm : ∀ n, Measurable fun z ↦ fs n z * (Real.exp (-φs n z) : ℂ) := fun n ↦
+    ((hfc n).mul (Complex.continuous_ofReal.comp
+      (Real.continuous_exp.comp (hφc n).neg))).measurable
+  set a : ℕ → ℂ → ℝ≥0∞ := fun n z ↦ ENNReal.ofReal ((‖fs n z‖ * Real.exp (-φs n z)) ^ t *
+    (massRadius (μs n) z ^ 2)⁻¹) with ha
+  have ham : ∀ n, AEMeasurable (a n) volume := fun n ↦
+    ((((hfc n).norm.mul (Real.continuous_exp.comp (hφc n).neg)).rpow_const
+      (fun _ ↦ Or.inr ht0.le)).measurable.mul
+      ((continuous_massRadius_any (μs n)).pow 2).measurable.inv).ennreal_ofReal.aemeasurable
+  have hpt' : ∀ z, ENNReal.ofReal ((‖g z‖ * Real.exp (-φ' z)) ^ t * (massRadius μ' z ^ 2)⁻¹) ≤
+      liminf (fun n ↦ a n z) atTop := by
+    intro z
+    rcases (massRadius_nonneg μ' z).eq_or_lt with h0 | hpos
+    · rw [← h0]; simp
+    have hlim : Tendsto (fun n ↦ (‖fs n z‖ * Real.exp (-φs n z)) ^ t *
+        (massRadius (μs n) z ^ 2)⁻¹) atTop
+        (𝓝 ((‖g z‖ * Real.exp (-φ' z)) ^ t * (massRadius μ' z ^ 2)⁻¹)) :=
+      ((hval z).rpow_const (Or.inr ht0.le)).mul (((hρ z).pow 2).inv₀ (by positivity))
+    exact ((ENNReal.tendsto_ofReal hlim).liminf_eq).symm.le
+  have hmono : Monotone fun x : ℝ≥0∞ ↦ x ^ (1 / t) := ENNReal.monotone_rpow_of_nonneg (by positivity)
+  calc fockNorm φ' μ' p g
+      = (∫⁻ z, ENNReal.ofReal ((‖g z‖ * Real.exp (-φ' z)) ^ t * (massRadius μ' z ^ 2)⁻¹)) ^
+          (1 / t) := fockNorm_eq_lintegral hp0 hpt hGm
+    _ ≤ (∫⁻ z, liminf (fun n ↦ a n z) atTop) ^ (1 / t) := hmono (lintegral_mono hpt')
+    _ ≤ (liminf (fun n ↦ ∫⁻ z, a n z) atTop) ^ (1 / t) := hmono (lintegral_liminf_le' ham)
+    _ = liminf (fun n ↦ (∫⁻ z, a n z) ^ (1 / t)) atTop :=
+        hmono.map_liminf_of_continuousAt _ (ENNReal.continuous_rpow_const.continuousAt)
+    _ = _ := by
+        congr 1; funext n
+        exact (fockNorm_eq_lintegral hp0 hpt (hFm n)).symm
+
+/-- **Completeness of `F^p_φ`**: a Cauchy sequence converges, in norm and locally uniformly. -/
+theorem memFock_complete {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {f : ℕ → ℂ → ℂ} (hf : ∀ n, MemFock φ μ p (f n))
+    (hc : ∀ ε : ℝ≥0∞, 0 < ε → ∃ N : ℕ, ∀ m, N ≤ m → ∀ n, N ≤ n →
+      fockNorm φ μ p (fun z ↦ f m z - f n z) < ε) :
+    ∃ g : ℂ → ℂ, MemFock φ μ p g ∧ TendstoLocallyUniformly f g atTop ∧
+      Tendsto (fun n ↦ fockNorm φ μ p (fun z ↦ f n z - g z)) atTop (𝓝 0) := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨C₀, hC₀, hpt⟩ := norm_le_fockNorm Cd
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have hdiff : ∀ m n, Differentiable ℂ (fun z ↦ f m z - f n z) := fun m n ↦ (hf m).1.sub (hf n).1
+  -- uniformly Cauchy on compact sets
+  have hUC : ∀ K, IsCompact K → UniformCauchySeqOn f atTop K := by
+    intro K hK
+    obtain ⟨E, hE⟩ := hK.exists_bound_of_continuousOn (Real.continuous_exp.comp hφc).continuousOn
+    set E' := max E 1 with hE'
+    have hE'0 : 0 < E' := lt_of_lt_of_le one_pos (le_max_right _ _)
+    rw [Metric.uniformCauchySeqOn_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := hc (ENNReal.ofReal (ε / (2 * C₀ * E'))) (by simp; positivity)
+    refine ⟨N, fun m hm n hn z hz ↦ ?_⟩
+    have h1 := (hpt φ μ hφ hd p hp _ (hdiff m n) z).trans
+      (mul_le_mul_right (hN m hm n hn).le _)
+    rw [← ENNReal.ofReal_mul hC₀.le, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
+    have h3 : ‖f m z - f n z‖ * Real.exp (-φ z) ≤ ε / (2 * E') := by
+      refine h1.trans_eq ?_
+      field_simp
+    have hEz : Real.exp (φ z) ≤ E' := by
+      have := hE z hz
+      rw [Function.comp_apply, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at this
+      exact this.trans (le_max_left _ _)
+    rw [dist_eq_norm]
+    calc ‖f m z - f n z‖ = (‖f m z - f n z‖ * Real.exp (-φ z)) * Real.exp (φ z) := by
+          rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+      _ ≤ ε / (2 * E') * E' := by gcongr
+      _ = ε / 2 := by field_simp
+      _ < ε := by linarith
+  have hcs : ∀ z, CauchySeq fun n ↦ f n z := fun z ↦
+    (hUC {z} isCompact_singleton).cauchySeq (mem_singleton z)
+  choose g hg using fun z ↦ cauchySeq_tendsto_of_complete (hcs z)
+  have hTLU : TendstoLocallyUniformly f g atTop :=
+    tendstoLocallyUniformly_iff_forall_isCompact.2 fun K hK ↦
+      (hUC K hK).tendstoUniformlyOn_of_tendsto fun z _ ↦ hg z
+  have hgd : Differentiable ℂ g :=
+    differentiableOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 hTLU).differentiableOn
+      (Eventually.of_forall fun n ↦ (hf n).1.differentiableOn) isOpen_univ)
+  have hnorm : ∀ ε : ℝ≥0∞, 0 < ε → ∃ N, ∀ n, N ≤ n → fockNorm φ μ p (fun z ↦ f n z - g z) ≤ ε := by
+    intro ε hε
+    obtain ⟨N, hN⟩ := hc ε hε
+    refine ⟨N, fun n hn ↦ ?_⟩
+    have hF := fockNorm_le_liminf (p := p) (φs := fun _ ↦ φ) (μs := fun _ ↦ μ)
+      (fs := fun m z ↦ f m z - f n z) (φ' := φ) (μ' := μ) (g := fun z ↦ g z - f n z)
+      (fun _ ↦ hφc) (fun m ↦ (hdiff m n).continuous) (fun _ ↦ tendsto_const_nhds)
+      (fun _ ↦ tendsto_const_nhds) (fun z ↦ (hg z).sub_const _)
+    rw [fockNorm_sub_comm]
+    exact hF.trans (liminf_le_of_frequently_le'
+      (eventually_atTop.2 ⟨N, fun m hm ↦ (hN m hm n hn).le⟩).frequently)
+  refine ⟨g, ⟨hgd, ?_⟩, hTLU, ENNReal.tendsto_atTop_zero.2 hnorm⟩
+  obtain ⟨N, hN⟩ := hnorm 1 one_pos
+  have h1 := fockNorm_add_le (φ := φ) μ hp hφc (f := fun z ↦ g z - f N z) (g := f N)
+    (hgd.continuous.sub (hf N).1.continuous) (hf N).1.continuous
+  simp only [sub_add_cancel] at h1
+  refine h1.trans_lt (ENNReal.add_lt_top.2 ⟨?_, (hf N).2⟩)
+  rw [fockNorm_sub_comm]
+  exact (hN N le_rfl).trans_lt ENNReal.one_lt_top
 
 /-- **Montel, locally bounded form**: a sequence of entire functions that is uniformly bounded on
 every disc `D̄(0, R)` has a locally uniformly convergent subsequence (limit entire). -/
@@ -1074,7 +1208,8 @@ theorem exists_subseq_tendstoLocallyUniformly_of_bounded {F : ℕ → ℂ → �
     (hF : ∀ n, Differentiable ℂ (F n))
     (hb : ∀ R : ℝ, ∃ B : ℝ, ∀ n, ∀ z ∈ closedBall (0 : ℂ) R, ‖F n z‖ ≤ B) :
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∃ g : ℂ → ℂ, Differentiable ℂ g ∧
-      TendstoLocallyUniformly (fun k ↦ F (ns k)) g atTop := sorry
+      TendstoLocallyUniformly (fun k ↦ F (ns k)) g atTop :=
+  exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall hF hb
 
 /-- **Normal families in `F^p` with varying weights** (used by Proposition 28, Lemma 29,
 Theorem 36, Lemma 38): if `(φ_n, μ_n)` are doubling weights with a common constant `Cd`,
@@ -1090,6 +1225,78 @@ theorem exists_subseq_tendsto_fock (Cd : ℝ≥0) {p : ℝ≥0∞} (hp : 1 ≤ p
     (hM : ∀ n, fockNorm (φs n) (μs n) p (fs n) ≤ M) :
     ∃ (ns : ℕ → ℕ) (g : ℂ → ℂ), StrictMono ns ∧ Differentiable ℂ g ∧
       TendstoLocallyUniformly (fun k ↦ fs (ns k)) g atTop ∧
-      fockNorm φ' μ' p g ≤ liminf (fun n ↦ fockNorm (φs n) (μs n) p (fs n)) atTop := sorry
+      fockNorm φ' μ' p g ≤ liminf (fun n ↦ fockNorm (φs n) (μs n) p (fs n)) atTop := by
+  set a : ℕ → ℝ≥0∞ := fun n ↦ fockNorm (φs n) (μs n) p (fs n) with ha
+  set L := liminf a atTop with hLdef
+  have hLM : L ≤ M := liminf_le_of_frequently_le' (Frequently.of_forall hM)
+  have hLt : L ≠ ∞ := ne_top_of_le_ne_top ENNReal.coe_ne_top hLM
+  -- 1. a subsequence realising the `liminf`
+  have hfreq : ∀ k : ℕ, ∃ᶠ n in atTop, a n < L + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ := fun k ↦
+    frequently_lt_of_liminf_lt (by isBoundedDefault)
+      (ENNReal.lt_add_right hLt (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _)))
+  obtain ⟨n₁, hn₁, hn₁a⟩ := extraction_forall_of_frequently hfreq
+  -- 2. uniform bounds on discs
+  obtain ⟨C₀, hC₀, hpt⟩ := norm_le_fockNorm Cd
+  have hφc : ∀ n, Continuous (φs n) := fun n ↦ continuousOn_univ.1 (hφs n).weight.continuousOn
+  have hφ'c : Continuous φ' := hφ'.continuous (Frequently.of_forall hφc)
+  have hval : ∀ n z, ‖fs n z‖ * Real.exp (-φs n z) ≤ C₀ * M := fun n z ↦ by
+    have h1 := (hpt (φs n) (μs n) (hφs n) (hd n) p hp (fs n) (hf n) z).trans
+      (mul_le_mul_right (hM n) _)
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul hC₀.le,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
+    exact h1
+  have hbd : ∀ R : ℝ, ∃ B : ℝ, ∀ n, ∀ z ∈ closedBall (0 : ℂ) R, ‖fs n z‖ ≤ B := by
+    intro R
+    set K := closedBall (0 : ℂ) R
+    have hK : IsCompact K := isCompact_closedBall 0 R
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1
+      (tendstoLocallyUniformly_iff_forall_isCompact.1 hφ' K hK) 1 one_pos)
+    obtain ⟨B₁, hB₁⟩ := hK.exists_bound_of_continuousOn hφ'c.continuousOn
+    choose Bn hBn using fun n ↦ hK.exists_bound_of_continuousOn (hφc n).continuousOn
+    set B₂ := ∑ n ∈ Finset.range N, |Bn n|
+    set E := max (B₁ + 1) B₂
+    refine ⟨C₀ * M * Real.exp E, fun n z hz ↦ ?_⟩
+    have hφz : φs n z ≤ E := by
+      rcases lt_or_ge n N with hn | hn
+      · have h1 := hBn n z hz
+        rw [Real.norm_eq_abs] at h1
+        have h2 : |Bn n| ≤ B₂ :=
+          Finset.single_le_sum (f := fun n ↦ |Bn n|) (fun _ _ ↦ abs_nonneg _)
+            (Finset.mem_range.2 hn)
+        linarith [le_abs_self (φs n z), le_abs_self (Bn n), le_max_right (B₁ + 1) B₂]
+      · have h1 := hN n hn z hz
+        have h2 := hB₁ z hz
+        rw [Real.dist_eq] at h1
+        rw [Real.norm_eq_abs] at h2
+        linarith [abs_le.1 h2, abs_lt.1 h1, le_max_left (B₁ + 1) B₂]
+    calc ‖fs n z‖ = (‖fs n z‖ * Real.exp (-φs n z)) * Real.exp (φs n z) := by
+          rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+      _ ≤ (C₀ * M) * Real.exp E :=
+          mul_le_mul (hval n z) (Real.exp_le_exp.2 hφz) (Real.exp_pos _).le (by positivity)
+  -- 3. Montel
+  obtain ⟨n₂, hn₂, g, hgd, hg⟩ := exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall
+    (fun k ↦ hf (n₁ k)) fun R ↦ by
+      obtain ⟨B, hB⟩ := hbd R
+      exact ⟨B, fun k z hz ↦ hB (n₁ k) z hz⟩
+  have hns : StrictMono (n₁ ∘ n₂) := hn₁.comp hn₂
+  refine ⟨n₁ ∘ n₂, g, hns, hgd, hg, ?_⟩
+  -- 4. Fatou along the subsequence
+  have hF := fockNorm_le_liminf (p := p) (φs := fun k ↦ φs (n₁ (n₂ k)))
+    (μs := fun k ↦ μs (n₁ (n₂ k))) (fs := fun k ↦ fs (n₁ (n₂ k))) (φ' := φ') (μ' := μ') (g := g)
+    (fun k ↦ hφc _) (fun k ↦ (hf _).continuous)
+    (fun z ↦ ((tendstoLocallyUniformlyOn_univ.2 hφ').tendsto_at (mem_univ z)).comp
+      hns.tendsto_atTop)
+    (fun z ↦ (hρ z).comp hns.tendsto_atTop)
+    (fun z ↦ (tendstoLocallyUniformlyOn_univ.2 hg).tendsto_at (mem_univ z))
+  refine hF.trans ?_
+  have hlim : Tendsto (fun k ↦ L + ((n₂ k + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 L) := by
+    have h0 : Tendsto (fun k ↦ ((n₂ k + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
+      ENNReal.tendsto_inv_nat_nhds_zero.comp
+        ((tendsto_add_atTop_nat 1).comp hn₂.tendsto_atTop)
+    simpa using tendsto_const_nhds.add h0
+  calc liminf (fun k ↦ a (n₁ (n₂ k))) atTop
+      ≤ liminf (fun k ↦ L + ((n₂ k + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop :=
+        liminf_le_liminf (Eventually.of_forall fun k ↦ (hn₁a (n₂ k)).le)
+    _ = L := hlim.liminf_eq
 
 end MMO
