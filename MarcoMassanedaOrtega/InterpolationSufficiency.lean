@@ -1,5 +1,6 @@
-import MarcoMassanedaOrtega.Integrals
-import MarcoMassanedaOrtega.Interface.InterpolationSufficiency
+import MarcoMassanedaOrtega.Discretization
+import MarcoMassanedaOrtega.Transfer
+import MarcoMassanedaOrtega.Nets
 
 /-!
 # M17 — Sufficient conditions for interpolation (paper, §7, pp. 905–908)
@@ -9,11 +10,17 @@ Blueprint: `blueprint/M17_InterpolationSufficiency.md`.
 * Lemma 42 (`lemma42_lipschitz`, `lemma42`), proved by a sandwich argument instead of the paper's
   change of variables (which needs `ρ` differentiable; `ρ` is only Lipschitz).
 * (16) (`eq16`): `ρ_{e^{-r}μ}/(r ρ_μ) → ∞` uniformly, directly from Remark 1, (4).
-* Theorem 43 (`theorem43`): densities in discs control densities in quasi-squares `R^s_α(z)`;
-  `encard_inter_rhoRect_le` is the form used for Theorem 41.
+* Theorem 43 (`theorem43`): densities in discs control densities in the quasi-squares
+  `R^s_α(z) = rhoRect μ z α s` of M04 (ratios `α ∈ [L⁻¹, L]`); `encard_inter_rhoRect_le` is the
+  form used for Theorem 41 (applied to the `Box` cells of M05's partition).
 * Theorem 41 (`theorem41`): `Λ` extends to the zero set of a multiplier for `(1-ε)φ`.  The
   conclusion lists the multiplier properties of `theorem17` for the weight `((1-ε)φ, (1-ε)μ)`.
-* `interpolation_sufficiency`: the sufficiency part of Theorem B for regular weights.
+  The proof follows M06 §5.3 (uniform partition `remark3`, `lemma15`, balanced cells).
+* `interpolation_sufficiency`: the sufficiency part of Theorem B, for general doubling weights.
+
+The rectangles `rhoRect μ z α s` are the half-open quasi-squares
+`[x - sρ, x + sρ) × [y - αsρ, y + αsρ)` (`z = x + iy`, `ρ = ρ(z)`) of M04 (being introduced by the
+M04 revision; the statements here are meant for that definition).
 
 All statements are proved in the blueprint; proofs here are `sorry`.
 -/
@@ -27,13 +34,14 @@ namespace MMO
 
 /-! ## Quasi-squares: elementary geometry -/
 
-/-- A quasi-square of ratio `α ≥ a` contains the disc `D^{as}(z)`. -/
-theorem rhoBall_subset_rhoRect {μ : Measure ℂ} {z : ℂ} {s α a : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1)
-    (hα : a ≤ α) : rhoBall μ z (a * s) ⊆ rhoRectProv μ z s α := sorry
+/-- A quasi-square of ratio `α ≥ L⁻¹` (`L ≥ 1`) contains the disc `D^{s/L}(z)`. -/
+theorem rhoBall_subset_rhoRect {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL : 1 ≤ L) (hα : L⁻¹ ≤ α) :
+    rhoBall μ z (L⁻¹ * s) ⊆ rhoRect μ z α s := sorry
 
-/-- A quasi-square of ratio `α ≤ a⁻¹` is contained in the disc `D^{2s/a}(z)`. -/
-theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {s α a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1)
-    (hα : α ≤ a⁻¹) : rhoRectProv μ z s α ⊆ rhoBall μ z (2 * s / a) := sorry
+/-- A quasi-square of ratio `α ≤ L` (`L ≥ 1`) is contained in the disc `D^{2Ls}(z)`.  (For the
+half-open `rhoRect` no lower bound on `α` is needed: for `α ≤ 0` the rectangle is empty.) -/
+theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL : 1 ≤ L) (hα : α ≤ L) :
+    rhoRect μ z α s ⊆ rhoBall μ z (2 * L * s) := sorry
 
 /-! ## Lemma 42 -/
 
@@ -85,21 +93,21 @@ theorem eq16 (Cd : ℝ≥0) (T : ℝ) :
 
 /-- **Theorem 43** (p. 906).  Let `μ` be doubling and `ν` a positive measure with
 `ν(D^r(z)) ≤ (1-ε) μ(D^r(z))` for all `r ≥ r₀` and all `z` (17).  There is `s₀` such that
-`ν(R^s_α(z)) ≤ (1 - ε/2) μ(R^s_α(z))` for all `s ≥ s₀`, all ratios `α ∈ [a, a⁻¹]` and all `z`.
-(`s₀` depends only on `Cd`, `a`, `ε`, `r₀`.  The paper takes `a = e⁻¹`, `e` from Theorem 8(b).) -/
-theorem theorem43 (Cd : ℝ≥0) (a : ℝ) {ε : ℝ} (hε : 0 < ε) (r₀ : ℝ) :
+`ν(R^s_α(z)) ≤ (1 - ε/2) μ(R^s_α(z))` for all `s ≥ s₀`, all ratios `α ∈ [L⁻¹, L]` and all `z`.
+(`s₀` depends only on `Cd`, `L`, `ε`, `r₀`.  The paper takes `L = e`, `e` from Theorem 8(b).) -/
+theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < ε) (r₀ : ℝ) :
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ μ ν : Measure ℂ, IsDoublingMeasure μ Cd →
       (∀ r : ℝ, r₀ ≤ r → ∀ z : ℂ, ν (rhoBall μ z r) ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r)) →
-      ∀ s : ℝ, s₀ ≤ s → ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-        ν (rhoRectProv μ z s α) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRectProv μ z s α) := sorry
+      ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
+        ν (rhoRect μ z α s) ≤ ENNReal.ofReal (1 - ε / 2) * μ (rhoRect μ z α s) := sorry
 
 /-- **The upper density in quasi-squares** (Theorem 43 for the counting measure of `Λ`): if
-`D⁺_μ(Λ) < θ`, then `#(Λ ∩ R^s_α(z)) ≤ θ μ(R^s_α(z))` for all large `s`, all `α ∈ [a, a⁻¹]`
+`D⁺_μ(Λ) < θ`, then `#(Λ ∩ R^s_α(z)) ≤ θ μ(R^s_α(z))` for all large `s`, all `α ∈ [L⁻¹, L]`
 and all `z`. -/
 theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
-    {Λ : Set ℂ} {θ : ℝ≥0∞} (hD : upperDensity μ Λ < θ) (a : ℝ) :
-    ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α ∈ Icc a a⁻¹, ∀ z : ℂ,
-      ((Λ ∩ rhoRectProv μ z s α).encard : ℝ≥0∞) ≤ θ * μ (rhoRectProv μ z s α) := sorry
+    {Λ : Set ℂ} {θ : ℝ≥0∞} (hD : upperDensity μ Λ < θ) {L : ℝ} (hL : 1 ≤ L) :
+    ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
+      ((Λ ∩ rhoRect μ z α s).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z α s) := sorry
 
 /-! ## Theorem 41 -/
 
@@ -124,11 +132,10 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
 theorem IsInterpolating.mono {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (h : IsInterpolating φ μ p Λ') (hsub : Λ ⊆ Λ') : IsInterpolating φ μ p Λ := sorry
 
-/-- **Sufficiency in Theorem B** for regular weights (p. 905: Theorem 41 and Lemma 38): a
-`ρ`-separated `Λ` with `D⁺_{Δφ}(Λ) < 1/2π` is interpolating for `F^p_φ`, `1 ≤ p ≤ ∞`. -/
-theorem interpolation_sufficiency {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
-    (hφ : IsRegularWeight φ w Cd K) {Λ : Set ℂ} (hsep : IsRhoSeparated (densityMeasure w) Λ)
-    (hD : upperDensity (densityMeasure w) Λ < criticalDensity) (p : ℝ≥0∞) (hp : 1 ≤ p) :
-    IsInterpolating φ (densityMeasure w) p Λ := sorry
+/-- **Sufficiency in Theorem B** (p. 905: Theorem 41 and Lemma 38), for general doubling weights:
+a `ρ`-separated `Λ` with `D⁺_{Δφ}(Λ) < 1/2π` is interpolating for `F^p_φ`, `1 ≤ p ≤ ∞`. -/
+theorem interpolation_sufficiency {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) (hD : upperDensity μ Λ < criticalDensity)
+    (p : ℝ≥0∞) (hp : 1 ≤ p) : IsInterpolating φ μ p Λ := sorry
 
 end MMO

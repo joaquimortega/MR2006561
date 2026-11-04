@@ -1,3 +1,12 @@
+import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Transfer
+import MarcoMassanedaOrtega.Regularization
+import MarcoMassanedaOrtega.SampInt
+import MarcoMassanedaOrtega.NoSampInt
+import MarcoMassanedaOrtega.Inclusions
+import MarcoMassanedaOrtega.Nets
+import MarcoMassanedaOrtega.SamplingSufficiency
+import MarcoMassanedaOrtega.SamplingNecessity
 import MarcoMassanedaOrtega.InterpolationSufficiency
 import MarcoMassanedaOrtega.InterpolationNecessity
 
@@ -6,16 +15,16 @@ import MarcoMassanedaOrtega.InterpolationNecessity
 
 Blueprint: `blueprint/M19_Main.md`.
 
-The theorems are first proved for regular weights (`theoremA_regular`, `theoremA_top_regular`,
-`theoremB_regular`), assembling §§4–8:
-* sampling: Lemma 27(b),(c) (M13), Theorem 36 (M14), Theorem 39 (M16) for `(1+ε)φ`, the scaling
-  `D⁻_{cμ} = c⁻¹ D⁻_μ` (M08), and the sampling sufficiency of §5 (M15) with the Bessel
-  inequality for separated sequences (M07);
-* interpolation: Lemma 27(a) (M13), `interpolation_necessity` (M18), `interpolation_sufficiency`
-  (M17).
-They are then transferred to general doubling weights through the regularisation (Theorem 14 and
-the transfer lemmas of M08).  `theoremA`, `theoremA_top` and `theoremB` are verbatim copies of the
-statements in `comparator/statements.lean`.
+The theorems are assembled directly for general doubling weights from §§4–8:
+* sampling (Theorem A): Lemma 27(b),(c) (M13), Theorem 36 (M14), Theorem 39 (M16) for `(1+ε)φ`,
+  the scaling `D⁻_{cμ} = c⁻¹ D⁻_μ` (M08), and the sampling sufficiency of §5 (M15) with the
+  Bessel inequality for separated sequences (M07);
+* interpolation (Theorem B): Lemma 27(a) (M13), `interpolation_sufficiency` (M17), and
+  `interpolation_necessity` (M18, regular weights), transferred to general doubling weights
+  through the regularisation (Theorem 14 and the transfer lemmas of M08).  This is the only place
+  where the regular class is needed.
+`theoremA`, `theoremA_top` and `theoremB` are verbatim copies of the statements in
+`comparator/statements.lean`.
 
 All statements are proved in the blueprint; proofs here are `sorry`.
 -/
@@ -47,30 +56,6 @@ theorem IsSampling.of_subset {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0�
 /-- For `p = ∞` a sequence containing a sampling sequence is sampling. -/
 theorem IsSampling.of_subset_top {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ Λ' : Set ℂ}
     (h : IsSampling φ μ ∞ Λ') (hsub : Λ' ⊆ Λ) : IsSampling φ μ ∞ Λ := sorry
-
-/-! ## Theorems A and B for regular weights -/
-
-/-- **Theorem A, `p < ∞`, for regular weights.** -/
-theorem theoremA_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    (p : ℝ≥0∞) (hp : 1 ≤ p) (hp' : p ≠ ∞) (Λ : Set ℂ) :
-    IsSampling φ (densityMeasure w) p Λ ↔
-      IsFiniteUnionRhoSeparated (densityMeasure w) Λ ∧
-        ∃ Λ' ⊆ Λ, IsRhoSeparated (densityMeasure w) Λ' ∧
-          criticalDensity < lowerDensity (densityMeasure w) Λ' := sorry
-
-/-- **Theorem A, `p = ∞`, for regular weights.** -/
-theorem theoremA_top_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    (Λ : Set ℂ) :
-    IsSampling φ (densityMeasure w) ∞ Λ ↔
-      ∃ Λ' ⊆ Λ, IsRhoSeparated (densityMeasure w) Λ' ∧
-        criticalDensity < lowerDensity (densityMeasure w) Λ' := sorry
-
-/-- **Theorem B for regular weights.** -/
-theorem theoremB_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    (p : ℝ≥0∞) (hp : 1 ≤ p) (Λ : Set ℂ) :
-    IsInterpolating φ (densityMeasure w) p Λ ↔
-      IsRhoSeparated (densityMeasure w) Λ ∧
-        upperDensity (densityMeasure w) Λ < criticalDensity := sorry
 
 /-! ## The main theorems (verbatim from `comparator/statements.lean`) -/
 

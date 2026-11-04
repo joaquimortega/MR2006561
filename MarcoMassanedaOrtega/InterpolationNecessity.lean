@@ -1,4 +1,7 @@
-import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.NoSampInt
+import MarcoMassanedaOrtega.SamplingNecessity
+import MarcoMassanedaOrtega.Transfer
+import MarcoMassanedaOrtega.Local
 
 /-!
 # M18 — Necessary conditions for interpolation (paper, §8, pp. 908–910)
@@ -6,14 +9,17 @@ import MarcoMassanedaOrtega.Integrals
 Blueprint: `blueprint/M18_InterpolationNecessity.md`.
 
 * Theorem 44 (`theorem44`) and its extension to all `p` (`upperDensity_le_of_isInterpolating`):
-  `Λ ∈ Int F^p_φ ⇒ D⁺(Λ) ≤ 1/2π`.
+  `Λ ∈ Int F^p_φ ⇒ D⁺(Λ) ≤ 1/2π`, for general doubling weights.
 * Lemmas 45 and 46 (`lemma45`, `lemma46`), **corrected** (NOTEBOOK): the paper vanishes on
   `D^{1/ε}(z_k)` and claims `#Σ ∩ D^{1/ε}(z) ≤ C` uniformly in `ε` for a net `Σ` of density
   `ε/π`, which is false (`≈ 1/(πε)` points for `φ = |z|²`).  Here the vanishing radius `R` is
   fixed and the auxiliary sequence `Γ` (the paper's `Σ`) is sparse at scale `R`; the constant of
-  Lemma 45 does not depend on `Γ` or `R`.
+  Lemma 45 does not depend on `Γ` or `R`.  Lemma 33 (M13, cluster form) is used only for the
+  bounded cluster `{z_k} ∪ {c_j}`; the at most `N` points of `Γ ∩ D̄^R(z_k)` are killed by
+  explicit linear factors.
 * `exists_sparse_avoiding`: the auxiliary sequence (a net is not needed).
-* `interpolation_necessity`: the strict inequality `D⁺(Λ) < 1/2π` (necessity in Theorem B).
+* `interpolation_necessity`: the strict inequality `D⁺(Λ) < 1/2π` (necessity in Theorem B), for
+  regular weights (Lemma 33 is only available in that class).
 
 All statements are proved in the blueprint; proofs here are `sorry`.
 -/
@@ -47,28 +53,18 @@ theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ R : ℝ, ∃ Γ : Set ℂ, Disjoint Λ Γ ∧
       IsRhoSeparatedWith μ δ' (Λ ∪ Γ) ∧ IsRhoSeparatedWith μ R Γ ∧ 0 < lowerDensity μ Γ := sorry
 
-/-- **Corollary 7, decay measured at the summation point**: the sums
-`∑_{λ : |z-λ| ≥ Rρ(λ)} (1 + |z-λ|/ρ(λ))^{-m}` over a `δ`-separated `Λ` tend to `0` as `R → ∞`,
-uniformly in `z`, `Λ` and `μ`. -/
-theorem corollary7_symm (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
-    ∃ m₀ : ℝ, 0 < m₀ ∧ ∀ m : ℝ, m₀ ≤ m → ∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧
-      ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ →
-        ∀ z : ℂ, ∑' a : ↥{a ∈ Λ | R * massRadius μ a ≤ dist z a},
-          ENNReal.ofReal ((1 + qdist μ a z) ^ (-m)) ≤ ENNReal.ofReal ε := sorry
-
 /-! ## The non-strict inequality -/
 
-/-- **Theorem 44** (p. 908): if `Λ ∈ Int F²_φ` then `D⁺_{Δφ}(Λ) ≤ 1/2π`. -/
-theorem theorem44 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
-    {Λ : Set ℂ} (hΛ : IsInterpolating φ (densityMeasure w) 2 Λ) :
-    upperDensity (densityMeasure w) Λ ≤ criticalDensity := sorry
+/-- **Theorem 44** (p. 908): if `Λ ∈ Int F²_φ` then `D⁺_{Δφ}(Λ) ≤ 1/2π` (general doubling
+weights). -/
+theorem theorem44 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {Λ : Set ℂ}
+    (hΛ : IsInterpolating φ μ 2 Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
 
 /-- **Theorem 44 for every `p`** (p. 908, "by Theorem 35 it is enough to consider `p = 2`"):
-`Λ ∈ Int F^p_φ ⇒ D⁺_{Δφ}(Λ) ≤ 1/2π`, `1 ≤ p ≤ ∞`. -/
-theorem upperDensity_le_of_isInterpolating {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
-    (hφ : IsRegularWeight φ w Cd K) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
-    (hΛ : IsInterpolating φ (densityMeasure w) p Λ) :
-    upperDensity (densityMeasure w) Λ ≤ criticalDensity := sorry
+`Λ ∈ Int F^p_φ ⇒ D⁺_{Δφ}(Λ) ≤ 1/2π`, `1 ≤ p ≤ ∞` (general doubling weights). -/
+theorem upperDensity_le_of_isInterpolating {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    (hΛ : IsInterpolating φ μ p Λ) : upperDensity μ Λ ≤ criticalDensity := sorry
 
 /-! ## Lemmas 45 and 46 (corrected) -/
 
