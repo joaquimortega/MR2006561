@@ -1,5 +1,6 @@
 import MarcoMassanedaOrtega.SampInt.Lemma27b
 import MarcoMassanedaOrtega.SampInt.Cutoff
+import MarcoMassanedaOrtega.SampInt.Interp
 
 /-!
 # M13, part 1 — Preliminary properties of sampling and interpolating sequences
@@ -588,7 +589,10 @@ theorem isInterpolatingWith_of_tendstoWeak {Λs : ℕ → Set ℂ} {φs ws : ℕ
     (hreg : ∀ n, IsRegularWeight (φs n) (ws n) Cd K) (hreg' : IsRegularWeight φ' w' Cd K)
     (hI : ∀ n, IsInterpolatingWith (φs n) (densityMeasure (ws n)) p (Λs n) M)
     (hlim : TendstoWeak Λs φs ws atTop Λ' φ' w') :
-    IsInterpolatingWith φ' (densityMeasure w') p Λ' M := sorry
+    IsInterpolatingWith φ' (densityMeasure w') p Λ' M := by
+  obtain ⟨δ, hδ, hsepδ⟩ := lemma27a_uniform Cd p hp M
+  exact SampIntAux.isInterpolatingWith_of_tendstoWeak_aux hp hreg hreg' hδ
+    (fun n ↦ hsepδ (φs n) _ (hreg n).doublingWeight (hreg n).doublingWith (Λs n) (hI n)) hI hlim
 
 /-- **Proposition 28(a)** (p. 892). -/
 theorem proposition28a {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
@@ -600,7 +604,12 @@ theorem proposition28a {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p :
 Lemma 27(a).) -/
 theorem proposition28b {φ w φ' w' : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p) (hI : IsInterpolating φ (densityMeasure w) p Λ)
-    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ' := sorry
+    (hL : IsWeakLimit φ w Λ φ' w' Λ') : IsInterpolating φ' (densityMeasure w') p Λ' := by
+  obtain ⟨M, hM⟩ := IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hI
+  have hreg' := hL.isRegularWeight hφ
+  obtain ⟨x, H, hH, hlim⟩ := hL
+  exact (isInterpolatingWith_of_tendstoWeak hp (fun n ↦ hφ.transl (x n) (hH n)) hreg'
+    (fun n ↦ (isInterpolatingWith_transl_iff hφ (x n) (hH n) p Λ M).2 hM) hlim).isInterpolating
 
 /-! ## Lemma 29 and Corollary 30 -/
 
