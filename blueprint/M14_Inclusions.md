@@ -948,6 +948,54 @@ end MMO
 - **Lemma 37.** The limsup/liminf manipulations in `ℝ≥0∞` are as in M12's density stability; the bound
   `densityQuot μ Λ t z ≤ (1+η) crit` uses `ENNReal.div_le_of_le_mul`.
 
+### 6.1 Implementation (2026-11, branch `impl/im-incl`): all of M14 is proved
+
+`Inclusions.lean` and `Nets.lean` contain no `sorry`; the `sorryAx` in `#print axioms theorem35/theorem36/lemma38/…`
+comes only from upstream declarations that were still `sorry` in the worktree (`theorem18`, `remark6`, `lemma27a`,
+`IsInterpolating.exists_isInterpolatingWith`, `corollary32`, `IsSampling.isUniquenessSet`, `proposition28a`,
+`lemma29`, `IsWeakLimit.isRegularWeight`, the M09 multiplier lemmas). `synthesis`,
+`exists_differentiable_eq_mul_of_simple_zeros` and `isSampling_of_forall_le_tsum` are axiom-clean.
+
+**Auxiliary file** `MarcoMassanedaOrtega/Inclusions/Estimates.lean` (namespace `MMO.Incl`, imported by
+`Inclusions.lean`): (E') `inv_one_add_pow_le`, (E'') `inv_one_add_pow_le_of_le`, change of radius function in the
+decay `inv_one_add_div_pow_le` (§3 (iii)), `inv_one_add_pow_le_inv` (`1/(1+x^m) ≤ 1/x`, `m ≥ 1`), Hölder for weighted
+sums in `ℝ≥0∞` `tsum_mul_rpow_le` (finite Hölder `ENNReal.inner_le_Lp_mul_Lq` + `ENNReal.tsum_eq_iSup_sum`), its
+integrated form `lintegral_tsum_rpow_le` (the common core of `synthesis` and `isSampling_of_forall_le_tsum`),
+`differentiable_tsum` (local summable majorant ⇒ entire), `summable_of_tsum_ofReal_ne_top`,
+`fockNorm_eq_lintegral_sigma` (continuous data, `p < ∞`), `seqNorm_congr`, `seqNorm_indicator`.
+**Private helpers:** `exists_dualFamily_of_isInterpolating` (Step 0 of §4.4), `exists_eq_prod_mul`,
+`exists_isSampling_one_add` (the `lemma29 ∘ (U_p)` line of §4.6) in `Inclusions.lean`; `dual_props` (the explicit dual
+functions `dslope g a / g'(a)` and all their properties) in `Nets.lean`.
+
+**Deviations from §4 (all simplifications; no statement changed, no hypothesis unused):**
+1. The pointwise bound `|f(z)| e^{-φ(z)} ≤ C ‖f‖_{F^p_φ}` is M07's (proved) `norm_le_fockNorm`, not the first part of
+   `remark6`; `remark6` (second part) is used only in the finite case of `IsSampling.isUniquenessSet_top`.
+2. `synthesis`, holomorphy (§4.2 step 3): no finiteness argument. On `D(z₀, ρ(z₀)/4)` the Lipschitz property of `ρ`
+   gives `1 + |z₀-a|/ρ(a) ≤ 2(1 + |z-a|/ρ(a))` for **every** `a`, so `b_a(z) ≤ 2^m b_a(z₀)` is a summable majorant.
+3. `IsSampling.isUniquenessSet_top`, `p < ∞`: the zeros `λ_1,…,λ_m` (`m = ⌈m₅⌉₊`, chosen with
+   `Set.Infinite.exists_subset_card_eq`) are divided out one at a time with `dslope` (`exists_eq_prod_mul`, induction on
+   the `Finset`), so no derivative of `∏(z-λ_j)` is computed. `Q ∈ F^p_φ` from the single pointwise bound
+   `|Q(z)| e^{-φ(z)} ≤ K (1 + |z|/ρ(0))^{-m}` (compactness on `|z| ≤ R₀ = 1 + 2Σ|λ_j|`, `|z-λ_j| ≥ |z|/2` outside) and
+   the first conjunct of `lemma5b_sigma` at `0`.
+4. Lemma 34(e) uses `lemma5b_sigma` for the scaled measure `ν = (1+ε)μ` itself (same doubling constant), with the decay
+   converted from `ρ_μ(a)` to `ρ_ν(a)` and `|z-a| ≥ Rρ_μ(a) ⇒ |z-a|/ρ_ν(a) ≥ R/A`; no comparison `σ_ν ≤ A²σ_μ` is
+   needed. Exponents: `k = ⌈m₅⌉₊`, `m' = max(m, m₀, k+1)`, `R = A K₁^q C₅/η`.
+5. Lemma 37: `η → 0` by `ge_of_tendsto` for `η ↦ ofReal(1+η)·x` along `𝓝[>] 0` (both directions; the lower one in
+   the form `crit ≤ (1+η) D⁻`).
+6. `IsMultiplierWith.norm_le_tsum` (§4.7.3 step 8): no dominated convergence. On `F = {infDist(ζ, Λ) ≥ c₀ρ(ζ)}` one
+   has `ρ(λ)/|ζ-λ| ≤ 2(1/c₀+1)(1 + |λ-z|/ρ(z)) ρ(z)/|ζ-z|` (cases `|λ-z| ≤ |ζ-z|/2` or not), whence, with Lemma 6 at
+   exponent `k = ⌈m₆⌉₊ ≤ m'-1`, `|Q(ζ)| ≤ K₂ ρ(z)/|ζ-z|` on `F`. Points of `F` arbitrarily far from `z`: if
+   `ζ₁ = z + D + 1 ∉ F`, the point `λ + δρ(λ)/2` of the circle around the nearest `λ` lies in `F` and has real part
+   `> Re z + D`. Since `Q` is constant (maximum principle on the discs `D(λ, δρ(λ)/2)` + Liouville), `Q ≡ 0`. The
+   division `Q = Φ/g` uses the general `exists_differentiable_eq_mul_of_simple_zeros` (simple zeros from
+   `norm_deriv_bounds`).
+7. `theorem36_regular`: `ε = √(1+ε₀) - 1`; `theorem36` transfers with `isSampling_iff_of_comparable` using
+   `Measurable φ` (continuity) and `Measurable ψ` (`hreg.doublingWeight`), as in the approved statement (NOTEBOOK I-01).
+8. Declaration order: `theorem36c` now precedes `theorem36a` (it is used there).
+
+**[NOTEBOOK] candidates from the implementation:** none beyond §1.1 (items 1–15 were all confirmed by the formal proofs;
+items 6, 8, 10, 13, 14 are exactly the routes formalized).
+
 ---
 
 ## 7. Interface: needed from other modules
