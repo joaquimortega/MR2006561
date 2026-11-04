@@ -1310,13 +1310,61 @@ private theorem frequently_le_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} 
     exact hk
   exact hns.tendsto_atTop.frequently hk'.frequently
 
+/-- Eventually `1/(n+1) < c`. -/
+private theorem eventually_toNNReal_one_div_lt {c : ℝ≥0} (hc : 0 < c) :
+    ∀ᶠ n : ℕ in atTop, (((1 / ((n : ℝ) + 1)).toNNReal : ℝ≥0) : ℝ≥0∞) < c := by
+  have h := (tendsto_order.1 tendsto_one_div_add_atTop_nhds_zero_nat).2 (c : ℝ)
+    (by exact_mod_cast hc)
+  filter_upwards [h] with n hn
+  exact ENNReal.coe_lt_coe.2 ((Real.toNNReal_lt_iff_lt_coe (by positivity)).2 hn)
+
+/-- `IsInterpolatingWith` is monotone in the constant. -/
+private theorem IsInterpolatingWith.mono_const {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
+    {Λ : Set ℂ} {M M' : ℝ≥0} (h : IsInterpolatingWith φ μ p Λ M) (hMM : M ≤ M') :
+    IsInterpolatingWith φ μ p Λ M' := fun v hv ↦
+  let ⟨f, hf, hfv, hfn⟩ := h v hv
+  ⟨f, hf, hfv, hfn.trans (by gcongr)⟩
+
+/-- A point `x` with `ε ρ(x) ≤ |x - y|` is `ε/(1+ε)`-separated from `y` in the sense of
+`IsRhoSeparatedWith` (1-Lipschitz property of `ρ`). -/
+private theorem mul_max_massRadius_le {μ : Measure ℂ} {ε : ℝ} (hε : 0 < ε) {x y : ℂ}
+    (h : ε * massRadius μ x ≤ dist x y) :
+    ε / (1 + ε) * max (massRadius μ x) (massRadius μ y) ≤ dist x y := by
+  have hd := dist_nonneg (x := x) (y := y)
+  have hx : massRadius μ x ≤ dist x y / ε := by
+    rw [le_div_iff₀ hε]
+    linarith
+  have hy : massRadius μ y ≤ massRadius μ x + dist x y := by
+    have := massRadius_le_add_dist μ y x
+    rwa [dist_comm] at this
+  have hmax : max (massRadius μ x) (massRadius μ y) ≤ dist x y / ε + dist x y := by
+    refine max_le (by linarith) (by linarith)
+  calc ε / (1 + ε) * max (massRadius μ x) (massRadius μ y)
+      ≤ ε / (1 + ε) * (dist x y / ε + dist x y) := by gcongr
+    _ = dist x y := by field_simp
+
 /-- The lower bound for `σ` in the proof of Lemma 33 (p. 896): `σ(z, Λ) ≥ A > 0` whenever
 `|z - λ| ≥ ε ρ(z)` for all `λ ∈ Λ` (the paper's `d_φ(z, Λ) ≥ ε`). -/
 theorem lemma33_beurlingSigma {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsRegularWeight φ w Cd K) (hp : 1 ≤ p)
     (hI : IsInterpolating φ (densityMeasure w) p Λ) {ε : ℝ} (hε : 0 < ε) :
     ∃ A : ℝ≥0, 0 < A ∧ ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
-      (A : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p z Λ := sorry
+      (A : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p z Λ := by
+  by_contra hcon
+  have hseq : ∀ n : ℕ, ∃ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) ∧
+      beurlingSigma φ (densityMeasure w) p z Λ ≤ ((1 / ((n : ℝ) + 1)).toNNReal : ℝ≥0) := by
+    intro n
+    by_contra h
+    refine hcon ⟨(1 / ((n : ℝ) + 1)).toNNReal, Real.toNNReal_pos.2 (by positivity),
+      fun z hz ↦ ?_⟩
+    exact not_le.1 fun h' ↦ h ⟨z, hz, h'⟩
+  choose z hzfar hzσ using hseq
+  obtain ⟨δ, hδ, hsep⟩ := lemma27a hφ.doublingWeight hp hI
+  obtain ⟨M, hM⟩ := IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hI
+  obtain ⟨c, hc, hfreq⟩ := frequently_le_beurlingSigma hφ hp hδ hε z (fun _ ↦ Λ)
+    (fun _ ↦ hsep) (fun _ ↦ hM) hzfar
+  obtain ⟨n, hn1, hn2⟩ := (hfreq.and_eventually (eventually_toNNReal_one_div_lt hc)).exists
+  exact lt_irrefl _ ((hn1.trans (hzσ n)).trans_lt hn2)
 
 /-- **Lemma 33** (p. 896).  Adding a point to an interpolating sequence gives an interpolating
 sequence, and at `ρ`-distance `≥ ε` the interpolation constant grows at most by a constant
@@ -1327,7 +1375,26 @@ theorem lemma33 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ≥0∞} {
     (∀ z ∉ Λ, IsInterpolating φ (densityMeasure w) p (insert z Λ)) ∧
       ∀ ε : ℝ, 0 < ε → ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
         ∀ z : ℂ, (∀ a ∈ Λ, ε * massRadius (densityMeasure w) z ≤ dist z a) →
-          IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M)) := sorry
+          IsInterpolatingWith φ (densityMeasure w) p (insert z Λ) (C * (1 + M)) := by
+  refine ⟨fun z _ ↦ isInterpolating_insert hφ.doublingWeight hp hI z, fun ε hε ↦ ?_⟩
+  obtain ⟨A, hA, hAσ⟩ := lemma33_beurlingSigma hφ hp hI hε
+  obtain ⟨Cev, -, hev⟩ := norm_le_fockNorm Cd
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.doublingWeight.weight.continuousOn
+  refine ⟨1 + (1 + Cev.toNNReal) / A, fun M hM z hz ↦ ?_⟩
+  have h1 := beurling_insert (C₀ := Cev.toNNReal) hφc hp hM
+    (fun f hf ↦ hev φ _ hφ.doublingWeight hφ.doublingWith p hp f hf.1 z) hA (hAσ z hz)
+  refine h1.mono_const ?_
+  have hA' : (0 : ℝ) < A := hA
+  rw [← NNReal.coe_le_coe]
+  push_cast
+  have hC := Cev.toNNReal.2
+  have hM0 := M.2
+  calc (M : ℝ) + (1 + Cev.toNNReal * M) / A
+      ≤ (1 + M) + (1 + Cev.toNNReal) * (1 + M) / A := by
+        gcongr
+        · linarith
+        · nlinarith
+    _ = (1 + (1 + Cev.toNNReal) / A) * (1 + M) := by field_simp
 
 /-- **Lemma 33, uniform version for finite sets** (needed in the proof of Lemma 45, p. 909):
 adding at most `N` points, `ε`-separated from each other and from `Λ`
@@ -1340,6 +1407,133 @@ theorem lemma33_uniform {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {p : ℝ�
     ∃ C : ℝ≥0, ∀ M : ℝ≥0, IsInterpolatingWith φ (densityMeasure w) p Λ M →
       ∀ F : Finset ℂ, F.card ≤ N →
         (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
-        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M)) := sorry
+        IsInterpolatingWith φ (densityMeasure w) p (Λ ∪ ↑F) (C * (1 + M)) := by
+  classical
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.doublingWeight.weight.continuousOn
+  obtain ⟨δ, hδ, hsep⟩ := lemma27a hφ.doublingWeight hp hI
+  obtain ⟨M₀, hM₀⟩ := IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hI
+  obtain ⟨Cev, -, hev⟩ := norm_le_fockNorm Cd
+  set δ'' : ℝ := min δ (ε / (1 + ε)) with hδ''
+  have hδ''0 : 0 < δ'' := lt_min hδ (by positivity)
+  -- admissible sets and their separation
+  have hsepF : ∀ F : Finset ℂ,
+      (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
+      IsRhoSeparatedWith (densityMeasure w) δ'' (Λ ∪ ↑F) := by
+    intro F hF a ha a' ha' haa'
+    by_cases haF : a ∈ F
+    · have h1 := hF a haF a' ha' (Ne.symm haa')
+      rw [dist_comm] at h1
+      exact (mul_le_mul_of_nonneg_right (min_le_right _ _) ((massRadius_nonneg _ _).trans
+        (le_max_left _ _))).trans (mul_max_massRadius_le hε h1)
+    by_cases ha'F : a' ∈ F
+    · have h1 := hF a' ha'F a ha haa'
+      rw [dist_comm] at h1
+      have h2 := mul_max_massRadius_le hε h1
+      rw [max_comm, dist_comm] at h2
+      exact (mul_le_mul_of_nonneg_right (min_le_right _ _) ((massRadius_nonneg _ _).trans
+        (le_max_left _ _))).trans h2
+    have haΛ : a ∈ Λ := ha.resolve_right haF
+    have ha'Λ : a' ∈ Λ := ha'.resolve_right ha'F
+    exact (mul_le_mul_of_nonneg_right (min_le_left _ _) ((massRadius_nonneg _ _).trans
+      (le_max_left _ _))).trans (hsep a haΛ a' ha'Λ haa')
+  have hadm_erase : ∀ (F : Finset ℂ) (b : ℂ),
+      (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
+      ∀ b' ∈ F.erase b, ∀ a ∈ Λ ∪ ↑(F.erase b), a ≠ b' →
+        ε * massRadius (densityMeasure w) b' ≤ dist a b' := by
+    intro F b hF b' hb' a ha hab'
+    refine hF b' (Finset.mem_of_mem_erase hb') a ?_ hab'
+    rcases ha with ha | ha
+    · exact Or.inl ha
+    · exact Or.inr (Finset.mem_of_mem_erase ha)
+  induction N with
+  | zero =>
+    refine ⟨1, fun M hM F hF _ ↦ ?_⟩
+    rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hF), Finset.coe_empty, union_empty]
+    exact hM.mono_const (by rw [one_mul]; exact le_add_of_nonneg_left zero_le)
+  | succ N ih =>
+    obtain ⟨CN, hCN⟩ := ih
+    -- the uniform lower bound for `σ`
+    have hclaim : ∃ c : ℝ≥0, 0 < c ∧ ∀ F : Finset ℂ, F.card ≤ N + 1 →
+        (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) →
+        ∀ b ∈ F, b ∉ Λ →
+          (c : ℝ≥0∞) < beurlingSigma φ (densityMeasure w) p b (Λ ∪ ↑(F.erase b)) := by
+      by_contra hcon
+      have hseq : ∀ n : ℕ, ∃ F : Finset ℂ, ∃ b : ℂ, F.card ≤ N + 1 ∧
+          (∀ b ∈ F, ∀ a ∈ Λ ∪ ↑F, a ≠ b → ε * massRadius (densityMeasure w) b ≤ dist a b) ∧
+          b ∈ F ∧ b ∉ Λ ∧ beurlingSigma φ (densityMeasure w) p b (Λ ∪ ↑(F.erase b)) ≤
+            ((1 / ((n : ℝ) + 1)).toNNReal : ℝ≥0) := by
+        intro n
+        by_contra h
+        refine hcon ⟨(1 / ((n : ℝ) + 1)).toNNReal, Real.toNNReal_pos.2 (by positivity),
+          fun F hFc hFa b hbF hbΛ ↦ ?_⟩
+        exact not_le.1 fun h' ↦ h ⟨F, b, hFc, hFa, hbF, hbΛ, h'⟩
+      choose F b hFc hFa hbF hbΛ hσ using hseq
+      have hcard : ∀ n, ((F n).erase (b n)).card ≤ N := fun n ↦ by
+        rw [Finset.card_erase_of_mem (hbF n)]
+        have := hFc n
+        omega
+      obtain ⟨c, hc, hfreq⟩ := frequently_le_beurlingSigma hφ hp hδ''0 hε b
+        (fun n ↦ Λ ∪ ↑((F n).erase (b n)))
+        (fun n ↦ hsepF _ (hadm_erase (F n) (b n) (hFa n)))
+        (fun n ↦ hCN M₀ hM₀ _ (hcard n) (hadm_erase (F n) (b n) (hFa n)))
+        (fun n a ha ↦ by
+          have hab : a ≠ b n := by
+            intro hab
+            rw [hab] at ha
+            rcases ha with ha | ha
+            · exact hbΛ n ha
+            · exact (Finset.notMem_erase (b n) (F n)) ha
+          have ha' : a ∈ Λ ∪ ↑(F n) := by
+            rcases ha with ha | ha
+            · exact Or.inl ha
+            · exact Or.inr (Finset.mem_of_mem_erase ha)
+          rw [dist_comm]
+          exact hFa n (b n) (hbF n) a ha' hab)
+      obtain ⟨n, hn1, hn2⟩ := (hfreq.and_eventually (eventually_toNNReal_one_div_lt hc)).exists
+      exact lt_irrefl _ ((hn1.trans (hσ n)).trans_lt hn2)
+    obtain ⟨c, hc, hcσ⟩ := hclaim
+    set C₀ : ℝ≥0 := Cev.toNNReal with hC₀
+    refine ⟨max 1 (CN * (1 + C₀ / c) + 1 / c), fun M hM F hFc hFa ↦ ?_⟩
+    by_cases hsub : ∀ b ∈ F, b ∈ Λ
+    · have heq : Λ ∪ ↑F = Λ := union_eq_left.2 fun b hb ↦ hsub b hb
+      rw [heq]
+      refine hM.mono_const ?_
+      calc M ≤ 1 * (1 + M) := by rw [one_mul]; exact le_add_of_nonneg_left zero_le
+        _ ≤ max 1 (CN * (1 + C₀ / c) + 1 / c) * (1 + M) := by gcongr; exact le_max_left _ _
+    · obtain ⟨b, hbF, hbΛ⟩ : ∃ b ∈ F, b ∉ Λ := by
+        by_contra h
+        exact hsub fun b hb ↦ by
+          by_contra hb'
+          exact h ⟨b, hb, hb'⟩
+      have hcard : (F.erase b).card ≤ N := by
+        rw [Finset.card_erase_of_mem hbF]
+        omega
+      have h1 := hCN M hM (F.erase b) hcard (hadm_erase F b hFa)
+      have heq : Λ ∪ ↑F = insert b (Λ ∪ ↑(F.erase b)) := by
+        ext z
+        simp only [mem_union, Finset.mem_coe, mem_insert_iff, Finset.mem_erase]
+        by_cases hz : z = b
+        · subst hz
+          simp [hbF]
+        · simp [hz]
+      rw [heq]
+      have h2 := beurling_insert (C₀ := C₀) hφc hp h1
+        (fun f hf ↦ hev φ _ hφ.doublingWeight hφ.doublingWith p hp f hf.1 b) hc
+        (hcσ F hFc hFa b hbF hbΛ)
+      refine h2.mono_const ?_
+      have hc' : (0 : ℝ) < c := hc
+      rw [← NNReal.coe_le_coe]
+      push_cast
+      have hC0 := C₀.2
+      have hM0 := M.2
+      have hCN0 := CN.2
+      calc (CN : ℝ) * (1 + M) + (1 + C₀ * (CN * (1 + M))) / c
+          = (CN * (1 + C₀ / c) + 1 / c) * (1 + M) - (1 / c) * M := by field_simp; ring
+        _ ≤ (CN * (1 + C₀ / c) + 1 / c) * (1 + M) := by
+            have : 0 ≤ 1 / (c : ℝ) * M := by positivity
+            linarith
+        _ ≤ max 1 (CN * (1 + C₀ / c) + 1 / c) * (1 + M) := by
+            gcongr
+            exact le_max_right _ _
 
 end MMO
