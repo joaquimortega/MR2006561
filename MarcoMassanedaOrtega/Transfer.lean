@@ -34,24 +34,241 @@ namespace IsComparableWeight
 
 variable {φ ψ : ℂ → ℝ} {μ ν : Measure ℂ} {C : ℝ}
 
-theorem symm (h : IsComparableWeight φ μ ψ ν C) : IsComparableWeight ψ ν φ μ C := sorry
+theorem symm (h : IsComparableWeight φ μ ψ ν C) : IsComparableWeight ψ ν φ μ C :=
+  ⟨h.one_le, fun z ↦ by rw [abs_sub_comm]; exact h.abs_sub_le z, h.le_massRadius, h.massRadius_le⟩
+
+theorem pos (h : IsComparableWeight φ μ ψ ν C) : 0 < C :=
+  one_pos.trans_le h.one_le
+
+/-- `e^{-ψ} ≤ e^C e^{-φ}` (from `φ - ψ ≤ C`). -/
+theorem exp_neg_le (h : IsComparableWeight φ μ ψ ν C) (z : ℂ) :
+    Real.exp (-ψ z) ≤ Real.exp C * Real.exp (-φ z) := by
+  rw [← Real.exp_add, Real.exp_le_exp]
+  linarith [(abs_le.mp (h.abs_sub_le z)).2]
+
+/-- `|v| e^{-ψ} ≤ e^C |v| e^{-φ}` in `ℝ≥0∞`. -/
+theorem ofReal_norm_mul_exp_neg_le (h : IsComparableWeight φ μ ψ ν C) (x : ℝ) (hx : 0 ≤ x)
+    (z : ℂ) :
+    ENNReal.ofReal (x * Real.exp (-ψ z)) ≤
+      ENNReal.ofReal (Real.exp C) * ENNReal.ofReal (x * Real.exp (-φ z)) := by
+  rw [← ENNReal.ofReal_mul (Real.exp_pos C).le]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc x * Real.exp (-ψ z) ≤ x * (Real.exp C * Real.exp (-φ z)) := by
+        gcongr; exact h.exp_neg_le z
+    _ = Real.exp C * (x * Real.exp (-φ z)) := by ring
+
+/-- `σ_ν ≤ C² σ_μ`: the densities satisfy `ρ_ν⁻² ≤ C² ρ_μ⁻²`. -/
+theorem sigmaMeasure_le (h : IsComparableWeight φ μ ψ ν C) :
+    sigmaMeasure ν ≤ ENNReal.ofReal (C ^ 2) • sigmaMeasure μ := by
+  unfold sigmaMeasure
+  rw [← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine withDensity_mono (Eventually.of_forall fun z ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hC := h.pos
+  rcases (massRadius_nonneg ν z).eq_or_lt with h0 | h0
+  · rw [← h0]
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, inv_zero]
+    positivity
+  · have hμpos : 0 < massRadius μ z := by
+      by_contra hc
+      have h1 := h.massRadius_le z
+      have h2 : C * massRadius μ z ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hC.le (not_lt.mp hc)
+      linarith
+    have hle : massRadius μ z / C ≤ massRadius ν z := by
+      rw [div_le_iff₀ hC]; linarith [h.le_massRadius z]
+    calc (massRadius ν z ^ 2)⁻¹ ≤ ((massRadius μ z / C) ^ 2)⁻¹ := by gcongr
+      _ = C ^ 2 * (massRadius μ z ^ 2)⁻¹ := by field_simp
+
+/-- The case `p = ∞` of the comparison of norms (no measurability involved). -/
+theorem fockNorm_top_le (h : IsComparableWeight φ μ ψ ν C) (f : ℂ → ℂ) :
+    fockNorm ψ ν ∞ f ≤ ENNReal.ofReal (Real.exp C) * fockNorm φ μ ∞ f := by
+  simp only [fockNorm, ↓reduceIte]
+  rw [ENNReal.mul_iSup]
+  exact iSup_mono fun z ↦ h.ofReal_norm_mul_exp_neg_le ‖f z‖ (norm_nonneg _) z
+
+/-- The comparison of the `L^p(σ)` norms for `p < ∞`, under the measurability of `φ` and `ψ`
+(needed: `eLpNorm` is `∞` for a non-`AEStronglyMeasurable` function). -/
+theorem eLpNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+    (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : p ≠ ∞) (f : ℂ → ℂ) :
+    eLpNorm (fun z ↦ f z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν) ≤
+      ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) *
+        eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p (sigmaMeasure μ)) := by
+  set g : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ) with hg_def
+  set g' : ℂ → ℂ := fun z ↦ f z * (Real.exp (-ψ z) : ℂ) with hg'_def
+  by_cases hg : AEStronglyMeasurable g (sigmaMeasure μ)
+  · have hg' : AEStronglyMeasurable g' (sigmaMeasure μ) := by
+      have heq : g' = fun z ↦ g z * (Real.exp (φ z - ψ z) : ℂ) := by
+        funext z
+        simp only [g, g', mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add]
+        congr 4
+        ring
+      rw [heq]
+      exact hg.mul
+        (Complex.measurable_ofReal.comp (Real.measurable_exp.comp (hφ.sub hψ))).aestronglyMeasurable
+    calc eLpNorm g' p (sigmaMeasure ν)
+        ≤ eLpNorm g' p (ENNReal.ofReal (C ^ 2) • sigmaMeasure μ) :=
+          eLpNorm_mono_measure _ h.sigmaMeasure_le
+      _ = ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * eLpNorm g' p (sigmaMeasure μ) := by
+          rw [eLpNorm_smul_measure_of_ne_top hp _ _ hg', smul_eq_mul]
+      _ ≤ _ := by
+          gcongr
+          refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hg' (Eventually.of_forall fun z ↦ ?_) p
+          simp only [g, g', norm_mul, Complex.norm_real, Real.norm_eq_abs,
+            abs_of_pos (Real.exp_pos _)]
+          calc ‖f z‖ * Real.exp (-ψ z) ≤ ‖f z‖ * (Real.exp C * Real.exp (-φ z)) := by
+                gcongr; exact h.exp_neg_le z
+            _ = Real.exp C * (‖f z‖ * Real.exp (-φ z)) := by ring
+  · have h1 : ENNReal.ofReal (Real.exp C) ≠ 0 := (ENNReal.ofReal_pos.mpr (Real.exp_pos C)).ne'
+    have h2 : ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal ≠ 0 :=
+      (ENNReal.rpow_pos (ENNReal.ofReal_pos.mpr (pow_pos h.pos 2)) ENNReal.ofReal_ne_top).ne'
+    rw [eLpNorm_of_not_aestronglyMeasurable hg, ENNReal.mul_top h1, ENNReal.mul_top h2]
+    exact le_top
+
+/-- `‖f‖_{F^p_ψ} ≤ (C²)^{1/p} e^C ‖f‖_{F^p_φ}` for `p < ∞`, `φ, ψ` measurable. -/
+theorem fockNorm_le_of_ne_top (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+    (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : p ≠ ∞) (f : ℂ → ℂ) :
+    fockNorm ψ ν p f ≤
+      ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) * fockNorm φ μ p f) := by
+  simp only [fockNorm, hp, ↓reduceIte]
+  exact h.eLpNorm_le_of_measurable hφ hψ hp f
+
+/-- `fockNorm_le` under the (necessary) measurability of `φ` and `ψ`. -/
+theorem fockNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+    (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℂ → ℂ) :
+    fockNorm ψ ν p f ≤ ENNReal.ofReal (Real.exp C * C ^ 2) * fockNorm φ μ p f := by
+  have hC2 : 1 ≤ ENNReal.ofReal (C ^ 2) := ENNReal.one_le_ofReal.mpr (one_le_pow₀ h.one_le)
+  rw [ENNReal.ofReal_mul (Real.exp_pos C).le]
+  by_cases hpt : p = ∞
+  · subst hpt
+    calc fockNorm ψ ν ∞ f ≤ ENNReal.ofReal (Real.exp C) * fockNorm φ μ ∞ f := h.fockNorm_top_le f
+      _ ≤ _ := by
+        gcongr
+        exact le_mul_of_one_le_right (by positivity) hC2
+  · have ht : (1 / p).toReal ≤ 1 := by
+      have : 1 / p ≤ 1 := by rw [one_div]; exact ENNReal.inv_le_one.mpr hp
+      simpa using ENNReal.toReal_mono ENNReal.one_ne_top this
+    calc _ ≤ _ := h.fockNorm_le_of_ne_top hφ hψ hpt f
+      _ ≤ ENNReal.ofReal (C ^ 2) * (ENNReal.ofReal (Real.exp C) * fockNorm φ μ p f) := by
+        gcongr
+        simpa using ENNReal.rpow_le_rpow_of_exponent_le hC2 ht
+      _ = _ := by ring
 
 /-- `‖f‖_{F^p_ψ} ≤ e^C C² ‖f‖_{F^p_φ}` for `p ≥ 1`. -/
 theorem fockNorm_le (h : IsComparableWeight φ μ ψ ν C) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℂ → ℂ) :
     fockNorm ψ ν p f ≤ ENNReal.ofReal (Real.exp C * C ^ 2) * fockNorm φ μ p f := sorry
 
+/-- `exists_fockNorm_le` under the (necessary) measurability of `φ` and `ψ`.  For `p = 0` the
+constant is `1` (not `0`: `eLpNorm g 0 σ = ∞` if `g` is not `AEStronglyMeasurable`). -/
+theorem exists_fockNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+    (hψ : Measurable ψ) (p : ℝ≥0∞) :
+    ∃ c : ℝ≥0, ∀ f : ℂ → ℂ, fockNorm ψ ν p f ≤ c * fockNorm φ μ p f := by
+  by_cases hp : p = ∞
+  · subst hp
+    exact ⟨Real.toNNReal (Real.exp C), fun f ↦ h.fockNorm_top_le f⟩
+  · refine ⟨(ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * ENNReal.ofReal (Real.exp C)).toNNReal,
+      fun f ↦ ?_⟩
+    rw [ENNReal.coe_toNNReal (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
+      ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top), mul_assoc]
+    exact h.fockNorm_le_of_ne_top hφ hψ hp f
+
 /-- For every `p` (with a `p`-dependent constant). -/
 theorem exists_fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) :
     ∃ c : ℝ≥0, ∀ f : ℂ → ℂ, fockNorm ψ ν p f ≤ c * fockNorm φ μ p f := sorry
+
+/-- `memFock_iff` under the (necessary) measurability of `φ` and `ψ`. -/
+theorem memFock_iff_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+    (hψ : Measurable ψ) (p : ℝ≥0∞) (f : ℂ → ℂ) : MemFock ψ ν p f ↔ MemFock φ μ p f := by
+  obtain ⟨c, hc⟩ := h.exists_fockNorm_le_of_measurable hφ hψ p
+  obtain ⟨c', hc'⟩ := h.symm.exists_fockNorm_le_of_measurable hψ hφ p
+  exact ⟨fun hf ↦ ⟨hf.1, (hc' f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.2)⟩,
+    fun hf ↦ ⟨hf.1, (hc f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.2)⟩⟩
 
 theorem memFock_iff (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (f : ℂ → ℂ) :
     MemFock ψ ν p f ↔ MemFock φ μ p f := sorry
 
 theorem seqNorm_le (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (Λ : Set ℂ) (v : ℂ → ℂ) :
-    seqNorm ψ p Λ v ≤ ENNReal.ofReal (Real.exp C) * seqNorm φ p Λ v := sorry
+    seqNorm ψ p Λ v ≤ ENNReal.ofReal (Real.exp C) * seqNorm φ p Λ v := by
+  have hpt : ∀ a, ENNReal.ofReal (‖v a‖ * Real.exp (-ψ a)) ≤
+      ENNReal.ofReal (Real.exp C) * ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) := fun a ↦
+    h.ofReal_norm_mul_exp_neg_le _ (norm_nonneg _) a
+  unfold seqNorm
+  split_ifs with hp
+  · simp only [ENNReal.mul_iSup]
+    exact iSup₂_mono fun a _ ↦ hpt a
+  · rcases (ENNReal.toReal_nonneg : 0 ≤ p.toReal).eq_or_lt with ht | ht
+    · rw [← ht]
+      simp only [ENNReal.rpow_zero, div_zero, mul_one]
+      exact ENNReal.one_le_ofReal.mpr (Real.one_le_exp (by linarith [h.one_le]))
+    · set t := p.toReal
+      calc (∑' a : Λ, ENNReal.ofReal (‖v a‖ * Real.exp (-ψ a)) ^ t) ^ (1 / t)
+          ≤ (∑' a : Λ, ENNReal.ofReal (Real.exp C) ^ t *
+              ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ t) ^ (1 / t) := by
+            gcongr with a
+            rw [← ENNReal.mul_rpow_of_nonneg _ _ ht.le]
+            exact ENNReal.rpow_le_rpow (hpt a) ht.le
+        _ = ENNReal.ofReal (Real.exp C) *
+            (∑' a : Λ, ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ t) ^ (1 / t) := by
+            rw [ENNReal.tsum_mul_left, ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+              ← ENNReal.rpow_mul, mul_one_div_cancel ht.ne', ENNReal.rpow_one]
+
+/-- Transfer of sampling, one direction, under the measurability of `φ` and `ψ`. -/
+theorem isSampling_of_isSampling_of_measurable (h : IsComparableWeight φ μ ψ ν C)
+    (hφ : Measurable φ) (hψ : Measurable ψ) {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hs : IsSampling φ μ p Λ) : IsSampling ψ ν p Λ := by
+  obtain ⟨Cs, hCs, hs⟩ := hs
+  obtain ⟨c, hc⟩ := h.exists_fockNorm_le_of_measurable hφ hψ p
+  obtain ⟨c', hc'⟩ := h.symm.exists_fockNorm_le_of_measurable hψ hφ p
+  set e : ℝ≥0 := Real.toNNReal (Real.exp C)
+  have he : ∀ v, seqNorm ψ p Λ v ≤ e * seqNorm φ p Λ v := fun v ↦ h.seqNorm_le p Λ v
+  have he' : ∀ v, seqNorm φ p Λ v ≤ e * seqNorm ψ p Λ v := fun v ↦ h.symm.seqNorm_le p Λ v
+  set K : ℝ≥0 := max 1 (max (c * Cs * e) (e * Cs * c'))
+  have hK0 : (K : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr (lt_max_of_lt_left one_pos).ne'
+  refine ⟨K, lt_max_of_lt_left one_pos, fun f hf ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := hs f ((h.memFock_iff_of_measurable hφ hψ p f).mp hf)
+  constructor
+  · intro hp
+    have h1' : seqNorm φ p Λ f ≤ Cs * fockNorm φ μ p f :=
+      (ENNReal.inv_mul_le_iff (ENNReal.coe_ne_zero.mpr hCs.ne') ENNReal.coe_ne_top).mp (h1 hp)
+    rw [ENNReal.inv_mul_le_iff hK0 ENNReal.coe_ne_top]
+    calc seqNorm ψ p Λ f ≤ e * seqNorm φ p Λ f := he f
+      _ ≤ e * (Cs * (c' * fockNorm ψ ν p f)) := by
+          gcongr; exact h1'.trans (by gcongr; exact hc' f)
+      _ = ((e * Cs * c' : ℝ≥0) : ℝ≥0∞) * fockNorm ψ ν p f := by push_cast; ring
+      _ ≤ K * fockNorm ψ ν p f := by
+          gcongr; exact le_max_of_le_right (le_max_right _ _)
+  · calc fockNorm ψ ν p f ≤ c * fockNorm φ μ p f := hc f
+      _ ≤ c * (Cs * (e * seqNorm ψ p Λ f)) := by
+          gcongr; exact h2.trans (by gcongr; exact he' f)
+      _ = ((c * Cs * e : ℝ≥0) : ℝ≥0∞) * seqNorm ψ p Λ f := by push_cast; ring
+      _ ≤ K * seqNorm ψ p Λ f := by
+          gcongr; exact le_max_of_le_right (le_max_left _ _)
+
+/-- `isSampling_iff` under the (necessary) measurability of `φ` and `ψ`. -/
+theorem isSampling_iff_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
+    (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling ψ ν p Λ ↔ IsSampling φ μ p Λ :=
+  ⟨h.symm.isSampling_of_isSampling_of_measurable hψ hφ,
+    h.isSampling_of_isSampling_of_measurable hφ hψ⟩
 
 theorem isSampling_iff (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsSampling ψ ν p Λ ↔ IsSampling φ μ p Λ := sorry
+
+/-- Transfer of interpolation, one direction, under the measurability of `φ` and `ψ`. -/
+theorem isInterpolating_of_isInterpolating_of_measurable (h : IsComparableWeight φ μ ψ ν C)
+    (hφ : Measurable φ) (hψ : Measurable ψ) {p : ℝ≥0∞} {Λ : Set ℂ}
+    (hi : IsInterpolating φ μ p Λ) : IsInterpolating ψ ν p Λ := by
+  intro v hv
+  obtain ⟨f, hf, hfv⟩ :=
+    hi v ((h.symm.seqNorm_le p Λ v).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv))
+  exact ⟨f, (h.memFock_iff_of_measurable hφ hψ p f).mpr hf, hfv⟩
+
+/-- `isInterpolating_iff` under the (necessary) measurability of `φ` and `ψ`. -/
+theorem isInterpolating_iff_of_measurable (h : IsComparableWeight φ μ ψ ν C)
+    (hφ : Measurable φ) (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) :
+    IsInterpolating ψ ν p Λ ↔ IsInterpolating φ μ p Λ :=
+  ⟨h.symm.isInterpolating_of_isInterpolating_of_measurable hψ hφ,
+    h.isInterpolating_of_isInterpolating_of_measurable hφ hψ⟩
 
 theorem isInterpolating_iff (h : IsComparableWeight φ μ ψ ν C) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsInterpolating ψ ν p Λ ↔ IsInterpolating φ μ p Λ := sorry
