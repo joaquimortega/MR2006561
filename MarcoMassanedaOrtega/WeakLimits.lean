@@ -1073,29 +1073,155 @@ theorem le_encard_inter_closedBall_of_tendsto {Λs : ι → Set ℂ} {ws : ι �
     (hd'.measure_ball_lt_top _ _).ne)
     (Or.inl (hd'.measure_ball_pos z (mul_pos (by linarith) hρz)).ne')) hev
 
+theorem tendsto_ofReal_one_add :
+    Tendsto (fun η : ℝ ↦ ENNReal.ofReal (1 + η)) (𝓝[>] 0) (𝓝 1) := by
+  have hc : Continuous fun η : ℝ ↦ ENNReal.ofReal (1 + η) :=
+    ENNReal.continuous_ofReal.comp (continuous_const.add continuous_id)
+  have h := hc.tendsto 0
+  simp only [add_zero, ENNReal.ofReal_one] at h
+  exact h.mono_left nhdsWithin_le_nhds
+
 /-- **Lemma 26**, quantitative form of (a): `D⁺_{Δφ*}(Λ*) ≤ D⁺_{Δφ}(Λ)`. -/
 theorem lemma26_upperDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
     (h : IsWeakLimit φ w Λ φ' w' Λ') :
-    upperDensity (densityMeasure w') Λ' ≤ upperDensity (densityMeasure w) Λ := sorry
+    upperDensity (densityMeasure w') Λ' ≤ upperDensity (densityMeasure w) Λ := by
+  have hreg' := h.isRegularWeight hφ
+  obtain ⟨δ, hδ, hsep⟩ := (isRhoSeparated_iff _ _).1 hΛ
+  have hsep' := h.isRhoSeparatedWith hφ hsep
+  obtain ⟨x, H, hH, hW⟩ := h
+  have hd' := hreg'.doublingWeight.isDoublingMeasure hreg'.doublingWith
+  have hdn : ∀ n, IsDoublingMeasure (densityMeasure
+      (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n)))) Cd := fun n ↦
+    (hφ.transl (x n) (hH n)).doublingWeight.isDoublingMeasure
+      (hφ.transl (x n) (hH n)).doublingWith
+  set S : ℝ → ℝ≥0∞ := fun t ↦ ⨆ ζ, densityQuot (densityMeasure w) Λ t ζ with hSdef
+  have hS : ∀ t n z, densityQuot
+      (densityMeasure (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n))))
+      (tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ) t z ≤ S t := fun t n z ↦ by
+    rw [densityQuot_transl hφ]
+    exact le_iSup (fun ζ ↦ densityQuot (densityMeasure w) Λ t ζ) _
+  have key : ∀ η : ℝ, 0 < η → upperDensity (densityMeasure w') Λ' ≤
+      ENNReal.ofReal (1 + η) * upperDensity (densityMeasure w) Λ := by
+    intro η hη
+    obtain ⟨R₀, -, hL11⟩ := lemma11 Cd (fun _ ↦ 2)
+      ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop tendsto_id) η hη
+    have hT : ∀ r, max R₀ 1 ≤ r → ⨆ z, densityQuot (densityMeasure w') Λ' r z ≤
+        ENNReal.ofReal (1 + η) * S (r + 1) := by
+      intro r hr
+      have hr0 : 0 < r := lt_of_lt_of_le one_pos (le_of_max_le_right hr)
+      refine iSup_le fun z ↦ ?_
+      have hρz := hd'.massRadius_pos z
+      have hcount := encard_inter_closedBall_le_of_tendsto hδ hdn hd' hsep' hW.sets hW.density
+        hr0 z (fun n ↦ hS (r + 1) n z)
+      have hL := (hL11 _ hd' z r (le_of_max_le_left hr)).1
+      simp only [rhoBall] at hL
+      unfold densityQuot
+      rw [ENNReal.div_le_iff (hd'.measure_ball_pos z (by positivity)).ne'
+        (hd'.measure_ball_lt_top _ _).ne]
+      calc _ ≤ S (r + 1) *
+            densityMeasure w' (ball z ((r + 2) * massRadius (densityMeasure w') z)) := hcount
+        _ ≤ S (r + 1) * (ENNReal.ofReal (1 + η) *
+            densityMeasure w' (ball z (r * massRadius (densityMeasure w') z))) :=
+          mul_le_mul_of_nonneg_left hL zero_le
+        _ = ENNReal.ofReal (1 + η) * S (r + 1) *
+            densityMeasure w' (ball z (r * massRadius (densityMeasure w') z)) := by ring
+    calc upperDensity (densityMeasure w') Λ'
+        ≤ limsup (fun r ↦ ENNReal.ofReal (1 + η) * S (r + 1)) atTop :=
+          limsup_le_limsup (eventually_atTop.2 ⟨max R₀ 1, hT⟩)
+      _ = ENNReal.ofReal (1 + η) * limsup (fun r ↦ S (r + 1)) atTop :=
+          ENNReal.limsup_const_mul_of_ne_top ENNReal.ofReal_ne_top
+      _ = ENNReal.ofReal (1 + η) * upperDensity (densityMeasure w) Λ := by
+          congr 1
+          change limsup (S ∘ fun r ↦ r + 1) atTop = limsup S atTop
+          rw [limsup_comp, map_add_atTop_eq]
+  have hlim := ENNReal.Tendsto.mul_const tendsto_ofReal_one_add (Or.inl one_ne_zero)
+    (b := upperDensity (densityMeasure w) Λ)
+  rw [one_mul] at hlim
+  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun η hη ↦ key η hη)
 
 /-- **Lemma 26**, quantitative form of (b): `D⁻_{Δφ}(Λ) ≤ D⁻_{Δφ*}(Λ*)`. -/
 theorem lemma26_lowerDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
     (h : IsWeakLimit φ w Λ φ' w' Λ') :
-    lowerDensity (densityMeasure w) Λ ≤ lowerDensity (densityMeasure w') Λ' := sorry
+    lowerDensity (densityMeasure w) Λ ≤ lowerDensity (densityMeasure w') Λ' := by
+  have hreg' := h.isRegularWeight hφ
+  obtain ⟨δ, hδ, hsep⟩ := (isRhoSeparated_iff _ _).1 hΛ
+  obtain ⟨x, H, hH, hW⟩ := h
+  have hd' := hreg'.doublingWeight.isDoublingMeasure hreg'.doublingWith
+  have hdn : ∀ n, IsDoublingMeasure (densityMeasure
+      (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n)))) Cd := fun n ↦
+    (hφ.transl (x n) (hH n)).doublingWeight.isDoublingMeasure
+      (hφ.transl (x n) (hH n)).doublingWith
+  have hsepn : ∀ n, IsRhoSeparatedWith
+      (densityMeasure (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n)))) δ
+      (tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ) := fun n ↦
+    (isRhoSeparatedWith_transl_iff hφ (x n) δ Λ).2 hsep
+  set I : ℝ → ℝ≥0∞ := fun t ↦ ⨅ ζ, densityQuot (densityMeasure w) Λ t ζ with hIdef
+  have hI : ∀ t n z, I t ≤ densityQuot
+      (densityMeasure (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n))))
+      (tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ) t z := fun t n z ↦ by
+    rw [densityQuot_transl hφ]
+    exact iInf_le (fun ζ ↦ densityQuot (densityMeasure w) Λ t ζ) _
+  have key : ∀ η : ℝ, 0 < η → (ENNReal.ofReal (1 + η))⁻¹ * lowerDensity (densityMeasure w) Λ ≤
+      lowerDensity (densityMeasure w') Λ' := by
+    intro η hη
+    obtain ⟨R₀, -, hL11⟩ := lemma11 Cd (fun _ ↦ 2)
+      ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop tendsto_id) η hη
+    set c := ENNReal.ofReal (1 + η) with hc
+    have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
+    have hT : ∀ r, max R₀ 3 ≤ r →
+        c⁻¹ * I (r - 1) ≤ ⨅ z, densityQuot (densityMeasure w') Λ' r z := by
+      intro r hr
+      have hr2 : 2 < r := by linarith [le_max_right R₀ 3]
+      refine le_iInf fun z ↦ ?_
+      have hρz := hd'.massRadius_pos z
+      have hcount := le_encard_inter_closedBall_of_tendsto hδ hdn hd' hsepn hW.sets hW.density
+        hr2 z (fun n ↦ hI (r - 1) n z)
+      have hL := (hL11 _ hd' z r (le_of_max_le_left hr)).2
+      simp only [rhoBall] at hL
+      unfold densityQuot
+      rw [ENNReal.le_div_iff_mul_le
+        (Or.inl (hd'.measure_ball_pos z (mul_pos (by linarith) hρz)).ne')
+        (Or.inl (hd'.measure_ball_lt_top _ _).ne)]
+      calc c⁻¹ * I (r - 1) * densityMeasure w' (ball z (r * massRadius (densityMeasure w') z))
+          ≤ c⁻¹ * I (r - 1) * (c *
+            densityMeasure w' (ball z ((r - 2) * massRadius (densityMeasure w') z))) :=
+            mul_le_mul_of_nonneg_left hL zero_le
+        _ = I (r - 1) *
+            densityMeasure w' (ball z ((r - 2) * massRadius (densityMeasure w') z)) := by
+            rw [mul_comm c⁻¹, mul_assoc, ← mul_assoc c⁻¹,
+              ENNReal.inv_mul_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
+        _ ≤ _ := hcount
+    calc c⁻¹ * lowerDensity (densityMeasure w) Λ
+        = c⁻¹ * liminf (fun r ↦ I (r - 1)) atTop := by
+          congr 1
+          change liminf I atTop = liminf (I ∘ fun r ↦ r - 1) atTop
+          rw [liminf_comp, map_sub_atTop_eq]
+      _ = liminf (fun r ↦ c⁻¹ * I (r - 1)) atTop :=
+          (ENNReal.liminf_const_mul_of_ne_top (ENNReal.inv_ne_top.2 hc0)).symm
+      _ ≤ lowerDensity (densityMeasure w') Λ' :=
+          liminf_le_liminf (eventually_atTop.2 ⟨max R₀ 3, hT⟩)
+  have h1 : Tendsto (fun η : ℝ ↦ (ENNReal.ofReal (1 + η))⁻¹) (𝓝[>] 0) (𝓝 1) := by
+    simpa using tendsto_inv_iff.2 tendsto_ofReal_one_add
+  have hlim := ENNReal.Tendsto.mul_const h1 (Or.inl one_ne_zero)
+    (b := lowerDensity (densityMeasure w) Λ)
+  rw [one_mul] at hlim
+  exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun η hη ↦ key η hη)
 
 /-- **Lemma 26(a)** (p. 890). -/
 theorem lemma26a {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
     (h : IsWeakLimit φ w Λ φ' w' Λ') (hD : upperDensity (densityMeasure w) Λ < criticalDensity) :
-    upperDensity (densityMeasure w') Λ' < criticalDensity := sorry
+    upperDensity (densityMeasure w') Λ' < criticalDensity :=
+  (lemma26_upperDensity_le hφ hΛ h).trans_lt hD
 
 /-- **Lemma 26(b)** (p. 890). -/
 theorem lemma26b {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (hΛ : IsRhoSeparated (densityMeasure w) Λ)
     (h : IsWeakLimit φ w Λ φ' w' Λ') (hD : criticalDensity < lowerDensity (densityMeasure w) Λ) :
-    criticalDensity < lowerDensity (densityMeasure w') Λ' := sorry
+    criticalDensity < lowerDensity (densityMeasure w') Λ' :=
+  hD.trans_le (lemma26_lowerDensity_le hφ hΛ h)
 
 /-! ## Normal families for converging weights -/
 
