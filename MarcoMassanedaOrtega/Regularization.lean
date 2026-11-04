@@ -1,5 +1,6 @@
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Bridge
+import MarcoMassanedaOrtega.Regularization.Kernel
 
 /-!
 # M08 (part 1) — Regularisation of the weight: Theorem 14 and Remark 5 (paper, pp. 876–879)
@@ -40,24 +41,252 @@ def smoothingPot (μ : Measure ℂ) (z : ℂ) : ℝ :=
 
 variable {μ : Measure ℂ} {Cd : ℝ≥0}
 
+/-- The dyadic index `⌊log₂ ρ(ζ)⌋`, so that `s(ζ) = 2^{index - 1}`. -/
+def smoothingIndex (μ : Measure ℂ) (ζ : ℂ) : ℤ :=
+  ⌊Real.logb 2 (massRadius μ ζ)⌋
+
+/-- The piece `A_k = {ζ : ⌊log₂ ρ(ζ)⌋ = k}`, on which `s ≡ 2^{k-1}`. -/
+def dyadicPiece (μ : Measure ℂ) (k : ℤ) : Set ℂ :=
+  smoothingIndex μ ⁻¹' {k}
+
+theorem smoothingRadius_eq_of_mem {k : ℤ} {ζ : ℂ} (hζ : ζ ∈ dyadicPiece μ k) :
+    smoothingRadius μ ζ = (2 : ℝ) ^ (k - 1) := by
+  have h : smoothingIndex μ ζ = k := hζ
+  unfold smoothingRadius
+  rw [← h]
+  rfl
+
+theorem smoothingRadius_pos (ζ : ℂ) : 0 < smoothingRadius μ ζ :=
+  zpow_pos two_pos _
+
 theorem smoothingRadius_bounds (hμ : IsDoublingMeasure μ Cd) (ζ : ℂ) :
-    massRadius μ ζ / 4 < smoothingRadius μ ζ ∧ smoothingRadius μ ζ ≤ massRadius μ ζ / 2 := sorry
+    massRadius μ ζ / 4 < smoothingRadius μ ζ ∧ smoothingRadius μ ζ ≤ massRadius μ ζ / 2 := by
+  have hρ := hμ.massRadius_pos ζ
+  set k := ⌊Real.logb 2 (massRadius μ ζ)⌋ with hk
+  have h1 : (2 : ℝ) ^ (k : ℝ) ≤ massRadius μ ζ := by
+    rw [← Real.le_logb_iff_rpow_le one_lt_two hρ]
+    exact Int.floor_le _
+  have h2 : massRadius μ ζ < (2 : ℝ) ^ ((k : ℝ) + 1) := by
+    rw [← Real.logb_lt_iff_lt_rpow one_lt_two hρ]
+    exact Int.lt_floor_add_one _
+  have e : smoothingRadius μ ζ = (2 : ℝ) ^ (k : ℝ) / 2 := by
+    unfold smoothingRadius
+    rw [← hk, zpow_sub₀ two_ne_zero, zpow_one, Real.rpow_intCast]
+  rw [Real.rpow_add_one two_ne_zero] at h2
+  rw [e]
+  constructor <;> linarith
+
+theorem measurable_smoothingIndex (hμ : IsDoublingMeasure μ Cd) :
+    Measurable (smoothingIndex μ) :=
+  Int.measurable_floor.comp
+    ((Real.measurable_log.div_const _).comp hμ.continuous_massRadius.measurable)
 
 theorem measurable_smoothingRadius (hμ : IsDoublingMeasure μ Cd) :
-    Measurable (smoothingRadius μ) := sorry
+    Measurable (smoothingRadius μ) :=
+  (measurable_from_top (f := fun k : ℤ ↦ (2 : ℝ) ^ (k - 1))).comp
+    (measurable_smoothingIndex hμ)
+
+theorem measurableSet_dyadicPiece (hμ : IsDoublingMeasure μ Cd) (k : ℤ) :
+    MeasurableSet (dyadicPiece μ k) :=
+  measurable_smoothingIndex hμ (measurableSet_singleton k)
+
+theorem pairwiseDisjoint_dyadicPiece (μ : Measure ℂ) (T : Set ℤ) :
+    T.Pairwise (Function.onFun Disjoint (dyadicPiece μ)) := fun _ _ _ _ hij ↦
+  Disjoint.preimage _ (disjoint_singleton.2 hij)
+
+/-- **Lemma A** (closed form): if `|x - ζ| ≤ s(ζ)` then `ρ(ζ) ≤ 2ρ(x)`, `2ρ(x) ≤ 3ρ(ζ)`,
+`ρ(x) < 6 s(ζ)` and `s(ζ) ≤ ρ(x)`. -/
+theorem smoothingRadius_local (hμ : IsDoublingMeasure μ Cd) {x ζ : ℂ}
+    (h : dist x ζ ≤ smoothingRadius μ ζ) :
+    massRadius μ ζ ≤ 2 * massRadius μ x ∧ 2 * massRadius μ x ≤ 3 * massRadius μ ζ ∧
+      massRadius μ x < 6 * smoothingRadius μ ζ ∧ smoothingRadius μ ζ ≤ massRadius μ x := by
+  have hL := hμ.lipschitzWith_massRadius.dist_le_mul x ζ
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, abs_le] at hL
+  obtain ⟨h1, h2⟩ := smoothingRadius_bounds hμ ζ
+  refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-- **Finiteness of the relevant pieces**: on a bounded set only finitely many dyadic indices
+occur among the `ζ` whose smoothing disc reaches it. -/
+theorem exists_finset_smoothingIndex (hμ : IsDoublingMeasure μ Cd) (R : ℝ) :
+    ∃ F : Finset ℤ, ∀ x ∈ closedBall (0 : ℂ) R, ∀ ζ : ℂ, dist x ζ ≤ smoothingRadius μ ζ →
+      smoothingIndex μ ζ ∈ F := by
+  rcases lt_or_ge R 0 with hR | hR
+  · refine ⟨∅, fun x hx ↦ ?_⟩
+    rw [mem_closedBall] at hx
+    exact absurd (dist_nonneg.trans hx) (not_le.2 hR)
+  obtain ⟨x₁, -, hmin⟩ := (isCompact_closedBall (0 : ℂ) R).exists_isMinOn
+    (nonempty_closedBall.2 hR) hμ.continuous_massRadius.continuousOn
+  set m := massRadius μ x₁
+  have hm : 0 < m := hμ.massRadius_pos x₁
+  set M := massRadius μ 0 + R
+  refine ⟨Finset.Icc ⌊Real.logb 2 (2 / 3 * m)⌋ ⌊Real.logb 2 (2 * M)⌋, fun x hx ζ hζ ↦ ?_⟩
+  obtain ⟨h1, h2, -, -⟩ := smoothingRadius_local hμ hζ
+  have hxm : m ≤ massRadius μ x := hmin hx
+  have hxM : massRadius μ x ≤ M := by
+    have hL := hμ.lipschitzWith_massRadius.dist_le_mul x 0
+    rw [NNReal.coe_one, one_mul, Real.dist_eq, abs_le] at hL
+    rw [mem_closedBall, dist_zero_right] at hx
+    rw [dist_zero_right] at hL
+    linarith [hL.2]
+  rw [Finset.mem_Icc]
+  constructor
+  · exact Int.floor_le_floor (Real.logb_le_logb_of_le one_lt_two (by positivity) (by linarith))
+  · exact Int.floor_le_floor (Real.logb_le_logb_of_le one_lt_two (hμ.massRadius_pos ζ)
+      (by linarith))
+
+/-- Decomposition of a lintegral along the pieces. -/
+theorem lintegral_eq_sum_dyadicPiece (hμ : IsDoublingMeasure μ Cd) {F : Finset ℤ}
+    {f : ℂ → ℝ≥0∞} (hf : ∀ ζ, f ζ ≠ 0 → smoothingIndex μ ζ ∈ F) :
+    ∫⁻ ζ, f ζ ∂μ = ∑ k ∈ F, ∫⁻ ζ in dyadicPiece μ k, f ζ ∂μ := by
+  rw [← lintegral_biUnion_finset (pairwiseDisjoint_dyadicPiece μ _)
+    (fun k _ ↦ measurableSet_dyadicPiece hμ k)]
+  refine (setLIntegral_eq_of_support_subset fun ζ hζ ↦ ?_).symm
+  exact mem_biUnion (hf ζ hζ) rfl
+
+/-- Decomposition of a Bochner integral along the pieces. -/
+theorem integral_eq_sum_dyadicPiece {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hμ : IsDoublingMeasure μ Cd) {F : Finset ℤ} {f : ℂ → E}
+    (hf : ∀ ζ, f ζ ≠ 0 → smoothingIndex μ ζ ∈ F)
+    (hint : ∀ k ∈ F, IntegrableOn f (dyadicPiece μ k) μ) :
+    ∫ ζ, f ζ ∂μ = ∑ k ∈ F, ∫ ζ in dyadicPiece μ k, f ζ ∂μ := by
+  rw [← integral_biUnion_finset F (fun k _ ↦ measurableSet_dyadicPiece hμ k)
+    (pairwiseDisjoint_dyadicPiece μ _) hint]
+  refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun ζ hζ ↦ ?_).symm
+  by_contra hne
+  exact hζ (mem_biUnion (hf ζ hne) rfl)
 
 /-! ## The smoothed density -/
 
-theorem smoothedDens_nonneg (x : ℂ) : 0 ≤ smoothedDens μ x := sorry
+theorem smoothedDens_nonneg (x : ℂ) : 0 ≤ smoothedDens μ x := ENNReal.toReal_nonneg
+
+theorem measurable_smoothedKernel (hμ : IsDoublingMeasure μ Cd) :
+    Measurable (fun p : ℂ × ℂ ↦ OC.bumpKernel (smoothingRadius μ p.2) (p.1 - p.2)) := by
+  have : Measurable (fun p : ℂ × ℂ ↦
+      Function.uncurry OC.bumpKernel (smoothingRadius μ p.2, p.1 - p.2)) :=
+    OC.measurable_bumpKernel.comp
+      (((measurable_smoothingRadius hμ).comp measurable_snd).prodMk
+        (measurable_fst.sub measurable_snd))
+  exact this
+
+/-- `W(x) ≤ 144/(π ρ(x)²)`; in particular `W(x) < ∞`. -/
+theorem smoothedDensity_le (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    OC.smoothedDensity μ (smoothingRadius μ) x ≤
+      ENNReal.ofReal (144 / (Real.pi * massRadius μ x ^ 2)) := by
+  have hρ := hμ.massRadius_pos x
+  unfold OC.smoothedDensity
+  calc ∫⁻ ζ, ENNReal.ofReal (OC.bumpKernel (smoothingRadius μ ζ) (x - ζ)) ∂μ
+      ≤ ∫⁻ ζ, (ball x (massRadius μ x)).indicator
+          (fun _ ↦ ENNReal.ofReal (144 / (Real.pi * massRadius μ x ^ 2))) ζ ∂μ := by
+        refine lintegral_mono fun ζ ↦ ?_
+        have hs := smoothingRadius_pos (μ := μ) ζ
+        by_cases hd : dist x ζ < smoothingRadius μ ζ
+        · obtain ⟨-, -, h3, h4⟩ := smoothingRadius_local hμ hd.le
+          rw [indicator_of_mem (by rw [mem_ball, dist_comm]; linarith)]
+          refine ENNReal.ofReal_le_ofReal ?_
+          refine (OC.bumpKernel_le hs _).trans ?_
+          have hi : (ball (0 : ℂ) (smoothingRadius μ ζ)).indicator 1 (x - ζ) ≤ (1 : ℝ) := by
+            by_cases hm : x - ζ ∈ ball (0 : ℂ) (smoothingRadius μ ζ)
+            · rw [indicator_of_mem hm, Pi.one_apply]
+            · rw [indicator_of_notMem hm]; exact zero_le_one
+          have hπ := Real.pi_pos
+          calc 4 / (Real.pi * smoothingRadius μ ζ ^ 2) *
+                (ball (0 : ℂ) (smoothingRadius μ ζ)).indicator 1 (x - ζ)
+              ≤ 4 / (Real.pi * smoothingRadius μ ζ ^ 2) * 1 := by gcongr
+            _ ≤ 144 / (Real.pi * massRadius μ x ^ 2) := by
+                rw [mul_one, div_le_div_iff₀ (by positivity) (by positivity)]
+                have h36 : massRadius μ x ^ 2 ≤ 36 * smoothingRadius μ ζ ^ 2 := by nlinarith
+                nlinarith [mul_le_mul_of_nonneg_left h36 hπ.le]
+        · rw [OC.bumpKernel_eq_zero hs (by rw [← dist_eq_norm]; exact not_lt.1 hd),
+            ENNReal.ofReal_zero]
+          exact zero_le
+    _ = ENNReal.ofReal (144 / (Real.pi * massRadius μ x ^ 2)) := by
+        rw [lintegral_indicator_const measurableSet_ball, hμ.measure_ball_massRadius, mul_one]
+
+theorem smoothedDensity_ne_top (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    OC.smoothedDensity μ (smoothingRadius μ) x ≠ ∞ :=
+  ne_top_of_le_ne_top ENNReal.ofReal_ne_top (smoothedDensity_le hμ x)
+
+theorem ofReal_smoothedDens (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    ENNReal.ofReal (smoothedDens μ x) = OC.smoothedDensity μ (smoothingRadius μ) x :=
+  ENNReal.ofReal_toReal (smoothedDensity_ne_top hμ x)
+
+theorem densityMeasure_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
+    densityMeasure (smoothedDens μ) =
+      volume.withDensity (OC.smoothedDensity μ (smoothingRadius μ)) := by
+  unfold densityMeasure
+  simp_rw [ofReal_smoothedDens hμ]
 
 theorem contDiff_smoothedDens (hμ : IsDoublingMeasure μ Cd) :
     ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ) := sorry
 
+/-- `W(x) ≥ (π ρ(x)²)⁻¹ μ(D(x, ρ(x)/10))`. -/
+theorem smoothedDensity_ge (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
+    ENNReal.ofReal (1 / (Real.pi * massRadius μ x ^ 2)) * μ (ball x (1 / 10 * massRadius μ x)) ≤
+      OC.smoothedDensity μ (smoothingRadius μ) x := by
+  have hρ := hμ.massRadius_pos x
+  unfold OC.smoothedDensity
+  rw [← lintegral_indicator_const measurableSet_ball]
+  refine lintegral_mono fun ζ ↦ ?_
+  by_cases hζ : ζ ∈ ball x (1 / 10 * massRadius μ x)
+  · rw [indicator_of_mem hζ]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [mem_ball, dist_comm] at hζ
+    have hL := hμ.lipschitzWith_massRadius.dist_le_mul x ζ
+    rw [NNReal.coe_one, one_mul, Real.dist_eq, abs_le] at hL
+    obtain ⟨h1, h2⟩ := smoothingRadius_bounds hμ ζ
+    have hs := smoothingRadius_pos (μ := μ) ζ
+    have hin : x - ζ ∈ ball (0 : ℂ) (smoothingRadius μ ζ / 2) := by
+      rw [mem_ball, dist_zero_right, ← dist_eq_norm]
+      linarith
+    refine le_trans ?_ (OC.le_bumpKernel hs (x - ζ))
+    rw [indicator_of_mem hin, Pi.one_apply, mul_one]
+    have hπ := Real.pi_pos
+    have hsρ : smoothingRadius μ ζ ≤ massRadius μ x := by linarith
+    exact one_div_le_one_div_of_le (by positivity) (by gcongr)
+  · rw [indicator_of_notMem hζ]
+    exact zero_le
+
 /-- `w ≃ ρ_μ⁻²`, with constants depending only on `Cd`. -/
 theorem smoothedDens_bounds (Cd : ℝ≥0) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ x : ℂ,
-      K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x ∧ smoothedDens μ x ≤ K / massRadius μ x ^ 2 :=
-  sorry
+      K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x ∧ smoothedDens μ x ≤ K / massRadius μ x ^ 2 := by
+  obtain ⟨γ, A, hγ, -, hA, hball⟩ := measure_rhoBall_bounds Cd
+  set c₀ := A⁻¹ * min ((1 / 10 : ℝ) ^ γ) ((1 / 10 : ℝ) ^ (1 / γ)) with hc₀def
+  have hc₀ : 0 < c₀ := by positivity
+  have hπ := Real.pi_pos
+  set K := max 1 (max (144 / Real.pi) (Real.pi / c₀)) with hKdef
+  refine ⟨K, le_max_left _ _, fun μ hμ x ↦ ?_⟩
+  have hρ := hμ.massRadius_pos x
+  have hW := smoothedDensity_ne_top hμ x
+  constructor
+  · have h1 : ENNReal.ofReal c₀ ≤ μ (ball x (1 / 10 * massRadius μ x)) :=
+      (hball μ hμ x (1 / 10) (by norm_num)).1
+    have h3 : ENNReal.ofReal (c₀ / (Real.pi * massRadius μ x ^ 2)) ≤
+        OC.smoothedDensity μ (smoothingRadius μ) x := by
+      calc ENNReal.ofReal (c₀ / (Real.pi * massRadius μ x ^ 2))
+          = ENNReal.ofReal (1 / (Real.pi * massRadius μ x ^ 2)) * ENNReal.ofReal c₀ := by
+            rw [← ENNReal.ofReal_mul (by positivity)]
+            congr 1
+            ring
+        _ ≤ ENNReal.ofReal (1 / (Real.pi * massRadius μ x ^ 2)) *
+            μ (ball x (1 / 10 * massRadius μ x)) := by gcongr
+        _ ≤ _ := smoothedDensity_ge hμ x
+    have h4 : c₀ / (Real.pi * massRadius μ x ^ 2) ≤ smoothedDens μ x :=
+      (ENNReal.ofReal_le_iff_le_toReal hW).1 h3
+    refine le_trans ?_ h4
+    have hK : Real.pi / c₀ ≤ K := le_max_of_le_right (le_max_right _ _)
+    have hKinv : K⁻¹ ≤ c₀ / Real.pi := by
+      rw [← inv_div]
+      exact inv_anti₀ (by positivity) hK
+    calc K⁻¹ / massRadius μ x ^ 2 ≤ c₀ / Real.pi / massRadius μ x ^ 2 := by gcongr
+      _ = c₀ / (Real.pi * massRadius μ x ^ 2) := by rw [div_div]
+  · have h1 : smoothedDens μ x ≤ 144 / (Real.pi * massRadius μ x ^ 2) :=
+      ENNReal.toReal_le_of_le_ofReal (by positivity) (smoothedDensity_le hμ x)
+    refine h1.trans ?_
+    have hK : 144 / Real.pi ≤ K := le_max_of_le_right (le_max_left _ _)
+    calc 144 / (Real.pi * massRadius μ x ^ 2) = 144 / Real.pi / massRadius μ x ^ 2 := by
+          rw [div_div]
+      _ ≤ K / massRadius μ x ^ 2 := by gcongr
 
 /-- `|∇w| ≲ ρ_μ⁻³` and `|∇²w| ≲ ρ_μ⁻⁴`, with constants depending only on `Cd` (the second bound
 is used for Lemma 16, M20). -/
@@ -97,12 +326,103 @@ theorem massRadius_smoothed (Cd : ℝ≥0) :
 theorem continuous_smoothingPot (hμ : IsDoublingMeasure μ Cd) : Continuous (smoothingPot μ) :=
   sorry
 
-theorem smoothingPot_nonneg (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : 0 ≤ smoothingPot μ z := sorry
+theorem ae_ne_of_isDoublingMeasure (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : ∀ᵐ ζ ∂μ, ζ ≠ z := by
+  rw [ae_iff]
+  simpa using hμ.measure_singleton z
+
+theorem measurable_smoothingPot_integrand (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Measurable (fun ζ ↦ OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) := by
+  have : Measurable (fun ζ ↦ Function.uncurry OC.bumpPot (smoothingRadius μ ζ, z - ζ)) :=
+    OC.measurable_bumpPot.comp
+      ((measurable_smoothingRadius hμ).prodMk (measurable_const.sub measurable_id))
+  exact this
+
+theorem smoothingPot_integrand_nonneg (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    0 ≤ᵐ[μ] fun ζ ↦ OC.bumpPot (smoothingRadius μ ζ) (z - ζ) := by
+  filter_upwards [ae_ne_of_isDoublingMeasure hμ z] with ζ hζ
+  exact OC.bumpPot_nonneg (smoothingRadius_pos ζ) (sub_ne_zero.2 hζ.symm)
+
+theorem smoothingPot_nonneg (hμ : IsDoublingMeasure μ Cd) (z : ℂ) : 0 ≤ smoothingPot μ z :=
+  integral_nonneg_of_ae (smoothingPot_integrand_nonneg hμ z)
+
+/-- `∫ G_{s(ζ)}(z - ζ) dμ(ζ) ≤ C(Cd)`, by Lemma 5(a). -/
+theorem exists_lintegral_bumpPot_le (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ,
+      ∫⁻ ζ, ENNReal.ofReal (OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) ∂μ ≤ ENNReal.ofReal C := by
+  obtain ⟨C₅, hC₅, h5⟩ := lemma5a Cd
+  obtain ⟨C₀, hC₀, hb⟩ := OC.exists_bumpPot_le
+  have hπ := Real.pi_pos
+  refine ⟨(2 * Real.pi)⁻¹ * C₅ + (4 * Real.pi)⁻¹ * C₀ + 1, by positivity, fun μ hμ z ↦ ?_⟩
+  have hρ := hμ.massRadius_pos z
+  set B := ball z (massRadius μ z) with hBdef
+  calc ∫⁻ ζ, ENNReal.ofReal (OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) ∂μ
+      ≤ ∫⁻ ζ, B.indicator (fun ζ ↦ ENNReal.ofReal ((2 * Real.pi)⁻¹) *
+          ENNReal.ofReal (Real.log (2 * massRadius μ z / dist z ζ)) +
+            ENNReal.ofReal ((4 * Real.pi)⁻¹ * C₀)) ζ ∂μ := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_ne_of_isDoublingMeasure hμ z] with ζ hζz
+        have hne : z - ζ ≠ 0 := sub_ne_zero.2 hζz.symm
+        have hs := smoothingRadius_pos (μ := μ) ζ
+        by_cases hd : dist z ζ < smoothingRadius μ ζ
+        · obtain ⟨-, -, -, h4⟩ := smoothingRadius_local hμ hd.le
+          have hζB : ζ ∈ B := by rw [hBdef, mem_ball, dist_comm]; linarith
+          rw [indicator_of_mem hζB]
+          have hdpos : 0 < dist z ζ := dist_pos.2 hζz.symm
+          have hbnd := hb _ hs (z - ζ) hne (by rwa [← dist_eq_norm])
+          rw [← dist_eq_norm] at hbnd
+          have hlog : Real.log (smoothingRadius μ ζ ^ 2 / dist z ζ ^ 2) ≤
+              2 * Real.log (2 * massRadius μ z / dist z ζ) := by
+            rw [← div_pow, Real.log_pow]
+            push_cast
+            gcongr
+            linarith
+          calc ENNReal.ofReal (OC.bumpPot (smoothingRadius μ ζ) (z - ζ))
+              ≤ ENNReal.ofReal ((2 * Real.pi)⁻¹ * Real.log (2 * massRadius μ z / dist z ζ) +
+                  (4 * Real.pi)⁻¹ * C₀) := by
+                refine ENNReal.ofReal_le_ofReal (hbnd.trans (le_of_eq_of_le rfl ?_))
+                have e : (2 * Real.pi)⁻¹ = (4 * Real.pi)⁻¹ * 2 := by field_simp; norm_num
+                rw [e]
+                have h4π : 0 ≤ (4 * Real.pi)⁻¹ := by positivity
+                nlinarith [mul_le_mul_of_nonneg_left hlog h4π]
+            _ ≤ ENNReal.ofReal ((2 * Real.pi)⁻¹ * Real.log (2 * massRadius μ z / dist z ζ)) +
+                  ENNReal.ofReal ((4 * Real.pi)⁻¹ * C₀) := ENNReal.ofReal_add_le
+            _ = _ := by rw [ENNReal.ofReal_mul (by positivity)]
+        · rw [OC.bumpPot_eq_zero hs (by rw [← dist_eq_norm]; exact not_lt.1 hd),
+            ENNReal.ofReal_zero]
+          exact zero_le
+    _ = ENNReal.ofReal ((2 * Real.pi)⁻¹) *
+          ∫⁻ ζ in B, ENNReal.ofReal (Real.log (2 * massRadius μ z / dist z ζ)) ∂μ +
+          ENNReal.ofReal ((4 * Real.pi)⁻¹ * C₀) * μ B := by
+        rw [lintegral_indicator measurableSet_ball, lintegral_add_right _ measurable_const,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_const]
+    _ ≤ ENNReal.ofReal ((2 * Real.pi)⁻¹) * (ENNReal.ofReal C₅ * μ B) +
+          ENNReal.ofReal ((4 * Real.pi)⁻¹ * C₀) * μ B := by
+        gcongr
+        exact h5 μ hμ z _ hρ
+    _ = ENNReal.ofReal ((2 * Real.pi)⁻¹ * C₅ + (4 * Real.pi)⁻¹ * C₀) := by
+        rw [hμ.measure_ball_massRadius, mul_one, mul_one, ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    _ ≤ ENNReal.ofReal ((2 * Real.pi)⁻¹ * C₅ + (4 * Real.pi)⁻¹ * C₀ + 1) :=
+        ENNReal.ofReal_le_ofReal (by linarith)
+
+theorem integrable_smoothingPot_integrand (hμ : IsDoublingMeasure μ Cd) (z : ℂ) :
+    Integrable (fun ζ ↦ OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) μ := by
+  obtain ⟨C, -, h⟩ := exists_lintegral_bumpPot_le Cd
+  exact ⟨(measurable_smoothingPot_integrand hμ z).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (smoothingPot_integrand_nonneg hμ z)).2
+      ((h μ hμ z).trans_lt ENNReal.ofReal_lt_top)⟩
 
 /-- `V ≤ C(Cd)` (the estimate `|ψ - φ| ≤ C` of Theorem 14), by Lemma 5(a). -/
 theorem smoothingPot_le (Cd : ℝ≥0) :
-    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ, smoothingPot μ z ≤ C :=
-  sorry
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z : ℂ, smoothingPot μ z ≤ C := by
+  obtain ⟨C, hC, h⟩ := exists_lintegral_bumpPot_le Cd
+  refine ⟨C, hC, fun μ hμ z ↦ ?_⟩
+  have h1 : ENNReal.ofReal (smoothingPot μ z) ≤
+      ∫⁻ ζ, ENNReal.ofReal (OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) ∂μ := by
+    unfold smoothingPot OC.localPot
+    rw [ofReal_integral_eq_lintegral_ofReal (integrable_smoothingPot_integrand hμ z)
+      (smoothingPot_integrand_nonneg hμ z)]
+  exact (ENNReal.ofReal_le_ofReal_iff hC.le).1 (h1.trans (h μ hμ z))
 
 /-- **`ΔV = w dm - μ`** in the sense of distributions. -/
 theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ : ℂ → ℝ}
