@@ -21,7 +21,11 @@ import MarcoMassanedaOrtega.Corona
 import MarcoMassanedaOrtega.Partition
 import MarcoMassanedaOrtega.Partition.Coarse
 import MarcoMassanedaOrtega.Partition.Fine
+import MarcoMassanedaOrtega.CellPotentials.Geometry
+import MarcoMassanedaOrtega.CellPotentials.Kernel
+import MarcoMassanedaOrtega.CellPotentials.Tame
 import MarcoMassanedaOrtega.CellPotentials
+import MarcoMassanedaOrtega.Discretization.OneCell
 import MarcoMassanedaOrtega.Discretization
 import MarcoMassanedaOrtega.Local.MeanValue
 import MarcoMassanedaOrtega.Local.LogEstimates
