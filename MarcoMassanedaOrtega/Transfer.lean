@@ -29,8 +29,6 @@ structure IsComparableWeight (φ : ℂ → ℝ) (μ : Measure ℂ) (ψ : ℂ →
   massRadius_le : ∀ z, massRadius ν z ≤ C * massRadius μ z
   le_massRadius : ∀ z, massRadius μ z ≤ C * massRadius ν z
 
-theorem zero_le_massRadius (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
-
 namespace IsComparableWeight
 
 variable {φ ψ : ℂ → ℝ} {μ ν : Measure ℂ} {C : ℝ}
@@ -74,10 +72,6 @@ theorem isFiniteUnionRhoSeparated_iff_of_massRadius_le {μ ν : Measure ℂ} {C 
     (Λ : Set ℂ) : IsFiniteUnionRhoSeparated ν Λ ↔ IsFiniteUnionRhoSeparated μ Λ := sorry
 
 /-! ## Comparable measures -/
-
-/-- A larger measure has a smaller mass radius. -/
-theorem massRadius_antitone_measure {μ ν : Measure ℂ} (h : μ ≤ ν) {z : ℂ}
-    (hz : ∃ r : ℝ, 0 < r ∧ 1 ≤ μ (ball z r)) : massRadius ν z ≤ massRadius μ z := sorry
 
 /-- Comparable measures `a μ ≤ ν ≤ b μ` (with `μ` doubling) have comparable mass radii, with a
 constant depending only on `Cd, a, b`. -/

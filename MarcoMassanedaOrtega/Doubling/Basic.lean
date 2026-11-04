@@ -25,13 +25,8 @@ namespace MMO
 
 /-! ## `ρ` and doubling for arbitrary measures
 
-These facts need no doubling (or hold for every scaling factor).  They are the canonical versions
-of statements that downstream scaffolds currently declare themselves (`Local.lean`,
-`Transfer.lean`, `Peak.lean`).  To avoid a clash of names while those copies exist, they live
-in the **temporary namespace `MMO.Canonical`**; the reconciliation pass deletes the downstream
-copies and this namespace (blueprint `M02_Doubling.md` §6). -/
-
-namespace Canonical
+These facts need no doubling (or hold for every scaling factor).  They are used by M07, M08, M09
+and later modules. -/
 
 /-- `ρ ≥ 0` for every measure (`massRadius` is an infimum of positive radii, `sInf ∅ = 0`). -/
 theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
@@ -58,7 +53,6 @@ theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWit
 theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {c : ℝ} (hc : 0 < c) : IsDoublingWeight (fun z ↦ c * φ z) (ENNReal.ofReal c • μ) := sorry
 
-end Canonical
 
 /-! ## Qualitative facts -/
 

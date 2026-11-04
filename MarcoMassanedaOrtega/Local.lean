@@ -42,19 +42,6 @@ theorem fockNorm_add_le {φ : ℂ → ℝ} (μ : Measure ℂ) {p : ℝ≥0∞} (
     {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g) :
     fockNorm φ μ p (fun z ↦ f z + g z) ≤ fockNorm φ μ p f + fockNorm φ μ p g := sorry
 
-/-! ## `ρ` for an arbitrary measure -/
-
-theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
-
-/-- `ρ` is 1-Lipschitz for **every** measure (no doubling needed): if `μ(D(w, r)) ≥ 1` then
-`μ(D(z, r + |z - w|)) ≥ 1`; if no disc around `w` has mass `≥ 1`, neither has any disc around `z`,
-and both radii are `0`. -/
-theorem massRadius_le_add_dist (μ : Measure ℂ) (z w : ℂ) :
-    massRadius μ z ≤ massRadius μ w + dist z w := sorry
-
-/-- `ρ` is continuous for every measure (so `sigmaMeasure μ` has a measurable density). -/
-theorem continuous_massRadius_any (μ : Measure ℂ) : Continuous (massRadius μ) := sorry
-
 /-! ## The local logarithmic potential and Lemma 13 -/
 
 /-- The logarithmic potential of `μ|D(z,R)`:

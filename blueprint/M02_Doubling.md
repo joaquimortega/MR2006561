@@ -5,7 +5,7 @@ vendored `OrtegaCerdaMultipliers`).
 
 **Paper:** p. 868 (Definition 5, Lemma 1, Remark 1 (4), (5)), p. 869 ((6), Lemma 2, Corollary 3).
 
-**Statements covered:** in the temporary namespace `Canonical` (facts for an arbitrary measure, §2.9 and §6):
+**Statements covered:** facts for an arbitrary measure (§2.9 and §6):
 `massRadius_nonneg`, `massRadius_le_add_dist`, `continuous_massRadius_any`, `massRadius_antitone_measure`,
 `isDoublingWith_smul`, `IsDoublingWeight.const_mul`;
 `IsDoublingWeight.isDoublingMeasure`, `IsDoublingWeight.exists_isDoublingMeasure`;
@@ -58,7 +58,7 @@ top level: `measure_ball_le_rpow`, `rpow_le_measure_ball`, `lemma1`, `measure_rh
 continuity, `remark1_five`), M06–M10 (`massRadius_comparison`, `corollary3`, `measure_rhoBall_bounds`), M11
 (`lipschitzWith_massRadius`), M12 (`remark1_five` for limit weights), M14/M19 (`massRadius_smul_comparison`),
 M21 (`massRadius_comparison`); `qdist_triangle` replaces the triangle inequality of `d_φ` (proofs of Theorems 14 and
-18, TeX l. 1296–1299 and 1638); the `Canonical` facts are used by M07 (`Local.lean`), M08 (`Transfer.lean`), M09
+18, TeX l. 1296–1299 and 1638); the facts for arbitrary measures are used by M07 (`Local.lean`), M08 (`Transfer.lean`), M09
 (`Peak.lean`), M11 and M14, which currently declare their own copies (§6).
 
 ---
@@ -138,7 +138,7 @@ Throughout §2.1 "μ is a positive doubling measure non-identically zero" (p. 86
 7. **Additions** (not pre-agreed, for downstream convenience): `mono`, `sigmaFinite`, `measure_ball_two_pow_le`,
    `reverse_doubling`, `reverse_doubling_pow`, `measure_closedBall_eq`, `continuous_measure_ball`,
    `measure_rhoBall_one`, `one_le_measure_ball_iff`; after review rv1: `qdist_triangle` (finding 4) and the six
-   `Canonical` facts (finding 6, item 9).
+   facts for arbitrary measures (finding 6, item 9).
 8. **Changes after review rv1 (finding 5).** `measure_ball_le_rpow`, `rpow_le_measure_ball`, `lemma1`,
    `massRadius_comparison` and `corollary3` export `1 ≤ A` instead of `0 < A` (strictly stronger; the constants of §3
    are `≥ 1`, and every downstream use of `A_c` needs `A_c ≥ 1`). Callers that need `0 < A` get it by
@@ -147,7 +147,7 @@ Throughout §2.1 "μ is a positive doubling measure non-identically zero" (p. 86
    `massRadius_antitone_measure`, `isDoublingWith_smul`, `IsDoublingWeight.const_mul` hold without doubling (or for
    every scaling factor). These are the **canonical versions**; M07, M08 and M09 declare copies with the same names
    and signatures. Since Lean rejects a second declaration of the same name, the canonical versions live for now in
-   the temporary namespace `MMO.Canonical`; the reconciliation pass deletes the downstream copies and the namespace
+   namespace `MMO` (the downstream copies were removed in the reconciliation pass
    (mapping table in §6).
 
 ## 3. Constants (all depend only on `Cd`)
@@ -174,7 +174,7 @@ Throughout §2.1 "μ is a positive doubling measure non-identically zero" (p. 86
 Notation: `B(x,r) = ball x r`, `ρ = massRadius μ`, `d = dist z ζ = |z − ζ|`, `t = qdist μ z ζ = d/ρ(z)`,
 `S_x := {r : ℝ | 0 < r ∧ 1 ≤ μ(B(x,r))}` (so `ρ(x) = sInf S_x`). `h : IsDoublingMeasure μ Cd` is fixed in §4.1–4.3.
 
-### 4.0 Facts for an arbitrary measure (namespace `Canonical`)
+### 4.0 Facts for an arbitrary measure 
 
 No doubling, finiteness or nonvanishing of `μ` is assumed in this subsection. Every `S_x` is bounded below by `0`
 (`BddBelow S_x := ⟨0, fun r hr ↦ hr.1.le⟩`), and `S_x` may be empty, in which case `ρ(x) = sInf ∅ = 0`
@@ -312,9 +312,9 @@ continuity from below along radii `< ρ(z)`, `μ(closedBall z ρ) ≥ 1` by cont
 `ρ(z) ≤ r`, then `B(z,ρ(z)) ⊆ B(z,r)`, so `1 = μ(B(z,ρ(z))) ≤ μ(B(z,r))` (4.2.2), contradicting `< 1`.
 **`one_le_measure_ball_iff`:** the negation of both sides (`not_lt`).
 
-**4.2.4 `lipschitzWith_massRadius`** `:= LipschitzWith.of_le_add (Canonical.massRadius_le_add_dist μ)` (§4.0.2; no
+**4.2.4 `lipschitzWith_massRadius`** `:= LipschitzWith.of_le_add (massRadius_le_add_dist μ)` (§4.0.2; no
 doubling needed), or `OC.lipschitzWith_massRadiusM hne`. **`continuous_massRadius`:** `LipschitzWith.continuous`
-(or `Canonical.continuous_massRadius_any μ`).
+(or `continuous_massRadius_any μ`).
 
 **4.2.5 `smul`.** `(c • μ) s = c * μ s` (`Measure.smul_apply`, `smul_eq_mul`).
 Doubling: `c μ(B(z,2r)) ≤ c (Cd μ(B(z,r))) = Cd (c μ(B(z,r)))` (`mul_left_comm`). Nonzero: if `c • μ = 0` then
@@ -441,17 +441,35 @@ combine this with `qdist μ w ζ ≤ R` for bounded `R`.)
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Doubling/Basic.lean`)
 
 ```lean
+import MarcoMassanedaOrtega.Basic
+import MarcoMassanedaOrtega.Bridge
+
+/-!
+# M02 — Doubling measures (paper, §2.1, pp. 868–869): core API
+
+Pre-agreed interface used by all later modules (blueprint `M00_Defs.md` §4, `M02_Doubling.md`).
+Every quantitative statement is *uniform*: its constants depend only on the doubling constant
+`Cd` (and on the explicit parameters).
+
+The qualitative facts (null circles and lines, continuity of `r ↦ μ(D(z,r))`, `μ(D(z,ρ(z))) = 1`)
+are obtained from the vendored local theory `OC.IsLocDoublingM` (global doubling implies local
+doubling, `OC.IsDoubling.isLocallyDoubling`); the quantitative ones (Lemma 1 at all scales,
+reverse doubling, Lemma 2, Corollary 3) are proved directly, with scale-invariant constants.
+The first section collects facts about `ρ` and about doubling that hold for an arbitrary measure.
+See `blueprint/M02_Doubling.md`.
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
 namespace MMO
 
 /-! ## `ρ` and doubling for arbitrary measures
 
-These facts need no doubling (or hold for every scaling factor).  They are the canonical versions
-of statements that downstream scaffolds currently declare themselves (`Local.lean`,
-`Transfer.lean`, `Peak.lean`).  To avoid a clash of names while those copies exist, they live
-in the **temporary namespace `MMO.Canonical`**; the reconciliation pass deletes the downstream
-copies and this namespace (blueprint `M02_Doubling.md` §6). -/
-
-namespace Canonical
+These facts need no doubling (or hold for every scaling factor).  They are used by M07, M08, M09
+and later modules. -/
 
 /-- `ρ ≥ 0` for every measure (`massRadius` is an infimum of positive radii, `sInf ∅ = 0`). -/
 theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
@@ -478,7 +496,6 @@ theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWit
 theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {c : ℝ} (hc : 0 < c) : IsDoublingWeight (fun z ↦ c * φ z) (ENNReal.ofReal c • μ) := sorry
 
-end Canonical
 
 /-! ## Qualitative facts -/
 
@@ -669,27 +686,8 @@ end MMO
 ## 6. Implementation notes
 
 - Suggested private helpers: `hloc`, `hfin`, `hne` as in §2.4 (`exists_one_le_measure_ball`); a real-valued version
-  `measure_ball_toReal_pos`. (`massRadius_nonneg` is public now: `Canonical.massRadius_nonneg`, §4.0.1.)
-- **Canonical versions and downstream copies** (§2.9). The facts of §4.0 are canonical here. The following
-  downstream scaffolds declare copies with the same name and the same signature (copied verbatim from them):
-
-  | canonical (`Doubling/Basic.lean`) | copy to be deleted |
-  |---|---|
-  | `MMO.Canonical.massRadius_nonneg` | `MMO.massRadius_nonneg` (`Local.lean`, M07); also `MMO.zero_le_massRadius` (`Transfer.lean`, M08: other name, same statement) |
-  | `MMO.Canonical.massRadius_le_add_dist` | `MMO.massRadius_le_add_dist` (`Local.lean`) |
-  | `MMO.Canonical.continuous_massRadius_any` | `MMO.continuous_massRadius_any` (`Local.lean`) |
-  | `MMO.Canonical.massRadius_antitone_measure` | `MMO.massRadius_antitone_measure` (`Transfer.lean`) |
-  | `MMO.Canonical.isDoublingWith_smul` | `MMO.isDoublingWith_smul` (`Peak.lean`, M09) |
-  | `MMO.Canonical.IsDoublingWeight.const_mul` | `MMO.IsDoublingWeight.const_mul` (`Peak.lean`) |
-
-  Lean rejects a second declaration of a name already in the environment (`Local.lean` and `Transfer.lean` import
-  this file through `Integrals.lean`, `Peak.lean` through `Multiplier.lean`), hence the temporary namespace.
-  **Reconciliation** (mechanical): delete the six copies downstream, delete the lines `namespace Canonical` and
-  `end Canonical` here (the names become `MMO.massRadius_nonneg`, …, so every downstream reference resolves
-  unchanged), and replace `zero_le_massRadius` by `massRadius_nonneg`. Similarly, M07's `Local.lean` declares
-  `exists_subseq_tendstoLocallyUniformly_of_bounded`, which is proved in M01 (`Foundations/NormalFamily.lean`) as
-  `exists_subseq_tendstoLocallyUniformly_of_bounded_closedBall` (same hypotheses), and M18's
-  `corollary7_symm` is M03's `corollary7'` (same statement).
+  `measure_ball_toReal_pos`. (`massRadius_nonneg` is public now: `massRadius_nonneg`, §4.0.1.)
+- **Facts for arbitrary measures** (§2.9). The facts of §4.0 live here; the duplicate declarations that M07 (`Local.lean`), M08 (`Transfer.lean`, where `zero_le_massRadius` was renamed `massRadius_nonneg`) and M09 (`Peak.lean`) had made were deleted in the reconciliation pass (2026-11-04).
 - `IsDoublingWith μ Cd` unfolds to the body of `OC.IsDoubling μ`, so `⟨Cd, h.doublingWith⟩ : OC.IsDoubling μ` should
   typecheck by `exact`; if elaboration complains, use `isDoubling_iff_oc.1 ⟨Cd, h.doublingWith⟩`.
 - `massRadius μ = OC.massRadiusM μ` is `rfl` (`OC.massRadius_eq`, `MMO.massRadius_eq_oc`): the OC lemmas about

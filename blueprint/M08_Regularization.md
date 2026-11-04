@@ -197,7 +197,7 @@ needed for the formalisation; they are recorded for the corrected version of the
   `ε(s)/s → 0` (no positivity of `ε` is required).
 - `density_smul`: `D^±_{cμ}(Λ) = c⁻¹D^±_μ(Λ)` follows from (a) alone, since `ρ_{cμ} ≃ ρ_μ`
   (`massRadius_smul_comparison`); Lemma 11 is not needed.
-- Generic measure lemmas (`zero_le_massRadius`, `massRadius_antitone_measure`,
+- Generic measure lemmas (`massRadius_nonneg`, `massRadius_antitone_measure`,
   `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`) are in
   `Transfer.lean` with distinctive names, to avoid clashes with M02 at merge time; they may be moved to
   M02 later.
@@ -220,7 +220,7 @@ All constants below depend only on `Cd` unless stated otherwise.
 
 ### 4.1 Transfer of spaces, sampling and interpolation (`Transfer.lean`)
 
-**`zero_le_massRadius`.** `massRadius μ z = sInf S` with `S ⊆ (0, ∞)`; `Real.sInf_nonneg` (which also
+**`massRadius_nonneg`.** `massRadius μ z = sInf S` with `S ⊆ (0, ∞)`; `Real.sInf_nonneg` (which also
 covers `S = ∅`, `sInf ∅ = 0`).
 
 **`IsComparableWeight.symm`.** Swap the two radius fields; `|ψ − φ| = |φ − ψ|`.
@@ -231,7 +231,7 @@ covers `S = ∅`, `sInf ∅ = 0`).
 - `p < ∞`: (i) **`σ_ν ≤ C² σ_μ`**: the densities satisfy `(ρ_ν(z)²)⁻¹ ≤ C²(ρ_μ(z)²)⁻¹` for every `z`.
   Indeed if `ρ_ν(z) = 0` the left side is `0` (`0⁻¹ = 0`); if `ρ_ν(z) > 0` then `ρ_μ(z) > 0` (else
   `ρ_ν(z) ≤ Cρ_μ(z) = 0`), and `ρ_μ ≤ Cρ_ν` gives `ρ_μ² ≤ C²ρ_ν²`; both radii are `≥ 0`
-  (`zero_le_massRadius`). Hence `withDensity_mono`. (ii) `eLpNorm g p σ_ν ≤ eLpNorm g p (C²σ_μ)`
+  (`massRadius_nonneg`). Hence `withDensity_mono`. (ii) `eLpNorm g p σ_ν ≤ eLpNorm g p (C²σ_μ)`
   (`eLpNorm_mono_measure`) `= (C²)^{1/p} eLpNorm g p σ_μ` (`eLpNorm_smul_measure_of_ne_top`)
   `≤ C² eLpNorm g p σ_μ` (`C² ≥ 1`, `1/p ≤ 1`). (iii) `eLpNorm (f e^{−ψ}) p σ_μ ≤ e^C eLpNorm (f e^{−φ}) p σ_μ`
   (`eLpNorm_mono` with the pointwise bound, `eLpNorm_const_smul_le`). Combine.
@@ -257,7 +257,7 @@ constants of `exists_fockNorm_le` for `h` and `h.symm`, `e = e^C`. For `f ∈ F^
 
 **`isRhoSeparatedWith_of_massRadius_le`.** For `a ≠ b` in `Λ`: if `δ ≥ 0`,
 `(δ/C) max(ρ_ν a, ρ_ν b) ≤ (δ/C) C max(ρ_μ a, ρ_μ b) = δ max(ρ_μ a, ρ_μ b) ≤ |a − b|`; if `δ < 0`, the left
-side is `≤ 0 ≤ |a − b|` (`zero_le_massRadius`).
+side is `≤ 0 ≤ |a − b|` (`massRadius_nonneg`).
 
 **`isRhoSeparated_iff_of_massRadius_le`.** If `C > 0`: apply the previous lemma both ways
 (`isRhoSeparated_iff` of M03 to pass to `IsRhoSeparatedWith`; `δ/C > 0`). If `C ≤ 0`: `ρ_ν ≤ Cρ_μ ≤ 0`
@@ -563,7 +563,7 @@ structure IsComparableWeight (φ : ℂ → ℝ) (μ : Measure ℂ) (ψ : ℂ →
   massRadius_le : ∀ z, massRadius ν z ≤ C * massRadius μ z
   le_massRadius : ∀ z, massRadius μ z ≤ C * massRadius ν z
 
-theorem zero_le_massRadius (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
+theorem massRadius_nonneg (μ : Measure ℂ) (z : ℂ) : 0 ≤ massRadius μ z := sorry
 
 namespace IsComparableWeight
 
@@ -874,6 +874,6 @@ end MMO
   and `iSup₂_le`; everything is in the complete lattice `ℝ≥0∞`. ENNReal arithmetic:
   `ENNReal.div_le_div_left`, `ENNReal.mul_inv`, `ENNReal.mul_iSup`, `ENNReal.mul_iInf_of_ne`,
   `ENNReal.tsum_mul_left`, `ENNReal.mul_rpow_of_nonneg`.
-- **Generic lemmas** (`zero_le_massRadius`, `massRadius_antitone_measure`,
+- **Generic lemmas** (`massRadius_nonneg`, `massRadius_antitone_measure`,
   `massRadius_comparison_of_comparable_measure`, `isDoublingWith_of_comparable_measure`) may be moved to
   `Doubling/` at merge time; M02 mentions a private `massRadius_nonneg` with the same content.
