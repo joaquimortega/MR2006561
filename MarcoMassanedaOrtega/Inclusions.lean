@@ -584,7 +584,100 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
           rw [inv_mul_le_iff₀ hC0, mul_one]; exact hCB
       _ = _ := one_mul _
   · -- (e)
-    sorry
+    have hq : 1 ≤ p.toReal := by rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt' hp
+    set q := p.toReal with hqdef
+    set K₁ := C₁ * A ^ m' * 2 ^ m' with hK₁
+    have hK₁0 : 0 < K₁ := by positivity
+    set R := A * (K₁ ^ q * C₅) / η with hR
+    have hR0 : 0 < R := by positivity
+    refine ⟨R, hR0, fun a ha ↦ ?_⟩
+    have hρν := hν.massRadius_pos a
+    have hpw : ∀ z ∈ (rhoBall μ a R)ᶜ,
+        ENNReal.ofReal (Real.exp (q * ((1 + ε) * φ a))) *
+          ENNReal.ofReal (‖g a z‖ * Real.exp (-((1 + ε) * φ z))) ^ q ≤
+        ENNReal.ofReal (K₁ ^ q * (1 + R / A)⁻¹) *
+          ENNReal.ofReal ((1 + qdist ν a z) ^ (-(k : ℝ))) := by
+      intro z hz
+      set x := dist z a / massRadius ν a with hx
+      have hx0 : 0 ≤ x := div_nonneg dist_nonneg hρν.le
+      have hqd : qdist ν a z = x := by rw [qdist, dist_comm]
+      have hdist : R * massRadius μ a ≤ dist z a := by
+        simpa [rhoBall, mem_ball, not_lt] using hz
+      have hxR : R / A ≤ x := by
+        rw [hx, div_le_div_iff₀ hA0 hρν]
+        calc R * massRadius ν a ≤ R * (A * massRadius μ a) := by gcongr; exact (hA μ hμ a).2
+          _ = A * (R * massRadius μ a) := by ring
+          _ ≤ A * dist z a := by gcongr
+          _ = dist z a * A := mul_comm _ _
+      set y := (1 + x) ^ (-(m' : ℝ)) with hy
+      have hy0 : 0 < y := by positivity
+      have hy1 : y ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (by simp)
+      have hY : Real.exp ((1 + ε) * φ a) * (‖g a z‖ * Real.exp (-((1 + ε) * φ z))) ≤ K₁ * y := by
+        have h1 := hgb' a ha z
+        have hE := Incl.inv_one_add_pow_le hx0 m'
+        have he : Real.exp ((1 + ε) * φ a) * Real.exp (ψ z - ψ a) *
+            Real.exp (-((1 + ε) * φ z)) = 1 := by
+          show Real.exp ((1 + ε) * φ a) * Real.exp ((1 + ε) * φ z - (1 + ε) * φ a) *
+            Real.exp (-((1 + ε) * φ z)) = 1
+          rw [← Real.exp_add, ← Real.exp_add]; ring_nf; exact Real.exp_zero
+        calc Real.exp ((1 + ε) * φ a) * (‖g a z‖ * Real.exp (-((1 + ε) * φ z)))
+            ≤ Real.exp ((1 + ε) * φ a) * ((C₁ * A ^ m') * Real.exp (ψ z - ψ a) /
+                (1 + x ^ m') * Real.exp (-((1 + ε) * φ z))) := by gcongr
+          _ = C₁ * A ^ m' * (1 / (1 + x ^ m')) * (Real.exp ((1 + ε) * φ a) *
+                Real.exp (ψ z - ψ a) * Real.exp (-((1 + ε) * φ z))) := by ring
+          _ = C₁ * A ^ m' * (1 / (1 + x ^ m')) := by rw [he, mul_one]
+          _ ≤ C₁ * A ^ m' * (2 ^ m' * y) := by gcongr
+          _ = K₁ * y := by ring
+      have hyk : y ≤ (1 + R / A)⁻¹ * (1 + x) ^ (-(k : ℝ)) := by
+        rw [hy, Real.rpow_neg (by linarith), Real.rpow_neg (by linarith), Real.rpow_natCast,
+          Real.rpow_natCast, ← mul_inv]
+        apply inv_anti₀ (by positivity)
+        calc (1 + R / A) * (1 + x) ^ k ≤ (1 + x) ^ (m' - k) * (1 + x) ^ k := by
+              gcongr
+              calc 1 + R / A ≤ 1 + x := by linarith
+                _ = (1 + x) ^ 1 := (pow_one _).symm
+                _ ≤ (1 + x) ^ (m' - k) := pow_le_pow_right₀ (by linarith) (by omega)
+          _ = (1 + x) ^ m' := by rw [← pow_add, Nat.sub_add_cancel (by omega)]
+      have hYq : (Real.exp ((1 + ε) * φ a) * (‖g a z‖ * Real.exp (-((1 + ε) * φ z)))) ^ q ≤
+          K₁ ^ q * (1 + R / A)⁻¹ * (1 + x) ^ (-(k : ℝ)) := by
+        calc (Real.exp ((1 + ε) * φ a) * (‖g a z‖ * Real.exp (-((1 + ε) * φ z)))) ^ q
+            ≤ (K₁ * y) ^ q := Real.rpow_le_rpow (by positivity) hY (by linarith)
+          _ = K₁ ^ q * y ^ q := Real.mul_rpow hK₁0.le hy0.le
+          _ ≤ K₁ ^ q * y := by
+              gcongr
+              calc y ^ q ≤ y ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_ge hy0 hy1 hq
+                _ = y := Real.rpow_one y
+          _ ≤ K₁ ^ q * ((1 + R / A)⁻¹ * (1 + x) ^ (-(k : ℝ))) := by gcongr
+          _ = _ := by ring
+      have hexp : Real.exp (q * ((1 + ε) * φ a)) = Real.exp ((1 + ε) * φ a) ^ q := by
+        rw [← Real.exp_mul, mul_comm]
+      rw [hqd, ← ENNReal.ofReal_mul (by positivity), hexp,
+        ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith),
+        ← ENNReal.ofReal_mul (by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
+      exact ENNReal.ofReal_le_ofReal hYq
+    have hfin : K₁ ^ q * (1 + R / A)⁻¹ * C₅ ≤ η := by
+      have hRA : R / A = K₁ ^ q * C₅ / η := by rw [hR]; field_simp
+      rw [mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ (by positivity), hRA]
+      have : 0 < K₁ ^ q * C₅ := by positivity
+      calc K₁ ^ q * C₅ ≤ η + K₁ ^ q * C₅ := by linarith
+        _ = η * (1 + K₁ ^ q * C₅ / η) := by field_simp
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    calc ∫⁻ z in (rhoBall μ a R)ᶜ, ENNReal.ofReal (Real.exp (q * ((1 + ε) * φ a))) *
+          ENNReal.ofReal (‖g a z‖ * Real.exp (-((1 + ε) * φ z))) ^ q ∂(sigmaMeasure ν)
+        ≤ ∫⁻ z in (rhoBall μ a R)ᶜ, ENNReal.ofReal (K₁ ^ q * (1 + R / A)⁻¹) *
+            ENNReal.ofReal ((1 + qdist ν a z) ^ (-(k : ℝ))) ∂(sigmaMeasure ν) :=
+          setLIntegral_mono' measurableSet_ball.compl hpw
+      _ ≤ ∫⁻ z, ENNReal.ofReal (K₁ ^ q * (1 + R / A)⁻¹) *
+            ENNReal.ofReal ((1 + qdist ν a z) ^ (-(k : ℝ))) ∂(sigmaMeasure ν) :=
+          setLIntegral_le_lintegral _ _
+      _ = ENNReal.ofReal (K₁ ^ q * (1 + R / A)⁻¹) *
+            ∫⁻ z, ENNReal.ofReal ((1 + qdist ν a z) ^ (-(k : ℝ))) ∂(sigmaMeasure ν) :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ ≤ ENNReal.ofReal (K₁ ^ q * (1 + R / A)⁻¹) * ENNReal.ofReal C₅ := by
+          gcongr; exact (h5m ν hν a).1
+      _ = ENNReal.ofReal (K₁ ^ q * (1 + R / A)⁻¹ * C₅) :=
+          (ENNReal.ofReal_mul (by positivity)).symm
+      _ ≤ ENNReal.ofReal η := ENNReal.ofReal_le_ofReal hfin
 
 /-- **Theorem 35** (paper, p. 898): `Int F^p_φ ⊆ Int F^{p'}_{(1+ε)φ}` for all `ε > 0` and
 `1 ≤ p, p' ≤ ∞`.  The weight `(1+ε)φ` has Laplacian `(1+ε)μ`. -/
