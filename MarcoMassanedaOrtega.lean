@@ -14,6 +14,7 @@ import MarcoMassanedaOrtega.InterpolationNecessity
 import MarcoMassanedaOrtega.Main
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Regularization
+import MarcoMassanedaOrtega.Regularization.Kernel
 import MarcoMassanedaOrtega.Translations
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Corona
