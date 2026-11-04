@@ -61,4 +61,20 @@ structure IsDoublingMeasure (μ : Measure ℂ) (Cd : ℝ≥0) : Prop where
 def qdist (μ : Measure ℂ) (z ζ : ℂ) : ℝ :=
   dist z ζ / massRadius μ z
 
+/-! ## Sampling and interpolation with explicit constants (shared by M11, M13, M14, M18) -/
+
+/-- `Λ ∈ Samp F^p_φ` with the explicit sampling constant `C` (paper, (2)–(3), p. 864).
+`IsSampling φ μ p Λ ↔ ∃ C, 0 < C ∧ IsSamplingWith φ μ p Λ C`. -/
+def IsSamplingWith (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (Λ : Set ℂ) (C : ℝ≥0) : Prop :=
+  ∀ f : ℂ → ℂ, MemFock φ μ p f →
+    (p ≠ ∞ → (C : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ fockNorm φ μ p f) ∧
+      fockNorm φ μ p f ≤ C * seqNorm φ p Λ f
+
+/-- `Λ ∈ Int F^p_φ` with interpolation constant `M` (paper, (1), p. 864): every datum `v` with
+`‖v‖_{ℓ^p_φ(Λ)} < ∞` is interpolated by some `f ∈ F^p_φ` with `‖f‖ ≤ M ‖v‖`.  The paper's
+`M(Λ)` is the infimum of such `M`; we never use the infimum. -/
+def IsInterpolatingWith (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (Λ : Set ℂ) (M : ℝ≥0) : Prop :=
+  ∀ v : ℂ → ℂ, seqNorm φ p Λ v < ∞ → ∃ f : ℂ → ℂ, MemFock φ μ p f ∧ (∀ a ∈ Λ, f a = v a) ∧
+    fockNorm φ μ p f ≤ M * seqNorm φ p Λ v
+
 end MMO
