@@ -9,6 +9,17 @@ Blueprint: `blueprint/M23_Examples.md`.
 * §2.2: a density comparable to `|z|^γ`, `γ > -2`, gives `μ(D(z,r)) ≃ V(z,r) = r² max(|z|,r)^γ`
   (`ExMeasure.measure_ball_rpow_bounds`), from which `isDoublingMeasure_of_rpow_comparable`
   follows (`ExMeasure.isDoublingMeasure_of_rpow_bounds`).
+* §2.6: `‖f‖^p_{F^p_φ} = ∫ |f|^p e^{-pφ} dσ` (`ExMeasure.fockNorm_rpow_eq`); the Tonelli argument
+  for `α = -2` (`ExMeasure.alpha_neg_two_le_aux`); `σ ≤ K · w dm` for regular weights
+  (`ExMeasure.sigmaMeasure_le_of_isRegularWeight`).
+* §2.7: `ρ(z) ≃ (1 + |z|)^e`, `e ≤ -2`, refutes the inequality used in the Appendix
+  (`ExMeasure.not_exists_ratio_le_rpow`).
+* §2.5: `|z|^{-1/2}` and `(1 + |z|)^{-1/2}` give equivalent norms on entire functions
+  (`ExMeasure.lintegral_FG_le`, `ExMeasure.lintegral_FG_ge`), and the comparison with the `F²_ψ`
+  of `weightedSpace` (`ExMeasure.fockNorm_two_equiv_FG`).
+
+These lemmas do not use the statements of `Examples.lean`; the two that need `example_rpow` and
+`example_homogeneous` take their conclusions as hypotheses.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -267,8 +278,8 @@ theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ
             have : (M / 4) ^ 2 ≤ r ^ 2 / 4 := by nlinarith
             nlinarith [Real.pi_pos]
   have hvolS : ENNReal.ofReal (3 / 4 * Real.pi * r ^ 2) ≤ volume S := by
-    have hsplit := measure_inter_add_sdiff (μ := volume) (ball z r) (measurableSet_ball (x := (0 : ℂ))
-      (ε := M / 4))
+    have hsplit := measure_inter_add_sdiff (μ := volume) (ball z r)
+      (measurableSet_ball (x := (0 : ℂ)) (ε := M / 4))
     rw [← hB, ← hS, hvolball] at hsplit
     refine ENNReal.le_of_add_le_add_right (a := ENNReal.ofReal (Real.pi * r ^ 2 / 4))
       ENNReal.ofReal_ne_top ?_
@@ -539,7 +550,8 @@ theorem alpha_neg_two_le_aux (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoub
   calc ∫⁻ z, g z ∂μ ≤ ∫⁻ z, ENNReal.ofReal C₁ * ∫⁻ ζ, k z ζ ∂(sigmaMeasure μ) ∂μ :=
         lintegral_mono hpt
     _ = ENNReal.ofReal C₁ * ∫⁻ ζ, ∫⁻ z, k z ζ ∂μ ∂(sigmaMeasure μ) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_lintegral_swap hkm.aemeasurable]
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_lintegral_swap hkm.aemeasurable]
     _ ≤ ENNReal.ofReal C₁ * ∫⁻ ζ, g ζ * ENNReal.ofReal C₂ ∂(sigmaMeasure μ) := by
         gcongr with ζ
         have hk' : ∀ z, k z ζ = {z | dist ζ z < massRadius μ z}.indicator (fun _ ↦ g ζ) z := by
@@ -576,7 +588,8 @@ theorem sigmaMeasure_le_of_isRegularWeight {φ w : ℂ → ℝ} {Cd : ℝ≥0} {
 /-! ## The counterexample for the Appendix (blueprint §2.7) -/
 
 /-- If `ρ(z) ≃ (1 + |z|)^e` with `e ≤ -2`, then `ρ(0)/ρ(z) ≲ (|z|/ρ(0))^{1-δ}` fails for every
-`C` and `δ > 0`: the left side grows at least like `(1 + |z|)^2`, the right side at most linearly. -/
+`C` and `δ > 0`: the left side grows at least like `(1 + |z|)^2`, the right side at most
+linearly. -/
 theorem not_exists_ratio_le_rpow {μ : Measure ℂ} {A e : ℝ} (hA : 0 < A) (he : e ≤ -2)
     (hρ : ∀ z : ℂ, A⁻¹ * (1 + ‖z‖) ^ e ≤ massRadius μ z ∧ massRadius μ z ≤ A * (1 + ‖z‖) ^ e) :
     ¬ ∃ C δ : ℝ, 0 < δ ∧ ∀ z : ℂ, massRadius μ 0 ≤ ‖z‖ →
@@ -663,7 +676,8 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
   have hfc : Continuous f := hf.continuous
   set G : ℂ → ℝ := fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) with hG
   have hG0 : ∀ z, 0 ≤ G z := fun z ↦ by positivity
-  have hGc : Continuous G := (hfc.norm.pow 2).mul (Real.continuous_exp.comp (continuous_const.mul hφ))
+  have hGc : Continuous G :=
+    (hfc.norm.pow 2).mul (Real.continuous_exp.comp (continuous_const.mul hφ))
   set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) with hI
   -- `|f(ζ)|² ≲ G(ζ)(1 + |ζ|)^{-1/2}` on `D(0,2)`
   have hball2 : ∀ ζ ∈ ball (0 : ℂ) 2,
@@ -681,7 +695,8 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
       rw [← Real.exp_add]
       exact Real.one_le_exp (by linarith [le_abs_self (φ ζ)])
     have hf2 : 0 ≤ ‖f ζ‖ ^ 2 := by positivity
-    calc ‖f ζ‖ ^ 2 ≤ ‖f ζ‖ ^ 2 * (Real.exp (-2 * φ ζ) * Real.exp (2 * m)) := le_mul_of_one_le_right hf2 hexp
+    calc ‖f ζ‖ ^ 2 ≤ ‖f ζ‖ ^ 2 * (Real.exp (-2 * φ ζ) * Real.exp (2 * m)) :=
+          le_mul_of_one_le_right hf2 hexp
       _ = Real.exp (2 * m) * G ζ * 1 := by rw [hG]; ring
       _ ≤ Real.exp (2 * m) * G ζ * ((1 + ‖ζ‖) ^ e / a₀) := by
           refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (Real.exp_pos _).le (hG0 ζ))
@@ -738,7 +753,8 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
   have hvm : Measurable fun z : ℂ ↦ ENNReal.ofReal (G z * ‖z‖ ^ e) :=
     ENNReal.measurable_ofReal.comp (hGc.measurable.mul (measurable_norm.pow_const e))
   rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : ℂ)) (ε := 1))]
-  have hin : ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤ ENNReal.ofReal (K₂ * V) * I := by
+  have hin : ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤
+      ENNReal.ofReal (K₂ * V) * I := by
     calc ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e)
         ≤ ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal K₂ * I * ENNReal.ofReal (‖z‖ ^ e) := by
           refine setLIntegral_mono' measurableSet_ball fun z hz ↦ ?_
@@ -752,7 +768,8 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
       _ = ENNReal.ofReal (K₂ * V) * I := by
           rw [ENNReal.ofReal_mul hK₂0.le]
           ring
-  have hout : ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤ ENNReal.ofReal K₁ * I := by
+  have hout : ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤
+      ENNReal.ofReal K₁ * I := by
     calc ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e)
         ≤ ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) := by
           refine setLIntegral_mono' measurableSet_ball.compl fun z hz ↦ ?_
@@ -899,7 +916,8 @@ theorem fockNorm_two_equiv_FG {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDou
       calc FG ≤ ENNReal.ofReal K * I := hGI
         _ ≤ ENNReal.ofReal K * (ENNReal.ofReal D * F) := by gcongr
         _ = ENNReal.ofReal (K * D) * F := by rw [← mul_assoc, hKD]
-    calc ENNReal.ofReal (K * D)⁻¹ * FG ≤ ENNReal.ofReal (K * D)⁻¹ * (ENNReal.ofReal (K * D) * F) := by
+    calc ENNReal.ofReal (K * D)⁻¹ * FG
+        ≤ ENNReal.ofReal (K * D)⁻¹ * (ENNReal.ofReal (K * D) * F) := by
           gcongr
       _ = F := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_pos.2 hKD0).le,

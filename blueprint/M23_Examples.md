@@ -201,3 +201,64 @@ needs an APPROVED entry in `scripts/check_statements.py` and an implementation-l
 - §2.1 is the only analytic step with real content; budget for the Leibniz bound on `Δ(χb_ε)`.
 - `Complex.arg` near the negative real axis: never differentiate `arg` there; use `arg(−z)` and periodicity.
 - `Real.rpow` at `0` (`0^x = 0` for `x ≠ 0`): the densities are only used a.e.
+
+---
+
+## Implementation notes (im-ex-measure)
+
+Scope: §2.2 (`isDoublingMeasure_of_rpow_comparable`, `example_bounded_density`), §2.5 (`example_FG`), §2.6
+(`alpha_neg_two_le`, `alpha_neg_two_ge`, `alpha_neg_two_regular`), §2.7 (`appendix_lemma2_step_false`). All proved;
+the proofs in `Examples.lean` are one to six lines, the work is in `MarcoMassanedaOrtega/Examples/Measure.lean`
+(namespace `MMO.ExMeasure`, imported by `Examples.lean`). `example_FG` and `appendix_lemma2_step_false` depend on
+`example_homogeneous` and `example_rpow` (the other agent's). The helper lemmas in `Measure.lean` that do the work,
+`fockNorm_two_equiv_FG` and `not_exists_ratio_le_rpow`, take those conclusions as hypotheses and are sorry-free.
+
+**Auxiliary lemmas** (`Examples/Measure.lean`):
+- Real inequalities: `rpow_mem_of_mem_Icc` (`a ≤ x ≤ a⁻¹ ⇒ a^{|γ|} ≤ x^γ ≤ a^{-|γ|}`, through `exp(γ log x)`), and
+  `rpow_comparable` (the case `a = 1/4`, with `x` compared to `y`).
+- §2.2: `rpowVol γ z r = r² max(|z|,r)^γ`, with `rpowVol_pos`, `rpowVol_two_mul_le` (`V(z,2r) ≤ 4·4^{|γ|}V(z,r)`),
+  `rpowVol_mul_ge` (`V(z,Lr) ≥ L^{2+min(γ,0)}V(z,r)`, `L ≥ 1`), and `rpowVol_scale_bounds` (`V(z,(1+|z|)^{-γ/2}) ≃ 1`).
+  Also `lintegral_ball_zero_norm_rpow` (`∫_{D(0,R)}|ζ|^γ = 2πR^{γ+2}/(γ+2)`, from `OC.lintegral_ball_comp_norm_sub`
+  and `integral_rpow`), `measure_ball_rpow_bounds` (the key estimate), and `isDoublingMeasure_of_rpow_bounds` (the
+  frozen statement).
+- §2.6: `enorm_mul_exp_rpow`, `fockNorm_rpow_eq` (`‖f‖^p = ∫|f|^pe^{-pφ}dσ` for continuous `f`, `φ`),
+  `alpha_neg_two_le_aux`, `sigmaMeasure_le_of_isRegularWeight`.
+- §2.7: `not_exists_ratio_le_rpow` (any `μ` with `ρ(z) ≃ (1+|z|)^e`, `e ≤ −2`).
+- §2.5: `lintegral_FG_le`, `lintegral_FG_ge`, `fockNorm_two_sq`, `fockNorm_two_equiv_FG`.
+
+**Deviations from the plan.**
+- §2.2, key estimate: the two regimes `r ≤ |z|/2` and `r > |z|/2` are replaced by one argument, so no sub-disc
+  `D(z′, r/4)` is needed. Put `M = max(|z|, r)` and `B = D(0, M/4)`.
+  - On `S = D(z,r) ∖ B`: `M/4 ≤ |ζ| < 2M`, so `W(ζ)` is between `c4^{−|γ|}M^γ` and `C4^{|γ|}M^γ`.
+  - Area of `S`: `vol(S) ≥ ¾πr²`, because `D(z,r) ∩ B = ∅` if `2r < |z|`, and `|B| ≤ πr²/4` otherwise.
+  - Upper bound on `D(z,r) ∩ B`: needed only when `|z| ≤ 2r`, and then bounded by the polar integral over `B`.
+  The constant `C` of the hypothesis is shown to be `≥ c > 0` (evaluate `hWb` at `z = 1`).
+- §2.2, the bounds on `ρ`: with `r₀ = (1+|z|)^{−γ/2}`, `V(z,r₀) = (max(|z|,r₀)/(1+|z|))^γ`. The ratio lies in
+  `[q₀, 1]`, where `q₀ = min(½, 2^{−γ/2−1})`. Then `L = max(1, 1/(c₁k₁), 2c₂k₂)^{1/m}` with `m = 2 + min(γ,0)`, and
+  `A = L`.
+- §2.5:
+  - Uses `weightedSpace` (pointwise comparison of the weights), not `weightedSpace_fockNorm`.
+  - `‖f‖²_{F²_ψ}` is unwound by `fockNorm_eq_lintegral` (`fockNorm_two_sq`).
+  - The sub-mean value bound is used pointwise for `w ∈ D(0,1)`, on `D(w,1) ⊆ D(0,2)`: `|φ| ≤ m` on `D̄(0,2)` (by
+    continuity), and `(1+|ζ|)^{−1/2} ≥ 4^{−1/2}` there. No supremum is taken.
+  - Off `D(0,1)`, the constant `4^{1/2}` comes from `rpow_comparable` instead of `√2`.
+  - The pointwise inequality `(1+|z|)^{−1/2} ≤ |z|^{−1/2}` holds only a.e., since Lean has `0^{−1/2} = 0`.
+- §2.6, `alpha_neg_two_le`:
+  - `lemma19a_pow` with `r = 1`, followed by Tonelli (`lintegral_lintegral_swap`) on the open set
+    `{(z,ζ) : |ζ−z| < ρ(z)}`.
+  - `μ{z : |ζ−z| < ρ(z)} ≤ μ(D^{A2^η}(ζ))`, by the second half of `massRadius_comparison` (`qdist < 1`) and
+    `measure_rhoBall_bounds`.
+  - `SFinite (sigmaMeasure μ)` has to be supplied by unfolding `sigmaMeasure`.
+  - `alpha_neg_two_regular` holds with `C = K`.
+- §2.7: as planned, through the abstract lemma above.
+  - Test point: `z = x ∈ ℝ`, `x = max(ρ(0), |C|A³)`.
+  - The left side is `≥ A^{−2}(1+x)^2` (using `e ≤ −2`). The right side is `≤ |C|Ax`, because
+    `(x/ρ(0))^{1−δ} ≤ x/ρ(0)` and `ρ(0) ≥ A⁻¹`.
+  - A side remark (not a mistake of the paper): the same argument works for every `β ≥ 4` (`e ≤ −1`), using
+    `1 − δ < 1`; `β = 12` is just the value fixed in the statement.
+
+**Unused hypotheses of frozen statements:** none.
+
+**[NOTEBOOK] candidates:** none new. The parts handled here confirm, as stated in the paper, the claims of p. 866
+("in these cases the function `ρ` is bounded above and below", `example_bounded_density`) and of p. 863 (`𝓕_G` is an
+`F²_ψ`, up to N-171 near `0`).
