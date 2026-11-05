@@ -148,6 +148,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M23; rv10; confirmed by the Lean proof (M23).
 - **Lean:** `example_homogeneous` (`ρ(z) ≃ (1+|z|)^{1/2}`), `example_homogeneous_sqrt` (`|z| ≥ 1`), `example_FG`.
 - **TeX:** l. 162: `$\rho(z)\simeq\sqrt{|z|}$` → `$\rho(z)\simeq\sqrt{|z|}$ for $|z|\ge 1$`.
+- **TeX (final audit):** after "for $|z|\ge 1$" add ", so that $|z|^{-1/2}\simeq\rho^{-1}$ there (on $D(0,1)$, replacing $|z|^{-1/2}$ by $\rho^{-1}$ gives an equivalent norm on entire functions, by the sub-mean value property of $|f|^2$)".
 
 ### N-173 (T) — p. 863: "By the isometry"
 - **Printed** (l. 157): "By the isometry, the description of frames or Riesz families …" (print: "By isometry").
@@ -325,6 +326,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **TeX:** l. 628: `\int\limits_{\lambda\notin B(z,r)}` → `\int_{\zeta\notin B(z,r-\delta)}`; l. 631: "Lemma
   \ref{integrals}(b) implies" → "Lemma~\ref{integrals}(b), with the symmetry of $d_\phi$, implies".
 - **TeX (step 1, after the audit):** "let $r\gg\delta$, so that $|z-\zeta|\simeq|z-\lambda|$ …; moreover $\mu(B(\lambda,\delta))\gtrsim c(\delta)>0$".
+- **TeX (step 3, final audit):** after "implies that the integral is bounded" add ": if $\delta'$ is the exponent of Lemma~\ref{distance}(b), that lemma at $\zeta$ gives $(\rho(\zeta)/|z-\zeta|)^m\lesssim d_\phi^{-m\delta'}(z,\zeta)$ …".
 
 ### N-01 (T) — Theorem 8(c), p. 871
 - **Printed** (l. 661): "There exists `$C<0$` such that `$C^{-1}\rho(a_k)\leq diam(R_k) \leq C \rho(a_k)$`".
@@ -465,6 +467,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M04; rv5 (second point rephrased).
 - **Lean:** `lemma11`, `interval_decay`, `annular_decay`, `lemma11_quant`, `lemma11_ratio`.
 - **TeX:** l. 1088–1090: add "(the inner annulus $D^r(z)\setminus D^{r-\epsilon(r)}(z)$ is treated in the same way)".
+- **TeX (gap 2, final audit):** the one-line proof of the annular decay on $\mathbb R^+$ is added in parentheses (doubling gives $\nu_z((x,x+2h))\geq(1+C_{\nu_z}^{-2})\nu_z((x,x+h))$; iterate).
 
 ### N-28 (T) — Remark 4, p. 875: two identical limits
 - **Printed** (l. 1126–1128): both limits are `\frac{\mu (R_\alpha^{r+\epsilon(r)}(z))}{\mu(R_\alpha^{r}(z))}`.
@@ -525,6 +528,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Lean:** `remark5`, `densityWith_eq_of_comparable`, `densityWith_eq_of_sandwich`, `exists_regularWeight_transfer`.
 - **TeX:** l. 1176: `Lemma~\ref{flors}` → `Lemmas~\ref{flors} and \ref{corona-zero}`; after l. 1179 add "(the
   densities do not change if $\rho$ is replaced by a comparable function)".
+- **TeX (gaps 1 and 3, final audit):** the sandwich $\mu(D^{s-\epsilon(s)}(a))\leq\Delta\psi(D^s(a))\leq\mu(D^{s+\epsilon(s)}(a))$ (mass identity, Corollary~\ref{flors-quadrats} for the dilated cells) and "(the norms are replaced by equivalent ones and $\rho$-separation is preserved, since $|\psi-\phi|\leq C$ and $\rho_\psi\simeq\rho_\phi$)" are added.
 
 ### N-33 (E, inherited from [Or]) — Lemma 15, proof, p. 876: the quoted quadrature lemma
 - **Printed** (l. 1205–1210): "By Lemma 5 of [Or], there exists `k ∈ ℕ` such that for all measure `μ_p` supported in
@@ -1070,6 +1074,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - `H_x` exists because `ℂ` is simply connected.
 - **Status:** M11; rv4.
 - **Lean:** `integral_potK_mul_laplacian`, `isSubharmonicWeight_potK`, `exists_differentiable_re_eq`.
+- **TeX (final audit):** "(it exists since $\C$ is simply connected)" after the definition of $H_x$.
 
 ### N-73 (S) — Lemmas 22(b) and 23 hold at every scale
 - Only (11) is used, and the pull-back identity `ρ_{μ_{x,s}}(z) = ρ_μ(x + sz)/s` holds for every `s > 0` and every
@@ -1310,6 +1315,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `\lambda\notin D^{r_0}(\lambda_M^*)`. After refereeing the corrected TeX: both `\lesssim` of that display get
   `1+`, since the discs `D^r(λ)` with `λ ∈ D^{r₀}(λ*_M)` also cover `D(0,M) ∖ D^{r₀}(λ*_M)`; they are boundedly many
   and each contributes `O(1)` (harmless, the left side tends to `∞`).
+- **TeX (gap 1, final audit):** the middle sum of the last display runs over $\lambda\in A_M$ (was $\lambda\in\Lambda$).
 
 ### N-93 (S) — Theorem 31 for `p = ∞`
 - **Printed** (l. 2605–2606): "The obvious modifications give (15) in the case `p = ∞`."
@@ -1581,6 +1587,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **TeX:** l. 3114: "for all $\varepsilon>0$" → "for all $\varepsilon>0$ (in the second case $\varepsilon<1$)"; l. 3153:
   `By Theorem \ref{inclusions-sampling}` → `By step (c) of the proof of Theorem~\ref{inclusions-sampling}`.
 - **TeX (remaining points, after the audit):** the meaning of $(1-\varepsilon)\phi^*$ and why the multiplier bounds pass to $f^*$ are added in parentheses.
+- **TeX (bullet 2, final audit):** the case $p=\infty$ is used for $\varepsilon/2$, since $(1-\varepsilon/2)\phi=(1+\varepsilon')(1-\varepsilon)\phi$ and step (c) needs a strictly larger weight.
 
 ### N-113 (S) — Lemma 38, sampling, without weak limits
 - For `h ∈ F^∞_{(1−ε)φ}` and `z ∈ ℂ` the Lagrange-type representation `h(z) = Σ_λ h(λ)P_z(λ)g_λ(z)` holds, with `P_z`
@@ -1887,6 +1894,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M17 (N17-6); rv3.
 - **TeX:** l. 3535: `M\geq m/(2\varepsilon)` → `M\geq 2m/(3\varepsilon)`; l. 3537–3538:
   `\geq 2\varepsilon\mu(R_k) = 2{\varepsilon} Mn` → `\geq \frac32\varepsilon\mu(R_k)=\frac32\varepsilon Mn`.
+- **TeX (final audit):** why $n$ large makes the cells large: $Mn\leq\Delta\phi(D^{(1+e)s_k}(a_k))\lesssim(1+s_k)^{1/\gamma}$ by \eqref{cota-inferior}.
 
 ### N-134 (G) — Theorem 41, proof, p. 907: `m_k ∈ ℕ` does not follow
 - **Printed** (l. 3540–3541): "Let `μ̃(R_k) = m_k n`, with `m ≤ m_k ≤ M`. Notice that `m_k ∈ ℕ`, since `μ(R_k) ∈ ℕ`."
@@ -1928,6 +1936,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     near cells at distance `≲ ρ(z)`.
 - **Status:** M17 (N17-9); M06; rv3; rv5.
 - **Lean:** `balancedCells_nearField`, `balancedCells_farField`.
+- **TeX (bullet 3, final audit):** the atoms of the near cells lie at distance at least $\tau\rho(z)$ from $z$ and in $D^{K_1}(z)$, since $diam(CR_k)\lesssim\rho(z)$ for these $k$.
 
 ### N-137 (G) — Theorem 41, proof, p. 907: from (iii) to a multiplier
 - **Printed** (l. 3505–3507): "the separateness of `Λ ∪ Σ` and (iii) imply that `f` is a multiplier for `(1−ε)φ`."
@@ -2084,6 +2093,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     `f_k(z)=g_k(z)\prod_{j=1}^M\frac{z_k-c_j}{z-c_j}`;
   - l. 3681: `\phi(z_n)` → `\phi(z_k)`;
   - l. 3684–3685: `\Fdosa` → `\Fpa` (twice).
+- **TeX (final audit):** at the first use, "(here $M\in\N$, chosen below, is the number of points $c_j$, not the interpolation constant $M(\Lambda)$)".
 
 ### N-146 (G) — Lemma 45, p. 909: the estimate near `c_j`
 - **Printed** (l. 3677–3682): "For `z ∈ D^δ(c_j)` we have `|f_k(z)| ≤ C|g_k(z)/(z − c_j)|ρ(z_k)`. Estimating like in
