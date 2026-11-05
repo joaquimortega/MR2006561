@@ -45,3 +45,8 @@ import MarcoMassanedaOrtega.SampInt.Approx
 import MarcoMassanedaOrtega.SampInt.ApproxMain
 import MarcoMassanedaOrtega.SampInt
 import MarcoMassanedaOrtega.NoSampInt
+import MarcoMassanedaOrtega.Examples.CalculusCutoff
+import MarcoMassanedaOrtega.Examples.CalculusLaplacian
+import MarcoMassanedaOrtega.Examples.Calculus
+import MarcoMassanedaOrtega.Examples.Measure
+import MarcoMassanedaOrtega.Examples

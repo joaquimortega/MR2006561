@@ -1,6 +1,7 @@
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Examples.Calculus
+import MarcoMassanedaOrtega.Examples.Measure
 
 /-!
 # M23 — The examples of the introduction (paper, pp. 862–863, 866)
@@ -75,7 +76,7 @@ theorem isDoublingMeasure_of_rpow_comparable {W : ℂ → ℝ} {γ c C : ℝ} (h
           massRadius (volume.withDensity fun z ↦ ENNReal.ofReal (W z)) z ∧
         massRadius (volume.withDensity fun z ↦ ENNReal.ofReal (W z)) z ≤
           A * (1 + ‖z‖) ^ (-γ / 2) :=
-  sorry
+  ExMeasure.isDoublingMeasure_of_rpow_bounds hγ hc hW hWb
 
 /-! ## `Δφ` bounded above and below (abstract, p. 866) -/
 
@@ -84,8 +85,13 @@ above and below"): a density `w` with `ε ≤ w ≤ M`, `ε > 0`, is doubling an
 theorem example_bounded_density {w : ℂ → ℝ} {ε M : ℝ} (hε : 0 < ε) (hw : Measurable w)
     (hwb : ∀ z, ε ≤ w z ∧ w z ≤ M) :
     ∃ (Cd : ℝ≥0) (A : ℝ), IsDoublingMeasure (densityMeasure w) Cd ∧ 0 < A ∧
-      ∀ z : ℂ, A⁻¹ ≤ massRadius (densityMeasure w) z ∧ massRadius (densityMeasure w) z ≤ A :=
-  sorry
+      ∀ z : ℂ, A⁻¹ ≤ massRadius (densityMeasure w) z ∧ massRadius (densityMeasure w) z ≤ A := by
+  obtain ⟨Cd, A, hμ, hA, hρ⟩ := isDoublingMeasure_of_rpow_comparable (W := w) (γ := 0) (c := ε)
+    (C := M) (by norm_num) hε hw fun z _ ↦ by simpa only [Real.rpow_zero, mul_one] using hwb z
+  refine ⟨Cd, A, hμ, hA, fun z ↦ ?_⟩
+  have h := hρ z
+  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one] at h
+  exact h
 
 /-! ## `φ(z) = |z|^β` (p. 863) -/
 
@@ -220,8 +226,9 @@ theorem example_FG {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Pe
     ∃ (ψ : ℂ → ℝ) (ν : Measure ℂ) (C : ℝ), 0 < C ∧ IsDoublingWeight ψ ν ∧
       ∀ f : ℂ → ℂ, Differentiable ℂ f →
         ENNReal.ofReal C⁻¹ * normSqFG k f ≤ fockNorm ψ ν 2 f ^ 2 ∧
-          fockNorm ψ ν 2 f ^ 2 ≤ ENNReal.ofReal C * normSqFG k f :=
-  sorry
+          fockNorm ψ ν 2 f ^ 2 ≤ ENNReal.ofReal C * normSqFG k f := by
+  obtain ⟨hφ, A, hA, hρ⟩ := example_homogeneous hk hper ha hab
+  exact ExMeasure.fockNorm_two_equiv_FG hφ hA hρ
 
 /-! ## The case `α = -2` (p. 863, NOTEBOOK N-06) -/
 
@@ -232,7 +239,7 @@ theorem alpha_neg_two_le (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoubling
     ∃ C : ℝ, 0 < C ∧ ∀ f : ℂ → ℂ, Differentiable ℂ f →
       ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ ≤
         ENNReal.ofReal C * fockNorm φ μ (ENNReal.ofReal p) f ^ p :=
-  sorry
+  ExMeasure.alpha_neg_two_le_aux φ μ hφ p hp
 
 /-- **`α = -2`, the other inclusion when `Δφ ≳ ρ^{-2} dm`** (p. 863, N-06): if `ρ^{-2} dm ≤ K Δφ`,
 then `‖f‖^p_{F^p_φ} ≤ K ∫ |f|^p e^{-pφ} dΔφ` (for continuous `φ`, `f`: the `eLpNorm` of a function
@@ -241,8 +248,13 @@ theorem alpha_neg_two_ge {φ : ℂ → ℝ} (hφ : Continuous φ) (μ : Measure 
     (hσ : sigmaMeasure μ ≤ ENNReal.ofReal K • μ) (p : ℝ) (hp : 1 ≤ p) {f : ℂ → ℂ}
     (hf : Continuous f) :
     fockNorm φ μ (ENNReal.ofReal p) f ^ p ≤
-      ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ :=
-  sorry
+      ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ := by
+  rw [ExMeasure.fockNorm_rpow_eq hφ μ (one_pos.trans_le hp) hf]
+  calc ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(sigmaMeasure μ)
+      ≤ ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(ENNReal.ofReal K • μ) :=
+        lintegral_mono' hσ le_rfl
+    _ = ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ := by
+        rw [lintegral_smul_measure, smul_eq_mul]
 
 /-- **`α = -2` for regular weights** (p. 863, N-06; e.g. the regularised weights of Theorem 14):
 `‖f‖^p_{F^p_φ} ≲ ∫ |f|^p e^{-pφ} dΔφ`. -/
@@ -252,7 +264,9 @@ theorem alpha_neg_two_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ
       fockNorm φ (densityMeasure w) (ENNReal.ofReal p) f ^ p ≤
         ENNReal.ofReal C *
           ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(densityMeasure w) :=
-  sorry
+  ⟨K, one_pos.trans_le hφ.one_le, fun _ hf ↦
+    alpha_neg_two_ge (continuousOn_univ.1 hφ.doublingWeight.weight.continuousOn) _
+      (ExMeasure.sigmaMeasure_le_of_isRegularWeight hφ) p hp hf.continuous⟩
 
 /-! ## A counterexample for the Appendix (NOTEBOOK N-168) -/
 
@@ -262,7 +276,8 @@ theorem alpha_neg_two_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ
 theorem appendix_lemma2_step_false :
     ¬ ∃ C δ : ℝ, 0 < δ ∧ ∀ z : ℂ, massRadius (rpowDensity 12) 0 ≤ ‖z‖ →
       massRadius (rpowDensity 12) 0 / massRadius (rpowDensity 12) z ≤
-        C * (‖z‖ / massRadius (rpowDensity 12) 0) ^ (1 - δ) :=
-  sorry
+        C * (‖z‖ / massRadius (rpowDensity 12) 0) ^ (1 - δ) := by
+  obtain ⟨-, A, hA, hρ⟩ := example_rpow (β := 12) (by norm_num)
+  exact ExMeasure.not_exists_ratio_le_rpow hA (by norm_num) hρ
 
 end MMO
