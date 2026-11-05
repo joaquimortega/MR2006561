@@ -310,3 +310,67 @@ its proof. Two kinds of hypothesis are used but not needed mathematically:
 
 **Paper.** No new mistakes or gaps. The formula `∂̄F = (z−η)² ρ^{−2} 𝒳′(|z−η|²/ρ²) e^{H}` confirms the paper's
 `|∂̄F| ≲ e^{h_η}` on `{ρ(η) ≤ |z−η| ≤ √2 ρ(η)}`.
+
+---
+
+## 6. Implementation notes (im-app-main)
+
+Branch `impl/im-app-main` (merged with `impl/im-app-tools` to build against the proved tools). The five theorems of
+`Appendix.lean` are proved: `appendix_lemma`, `appendix_claim`, `appendix_peak`, `appendix_reduction`,
+`theorem18_appendix`. Each depends only on `propext`, `Classical.choice` and `Quot.sound`. No frozen statement changed
+(`check_statements.py scaffold-reviewed-2`), both files build without warnings, and the import closure of
+`Appendix` (17 project modules) avoids `Multiplier`, `Peak` and `TheoremC`. `Appendix.lean` now imports
+`MarcoMassanedaOrtega.Appendix.Main` (which imports `Appendix.Basic` and `OrtegaCerdaMultipliers.Dbar.Hormander`).
+
+**Auxiliary lemmas** (new file `MarcoMassanedaOrtega/Appendix/Main.lean`, namespace `MMO`).
+- Real inequalities: `appendix_one_add_ge` (§2.4 step 2, the two-case split: `1 + t(ζ) ≥ (1+t(z))/(2A)^{1/δ}`),
+  `appendix_rpow_neg_le` (`x^{−M} ≤ C^{|M|} y^{−M}` for comparable bases, any real `M`),
+  `appendix_one_add_rpow_neg_le` (`(1+t)^{−N} ≤ (1+t)^{−M}`, `M ≤ N`), `appendix_exp_neg_sq`.
+- The weight `Ψ` (§2.3): `appendixWeight_lower_decay` (`e^{−2φ}(1+t)^{2N} ≤ (2R²)^N e^{−Ψ}` off `η`),
+  `appendixWeight_lower_sing` (`e^{−2φ}(Rρη)⁴/|z−η|⁴ ≤ e^{−Ψ}`), `appendixWeight_upper` (`e^{−Ψ} ≤ e^{−2φ}R⁴3^{2+N}`
+  on the annulus).
+- `F`: `norm_sub_lt_of_appendixF_ne_zero`, `appendix_sqrt_two_lt_two`, `norm_appendixF_mul_exp_le`
+  (`|F|e^{−φ} ≤ √2 e^A ρη e^{−φ(η)}`), `lintegral_appendixF_le` (weighted `L²` of `F`), `appendixF_pointwise`
+  (`|F|e^{−φ}ρ ≤ 3√2 e^A 3^N ρη² e^{−φ(η)}(1+t)^{−N}`).
+- Regular weights: `IsRegularWeight.appendix_isDoublingMeasure`, `.appendix_density_pos`, `.appendix_inv_density_le`.
+- §2.5 step 2: `appendix_hormander_integrand`, `appendix_hormander_step` (`OC.hormander` on `{η}ᶜ`, `Λ = w/4`).
+- §2.5 step 3: `appendix_entire_step` (the entire `f` with `f(η) = 0`, `f′(η) = 1`, `F − f = U` a.e. on `{η}ᶜ`).
+- §2.5 step 4 and §2.4 step 1: `appendix_L2_u`, `appendix_continuous_decay`, `appendix_L2_f`.
+- §2.4 steps 2–3: `appendix_setLIntegral_sigmaMeasure` (`σ = ρ^{−2}dm` on a set, any integrand; a public copy of the
+  private recipe of `TheoremC.lean`, which may not be imported), `appendix_pointwise` (Lemma 19(a) + decay).
+- `appendix_core`: Lemma 47 for both `f` and `F − f`, with one constant `C(Cd, K, A, M)`.
+
+**Deviations from the plan.**
+- *Structure.* `appendix_core` returns the entire `f` with `HasDerivAt f 1 η` and the bounds for `|f|` and `|F − f|`.
+  `appendix_lemma` takes `u := F − f` (`fderiv ℝ u η = 0` from `HasDerivAt (F − f) 0 η` and `restrictScalars`);
+  `appendix_claim` uses `f` from `appendix_core` directly instead of going back from `u` through `appendix_lemma`
+  (no need to recover `f′(η)` from `fderiv ℝ u η`, nor to bound `F` twice).
+- *§2.5 step 2.* On `supp ∂̄F` the upper bound `ρ(z) ≤ ρ(η) + |z−η| ≤ 3ρ(η)` is the 1-Lipschitz property
+  (`massRadius_le_add_dist`, no doubling); only this direction is needed (`1/Λ = 4/w ≤ 4Kρ²`). The integrand is bounded by
+  an indicator of `D(η, 2ρ(η))` (area `4πρ(η)²`), so the right side of Hörmander is `≤ 144πKC₁²e^{2A}R⁴3^{2+N}
+  ρ(η)⁴e^{−2φ(η)}`.
+- *§2.5 step 3.* `f := if z = η then 0 else G₀ z`, shown equal to `F + (z−η)D̃` on all of `D(η, ρ(η))`. The bound of
+  `φ` on `D̄(η, ρ(η))` needed for `∫|D|²/|z−η|² < ∞` comes from compactness and continuity of `φ`
+  (`IsCompact.exists_bound_of_continuousOn`), not from `H`.
+- *Decay weight.* The weighted `L²` bounds are written with `(1 + |z−η|/ρ(η))^{2N}` instead of `(1+s²)^N`
+  (`(1+t)² ≤ 2R²(1+s²)`, `R ≥ 1`), which is the form the `L^∞` step and the statement need.
+- *§2.4 step 3.* On `D(z, ρ(z))`, `ρ(ζ) ≥ ρ(z)/(A2^γ)` (second conjunct of `massRadius_comparison` at `(z, ζ)`), so
+  `dσ ≤ (A2^γ)²ρ(z)^{−2}dm` there. The `L^∞` constant is `√(C₁₉(A2^γ)²((2A)^{1/δ})^{2N}) · √B_f`.
+- *§2.6.* The transfer gives the constant `C e^{2C_c} C_c³ C_c^{|M|}` (`C_c` the comparability constant of
+  `theorem14_regular`); the factor `(1+t̃)^{−M}` is transferred by `appendix_rpow_neg_le`, for both signs of `M`.
+- *§2.7.* No separate `δ ≥ 0` lemma: the proof works with `δ' = max δ 0` throughout (`M := δ' + γ − 1`) and uses
+  `(1+t)^{−δ'} ≤ (1+t)^{−δ}` at the end. The far bound is `2A C₀ e^{φ(z)−φ(η)}(1+t)^{−δ'}` (`1/t ≤ 2/(1+t)`); the near
+  bound is `norm_mul_exp_le_of_sphere` with `r = 1` and the circle bound at `t = 1` (factor `2^{−δ'}`); the constant is
+  `max(1, C_mp) · 2AC₀`.
+- *§2.8.* The Annex proof of `appendix_reduction` is used with two lint fixes (the unused `with` names dropped,
+  `massRadius_nonneg` instead of unfolding `massRadius`). `theorem18_appendix` follows §2.8 (`appendix_peak` for
+  `(cφ, ofReal c • μ)` with `δ = 1`, then `massRadius_smul_comparison`).
+
+**Hypotheses of the frozen statements.** The linter reports no unused hypothesis, and every hypothesis is used. One
+is not needed mathematically: `H η = 0` in `appendix_lemma` (used to get `F′(η) = 1`; without it the same construction
+gives `f′(η) = F′(η) = e^{H(η)}`, and the conclusion, which only asks `u(η) = 0`, `Du(η) = 0`, still holds). It is
+needed for `appendix_claim` (`f′(η) = 1`), so it is natural to keep.
+
+**Paper.** No new mistakes or gaps beyond N-167–N-170 (and N-150). The formal proof confirms the corrected plan: the
+polynomial factor in Hörmander's weight (N-168), the removability at `η` (N-169) and the `L^∞` step by Lemma 19(a)
+applied to the entire `f_η` (N-170).
