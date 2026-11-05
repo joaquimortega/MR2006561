@@ -1,0 +1,194 @@
+import MarcoMassanedaOrtega.Regularization
+import MarcoMassanedaOrtega.Local
+
+/-!
+# M22 — Appendix: auxiliary lemmas for `Appendix/Basic.lean`
+
+Blueprint: `blueprint/M22_Appendix.md` §2.2, §2.3 and §2.5 step 1.
+
+* The cut-off `t ↦ smoothTransition (2 - t)` (the body of `appendixCutoff`): its values off
+  `(1, 2)`, the vanishing of its derivative off `[1, 2]` and a bound for `t 𝒳'(t)` (Mathlib has no
+  derivative bound for `Real.smoothTransition`; we use compactness).
+* The `∂̄` of `(w - η) G(|w - η|²) e^{H(w)}` for `H` holomorphic.
+* The Laplacians of `log (|w - η|/c)` and `log (1 + (|w - η|/c)²)` (BOC convention `lap = ¼Δ`).
+
+This file must not import `MarcoMassanedaOrtega.Multiplier`, `Peak` or `TheoremC`
+(`scripts/check_appendix_independence.py`).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
+/-! ## The cut-off `t ↦ smoothTransition (2 - t)` -/
+
+theorem contDiff_smoothTransition_two_sub {n : ℕ∞} :
+    ContDiff ℝ n (fun t : ℝ ↦ Real.smoothTransition (2 - t)) :=
+  Real.smoothTransition.contDiff.comp (contDiff_const.sub contDiff_id)
+
+theorem smoothTransition_two_sub_eq_one {t : ℝ} (ht : t ≤ 1) :
+    Real.smoothTransition (2 - t) = 1 :=
+  Real.smoothTransition.one_of_one_le (by linarith)
+
+theorem smoothTransition_two_sub_eq_zero {t : ℝ} (ht : 2 ≤ t) :
+    Real.smoothTransition (2 - t) = 0 :=
+  Real.smoothTransition.zero_of_nonpos (by linarith)
+
+/-- The derivative of the cut-off vanishes off `[1, 2]`. -/
+theorem deriv_smoothTransition_two_sub_eq_zero {t : ℝ} (ht : t < 1 ∨ 2 < t) :
+    deriv (fun t : ℝ ↦ Real.smoothTransition (2 - t)) t = 0 := by
+  rcases ht with ht | ht
+  · have h : (fun t : ℝ ↦ Real.smoothTransition (2 - t)) =ᶠ[𝓝 t] fun _ ↦ 1 := by
+      filter_upwards [Iio_mem_nhds ht] with s hs
+      exact smoothTransition_two_sub_eq_one (le_of_lt hs)
+    rw [h.deriv_eq, deriv_const]
+  · have h : (fun t : ℝ ↦ Real.smoothTransition (2 - t)) =ᶠ[𝓝 t] fun _ ↦ 0 := by
+      filter_upwards [Ioi_mem_nhds ht] with s hs
+      exact smoothTransition_two_sub_eq_zero (le_of_lt hs)
+    rw [h.deriv_eq, deriv_const]
+
+/-- `t 𝒳'(t)` is bounded (continuous, vanishing off `[1, 2]`). -/
+theorem exists_bound_mul_deriv_smoothTransition_two_sub :
+    ∃ B : ℝ, 0 ≤ B ∧
+      ∀ t : ℝ, |t * deriv (fun t : ℝ ↦ Real.smoothTransition (2 - t)) t| ≤ B := by
+  have hc : Continuous fun t : ℝ ↦ t * deriv (fun t : ℝ ↦ Real.smoothTransition (2 - t)) t :=
+    continuous_id.mul ((contDiff_smoothTransition_two_sub (n := ⊤)).continuous_deriv
+      (by exact_mod_cast le_top))
+  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (1 : ℝ)) (b := 2)).exists_bound_of_continuousOn
+    hc.continuousOn
+  refine ⟨B, (norm_nonneg _).trans (hB 1 ⟨le_rfl, by norm_num⟩), fun t ↦ ?_⟩
+  by_cases ht : t ∈ Icc (1 : ℝ) 2
+  · simpa only [Real.norm_eq_abs] using hB t ht
+  · have h : t < 1 ∨ 2 < t := by
+      simp only [mem_Icc, not_and_or, not_le] at ht
+      exact ht
+    rw [deriv_smoothTransition_two_sub_eq_zero h, mul_zero, abs_zero]
+    exact (norm_nonneg _).trans (hB 1 ⟨le_rfl, by norm_num⟩)
+
+/-! ## `∂̄` of `(w - η) G(|w - η|²) e^{H(w)}` -/
+
+/-- `∂̄[(w - η) G(|w - η|²) e^{H(w)}](z) = (z - η)² G'(|z - η|²) e^{H(z)}` for `H` holomorphic
+at `z`. -/
+theorem dbar_sub_mul_comp_normSq_mul_cexp {G : ℝ → ℝ} {H : ℂ → ℂ} {η z : ℂ}
+    (hG : DifferentiableAt ℝ G (‖z - η‖ ^ 2)) (hH : DifferentiableAt ℂ H z) :
+    dbar (fun w ↦ (w - η) * (G (‖w - η‖ ^ 2) : ℂ) * Complex.exp (H w)) z =
+      (z - η) ^ 2 * ((deriv G (‖z - η‖ ^ 2) : ℝ) : ℂ) * Complex.exp (H z) := by
+  have h1 : DifferentiableAt ℂ (fun w : ℂ ↦ w - η) z := differentiableAt_id.sub_const η
+  have h3 : DifferentiableAt ℂ (fun w ↦ Complex.exp (H w)) z := hH.cexp
+  have hn : DifferentiableAt ℝ (fun w : ℂ ↦ ‖w - η‖ ^ 2) z :=
+    ((contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero _).comp z
+      (differentiableAt_id.sub_const η)
+  have h2 : DifferentiableAt ℝ (fun w : ℂ ↦ ((G (‖w - η‖ ^ 2) : ℝ) : ℂ)) z :=
+    ofRealCLM.differentiableAt.comp z (hG.comp z hn)
+  have h4 : OC.dbar (fun w : ℂ ↦ ((G (‖w - η‖ ^ 2) : ℝ) : ℂ)) z =
+      ((deriv G (‖z - η‖ ^ 2) : ℝ) : ℂ) * (z - η) := by
+    have h := OC.dbar_comp_sub (OC.cplx fun u ↦ G (‖u‖ ^ 2)) η z
+    rw [OC.dbar_cplx_comp_normSq hG] at h
+    exact h
+  have h12 : DifferentiableAt ℝ (fun w : ℂ ↦ (w - η) * ((G (‖w - η‖ ^ 2) : ℝ) : ℂ)) z :=
+    (h1.restrictScalars ℝ).mul h2
+  rw [dbar_eq_oc, OC.dbar_mul h12 (h3.restrictScalars ℝ),
+    OC.dbar_mul (h1.restrictScalars ℝ) h2, OC.dbar_eq_zero_of_differentiableAt h1,
+    OC.dbar_eq_zero_of_differentiableAt h3, h4]
+  ring
+
+/-! ## The singular weight: smoothness and Laplacians of the logarithmic terms -/
+
+theorem contDiffAt_log_norm_sub_div {η z : ℂ} (hz : z ≠ η) {c : ℝ} (hc : c ≠ 0)
+    {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (fun w : ℂ ↦ Real.log (‖w - η‖ / c)) z := by
+  have h1 : ContDiffAt ℝ n (fun w : ℂ ↦ ‖w - η‖ / c) z :=
+    ((contDiffAt_norm ℝ (sub_ne_zero.2 hz)).comp z (contDiffAt_id.sub contDiffAt_const)).div_const c
+  have h2 : ‖z - η‖ / c ≠ 0 := div_ne_zero (norm_ne_zero_iff.2 (sub_ne_zero.2 hz)) hc
+  exact (Real.contDiffAt_log.2 h2).comp z h1
+
+theorem contDiff_log_one_add_sq_norm_sub_div (η : ℂ) (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun w : ℂ ↦ Real.log (1 + (‖w - η‖ / c) ^ 2)) := by
+  have he : (fun w : ℂ ↦ Real.log (1 + (‖w - η‖ / c) ^ 2)) =
+      fun w ↦ Real.log (1 + ‖w - η‖ ^ 2 / c ^ 2) := by
+    funext w
+    rw [div_pow]
+  rw [he, contDiff_iff_contDiffAt]
+  intro z
+  have h1 : ContDiffAt ℝ n (fun w : ℂ ↦ 1 + ‖w - η‖ ^ 2 / c ^ 2) z :=
+    contDiffAt_const.add
+      (((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contDiffAt.div_const _)
+  have h2 : 1 + ‖z - η‖ ^ 2 / c ^ 2 ≠ 0 := by positivity
+  exact (Real.contDiffAt_log.2 h2).comp z h1
+
+theorem lap_const (a : ℝ) (z : ℂ) : OC.lap (fun _ : ℂ ↦ a) z = 0 := by
+  simp [OC.lap]
+
+/-- `log (|w - η|/c)` is harmonic off `η`. -/
+theorem lap_log_norm_sub_div {η z : ℂ} (hz : z ≠ η) {c : ℝ} (hc : c ≠ 0) :
+    OC.lap (fun w : ℂ ↦ Real.log (‖w - η‖ / c)) z = 0 := by
+  have hev : (fun w : ℂ ↦ Real.log (‖w - η‖ / c)) =ᶠ[𝓝 z]
+      fun w ↦ (1 / 2 : ℝ) * (fun v : ℂ ↦ Real.log (‖v - η‖ ^ 2)) w + (fun _ ↦ -Real.log c) w := by
+    filter_upwards [eventually_ne_nhds hz] with w hw
+    have hw' : ‖w - η‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hw)
+    rw [Real.log_div hw' hc, Real.log_pow]
+    push_cast
+    ring
+  have hL : ContDiffAt ℝ 2 (fun v : ℂ ↦ Real.log (‖v - η‖ ^ 2)) z := by
+    have h1 : ContDiffAt ℝ 2 (fun w : ℂ ↦ ‖w - η‖ ^ 2) z :=
+      ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contDiffAt
+    have h2 : ‖z - η‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hz))
+    exact (Real.contDiffAt_log.2 h2).comp z h1
+  have hL0 : OC.lap (fun v : ℂ ↦ Real.log (‖v - η‖ ^ 2)) z = 0 :=
+    (OC.lap_comp_sub (fun v : ℂ ↦ Real.log (‖v‖ ^ 2)) η z).trans
+      (OC.lap_log_normSq (sub_ne_zero.2 hz))
+  rw [OC.lap_congr hev, OC.lap_add (contDiffAt_const.mul hL) contDiffAt_const,
+    OC.lap_const_mul _ hL, hL0, lap_const]
+  ring
+
+/-- `lap log (1 + |w|²/c²) = c²/(c² + |w|²)²`. -/
+theorem lap_log_one_add_normSq_div {c : ℝ} (hc : c ≠ 0) (v : ℂ) :
+    OC.lap (fun w : ℂ ↦ Real.log (1 + ‖w‖ ^ 2 / c ^ 2)) v = c ^ 2 / (c ^ 2 + ‖v‖ ^ 2) ^ 2 := by
+  have hc2 : 0 < c ^ 2 := by positivity
+  set F : ℝ → ℝ := fun t ↦ Real.log (1 + t / c ^ 2) with hFdef
+  have hpos : ∀ t : ℝ, -c ^ 2 < t → 0 < 1 + t / c ^ 2 := by
+    intro t ht
+    have : -1 < t / c ^ 2 := by rw [lt_div_iff₀ hc2]; linarith
+    linarith
+  have ht0 : -c ^ 2 < ‖v‖ ^ 2 := by have := sq_nonneg ‖v‖; linarith
+  have hF : ContDiffAt ℝ 2 F (‖v‖ ^ 2) := by
+    have h1 : ContDiffAt ℝ 2 (fun t : ℝ ↦ 1 + t / c ^ 2) (‖v‖ ^ 2) :=
+      contDiffAt_const.add (contDiffAt_id.div_const _)
+    exact (Real.contDiffAt_log.2 (hpos _ ht0).ne').comp (‖v‖ ^ 2) h1
+  have hderiv : ∀ t : ℝ, -c ^ 2 < t → HasDerivAt F (c ^ 2 + t)⁻¹ t := by
+    intro t ht
+    have h1 : HasDerivAt (fun t : ℝ ↦ 1 + t / c ^ 2) (1 / c ^ 2) t :=
+      ((hasDerivAt_id t).div_const _).const_add 1
+    have := h1.log (hpos t ht).ne'
+    convert this using 1
+    have : c ^ 2 + t ≠ 0 := by linarith
+    field_simp
+  have hev : deriv F =ᶠ[𝓝 (‖v‖ ^ 2)] fun t ↦ (c ^ 2 + t)⁻¹ := by
+    filter_upwards [Ioi_mem_nhds ht0] with t ht
+    exact (hderiv t ht).deriv
+  have h2 : HasDerivAt (fun t : ℝ ↦ (c ^ 2 + t)⁻¹) (-1 / (c ^ 2 + ‖v‖ ^ 2) ^ 2) (‖v‖ ^ 2) :=
+    ((hasDerivAt_id _).const_add (c ^ 2)).inv (by simp only [id]; positivity)
+  rw [show (fun w : ℂ ↦ Real.log (1 + ‖w‖ ^ 2 / c ^ 2)) = fun w ↦ F (‖w‖ ^ 2) from rfl,
+    OC.lap_comp_normSq hF, hev.deriv_eq, h2.deriv, (hderiv _ ht0).deriv]
+  have : c ^ 2 + ‖v‖ ^ 2 ≠ 0 := by linarith
+  field_simp
+  ring
+
+/-- `lap log (1 + (|w - η|/c)²) = 1/(c² (1 + (|z - η|/c)²)²)`. -/
+theorem lap_log_one_add_sq_norm_sub_div {c : ℝ} (hc : c ≠ 0) (η z : ℂ) :
+    OC.lap (fun w : ℂ ↦ Real.log (1 + (‖w - η‖ / c) ^ 2)) z =
+      1 / (c ^ 2 * (1 + (‖z - η‖ / c) ^ 2) ^ 2) := by
+  have he : (fun w : ℂ ↦ Real.log (1 + (‖w - η‖ / c) ^ 2)) =
+      fun w ↦ (fun v : ℂ ↦ Real.log (1 + ‖v‖ ^ 2 / c ^ 2)) (w - η) := by
+    funext w
+    rw [div_pow]
+  rw [he, OC.lap_comp_sub (fun v : ℂ ↦ Real.log (1 + ‖v‖ ^ 2 / c ^ 2)) η z,
+    lap_log_one_add_normSq_div hc]
+  have hc2 : 0 < c ^ 2 := by positivity
+  have : c ^ 2 + ‖z - η‖ ^ 2 ≠ 0 := by positivity
+  field_simp
+
+end MMO

@@ -1,5 +1,6 @@
 import MarcoMassanedaOrtega.Regularization
 import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Appendix.Tools
 
 /-!
 # M22 — Appendix: definitions and tools
@@ -36,39 +37,152 @@ section F
 variable {μ : Measure ℂ} {H : ℂ → ℂ} {η : ℂ}
 
 theorem appendixF_eq_zero (hρ : 0 < massRadius μ η) {z : ℂ}
-    (hz : 2 * massRadius μ η ^ 2 ≤ ‖z - η‖ ^ 2) : appendixF μ H η z = 0 :=
-  sorry
+    (hz : 2 * massRadius μ η ^ 2 ≤ ‖z - η‖ ^ 2) : appendixF μ H η z = 0 := by
+  have h : 2 ≤ ‖z - η‖ ^ 2 / massRadius μ η ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]
+    exact hz
+  simp only [appendixF, appendixCutoff, smoothTransition_two_sub_eq_zero h, Complex.ofReal_zero,
+    mul_zero, zero_mul]
 
 theorem contDiff_appendixF (hρ : 0 < massRadius μ η)
     (hH : DifferentiableOn ℂ H (ball η (2 * massRadius μ η))) :
-    ContDiff ℝ (⊤ : ℕ∞) (appendixF μ H η) :=
-  sorry
+    ContDiff ℝ (⊤ : ℕ∞) (appendixF μ H η) := by
+  set ρ := massRadius μ η with hρdef
+  rw [contDiff_iff_contDiffAt]
+  intro z
+  by_cases hz : z ∈ ball η (2 * ρ)
+  · have hHc : ContDiffOn ℝ (⊤ : ℕ∞) H (ball η (2 * ρ)) :=
+      (hH.contDiffOn isOpen_ball).restrict_scalars ℝ
+    have hHz : ContDiffAt ℝ (⊤ : ℕ∞) H z := hHc.contDiffAt (isOpen_ball.mem_nhds hz)
+    have hcut : ContDiff ℝ (⊤ : ℕ∞)
+        (fun w : ℂ ↦ ((appendixCutoff (‖w - η‖ ^ 2 / ρ ^ 2) : ℝ) : ℂ)) :=
+      ofRealCLM.contDiff.comp (contDiff_smoothTransition_two_sub.comp
+        (((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).div_const _))
+    exact ((contDiffAt_id.sub contDiffAt_const).mul hcut.contDiffAt).mul
+      (Complex.contDiff_exp.contDiffAt.comp z hHz)
+  · have hopen : IsOpen {w : ℂ | 2 * ρ ^ 2 < ‖w - η‖ ^ 2} :=
+      isOpen_lt continuous_const (by fun_prop)
+    have hzmem : 2 * ρ ^ 2 < ‖z - η‖ ^ 2 := by
+      rw [mem_ball, dist_eq_norm, not_lt] at hz
+      nlinarith
+    have h : appendixF μ H η =ᶠ[𝓝 z] fun _ ↦ 0 := by
+      filter_upwards [hopen.mem_nhds hzmem] with w hw
+      exact appendixF_eq_zero hρ (le_of_lt hw)
+    exact contDiffAt_const.congr_of_eventuallyEq h
 
 /-- On `D(η, ρ(η))`, `F(z) = (z - η) e^{H(z)}`. -/
 theorem appendixF_eq_of_mem_ball {z : ℂ} (hz : z ∈ ball η (massRadius μ η)) :
-    appendixF μ H η z = (z - η) * Complex.exp (H z) :=
-  sorry
+    appendixF μ H η z = (z - η) * Complex.exp (H z) := by
+  have hρ : 0 < massRadius μ η := dist_nonneg.trans_lt hz
+  have h : ‖z - η‖ ^ 2 / massRadius μ η ^ 2 ≤ 1 := by
+    rw [div_le_one (by positivity)]
+    rw [mem_ball, dist_eq_norm] at hz
+    exact pow_le_pow_left₀ (norm_nonneg _) hz.le 2
+  simp only [appendixF, appendixCutoff, smoothTransition_two_sub_eq_one h, Complex.ofReal_one,
+    mul_one]
 
-theorem appendixF_self : appendixF μ H η η = 0 :=
-  sorry
+theorem appendixF_self : appendixF μ H η η = 0 := by
+  simp [appendixF]
 
 theorem hasDerivAt_appendixF_self (hρ : 0 < massRadius μ η)
     (hH : DifferentiableOn ℂ H (ball η (2 * massRadius μ η))) (hH0 : H η = 0) :
-    HasDerivAt (appendixF μ H η) 1 η :=
-  sorry
+    HasDerivAt (appendixF μ H η) 1 η := by
+  have hHη : DifferentiableAt ℂ H η :=
+    hH.differentiableAt (isOpen_ball.mem_nhds (mem_ball_self (by linarith)))
+  have h1 := ((hasDerivAt_id' η).sub_const η).mul hHη.hasDerivAt.cexp
+  simp only [sub_self, zero_mul, add_zero, one_mul, hH0, Complex.exp_zero] at h1
+  have h2 : appendixF μ H η =ᶠ[𝓝 η] fun w ↦ (w - η) * Complex.exp (H w) := by
+    filter_upwards [isOpen_ball.mem_nhds (mem_ball_self hρ)] with w hw
+    exact appendixF_eq_of_mem_ball hw
+  exact h1.congr_of_eventuallyEq h2
 
 /-- `|F(z)| ≤ √2 ρ(η) e^{Re H(z)}` where `F(z) ≠ 0`. -/
 theorem norm_appendixF_le (hρ : 0 < massRadius μ η) (z : ℂ) :
-    ‖appendixF μ H η z‖ ≤ Real.sqrt 2 * massRadius μ η * Real.exp (H z).re :=
-  sorry
+    ‖appendixF μ H η z‖ ≤ Real.sqrt 2 * massRadius μ η * Real.exp (H z).re := by
+  set ρ := massRadius μ η with hρdef
+  have he := Real.exp_pos (H z).re
+  by_cases hz : 2 * ρ ^ 2 ≤ ‖z - η‖ ^ 2
+  · rw [appendixF_eq_zero hρ hz, norm_zero]
+    positivity
+  · rw [not_le] at hz
+    have hn : ‖z - η‖ ≤ Real.sqrt 2 * ρ := by
+      refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+      rw [mul_pow, Real.sq_sqrt (by norm_num)]
+      exact hz.le
+    have hc0 := Real.smoothTransition.nonneg (2 - ‖z - η‖ ^ 2 / ρ ^ 2)
+    have hc1 := Real.smoothTransition.le_one (2 - ‖z - η‖ ^ 2 / ρ ^ 2)
+    rw [appendixF, appendixCutoff, norm_mul, norm_mul, Complex.norm_exp, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_nonneg hc0]
+    exact mul_le_mul_of_nonneg_right ((mul_le_of_le_one_right (norm_nonneg _) hc1).trans hn) he.le
 
 /-- `∂̄F` is supported in the annulus `ρ(η) ≤ |z - η| ≤ √2 ρ(η)` and `|∂̄F| ≤ C₁ e^{Re H}`. -/
 theorem dbar_appendixF : ∃ C₁ : ℝ, 0 < C₁ ∧ ∀ (μ : Measure ℂ) (H : ℂ → ℂ) (η : ℂ),
     0 < massRadius μ η → DifferentiableOn ℂ H (ball η (2 * massRadius μ η)) → ∀ z,
       (dbar (appendixF μ H η) z ≠ 0 →
         massRadius μ η ≤ ‖z - η‖ ∧ ‖z - η‖ ^ 2 ≤ 2 * massRadius μ η ^ 2) ∧
-      ‖dbar (appendixF μ H η) z‖ ≤ C₁ * Real.exp (H z).re :=
-  sorry
+      ‖dbar (appendixF μ H η) z‖ ≤ C₁ * Real.exp (H z).re := by
+  obtain ⟨B, hB0, hB⟩ := exists_bound_mul_deriv_smoothTransition_two_sub
+  have hcut : appendixCutoff = fun t : ℝ ↦ Real.smoothTransition (2 - t) := rfl
+  refine ⟨B + 1, by linarith, fun μ H η hρ hH z ↦ ?_⟩
+  set ρ := massRadius μ η with hρdef
+  have he := Real.exp_pos (H z).re
+  by_cases hz : z ∈ ball η (2 * ρ)
+  · have hHz : DifferentiableAt ℂ H z := hH.differentiableAt (isOpen_ball.mem_nhds hz)
+    set t := ‖z - η‖ ^ 2 / ρ ^ 2 with htdef
+    set G : ℝ → ℝ := fun s ↦ appendixCutoff (s / ρ ^ 2) with hGdef
+    have hGd : ∀ s, HasDerivAt G (deriv appendixCutoff (s / ρ ^ 2) * (1 / ρ ^ 2)) s := by
+      intro s
+      have h1 : HasDerivAt (fun s : ℝ ↦ s / ρ ^ 2) (1 / ρ ^ 2) s := (hasDerivAt_id' s).div_const _
+      have h2 : DifferentiableAt ℝ appendixCutoff (s / ρ ^ 2) := by
+        rw [hcut]
+        exact (contDiff_smoothTransition_two_sub (n := 1)).differentiable one_ne_zero _
+      have h3 := HasDerivAt.comp (h₂ := appendixCutoff) s h2.hasDerivAt h1
+      exact h3
+    have hF : appendixF μ H η = fun w ↦ (w - η) * ((G (‖w - η‖ ^ 2) : ℝ) : ℂ) *
+        Complex.exp (H w) := rfl
+    have hd : dbar (appendixF μ H η) z =
+        (z - η) ^ 2 * ((deriv appendixCutoff t * (1 / ρ ^ 2) : ℝ) : ℂ) * Complex.exp (H z) := by
+      rw [hF, dbar_sub_mul_comp_normSq_mul_cexp (hGd _).differentiableAt hHz, (hGd _).deriv]
+    have hnorm : ‖dbar (appendixF μ H η) z‖ =
+        |t * deriv appendixCutoff t| * Real.exp (H z).re := by
+      have ht0 : 0 ≤ t := by positivity
+      rw [hd, norm_mul, norm_mul, norm_pow, Complex.norm_real, Complex.norm_exp, Real.norm_eq_abs,
+        abs_mul, abs_mul, abs_of_nonneg ht0, abs_of_pos (by positivity : (0 : ℝ) < 1 / ρ ^ 2)]
+      simp only [htdef]
+      ring
+    refine ⟨fun hne ↦ ?_, ?_⟩
+    · have hd0 : deriv appendixCutoff t ≠ 0 := by
+        intro h0
+        apply hne
+        rw [hd, h0]
+        simp
+      have ht1 : 1 ≤ t ∧ t ≤ 2 := by
+        by_contra hc
+        apply hd0
+        rw [hcut]
+        apply deriv_smoothTransition_two_sub_eq_zero
+        rw [not_and_or, not_le, not_le] at hc
+        exact hc
+      have hρ2 : (0 : ℝ) < ρ ^ 2 := by positivity
+      rw [htdef, le_div_iff₀ hρ2, one_mul, div_le_iff₀ hρ2] at ht1
+      refine ⟨?_, ht1.2⟩
+      exact (pow_le_pow_iff_left₀ hρ.le (norm_nonneg _) two_ne_zero).1 ht1.1
+    · rw [hnorm]
+      exact mul_le_mul_of_nonneg_right ((hB t).trans (by linarith)) he.le
+  · have hopen : IsOpen {w : ℂ | 2 * ρ ^ 2 < ‖w - η‖ ^ 2} :=
+      isOpen_lt continuous_const (by fun_prop)
+    have hzmem : 2 * ρ ^ 2 < ‖z - η‖ ^ 2 := by
+      rw [mem_ball, dist_eq_norm, not_lt] at hz
+      nlinarith
+    have h : appendixF μ H η =ᶠ[𝓝 z] fun _ ↦ 0 := by
+      filter_upwards [hopen.mem_nhds hzmem] with w hw
+      exact appendixF_eq_zero hρ (le_of_lt hw)
+    have hd : dbar (appendixF μ H η) z = 0 := by
+      rw [dbar_eq_oc, OC.dbar_congr h]
+      exact OC.dbar_eq_zero_of_differentiableAt (differentiableAt_const _)
+    refine ⟨fun hne ↦ absurd hd hne, ?_⟩
+    rw [hd, norm_zero]
+    positivity
 
 end F
 
