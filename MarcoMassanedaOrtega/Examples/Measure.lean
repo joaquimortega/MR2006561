@@ -573,4 +573,69 @@ theorem sigmaMeasure_le_of_isRegularWeight {φ w : ℂ → ℝ} {Cd : ℝ≥0} {
         field_simp
     _ ≤ K * w z := mul_le_mul_of_nonneg_left h hK.le
 
+/-! ## The counterexample for the Appendix (blueprint §2.7) -/
+
+/-- If `ρ(z) ≃ (1 + |z|)^e` with `e ≤ -2`, then `ρ(0)/ρ(z) ≲ (|z|/ρ(0))^{1-δ}` fails for every
+`C` and `δ > 0`: the left side grows at least like `(1 + |z|)^2`, the right side at most linearly. -/
+theorem not_exists_ratio_le_rpow {μ : Measure ℂ} {A e : ℝ} (hA : 0 < A) (he : e ≤ -2)
+    (hρ : ∀ z : ℂ, A⁻¹ * (1 + ‖z‖) ^ e ≤ massRadius μ z ∧ massRadius μ z ≤ A * (1 + ‖z‖) ^ e) :
+    ¬ ∃ C δ : ℝ, 0 < δ ∧ ∀ z : ℂ, massRadius μ 0 ≤ ‖z‖ →
+      massRadius μ 0 / massRadius μ z ≤ C * (‖z‖ / massRadius μ 0) ^ (1 - δ) := by
+  rintro ⟨C, δ, hδ, h⟩
+  set ρ₀ := massRadius μ 0 with hρ₀
+  have hρ₀A : A⁻¹ ≤ ρ₀ := by
+    have := (hρ 0).1
+    rwa [norm_zero, add_zero, Real.one_rpow, mul_one] at this
+  have hρ₀0 : 0 < ρ₀ := (inv_pos.2 hA).trans_le hρ₀A
+  set x : ℝ := max ρ₀ (|C| * A ^ 3) with hx
+  have hxρ : ρ₀ ≤ x := le_max_left _ _
+  have hxC : |C| * A ^ 3 ≤ x := le_max_right _ _
+  have hx0 : 0 < x := hρ₀0.trans_le hxρ
+  set z : ℂ := (x : ℂ) with hz
+  have hzx : ‖z‖ = x := by rw [hz, Complex.norm_real, Real.norm_of_nonneg hx0.le]
+  have h1 := h z (by rw [hzx]; exact hxρ)
+  rw [hzx] at h1
+  obtain ⟨hlo, hhi⟩ := hρ z
+  rw [hzx] at hlo hhi
+  set y : ℝ := (1 + x) ^ e with hy
+  have hy0 : 0 < y := Real.rpow_pos_of_pos (by linarith) e
+  have hρz : 0 < massRadius μ z := (mul_pos (inv_pos.2 hA) hy0).trans_le hlo
+  -- the right side is at most `|C| A x`
+  have hq1 : 1 ≤ x / ρ₀ := by rw [le_div_iff₀ hρ₀0]; linarith
+  have h2 : C * (x / ρ₀) ^ (1 - δ) ≤ |C| * (A * x) := by
+    calc C * (x / ρ₀) ^ (1 - δ) ≤ |C| * (x / ρ₀) ^ (1 - δ) :=
+          mul_le_mul_of_nonneg_right (le_abs_self C) (Real.rpow_nonneg (by positivity) _)
+      _ ≤ |C| * (x / ρ₀) ^ (1 : ℝ) := by
+          exact mul_le_mul_of_nonneg_left
+            (Real.rpow_le_rpow_of_exponent_le hq1 (by linarith)) (abs_nonneg C)
+      _ = |C| * (x / ρ₀) := by rw [Real.rpow_one]
+      _ ≤ |C| * (A * x) := by
+          gcongr
+          rw [div_le_iff₀ hρ₀0]
+          calc x = x * 1 := (mul_one x).symm
+            _ ≤ x * (A * ρ₀) := by
+                gcongr
+                rw [← inv_mul_le_iff₀ hA, mul_one]
+                exact hρ₀A
+            _ = A * x * ρ₀ := by ring
+  -- hence `A⁻¹ ≤ |C| A² x y`
+  have h3 : A⁻¹ ≤ |C| * A ^ 2 * x * y := by
+    have h4 : ρ₀ ≤ |C| * (A * x) * massRadius μ z := by
+      rw [← div_le_iff₀ hρz]
+      exact h1.trans h2
+    calc A⁻¹ ≤ ρ₀ := hρ₀A
+      _ ≤ |C| * (A * x) * massRadius μ z := h4
+      _ ≤ |C| * (A * x) * (A * y) := by gcongr
+      _ = |C| * A ^ 2 * x * y := by ring
+  -- and `(1 + x)^2 ≤ y⁻¹`
+  have h5 : (1 + x) ^ 2 ≤ y⁻¹ := by
+    rw [hy, ← Real.rpow_neg (by linarith), ← Real.rpow_two]
+    exact Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
+  have h6 : (1 + x) ^ 2 ≤ |C| * A ^ 3 * x := by
+    calc (1 + x) ^ 2 ≤ y⁻¹ := h5
+      _ = A * A⁻¹ * y⁻¹ := by rw [mul_inv_cancel₀ hA.ne', one_mul]
+      _ ≤ A * (|C| * A ^ 2 * x * y) * y⁻¹ := by gcongr
+      _ = |C| * A ^ 3 * x := by field_simp
+  nlinarith [abs_nonneg C, pow_pos hA 3]
+
 end MMO.ExMeasure

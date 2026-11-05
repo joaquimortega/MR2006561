@@ -183,7 +183,8 @@ theorem alpha_neg_two_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ
 theorem appendix_lemma2_step_false :
     ¬ ∃ C δ : ℝ, 0 < δ ∧ ∀ z : ℂ, massRadius (rpowDensity 12) 0 ≤ ‖z‖ →
       massRadius (rpowDensity 12) 0 / massRadius (rpowDensity 12) z ≤
-        C * (‖z‖ / massRadius (rpowDensity 12) 0) ^ (1 - δ) :=
-  sorry
+        C * (‖z‖ / massRadius (rpowDensity 12) 0) ^ (1 - δ) := by
+  obtain ⟨-, A, hA, hρ⟩ := example_rpow (β := 12) (by norm_num)
+  exact ExMeasure.not_exists_ratio_le_rpow hA (by norm_num) hρ
 
 end MMO
