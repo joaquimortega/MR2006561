@@ -70,7 +70,7 @@ sits in its section of the paper, next to the entry it complements.
 | N-22, N-24 (E) | Proofs of Theorem 8(c), Lemma 12 | A reversed inequality; a doubling comparison of sectors that fails. The statements are true. |
 | N-33 (E) | Lemma 15, p. 876 | The quoted [Or, Lemma 5] (nodes inside the rectangle) is false in general. |
 | N-98 (E) | Lemma 33, p. 896 | `M(Λ ∪ {z}) ≤ CM(Λ)` fails for `Λ = ∅` (degenerate). |
-| N-168 (E) | Appendix, p. 911 | The bound of the peak functions `P_η = f_η/(z−η)` misuses Lemma 2 (as Lemma 4(b) does); false for `φ = \|z\|^{12}`. Repaired by a decay factor in Hörmander's weight. |
+| N-168 (E) | Appendix, p. 911 | The bound of the peak functions `P_η = f_η/(z−η)` misuses Lemma 2 (as Lemma 4(b) does); false for `φ = \|z\|^{12}`. Repaired by applying the (true) printed claim to the modified weight `φ − (N/2)log(1+\|z−η\|²/(Rρ(η))²)`. |
 
 The most consequential gaps: N-63 (Theorem C is used with `L^p(σ)` norms but stated with `L^p(dm)`), N-88 (the scale
 of the translations of `(1+ε_n)φ` in Lemma 29), N-90 (the function `F` of Theorem 31 need not exist), N-134 (`m_k ∈ ℕ`
@@ -2176,22 +2176,30 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `|P_η(z)| ≲ e^{φ(z)−φ(η)}ρ²(η)/(ρ(z)|z−η|)`, which grows like `|z|⁴` there. It is the same misuse of Lemma 2 as in
   Lemma 4(b) (N-16). (The printed chain *is* the correct Lemma 2, with the roles `(z, η)`, if the claim read
   `|f_η| ≲ e^{φ−φ(η)}ρ(z)`; but Lemma 47 only gives `ρ²(η)/ρ(z)`, so the gap is real under either reading.)
-- **Correct:** the conclusion holds, with a stronger claim. Put a polynomial factor in Hörmander's weight:
-  `ψ = φ + 2v − (N/2) log(1 + |z−η|²/(Rρ(η))²)`. Its Laplacian loses `2N/(R²ρ²(η)(1+s²)²)` (`s = |z−η|/(Rρ(η))`),
-  which is `≤ ¼Δφ ≃ ρ^{−2}` for `R = R(N, C_μ)` large, by `ρ(z) ≲ ρ(η)(1+|z−η|/ρ(η))^{1−δ}`. Then
-  `∫|u|²e^{−2φ}(1+|z−η|/ρ(η))^{2N} ≲ ρ⁴(η)e^{−2φ(η)}`, the `L^∞` step gives
-  `|f_η(z)| ≲ e^{φ(z)−φ(η)}(ρ²(η)/ρ(z))(1+|z−η|/ρ(η))^{−N}`, and with `ρ(η)/ρ(z) ≲ (1+|z−η|/ρ(η))^γ` (Corollary 3,
-  in the form of N-15) `|P_η(z)| ≲ e^{φ(z)−φ(η)}(1+|z−η|/ρ(η))^{γ−1−N}`; `N ≥ γ + δ − 1` gives the display.
+- **Correct:** the conclusion holds. The printed claim (and Lemma 47) are true for each weight with constants that
+  depend only on the doubling constant and the constants in `Δφ ≃ ρ^{−2}`; apply the claim, for fixed `η`, to the
+  weight `φ̃ = φ − (N/2)log(1 + t²/R²)`, `t = |z−η|/ρ(η)`. Its Laplacian loses `2N/(R²ρ²(η)(1+t²/R²)²)`, which is
+  `≤ ¼Δφ ≃ ρ^{−2}` for `R^{2δ₀} ≥ 16NC²/c₀` (`δ₀` the exponent of Lemma 2, `ρ(z) ≤ Cρ(η)(1+t)^{1−δ₀}`,
+  `Δφ ≥ c₀ρ^{−2}`), so `φ̃` satisfies the assumptions uniformly in `η`, `ρ ≤ ρ_{φ̃} ≲ ρ` and `φ̃(η) = φ(η)`. The
+  resulting `f_η` satisfies `|f_η(z)| ≲ e^{φ(z)−φ(η)}(ρ²(η)/ρ(z))(1+t)^{−N}`, and with `ρ(η)/ρ(z) ≲ (1+t)^γ`
+  (Corollary 3, in the form of N-15) and `N ≥ γ`, `|P_η(z)| ≲ e^{φ(z)−φ(η)}ρ(η)/|z−η|` for `z ∉ D(η)`.
+- **Also missing in print:** the bound on `D(η)`, where the claim only gives `|P_η| ≲ e^{φ−φ(η)}ρ(η)/|z−η|`
+  (unbounded at `η`): it follows from the maximum principle applied to `P_η e^{−H_η}` on `D(η)` (Lemma 13).
 - **Status:** M22 (found while writing the blueprint); rv9 (confirmed, with the counterexample); confirmed by the Lean
-  proof (M22: the repaired argument; M23: the counterexample).
+  proof (M22: the repaired argument; M23: the counterexample); the TeX repair re-audited (`fixed/AUDIT_D.md`).
 - **Lean:** `appendix_lemma`, `appendix_claim` (with the factor `(1+|z−η|/ρ(η))^{−M}`), `appendix_peak`; the
-  counterexample is `appendix_lemma2_step_false` (M23).
-- **TeX:** the claim gets the factor `$\bigl(1+\frac{|z-\eta|}{\rho(\eta)}\bigr)^{-N}$` ("for a large `N` to be fixed");
-  the display of `P_η` is justified by Corollary~\ref{rho} instead of Lemma~\ref{christ}; Lemma 47 gets the same factor;
-  `ψ` gets the term `$-\frac N2\log\bigl(1+\frac{|z-\eta|^2}{R^2\rho^2(\eta)}\bigr)$` with the Laplacian estimate; the
-  `L²` and `L^∞` steps carry the factor (`fixed/CHANGES.md`, N-168). Refereed (`fixed/REFEREE_REPORT_2.md`): correct;
-  the GAP found there (the Appendix did not prove the lower bound `|P_η| ≳ e^{φ−φ(η)}` on `D^{r₀}(η)` that Theorem 18
-  now includes, N-58) is closed by a Schwarz-lemma paragraph.
+  counterexample is `appendix_lemma2_step_false` (M23). The Lean proof puts the decay term into Hörmander's weight
+  `ψ` (it proves the strengthened claim directly); the TeX puts it into the weight to which the printed claim is
+  applied. The two are the same estimate.
+- **TeX:** the claim stays as printed, with the clause "with a constant depending only on the doubling constant of
+  $\Delta\phi$ and on the constants in $\Delta\phi\simeq\rho^{-2}$"; the paragraph "Once this is proved we take
+  $P_\eta$ … use Lemma \ref{christ}" is replaced by "Once this is proved, fix $\eta$ … apply the claim to
+  $\tilde\phi=\phi-\frac N2\log(1+t^2/R^2)$ …" with the Laplacian estimate, the display through Corollary~\ref{rho}
+  and the maximum principle on $D(\eta)$. Lemma 47 and its proof are unchanged (except N-150, N-169). This is the
+  smaller of two repairs (`fixed/AUDIT_D.md` §2.2); the first version carried the factor through Lemma 47 and its
+  proof. Refereed (`fixed/REFEREE_REPORT_2.md`) in the first version; the GAP found there (the Appendix did not prove
+  the lower bound `|P_η| ≳ e^{φ−φ(η)}` on `D^{r₀}(η)` that Theorem 18 now includes, N-58) is closed by a
+  Schwarz-lemma paragraph, kept in the present version.
 
 ### N-169 (G, minor) — Appendix, `u(η) = ∂u(η) = 0`, p. 912
 - **Printed** (l. 3853–3858): "`$e^{-2\psi(z)}\simeq |z-\eta|^{-4}$` for `$|z-\eta|\leq \epsilon\rho(\eta)$`, thus
