@@ -366,7 +366,10 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - The points of the added strips `R′` (both stages) satisfy `L ≤ |λ| ≤ 4.22L ≤ 6√2 l`, and their sides are `≥ L`.
     So the chain `ρ(λ)/l ≤ 6√2ρ(λ)/|λ| ≤ … ≤ 1/2` holds at every step, and `l^{1−β} ≥ 12√2C₀` persists.
 - **TeX:** after l. 945–947 ("…By construction we have (a), (b) and (d).") insert the verification paragraph "Let us
-  check that the process can indeed be repeated. …" (`fixed/CHANGES.md`, N-21), which states the bounds above.
+  check that the process can indeed be repeated. …" (`fixed/CHANGES.md`, N-21), which states the bounds above;
+  refereed (`fixed/REFEREE_REPORT_2.md`: correct, checked also by simulation; the bound `|λ| ≤ 6√2 l` has a 0.6%
+  margin), with two pre-existing slips fixed in passing (the disc of radius `ρ(λ)` is centred at the centre of `R′`;
+  doubling measures do not charge segments).
 
 ### N-22 (E) — Theorem 8, proof of (c), p. 873: a reversed inequality
 - **Printed** (l. 950–954): "Here `$R\subset D(a,L\sqrt 2)$`, hence `$\rho(a) \gtrsim L \gtrsim diam(R)$`. Also,
@@ -2150,9 +2153,10 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** referee of the corrected TeX (`fixed/REFEREE_REPORT.md`, F12); M22; rv9 (F5); confirmed by the Lean proof
   (M22, `appendix_reduction`).
 - **Lean:** `appendix_reduction` (the decay is `(1+|z−η|/ρ(η))^{−m}`, as in `theorem18`, so `Nδ ≥ m`).
-- **TeX:** l. 3772–3774 → "since then we can apply this to $(\varepsilon/N)\phi$ and take the $N$-th power, with
-  $N\delta\geq m/\delta'$, $\delta'$ the exponent of Lemma~\ref{distance}(b) (here $\delta$ is that of
-  Lemma~\ref{christ}, the same for all positive multiples of $\phi$), and use Lemma~\ref{distance} to conclude."
+- **TeX:** l. 3772–3774 → "since then we can apply this to $(\varepsilon/k)\phi$ and take the $k$-th power, with
+  $k\in\N$, $k\delta\geq m/\delta'$, $\delta'$ the exponent of Lemma~\ref{distance}(b) (the proof below gives
+  $\delta=1$, for every positive multiple of $\phi$), and use Lemma~\ref{distance} to conclude (the lower bound
+  survives …)" (wording after the second refereeing, `fixed/REFEREE_REPORT_2.md`; first version: referee F12).
 
 ### N-168 (E) — Appendix, the bound of `P_η`, p. 911
 - **Printed** (l. 3775–3792): the claim `$|f_\eta(z)|\lesssim e^{\phi(z)-\phi(\eta)}\rho^2(\eta)/\rho(z)$`, then
@@ -2178,7 +2182,9 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **TeX:** the claim gets the factor `$\bigl(1+\frac{|z-\eta|}{\rho(\eta)}\bigr)^{-N}$` ("for a large `N` to be fixed");
   the display of `P_η` is justified by Corollary~\ref{rho} instead of Lemma~\ref{christ}; Lemma 47 gets the same factor;
   `ψ` gets the term `$-\frac N2\log\bigl(1+\frac{|z-\eta|^2}{R^2\rho^2(\eta)}\bigr)$` with the Laplacian estimate; the
-  `L²` and `L^∞` steps carry the factor (`fixed/CHANGES.md`, N-168).
+  `L²` and `L^∞` steps carry the factor (`fixed/CHANGES.md`, N-168). Refereed (`fixed/REFEREE_REPORT_2.md`): correct;
+  the GAP found there (the Appendix did not prove the lower bound `|P_η| ≳ e^{φ−φ(η)}` on `D^{r₀}(η)` that Theorem 18
+  now includes, N-58) is closed by a Schwarz-lemma paragraph.
 
 ### N-169 (G, minor) — Appendix, `u(η) = ∂u(η) = 0`, p. 912
 - **Printed** (l. 3853–3858): "`$e^{-2\psi(z)}\simeq |z-\eta|^{-4}$` for `$|z-\eta|\leq \epsilon\rho(\eta)$`, thus
