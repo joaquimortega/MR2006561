@@ -442,4 +442,135 @@ theorem isDoublingMeasure_of_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ :
       _ ≤ ENNReal.ofReal (c₁ * rpowVol γ z (L * r₀)) := ENNReal.ofReal_le_ofReal h3
       _ ≤ μ (ball z (L * r₀)) := (hb z _ (by positivity)).1
 
+/-! ## The case `α = -2` (blueprint §2.6) -/
+
+/-- `‖f(z) e^{-φ(z)}‖^p = |f(z)|^p e^{-pφ(z)}`. -/
+theorem enorm_mul_exp_rpow (f : ℂ → ℂ) (φ : ℂ → ℝ) {p : ℝ} (hp : 0 ≤ p) (z : ℂ) :
+    ‖f z * (Real.exp (-φ z) : ℂ)‖ₑ ^ p = ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) := by
+  rw [← ofReal_norm, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) hp, Real.mul_rpow (norm_nonneg _)
+      (Real.exp_pos _).le, ← Real.exp_mul]
+  congr 3
+  ring
+
+/-- `‖f‖^p_{F^p_φ} = ∫ |f|^p e^{-pφ} dσ` for continuous `f`, `φ` and `0 < p < ∞`. -/
+theorem fockNorm_rpow_eq {φ : ℂ → ℝ} (hφ : Continuous φ) (μ : Measure ℂ) {p : ℝ} (hp : 0 < p)
+    {f : ℂ → ℂ} (hf : Continuous f) :
+    fockNorm φ μ (ENNReal.ofReal p) f ^ p =
+      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(sigmaMeasure μ) := by
+  have hm : AEStronglyMeasurable (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) (sigmaMeasure μ) :=
+    (hf.mul (Complex.continuous_ofReal.comp (Real.continuous_exp.comp hφ.neg))).aestronglyMeasurable
+  rw [fockNorm_of_ne_top ENNReal.ofReal_ne_top,
+    eLpNorm_eq_lintegral_rpow_enorm_toReal (by simp [hp]) ENNReal.ofReal_ne_top hm,
+    ENNReal.toReal_ofReal hp.le, one_div, ENNReal.rpow_inv_rpow hp.ne']
+  exact lintegral_congr fun z ↦ enorm_mul_exp_rpow f φ hp.le z
+
+/-- **`α = -2`, `∫ |f|^p e^{-pφ} dΔφ ≲ ‖f‖^p`** (blueprint §2.6): Lemma 19(a) at every point,
+integrated in `dμ`, and Tonelli; the set `{z : |z - ζ| < ρ(z)}` lies in `D(ζ, Aρ(ζ))`, whose
+`μ`-mass is bounded. -/
+theorem alpha_neg_two_le_aux (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (p : ℝ)
+    (hp : 1 ≤ p) :
+    ∃ C : ℝ, 0 < C ∧ ∀ f : ℂ → ℂ, Differentiable ℂ f →
+      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ ≤
+        ENNReal.ofReal C * fockNorm φ μ (ENNReal.ofReal p) f ^ p := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  have hμ : IsDoublingMeasure μ Cd := hφ.isDoublingMeasure hd
+  have : SigmaFinite μ := hμ.sigmaFinite
+  have : SFinite (sigmaMeasure μ) := by rw [sigmaMeasure]; infer_instance
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  obtain ⟨C₁, hC₁, h19⟩ := lemma19a_pow Cd 1 one_pos p hp
+  obtain ⟨A, δ, η, hA, -, -, hη, hcomp⟩ := massRadius_comparison Cd
+  obtain ⟨γ', A', -, -, hA', hbounds⟩ := measure_rhoBall_bounds Cd
+  set R : ℝ := A * 2 ^ η with hR
+  have hR0 : 0 < R := by positivity
+  set C₂ : ℝ := A' * max (R ^ γ') (R ^ (1 / γ')) with hC₂
+  have hC₂0 : 0 < C₂ := mul_pos hA' (lt_max_of_lt_left (Real.rpow_pos_of_pos hR0 _))
+  -- the `μ`-mass of `{z : |z - ζ| < ρ(z)}`
+  have hset : ∀ ζ : ℂ, μ {z | dist ζ z < massRadius μ z} ≤ ENNReal.ofReal C₂ := by
+    intro ζ
+    refine (measure_mono fun z (hz : dist ζ z < massRadius μ z) ↦ ?_).trans
+      (hbounds μ hμ ζ R hR0).2
+    have hρz := hμ.massRadius_pos z
+    have hq : qdist μ z ζ < 1 := by
+      rw [qdist, div_lt_one hρz, dist_comm]
+      exact hz
+    have hq0 : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg hρz.le
+    have h1 := (hcomp μ hμ z ζ).2
+    have h2 : (1 + qdist μ z ζ) ^ η ≤ 2 ^ η :=
+      Real.rpow_le_rpow (by linarith) (by linarith) hη.le
+    have h3 : massRadius μ z ≤ R * massRadius μ ζ := by
+      calc massRadius μ z ≤ A * massRadius μ ζ * (1 + qdist μ z ζ) ^ η := h1
+        _ ≤ A * massRadius μ ζ * 2 ^ η := by
+            gcongr
+            · exact mul_nonneg (by linarith) (massRadius_nonneg μ ζ)
+        _ = R * massRadius μ ζ := by rw [hR]; ring
+    rw [rhoBall, mem_ball, dist_comm]
+    exact hz.trans_le h3
+  refine ⟨C₁ * C₂, mul_pos hC₁ hC₂0, fun f hf ↦ ?_⟩
+  have hfc : Continuous f := hf.continuous
+  set g : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) with hg
+  have hgm : Measurable g := by
+    refine ENNReal.measurable_ofReal.comp ?_
+    exact (hfc.norm.measurable.pow_const _).mul
+      (Real.continuous_exp.comp (continuous_const.mul hφc)).measurable
+  have hgeq : ∀ z, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ^ p = g z := by
+    intro z
+    rw [hg, ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le,
+      Real.mul_rpow (norm_nonneg _) (Real.exp_pos _).le, ← Real.exp_mul]
+    congr 3
+    ring
+  -- the kernel
+  set E : Set (ℂ × ℂ) := {q | dist q.2 q.1 < massRadius μ q.1} with hE
+  have hEm : MeasurableSet E :=
+    measurableSet_lt (measurable_snd.dist measurable_fst)
+      ((continuous_massRadius_any μ).measurable.comp measurable_fst)
+  set k : ℂ → ℂ → ℝ≥0∞ := fun z ζ ↦ E.indicator (fun q ↦ g q.2) (z, ζ) with hk
+  have hkm : Measurable (Function.uncurry k) := (hgm.comp measurable_snd).indicator hEm
+  have hpt : ∀ z, g z ≤ ENNReal.ofReal C₁ * ∫⁻ ζ, k z ζ ∂(sigmaMeasure μ) := by
+    intro z
+    have h := h19 φ μ hφ hd f z hf.differentiableOn
+    simp only [hgeq] at h
+    refine h.trans_eq ?_
+    congr 1
+    rw [rhoBall, ← lintegral_indicator measurableSet_ball]
+    refine lintegral_congr fun ζ ↦ ?_
+    simp only [hk, indicator, hE, mem_ofPred_eq, mem_ball, one_mul]
+  calc ∫⁻ z, g z ∂μ ≤ ∫⁻ z, ENNReal.ofReal C₁ * ∫⁻ ζ, k z ζ ∂(sigmaMeasure μ) ∂μ :=
+        lintegral_mono hpt
+    _ = ENNReal.ofReal C₁ * ∫⁻ ζ, ∫⁻ z, k z ζ ∂μ ∂(sigmaMeasure μ) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_lintegral_swap hkm.aemeasurable]
+    _ ≤ ENNReal.ofReal C₁ * ∫⁻ ζ, g ζ * ENNReal.ofReal C₂ ∂(sigmaMeasure μ) := by
+        gcongr with ζ
+        have hk' : ∀ z, k z ζ = {z | dist ζ z < massRadius μ z}.indicator (fun _ ↦ g ζ) z := by
+          intro z
+          simp only [hk, indicator, hE, mem_ofPred_eq]
+        simp_rw [hk']
+        have hmeas : MeasurableSet {z | dist ζ z < massRadius μ z} :=
+          measurableSet_lt (measurable_const.dist measurable_id)
+            (continuous_massRadius_any μ).measurable
+        rw [lintegral_indicator_const hmeas]
+        gcongr
+        exact hset ζ
+    _ = ENNReal.ofReal (C₁ * C₂) * fockNorm φ μ (ENNReal.ofReal p) f ^ p := by
+        rw [fockNorm_rpow_eq hφc μ hp0 hfc, lintegral_mul_const _ hgm,
+          ENNReal.ofReal_mul hC₁.le]
+        ring
+
+/-- For a regular weight, `σ = ρ^{-2} dm ≤ K · w dm` (`IsRegularWeight.le_density`). -/
+theorem sigmaMeasure_le_of_isRegularWeight {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
+    (hφ : IsRegularWeight φ w Cd K) :
+    sigmaMeasure (densityMeasure w) ≤ ENNReal.ofReal K • densityMeasure w := by
+  have hK : 0 < K := one_pos.trans_le hφ.one_le
+  rw [sigmaMeasure, densityMeasure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine withDensity_mono (Filter.Eventually.of_forall fun z ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [← ENNReal.ofReal_mul hK.le]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h := hφ.le_density z
+  calc (massRadius (densityMeasure w) z ^ 2)⁻¹
+      = K * (K⁻¹ / massRadius (densityMeasure w) z ^ 2) := by
+        field_simp
+    _ ≤ K * w z := mul_le_mul_of_nonneg_left h hK.le
+
 end MMO.ExMeasure

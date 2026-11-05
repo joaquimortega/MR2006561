@@ -146,7 +146,7 @@ theorem alpha_neg_two_le (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoubling
     ∃ C : ℝ, 0 < C ∧ ∀ f : ℂ → ℂ, Differentiable ℂ f →
       ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ ≤
         ENNReal.ofReal C * fockNorm φ μ (ENNReal.ofReal p) f ^ p :=
-  sorry
+  ExMeasure.alpha_neg_two_le_aux φ μ hφ p hp
 
 /-- **`α = -2`, the other inclusion when `Δφ ≳ ρ^{-2} dm`** (p. 863, N-06): if `ρ^{-2} dm ≤ K Δφ`,
 then `‖f‖^p_{F^p_φ} ≤ K ∫ |f|^p e^{-pφ} dΔφ` (for continuous `φ`, `f`: the `eLpNorm` of a function
@@ -155,8 +155,13 @@ theorem alpha_neg_two_ge {φ : ℂ → ℝ} (hφ : Continuous φ) (μ : Measure 
     (hσ : sigmaMeasure μ ≤ ENNReal.ofReal K • μ) (p : ℝ) (hp : 1 ≤ p) {f : ℂ → ℂ}
     (hf : Continuous f) :
     fockNorm φ μ (ENNReal.ofReal p) f ^ p ≤
-      ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ :=
-  sorry
+      ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ := by
+  rw [ExMeasure.fockNorm_rpow_eq hφ μ (one_pos.trans_le hp) hf]
+  calc ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(sigmaMeasure μ)
+      ≤ ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(ENNReal.ofReal K • μ) :=
+        lintegral_mono' hσ le_rfl
+    _ = ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ := by
+        rw [lintegral_smul_measure, smul_eq_mul]
 
 /-- **`α = -2` for regular weights** (p. 863, N-06; e.g. the regularised weights of Theorem 14):
 `‖f‖^p_{F^p_φ} ≲ ∫ |f|^p e^{-pφ} dΔφ`. -/
@@ -166,7 +171,9 @@ theorem alpha_neg_two_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ
       fockNorm φ (densityMeasure w) (ENNReal.ofReal p) f ^ p ≤
         ENNReal.ofReal C *
           ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂(densityMeasure w) :=
-  sorry
+  ⟨K, one_pos.trans_le hφ.one_le, fun _ hf ↦
+    alpha_neg_two_ge (continuousOn_univ.1 hφ.doublingWeight.weight.continuousOn) _
+      (ExMeasure.sigmaMeasure_le_of_isRegularWeight hφ) p hp hf.continuous⟩
 
 /-! ## A counterexample for the Appendix (NOTEBOOK N-168) -/
 
