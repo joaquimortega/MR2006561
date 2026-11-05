@@ -288,10 +288,12 @@ review:
   reviewers:
     - "Independent Claude agents (seven referees, one per group of modules, against the page images): reviews/rv1–rv7"
     - "Independent Claude agent (reconciliation audit of interfaces and statements): reviews/rv8"
+    - "Independent Claude agents (Appendix and examples of the introduction, modules M22 and M23): reviews/rv9, rv10"
     - "Independent Claude agents (page-by-page comparison of the TeX preprint with the printed version)"
   notes: >-
-    Full referee reports are in reviews/ (rv1–rv8). They found no false statement in the scaffold; the major findings
-    were interface gaps between modules (the σ-version of Theorem C, a uniform form of Lemma 33, the order of
-    constants in Theorem 41), all fixed before the freeze. The errata of the paper are in NOTEBOOK.md, each with its
+    Full referee reports are in reviews/ (rv1–rv10). rv1–rv8 found no false statement in the scaffold; the major
+    findings were interface gaps between modules (the σ-version of Theorem C, a uniform form of Lemma 33, the order of
+    constants in Theorem 41), all fixed before the freeze. rv10 found one ill-formed statement in the M23 scaffold (an
+    auto-bound π), fixed before the second freeze; rv9 confirmed the erratum N-168 of the Appendix. The errata of the paper are in NOTEBOOK.md, each with its
     confirmation status; a corrected version of the paper (and a version with the changes in red) was produced
     locally and is not part of the repository.

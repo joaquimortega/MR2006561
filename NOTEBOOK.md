@@ -52,7 +52,8 @@ wording of the suggested *TeX* changes, which were checked by hand.
 **Numbering.** N-01, N-02 and N-03 keep the numbers of the first version of this notebook, because the blueprint cites
 them. All other entries are numbered from N-04 in the order of the paper. N-01 sits at its place in §2.1; N-02 and N-03
 open the section "Formalization divergences". Refuted claims are R-xx. N-161–N-166 were added after the implementation
-phase. Like N-01, each sits in its section of the paper, next to the entry it complements.
+phase, N-167–N-173 while formalizing the Appendix and the examples of the introduction (M22, M23). Like N-01, each
+sits in its section of the paper, next to the entry it complements.
 
 ---
 

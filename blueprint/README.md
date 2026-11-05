@@ -132,7 +132,8 @@ with the exceptions listed in §4.
 
 There are no provisional interface files: every statement a module uses from another module exists in the scaffold
 with the form used (reconciliation rv8, `reviews/rv8_reconciliation.md`). The Lean-statements section of each module
-doc is a verbatim copy of its scaffold files (`python3 scripts/sync_blueprint_statements.py --check`).
+doc M00–M21 is a verbatim copy of its scaffold files (`python3 scripts/sync_blueprint_statements.py --check`); the
+docs M22 and M23 list the frozen statements by name and refer to the Lean files.
 
 ### Dependency graph
 
