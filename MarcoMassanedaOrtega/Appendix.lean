@@ -20,6 +20,9 @@ the Appendix is a proof of Theorem 18 independent of Theorem 17
 * `appendix_peak`: the peak functions of the first display (p. 910), with any decay exponent.
 * `appendix_reduction`: the opening reduction (p. 910), corrected (NOTEBOOK N-167).
 * `theorem18_appendix`: Theorem 18, with the statement of `theorem18`.
+
+The analytic work (Hörmander's theorem on `ℂ ∖ {η}`, the removable singularity, the weighted `L²`
+bound and the `L^∞` bound through Lemma 19(a)) is in `Appendix/Main.lean` (`appendix_core`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -51,7 +54,8 @@ theorem appendix_lemma (Cd : ℝ≥0) (K A M : ℝ) :
   have hρ : 0 < massRadius (densityMeasure w) η :=
     hφ.appendix_isDoublingMeasure.massRadius_pos η
   have hF := contDiff_appendixF hρ hH
-  have hfc : ContDiff ℝ (⊤ : ℕ∞) f := (hfd.contDiff (n := ((⊤ : ℕ∞) : WithTop ℕ∞))).restrict_scalars ℝ
+  have hfc : ContDiff ℝ (⊤ : ℕ∞) f :=
+    (hfd.contDiff (n := ((⊤ : ℕ∞) : WithTop ℕ∞))).restrict_scalars ℝ
   refine ⟨fun z ↦ appendixF (densityMeasure w) H η z - f z, hF.sub hfc, ?_, ?_, ?_, hu⟩
   · simpa only [sub_sub_cancel] using hfd
   · simp [appendixF_self, hf0]

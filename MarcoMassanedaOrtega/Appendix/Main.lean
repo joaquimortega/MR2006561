@@ -337,7 +337,8 @@ theorem IsRegularWeight.appendix_inv_density_le (hφ : IsRegularWeight φ w Cd K
   have : K * (K⁻¹ * 1) = 1 := by field_simp
   nlinarith
 
-/-- The integrand of Hörmander's estimate is `≤ B ρ(η)² e^{-2φ(η)}` on `D(η, 2ρ(η))`, `0` outside. -/
+/-- The integrand of Hörmander's estimate is `≤ B ρ(η)² e^{-2φ(η)}` on `D(η, 2ρ(η))`, and `0`
+outside. -/
 theorem appendix_hormander_integrand (hφ : IsRegularWeight φ w Cd K) {A N R C₁ : ℝ}
     (hR : 1 ≤ R) (hN : 0 ≤ N)
     (hA : ∀ z ∈ ball η (2 * massRadius (densityMeasure w) η), |φ z - φ η - (H z).re| ≤ A)
@@ -446,7 +447,8 @@ theorem appendix_hormander_step (hφ : IsRegularWeight φ w Cd K) (h2 : ContDiff
           ring
   obtain ⟨U, hU1, hU2⟩ := OC.hormander isOpen_compl_singleton
     (contDiffOn_appendixWeight h2 hρ (by linarith) N η) (hφ.continuous.div_const 4).continuousOn
-    (fun z _ ↦ by linarith [hφ.appendix_density_pos z]) (fun z hz ↦ hRw z hz) hgc.aestronglyMeasurable
+    (fun z _ ↦ by linarith [hφ.appendix_density_pos z]) (fun z hz ↦ hRw z hz)
+    hgc.aestronglyMeasurable
     (hI.trans_lt ENNReal.ofReal_lt_top)
   exact ⟨U, hU1.trans hI, hU2⟩
 
