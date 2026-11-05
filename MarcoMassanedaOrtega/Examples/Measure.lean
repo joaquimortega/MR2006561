@@ -638,4 +638,276 @@ theorem not_exists_ratio_le_rpow {μ : Measure ℂ} {A e : ℝ} (hA : 0 < A) (he
       _ = |C| * A ^ 3 * x := by field_simp
   nlinarith [abs_nonneg C, pow_pos hA 3]
 
+/-! ## The space `𝓕_G` (blueprint §2.5) -/
+
+/-- `|z|^{-1/2}` and `(1 + |z|)^{-1/2}` are equivalent on entire functions:
+`∫ |f|² e^{-2φ} |z|^{-1/2} ≲ ∫ |f|² e^{-2φ} (1 + |z|)^{-1/2}` for continuous `φ` (the reverse
+inequality is pointwise off `0`).  Off `D(0,1)` the weights are comparable; on `D(0,1)` the
+sub-mean value property of `|f|²` on the discs `D(w,1) ⊆ D(0,2)` bounds `|f|²` by the integral. -/
+theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
+    ∃ K : ℝ, 1 ≤ K ∧ ∀ f : ℂ → ℂ, Differentiable ℂ f →
+      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ))) ≤
+        ENNReal.ofReal K *
+          ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
+  obtain ⟨m, hm⟩ := (isCompact_closedBall (0 : ℂ) 2).exists_bound_of_continuousOn hφ.continuousOn
+  set e : ℝ := -(1 / 2 : ℝ) with he
+  set K₁ : ℝ := 4 ^ |e| with hK₁
+  set a₀ : ℝ := (1 / 4) ^ |e| with ha₀
+  have hK₁0 : 0 < K₁ := by positivity
+  have ha₀0 : 0 < a₀ := by positivity
+  set K₂ : ℝ := Real.exp (2 * m) / Real.pi * (Real.exp (2 * m) / a₀) with hK₂
+  have hK₂0 : 0 < K₂ := by positivity
+  set V : ℝ := 2 * Real.pi * ((1 : ℝ) ^ (e + 2) / (e + 2)) with hV
+  have hV0 : 0 < V := by rw [hV, he]; positivity
+  refine ⟨K₂ * V + K₁ + 1, by linarith [mul_pos hK₂0 hV0], fun f hf ↦ ?_⟩
+  have hfc : Continuous f := hf.continuous
+  set G : ℂ → ℝ := fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) with hG
+  have hG0 : ∀ z, 0 ≤ G z := fun z ↦ by positivity
+  have hGc : Continuous G := (hfc.norm.pow 2).mul (Real.continuous_exp.comp (continuous_const.mul hφ))
+  set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) with hI
+  -- `|f(ζ)|² ≲ G(ζ)(1 + |ζ|)^{-1/2}` on `D(0,2)`
+  have hball2 : ∀ ζ ∈ ball (0 : ℂ) 2,
+      ‖f ζ‖ ^ 2 ≤ Real.exp (2 * m) / a₀ * (G ζ * (1 + ‖ζ‖) ^ e) := by
+    intro ζ hζ
+    have hζ' : ‖ζ‖ < 2 := by rwa [mem_ball, dist_zero_right] at hζ
+    have hφζ : |φ ζ| ≤ m := by
+      have := hm ζ (ball_subset_closedBall hζ)
+      rwa [Real.norm_eq_abs] at this
+    have hu : a₀ ≤ (1 + ‖ζ‖) ^ e := by
+      have := (rpow_comparable one_pos (x := 1 + ‖ζ‖) (by linarith [norm_nonneg ζ])
+        (by linarith) e).1
+      rwa [Real.one_rpow, mul_one] at this
+    have hexp : Real.exp (-2 * φ ζ) * Real.exp (2 * m) ≥ 1 := by
+      rw [← Real.exp_add]
+      exact Real.one_le_exp (by linarith [le_abs_self (φ ζ)])
+    have hf2 : 0 ≤ ‖f ζ‖ ^ 2 := by positivity
+    calc ‖f ζ‖ ^ 2 ≤ ‖f ζ‖ ^ 2 * (Real.exp (-2 * φ ζ) * Real.exp (2 * m)) := le_mul_of_one_le_right hf2 hexp
+      _ = Real.exp (2 * m) * G ζ * 1 := by rw [hG]; ring
+      _ ≤ Real.exp (2 * m) * G ζ * ((1 + ‖ζ‖) ^ e / a₀) := by
+          refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (Real.exp_pos _).le (hG0 ζ))
+          rw [le_div_iff₀ ha₀0, one_mul]
+          exact hu
+      _ = Real.exp (2 * m) / a₀ * (G ζ * (1 + ‖ζ‖) ^ e) := by ring
+  -- pointwise bound of `G` on `D(0,1)`
+  have hball1 : ∀ w ∈ ball (0 : ℂ) 1, ENNReal.ofReal (G w) ≤ ENNReal.ofReal K₂ * I := by
+    intro w hw
+    have hw' : ‖w‖ < 1 := by rwa [mem_ball, dist_zero_right] at hw
+    have hφw : |φ w| ≤ m := by
+      have := hm w (ball_subset_closedBall (ball_subset_ball (by norm_num) hw))
+      rwa [Real.norm_eq_abs] at this
+    have hsub : ball w 1 ⊆ ball (0 : ℂ) 2 := by
+      intro ζ hζ
+      rw [mem_ball, dist_zero_right]
+      rw [mem_ball, dist_eq_norm] at hζ
+      have := norm_le_norm_add_norm_sub' ζ w
+      linarith
+    have hmv := OC.norm_sq_le_lintegral_ball one_pos (a := w) hf.differentiableOn
+    have h1 : ∫⁻ ζ in ball w 1, ENNReal.ofReal (‖f ζ‖ ^ 2) ≤
+        ENNReal.ofReal (Real.exp (2 * m) / a₀) * I := by
+      calc ∫⁻ ζ in ball w 1, ENNReal.ofReal (‖f ζ‖ ^ 2)
+          ≤ ∫⁻ ζ in ball (0 : ℂ) 2, ENNReal.ofReal (‖f ζ‖ ^ 2) := lintegral_mono_set hsub
+        _ ≤ ∫⁻ ζ in ball (0 : ℂ) 2,
+              ENNReal.ofReal (Real.exp (2 * m) / a₀) * ENNReal.ofReal (G ζ * (1 + ‖ζ‖) ^ e) := by
+            refine setLIntegral_mono' measurableSet_ball fun ζ hζ ↦ ?_
+            rw [← ENNReal.ofReal_mul (by positivity)]
+            exact ENNReal.ofReal_le_ofReal (hball2 ζ hζ)
+        _ ≤ ∫⁻ ζ, ENNReal.ofReal (Real.exp (2 * m) / a₀) * ENNReal.ofReal (G ζ * (1 + ‖ζ‖) ^ e) :=
+            setLIntegral_le_lintegral _ _
+        _ = ENNReal.ofReal (Real.exp (2 * m) / a₀) * I :=
+            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    have h2 : G w ≤ Real.exp (2 * m) / Real.pi * (Real.pi * 1 ^ 2 * ‖f w‖ ^ 2) := by
+      have hexp : Real.exp (-2 * φ w) ≤ Real.exp (2 * m) :=
+        Real.exp_le_exp.2 (by linarith [neg_abs_le (φ w), le_abs_self (φ w)])
+      have hf2 : 0 ≤ ‖f w‖ ^ 2 := by positivity
+      calc G w = ‖f w‖ ^ 2 * Real.exp (-2 * φ w) := rfl
+        _ ≤ ‖f w‖ ^ 2 * Real.exp (2 * m) := mul_le_mul_of_nonneg_left hexp hf2
+        _ = Real.exp (2 * m) / Real.pi * (Real.pi * 1 ^ 2 * ‖f w‖ ^ 2) := by
+            field_simp
+    calc ENNReal.ofReal (G w)
+        ≤ ENNReal.ofReal (Real.exp (2 * m) / Real.pi) *
+            ENNReal.ofReal (Real.pi * 1 ^ 2 * ‖f w‖ ^ 2) := by
+          rw [← ENNReal.ofReal_mul (by positivity)]
+          exact ENNReal.ofReal_le_ofReal h2
+      _ ≤ ENNReal.ofReal (Real.exp (2 * m) / Real.pi) *
+            (ENNReal.ofReal (Real.exp (2 * m) / a₀) * I) := by
+          gcongr
+          exact hmv.trans h1
+      _ = ENNReal.ofReal K₂ * I := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  -- split at the unit disc
+  have hvm : Measurable fun z : ℂ ↦ ENNReal.ofReal (G z * ‖z‖ ^ e) :=
+    ENNReal.measurable_ofReal.comp (hGc.measurable.mul (measurable_norm.pow_const e))
+  rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : ℂ)) (ε := 1))]
+  have hin : ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤ ENNReal.ofReal (K₂ * V) * I := by
+    calc ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e)
+        ≤ ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal K₂ * I * ENNReal.ofReal (‖z‖ ^ e) := by
+          refine setLIntegral_mono' measurableSet_ball fun z hz ↦ ?_
+          rw [ENNReal.ofReal_mul (hG0 z)]
+          gcongr
+          exact hball1 z hz
+      _ = ENNReal.ofReal K₂ * I * ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (‖z‖ ^ e) :=
+          lintegral_const_mul _ (by fun_prop)
+      _ = ENNReal.ofReal K₂ * I * ENNReal.ofReal V := by
+          rw [lintegral_ball_zero_norm_rpow (by rw [he]; norm_num) zero_le_one]
+      _ = ENNReal.ofReal (K₂ * V) * I := by
+          rw [ENNReal.ofReal_mul hK₂0.le]
+          ring
+  have hout : ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤ ENNReal.ofReal K₁ * I := by
+    calc ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e)
+        ≤ ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) := by
+          refine setLIntegral_mono' measurableSet_ball.compl fun z hz ↦ ?_
+          have hz1 : 1 ≤ ‖z‖ := by
+            rw [mem_compl_iff, mem_ball, dist_zero_right, not_lt] at hz
+            exact hz
+          have hcmp := (rpow_comparable (y := 1 + ‖z‖) (x := ‖z‖) (by positivity) (by linarith)
+            (by linarith) e).2
+          rw [← ENNReal.ofReal_mul hK₁0.le]
+          refine ENNReal.ofReal_le_ofReal ?_
+          calc G z * ‖z‖ ^ e ≤ G z * (K₁ * (1 + ‖z‖) ^ e) :=
+                mul_le_mul_of_nonneg_left hcmp (hG0 z)
+            _ = K₁ * (G z * (1 + ‖z‖) ^ e) := by ring
+      _ ≤ ∫⁻ z, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) :=
+          setLIntegral_le_lintegral _ _
+      _ = ENNReal.ofReal K₁ * I := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  calc (∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e)) +
+        ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e)
+      ≤ ENNReal.ofReal (K₂ * V) * I + ENNReal.ofReal K₁ * I := add_le_add hin hout
+    _ = ENNReal.ofReal (K₂ * V + K₁) * I := by
+        rw [← add_mul, ENNReal.ofReal_add (by positivity) hK₁0.le]
+    _ ≤ ENNReal.ofReal (K₂ * V + K₁ + 1) * I :=
+        mul_le_mul_left (ENNReal.ofReal_le_ofReal (by linarith)) _
+
+/-- The pointwise reverse inequality: `(1 + |z|)^{-1/2} ≤ |z|^{-1/2}` off `0`, so
+`∫ |f|² e^{-2φ} (1 + |z|)^{-1/2} ≤ ∫ |f|² e^{-2φ} |z|^{-1/2}`. -/
+theorem lintegral_FG_ge (φ : ℂ → ℝ) (f : ℂ → ℂ) :
+    ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) ≤
+      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ))) := by
+  have hne : ∀ᵐ z : ℂ ∂volume, z ≠ 0 :=
+    measure_eq_zero_iff_ae_notMem.1 (measure_singleton (0 : ℂ))
+  refine lintegral_mono_ae ?_
+  filter_upwards [hne] with z hz
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  exact Real.rpow_le_rpow_of_nonpos (norm_pos_iff.2 hz) (by linarith) (by norm_num)
+
+/-- `‖f‖²_{F²_ψ} = ∫ |f|² e^{-2ψ} ρ_ν^{-2} dm` for continuous `f`, `ψ`. -/
+theorem fockNorm_two_sq {ψ : ℂ → ℝ} (hψ : Continuous ψ) (ν : Measure ℂ) {f : ℂ → ℂ}
+    (hf : Continuous f) :
+    fockNorm ψ ν 2 f ^ 2 =
+      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹) := by
+  have hm : Measurable fun z ↦ f z * (Real.exp (-ψ z) : ℂ) :=
+    (hf.mul (Complex.continuous_ofReal.comp (Real.continuous_exp.comp hψ.neg))).measurable
+  rw [fockNorm_eq_lintegral two_ne_zero ENNReal.ofNat_ne_top hm, ENNReal.toReal_ofNat,
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+  refine lintegral_congr fun z ↦ ?_
+  congr 2
+  rw [mul_pow, ← Real.exp_nat_mul]
+  push_cast
+  ring_nf
+
+/-- **Blueprint §2.5** (`example_FG` from `example_homogeneous`): if `(φ, μ)` is a doubling
+weight with `ρ(z) ≃ (1 + |z|)^{1/2}`, the `F²_ψ` of `weightedSpace φ μ (-1) 2` has a norm
+equivalent to `(∫ |f|² e^{-2φ} |z|^{-1/2} dm)^{1/2}` on entire functions. -/
+theorem fockNorm_two_equiv_FG {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {A : ℝ}
+    (hA : 0 < A)
+    (hρ : ∀ z : ℂ, A⁻¹ * (1 + ‖z‖) ^ (1 / 2 : ℝ) ≤ massRadius μ z ∧
+      massRadius μ z ≤ A * (1 + ‖z‖) ^ (1 / 2 : ℝ)) :
+    ∃ (ψ : ℂ → ℝ) (ν : Measure ℂ) (C : ℝ), 0 < C ∧ IsDoublingWeight ψ ν ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f →
+        ENNReal.ofReal C⁻¹ *
+            ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ))) ≤
+          fockNorm ψ ν 2 f ^ 2 ∧
+        fockNorm ψ ν 2 f ^ 2 ≤ ENNReal.ofReal C *
+            ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ))) := by
+  obtain ⟨ψ, ν, C₀, hC₀, hψ, -, hpt⟩ := weightedSpace φ μ hφ (-1) 2 (by norm_num)
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have hψc : Continuous ψ := continuousOn_univ.1 hψ.weight.continuousOn
+  obtain ⟨K, hK1, hK⟩ := lintegral_FG_le hφc
+  set D : ℝ := C₀ * A with hD
+  have hD0 : 0 < D := mul_pos hC₀ hA
+  -- `ρ_μ^{-1} ≃ (1 + |z|)^{-1/2}`
+  have hρu : ∀ z : ℂ, A⁻¹ * (1 + ‖z‖) ^ (-(1 / 2 : ℝ)) ≤ massRadius μ z ^ (-1 : ℝ) ∧
+      massRadius μ z ^ (-1 : ℝ) ≤ A * (1 + ‖z‖) ^ (-(1 / 2 : ℝ)) := by
+    intro z
+    have ht : 0 < (1 + ‖z‖) ^ (1 / 2 : ℝ) := Real.rpow_pos_of_pos (by positivity) _
+    obtain ⟨h1, h2⟩ := hρ z
+    have hρ0 : 0 < massRadius μ z := (mul_pos (inv_pos.2 hA) ht).trans_le h1
+    rw [Real.rpow_neg_one, Real.rpow_neg (by positivity)]
+    constructor
+    · calc A⁻¹ * ((1 + ‖z‖) ^ (1 / 2 : ℝ))⁻¹ = (A * (1 + ‖z‖) ^ (1 / 2 : ℝ))⁻¹ := by
+            rw [mul_inv]
+        _ ≤ (massRadius μ z)⁻¹ := inv_anti₀ hρ0 h2
+    · calc (massRadius μ z)⁻¹ ≤ (A⁻¹ * (1 + ‖z‖) ^ (1 / 2 : ℝ))⁻¹ :=
+            inv_anti₀ (mul_pos (inv_pos.2 hA) ht) h1
+        _ = A * ((1 + ‖z‖) ^ (1 / 2 : ℝ))⁻¹ := by rw [mul_inv, inv_inv]
+  have hKD0 : 0 < K * D := mul_pos (by linarith) hD0
+  refine ⟨ψ, ν, K * D, hKD0, hψ, fun f hf ↦ ?_⟩
+  have hfc : Continuous f := hf.continuous
+  rw [fockNorm_two_sq hψc ν hfc]
+  set F := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹)
+    with hF
+  set I := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ)))
+    with hI
+  set FG := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ)))
+    with hFG
+  have hFI : F ≤ ENNReal.ofReal D * I := by
+    rw [hF, hI, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun z ↦ ?_
+    rw [← ENNReal.ofReal_mul hD0.le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hf2 : 0 ≤ ‖f z‖ ^ 2 := by positivity
+    have he : 0 < Real.exp (-2 * φ z) := Real.exp_pos _
+    calc ‖f z‖ ^ 2 * Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹
+        = ‖f z‖ ^ 2 * (Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹) := by ring
+      _ ≤ ‖f z‖ ^ 2 * (C₀ * (Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ))) :=
+          mul_le_mul_of_nonneg_left (hpt z).2 hf2
+      _ ≤ ‖f z‖ ^ 2 * (C₀ * (Real.exp (-2 * φ z) * (A * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))))) := by
+          gcongr
+          exact (hρu z).2
+      _ = D * (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
+          rw [hD]; ring
+  have hIF : I ≤ ENNReal.ofReal D * F := by
+    rw [hF, hI, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun z ↦ ?_
+    rw [← ENNReal.ofReal_mul hD0.le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hf2 : 0 ≤ ‖f z‖ ^ 2 := by positivity
+    have he : 0 < Real.exp (-2 * φ z) := Real.exp_pos _
+    have h1 : C₀⁻¹ * (Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ)) ≤
+        Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹ := (hpt z).1
+    have h2 : Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ) ≤
+        C₀ * (Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹) := by
+      rw [← inv_mul_le_iff₀ hC₀]
+      exact h1
+    calc ‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))
+        = ‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (A * (A⁻¹ * (1 + ‖z‖) ^ (-(1 / 2 : ℝ)))) := by
+          field_simp
+      _ ≤ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (A * massRadius μ z ^ (-1 : ℝ)) := by
+          gcongr
+          exact (hρu z).1
+      _ = A * (‖f z‖ ^ 2 * (Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ))) := by ring
+      _ ≤ A * (‖f z‖ ^ 2 * (C₀ * (Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹))) := by
+          gcongr
+      _ = D * (‖f z‖ ^ 2 * Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹) := by
+          rw [hD]; ring
+  have hIG : I ≤ FG := lintegral_FG_ge φ f
+  have hGI : FG ≤ ENNReal.ofReal K * I := hK f hf
+  have hKD : ENNReal.ofReal K * ENNReal.ofReal D = ENNReal.ofReal (K * D) :=
+    (ENNReal.ofReal_mul (by linarith)).symm
+  constructor
+  · have h1 : FG ≤ ENNReal.ofReal (K * D) * F := by
+      calc FG ≤ ENNReal.ofReal K * I := hGI
+        _ ≤ ENNReal.ofReal K * (ENNReal.ofReal D * F) := by gcongr
+        _ = ENNReal.ofReal (K * D) * F := by rw [← mul_assoc, hKD]
+    calc ENNReal.ofReal (K * D)⁻¹ * FG ≤ ENNReal.ofReal (K * D)⁻¹ * (ENNReal.ofReal (K * D) * F) := by
+          gcongr
+      _ = F := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_pos.2 hKD0).le,
+            inv_mul_cancel₀ hKD0.ne', ENNReal.ofReal_one, one_mul]
+  · calc F ≤ ENNReal.ofReal D * I := hFI
+      _ ≤ ENNReal.ofReal D * FG := by gcongr
+      _ ≤ ENNReal.ofReal (K * D) * FG := by
+          gcongr
+          nlinarith
+
 end MMO.ExMeasure

@@ -134,8 +134,9 @@ theorem example_FG {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Pe
     ∃ (ψ : ℂ → ℝ) (ν : Measure ℂ) (C : ℝ), 0 < C ∧ IsDoublingWeight ψ ν ∧
       ∀ f : ℂ → ℂ, Differentiable ℂ f →
         ENNReal.ofReal C⁻¹ * normSqFG k f ≤ fockNorm ψ ν 2 f ^ 2 ∧
-          fockNorm ψ ν 2 f ^ 2 ≤ ENNReal.ofReal C * normSqFG k f :=
-  sorry
+          fockNorm ψ ν 2 f ^ 2 ≤ ENNReal.ofReal C * normSqFG k f := by
+  obtain ⟨hφ, A, hA, hρ⟩ := example_homogeneous hk hper ha hab
+  exact ExMeasure.fockNorm_two_equiv_FG hφ hA hρ
 
 /-! ## The case `α = -2` (p. 863, NOTEBOOK N-06) -/
 
