@@ -544,4 +544,103 @@ theorem appendix_entire_step (hφc : Continuous φ) {R N : ℝ} (hR : 0 < R) (hN
 
 end Entire
 
+/-! ## The weighted `L²` bounds with decay (§2.4, step 1; §2.5, step 4) -/
+
+section L2
+
+variable {φ : ℂ → ℝ} {η : ℂ}
+
+/-- `∫ |F - f|² e^{-2φ} (1 + |z - η|/ρη)^{2N} ≤ (2R²)^N ∫ |U|² e^{-Ψ}` when `F - f = U` a.e. -/
+theorem appendix_L2_u {ρη R N B : ℝ} (hρ : 0 < ρη) (hR : 1 ≤ R) (hN : 0 ≤ N) {F f U : ℂ → ℂ}
+    (hfU : ∀ᵐ z ∂(volume.restrict {η}ᶜ), F z - f z = U z)
+    (hU : ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 *
+      Real.exp (-appendixWeight φ ρη R N η z)) ≤ ENNReal.ofReal B) :
+    ∫⁻ z, ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 *
+        (1 + dist z η / ρη) ^ (2 * N)) ≤ ENNReal.ofReal ((2 * R ^ 2) ^ N * B) := by
+  set Ψ := appendixWeight φ ρη R N η
+  have hc : 0 ≤ (2 * R ^ 2) ^ N := by positivity
+  calc ∫⁻ z, ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * (1 + dist z η / ρη) ^ (2 * N))
+      = ∫⁻ z in {η}ᶜ, ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 *
+          (1 + dist z η / ρη) ^ (2 * N)) := by rw [restrict_compl_singleton]
+    _ ≤ ∫⁻ z in {η}ᶜ, ENNReal.ofReal ((2 * R ^ 2) ^ N) *
+          ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hfU, ae_restrict_mem (measurableSet_singleton η).compl] with z hz hzΩ
+        have hzη : z ≠ η := hzΩ
+        rw [← ENNReal.ofReal_mul hc]
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [hz, mul_pow]
+        have hW := appendixWeight_lower_decay (φ := φ) hρ hR hN hzη
+        calc ‖U z‖ ^ 2 * Real.exp (-φ z) ^ 2 * (1 + dist z η / ρη) ^ (2 * N)
+            = ‖U z‖ ^ 2 * (Real.exp (-φ z) ^ 2 * (1 + dist z η / ρη) ^ (2 * N)) := by ring
+          _ ≤ ‖U z‖ ^ 2 * ((2 * R ^ 2) ^ N * Real.exp (-Ψ z)) := by gcongr
+          _ = (2 * R ^ 2) ^ N * (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by ring
+    _ = ENNReal.ofReal ((2 * R ^ 2) ^ N) *
+          ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ ≤ ENNReal.ofReal ((2 * R ^ 2) ^ N) * ENNReal.ofReal B := by gcongr
+    _ = ENNReal.ofReal ((2 * R ^ 2) ^ N * B) := (ENNReal.ofReal_mul hc).symm
+
+/-- The decay weight `(1 + |z - η|/ρη)^{2N}` is continuous. -/
+theorem appendix_continuous_decay {ρη N : ℝ} (hN : 0 ≤ N) :
+    Continuous fun z : ℂ ↦ (1 + dist z η / ρη) ^ (2 * N) :=
+  Continuous.rpow_const (by fun_prop) fun z ↦ Or.inr (by positivity)
+
+/-- `∫ |f|² e^{-2φ} W ≤ 2 ∫ |F|² e^{-2φ} W + 2 ∫ |F - f|² e^{-2φ} W`. -/
+theorem appendix_L2_f (hφc : Continuous φ) {ρη N BF Bu : ℝ} (hρ : 0 < ρη) (hN : 0 ≤ N)
+    (hBF : 0 ≤ BF) (hBu : 0 ≤ Bu) {F f : ℂ → ℂ} (hFc : Continuous F)
+    (hFI : ∫⁻ z, ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ 2 *
+      (1 + dist z η / ρη) ^ (2 * N)) ≤ ENNReal.ofReal BF)
+    (huI : ∫⁻ z, ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 *
+      (1 + dist z η / ρη) ^ (2 * N)) ≤ ENNReal.ofReal Bu) :
+    ∫⁻ z, ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ 2 * (1 + dist z η / ρη) ^ (2 * N)) ≤
+      ENNReal.ofReal (2 * BF + 2 * Bu) := by
+  set W : ℂ → ℝ := fun z ↦ (1 + dist z η / ρη) ^ (2 * N) with hWdef
+  have hWc : Continuous W := appendix_continuous_decay hN
+  have hmeas : Measurable fun z ↦ 2 * ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z) :=
+    (ENNReal.measurable_ofReal.comp (((hFc.norm.mul (Real.continuous_exp.comp
+      hφc.neg)).pow 2).mul hWc).measurable).const_mul 2
+  have h2x : ∀ x : ℝ, ENNReal.ofReal (2 * x) = 2 * ENNReal.ofReal x := fun x ↦ by
+    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+  have hpt : ∀ z, ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ 2 * W z) ≤
+      2 * ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z) +
+        2 * ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * W z) := by
+    intro z
+    have hW0 : 0 ≤ W z := by positivity
+    have he : 0 < Real.exp (-φ z) := Real.exp_pos _
+    have hn : ‖f z‖ ≤ ‖F z‖ + ‖F z - f z‖ := by
+      have := norm_sub_le (F z) (F z - f z)
+      rwa [sub_sub_cancel] at this
+    have h1 : (‖f z‖ * Real.exp (-φ z)) ^ 2 * W z ≤
+        2 * ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z) +
+          2 * ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * W z) := by
+      have h2 : (‖f z‖ * Real.exp (-φ z)) ^ 2 ≤
+          2 * (‖F z‖ * Real.exp (-φ z)) ^ 2 + 2 * (‖F z - f z‖ * Real.exp (-φ z)) ^ 2 := by
+        have h3 : ‖f z‖ * Real.exp (-φ z) ≤
+            ‖F z‖ * Real.exp (-φ z) + ‖F z - f z‖ * Real.exp (-φ z) := by
+          rw [← add_mul]
+          exact mul_le_mul_of_nonneg_right hn he.le
+        have h4 : 0 ≤ ‖f z‖ * Real.exp (-φ z) := by positivity
+        nlinarith [sq_nonneg (‖F z‖ * Real.exp (-φ z) - ‖F z - f z‖ * Real.exp (-φ z))]
+      nlinarith
+    calc ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ 2 * W z)
+        ≤ ENNReal.ofReal (2 * ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z) +
+            2 * ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * W z)) := ENNReal.ofReal_le_ofReal h1
+      _ ≤ ENNReal.ofReal (2 * ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z)) +
+            ENNReal.ofReal (2 * ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * W z)) :=
+          ENNReal.ofReal_add_le
+      _ = _ := by rw [h2x, h2x]
+  calc ∫⁻ z, ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ 2 * W z)
+      ≤ ∫⁻ z, (2 * ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z) +
+          2 * ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * W z)) := lintegral_mono hpt
+    _ = 2 * (∫⁻ z, ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ 2 * W z)) +
+          2 * ∫⁻ z, ENNReal.ofReal ((‖F z - f z‖ * Real.exp (-φ z)) ^ 2 * W z) := by
+        rw [lintegral_add_left hmeas, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+          lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+    _ ≤ 2 * ENNReal.ofReal BF + 2 * ENNReal.ofReal Bu := by gcongr
+    _ = ENNReal.ofReal (2 * BF + 2 * Bu) := by
+        rw [ENNReal.ofReal_add (by positivity) (by positivity), h2x, h2x]
+
+end L2
+
 end MMO
