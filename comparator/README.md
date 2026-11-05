@@ -50,7 +50,7 @@ installed) and runs the Lean kernel on the export. If `.lake/packages` is a syml
 `scripts/bwrap-pkgs` is a wrapper for `bwrap` that adds a read-only bind of the symlink target. Without such a
 symlink, plain `lake comparator --config comparator/config.json` suffices.
 
-Expected final output (obtained on 2026-11-04 with Lean v4.35.0 and Mathlib v4.35.0, log in `last_run.log`):
+Expected final output (obtained on 2026-11-05 with Lean v4.35.0 and Mathlib v4.35.0, after adding M22 and M23; log in `last_run.log`):
 
 ```
 Running Lean default kernel on solution

@@ -38,13 +38,15 @@ Before writing a proof from scratch, **search these projects** (`grep -rn` over 
 6. `comparator` check of the main results against the self-contained `MMOChallenge.lean`.
 7. `formalization.yaml`, `NOTEBOOK.md`, corrected TeX in `fixed/` (gitignored).
 
-**Status (2026-11-04): complete.** All modules M01–M21 are proved: 47 Lean files (29,200 lines) plus the vendored
-`OrtegaCerdaMultipliers/` subset, with no `sorry`, `axiom` or `native_decide`, and a warning-free build (no linter
+**Status (2026-11-05): complete.** All modules M01–M23 are proved: 56 Lean files (32,800 lines) plus the vendored
+`OrtegaCerdaMultipliers/` subset (14,100 lines), with no `sorry`, `axiom` or `native_decide`, and a warning-free build (no linter
 suppressed). The 13 main statements depend only on `propext`, `Classical.choice`, `Quot.sound` and are accepted by
 `lake comparator` against `MMOChallenge.lean` (`comparator/README.md`, `comparator/last_run.log`). The statements
 were frozen at the tag `scaffold-reviewed` after the reviews `reviews/rv1`–`rv8`; the only changes since are the
-approved ones listed in `scripts/check_statements.py` (NOTEBOOK I-01–I-04). Where a formal proof deviates from the
-blueprint, the module doc records it in its implementation-notes section.
+approved ones listed in `scripts/check_statements.py` (NOTEBOOK I-01–I-04). M22 (the Appendix) and M23 (the examples
+of the introduction) were added afterwards: blueprint, reviews `rv9`, `rv10`, freeze at the tag `scaffold-reviewed-2`
+(no statement changed since), implementation. Where a formal proof deviates from the blueprint, the module doc records
+it in its implementation-notes section.
 
 ## 1. What is formalized
 
@@ -125,6 +127,8 @@ with the exceptions listed in §4.
 | M19 | `M19_Main.md` | `Main.lean` | Theorems A and B for general doubling weights; `IsSampling.of_subset`, `IsSampling.of_subset_top` | p. 865 |
 | M20 | `M20_WeightedSpaces.md` | `WeightedSpaces.lean` | §2.3: Lemma 16 and `weightedSpace` | pp. 863, 879–880 |
 | M21 | `M21_Metric.md` | `Metric.lean` | the metric `d_φ` (polygonal paths) and Lemma 4 (corrected) | pp. 869–870 |
+| M22 | `M22_Appendix.md` | `Appendix.lean`, `Appendix/{Basic,Tools,Main}.lean` + vendored `OC.hormander` | Appendix: Lemma 47 (with the decay of N-168), the claim `f_η`, peak functions, the reduction, `theorem18_appendix` (independent of M09: `scripts/check_appendix_independence.py`) | pp. 910–912 |
+| M23 | `M23_Examples.md` | `Examples.lean`, `Examples/{Calculus,CalculusCutoff,CalculusLaplacian,Measure}.lean` | examples of the introduction: `|z|^β`, `|z|k(arg z)`, bounded `Δφ`, `𝓕_G`, `α = −2`; the counterexample of N-168 | pp. 862–863, 866 |
 
 There are no provisional interface files: every statement a module uses from another module exists in the scaffold
 with the form used (reconciliation rv8, `reviews/rv8_reconciliation.md`). The Lean-statements section of each module
@@ -159,9 +163,11 @@ M18 ◄─ M07 M08 M13 M16
 M19 ◄─ M07 M08 M13 M14 M15 M16 M17 M18
 M20 ◄─ M08
 M21 ◄─ M02
+M22 ◄─ M07 M08 OC        (not M09/M10: independence check)
+M23 ◄─ M07 M20 OC
 ```
 
 ## 4. Not formalized / open
 
-- The Appendix (pp. 911–914: an alternative proof of Theorem 18 via Hörmander's theorem and [Be, Lemma 3.1]): it is an alternative to the proof in §2.4.
-- The motivating examples of the introduction (Lyubarskiĭ's Paley–Wiener theorem for convex sets, Lutsenko–Yulmukhametov), which are not claims of the paper.
+- In the introduction: Lyubarskiĭ's Paley–Wiener theorem `E²(G) ≅ 𝓕_G` (a cited result of [Lyu88], not a claim of the paper) and the Lutsenko–Yulmukhametov remark (stated as "plausible", not claimed). The claims about the examples themselves are formalized (M23).
+- (The Appendix, formerly listed here, is formalized: M22.)

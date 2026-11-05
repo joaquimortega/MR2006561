@@ -17,7 +17,8 @@ warning: MMOChallenge.lean:267:8: declaration uses `sorry`
 Build completed successfully (9048 jobs).
 Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MMO.theoremA, MMO.theoremA_top, MMO.theoremB, MMO.theoremC, MMO.theoremC_uniform, MMO.theorem31, MMO.theorem14, MMO.theorem17, MMO.theorem18, MMO.remark6, MMO.theorem35, MMO.theorem36, MMO.weightedSpace, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MMOChallenge
 Building MMOSolution
-Build completed successfully (9123 jobs).
+✔ [9133/9134] Built MMOSolution (4.1s)
+Build completed successfully (9134 jobs).
 Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MMO.theoremA, MMO.theoremA_top, MMO.theoremB, MMO.theoremC, MMO.theoremC_uniform, MMO.theorem31, MMO.theorem14, MMO.theorem17, MMO.theorem18, MMO.remark6, MMO.theorem35, MMO.theorem36, MMO.weightedSpace, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MMOSolution
 Running Lean default kernel on solution
 Lean default kernel accepts the solution

@@ -50,3 +50,7 @@ import MarcoMassanedaOrtega.Examples.CalculusLaplacian
 import MarcoMassanedaOrtega.Examples.Calculus
 import MarcoMassanedaOrtega.Examples.Measure
 import MarcoMassanedaOrtega.Examples
+import MarcoMassanedaOrtega.Appendix.Tools
+import MarcoMassanedaOrtega.Appendix.Basic
+import MarcoMassanedaOrtega.Appendix.Main
+import MarcoMassanedaOrtega.Appendix

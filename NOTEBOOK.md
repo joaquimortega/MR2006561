@@ -6,13 +6,15 @@ Geom. Funct. Anal. 13 (2003), 862–914. Page numbers are the journal's.
 This notebook records what we noticed in the source while formalizing it: mistakes, gaps, clarifications,
 simplifications and deliberate divergences.
 
-**Status (2026-11-04).** The formalization is complete: the Lean library `MarcoMassanedaOrtega` has no `sorry`, and
+**Status (2026-11-05).** The formalization is complete: the Lean library `MarcoMassanedaOrtega` has no `sorry`, and
 every numbered statement of §§1–8 of the paper is proved, in the corrected form recorded here. Lemma 19(b) is proved
-in the gradient-free form of N-155, and Lemma 21 as `remark6`. Not formalized (N-160): the Appendix (Lemma 47 and the
-alternative proof of Theorem 18) and the motivating examples of the introduction. The 13 main theorems (Theorems A,
-B, C, 14, 17, 18, 31, 35, 36, Remark 6 and the weighted spaces of §2.3) are checked by `lake comparator` against
-the self-contained statement file `MMOChallenge.lean`: same statements, axioms only `propext`, `Classical.choice`,
-`Quot.sound`, accepted by the Lean kernel (`comparator/README.md`, run of 2026-11-04). The findings of the
+in the gradient-free form of N-155, and Lemma 21 as `remark6`. The Appendix is also formalized (M22: Lemma 47, the
+claim, the peak functions and `theorem18_appendix`, a proof of Theorem 18 that does not use Theorem 17), and so are
+the claims of the introduction about its examples (M23: `|z|^β`, `|z|k(arg z)`, bounded `Δφ`, `𝓕_G`, `α = −2`).
+What remains unformalized is listed in N-160 (cited results and remarks that are not claims). The 13 main theorems
+(Theorems A, B, C, 14, 17, 18, 31, 35, 36, Remark 6 and the weighted spaces of §2.3) are checked by `lake comparator`
+against the self-contained statement file `MMOChallenge.lean`: same statements, axioms only `propext`,
+`Classical.choice`, `Quot.sound`, accepted by the Lean kernel (`comparator/README.md`, run of 2026-11-05). The findings of the
 implementation phase are summarised at the end, in "Log of issues found during the Lean implementation".
 
 **Verification.** Every claim about what the paper prints is checked against renders of the publisher's PDF
@@ -67,6 +69,7 @@ phase. Like N-01, each sits in its section of the paper, next to the entry it co
 | N-22, N-24 (E) | Proofs of Theorem 8(c), Lemma 12 | A reversed inequality; a doubling comparison of sectors that fails. The statements are true. |
 | N-33 (E) | Lemma 15, p. 876 | The quoted [Or, Lemma 5] (nodes inside the rectangle) is false in general. |
 | N-98 (E) | Lemma 33, p. 896 | `M(Λ ∪ {z}) ≤ CM(Λ)` fails for `Λ = ∅` (degenerate). |
+| N-168 (E) | Appendix, p. 911 | The bound of the peak functions `P_η = f_η/(z−η)` misuses Lemma 2 (as Lemma 4(b) does); false for `φ = \|z\|^{12}`. Repaired by a decay factor in Hörmander's weight. |
 
 The most consequential gaps: N-63 (Theorem C is used with `L^p(σ)` norms but stated with `L^p(dm)`), N-88 (the scale
 of the translations of `(1+ε_n)φ` in Lemma 29), N-90 (the function `F` of Theorem 31 need not exist), N-134 (`m_k ∈ ℕ`
@@ -121,8 +124,10 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - For a general, possibly singular, doubling `Δφ`, the bound `∫|f|^p e^{−pφ}dΔφ ≲ ‖f‖^p` follows from Lemma 19(a)
     and Fubini.
   - The converse is not proved in the paper; it would need a Remez- or Cartan-type estimate for doubling measures.
-- **Status:** confirmed as unproved — M20; rv4. Whether the converse holds for every doubling `Δφ` is left open here
-  (not formalized).
+- **Status:** confirmed as unproved — M20; rv4. The two provable directions are formalized (M23; rv10). Whether the
+  converse holds for every doubling `Δφ` is left open here.
+- **Lean:** `alpha_neg_two_le` (`∫|f|^pe^{−pφ}dΔφ ≲ ‖f‖^p`, every doubling weight), `alpha_neg_two_ge` (the converse
+  when `ρ^{−2}dm ≤ KΔφ`), `alpha_neg_two_regular` (regular weights).
 - **TeX:** l. 136–141 → "The second case arises when $\alpha=-2$, which gives the spaces $\Fpa$ themselves; when
   $\Delta\phi\simeq\rho^{-2}dm$ (for instance for the regularised weights of Theorem~\ref{regularitzacio}) they
   coincide with …".
@@ -139,7 +144,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `|z| ≥ 1`, so `𝓕_G` is not literally the space with weight `ρ^{−1}`. The norms are still equivalent on entire
   functions: near `0`, `∫_{D(0,1)}|f|²e^{−2φ}|z|^{−1/2} ≲ sup_{D(0,1)}|f|² ≲ ∫_{D(0,2)}|f|²` (sub-mean value property).
   The claim "`𝓕_G` is of the sort we consider" is true.
-- **Status:** M23; rv10.
+- **Status:** M23; rv10; confirmed by the Lean proof (M23).
 - **Lean:** `example_homogeneous` (`ρ(z) ≃ (1+|z|)^{1/2}`), `example_homogeneous_sqrt` (`|z| ≥ 1`), `example_FG`.
 - **TeX:** l. 162: `$\rho(z)\simeq\sqrt{|z|}$` → `$\rho(z)\simeq\sqrt{|z|}$ for $|z|\ge 1$`.
 
@@ -2128,7 +2133,8 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - `\psi(z)=v(\rho(z)\zeta+z)` → `\psi(\zeta)=…`;
   - in the bound `\int_{D(z)}|U|^2e^{-2\phi}\le…\|u\|^2` a factor `K²` is missing.
 - These are typos in the rescaling argument; the argument is unaffected.
-- **Status:** B52 (source check only; the Appendix is not formalized and was not refereed).
+- **Status:** B52 (source check); M22; rv9. The formal proof (M22) does not follow the rescaling argument (it uses
+  Lemma 19(a), N-170), so these typos are only checked by hand.
 
 
 ### N-167 (E) — Appendix, the opening reduction, p. 910
@@ -2140,7 +2146,8 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Why:** the printed choice gives the factor `e^{εδ(φ(z)−φ(η))}`, not `e^{ε(φ(z)−φ(η))}`, and the decay
   `(ρ(η)/|z−η|)^{mδ}`, which is too small already for `φ = |z|²` (where `d_φ ≃ |z−η|/ρ(η)`, so `1/(1+d_φ^m)` needs
   decay of order `m`), and more so with the printed Lemma 4(b).
-- **Status:** referee of the corrected TeX (`fixed/REFEREE_REPORT.md`, F12); M22; rv9 (F5).
+- **Status:** referee of the corrected TeX (`fixed/REFEREE_REPORT.md`, F12); M22; rv9 (F5); confirmed by the Lean proof
+  (M22, `appendix_reduction`).
 - **Lean:** `appendix_reduction` (the decay is `(1+|z−η|/ρ(η))^{−m}`, as in `theorem18`, so `Nδ ≥ m`).
 - **TeX:** l. 3772–3774 → "since then we can apply this to $(\varepsilon/N)\phi$ and take the $N$-th power, with
   $N\delta\geq m/\delta'$, $\delta'$ the exponent of Lemma~\ref{distance}(b) (here $\delta$ is that of
@@ -2163,7 +2170,8 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   `∫|u|²e^{−2φ}(1+|z−η|/ρ(η))^{2N} ≲ ρ⁴(η)e^{−2φ(η)}`, the `L^∞` step gives
   `|f_η(z)| ≲ e^{φ(z)−φ(η)}(ρ²(η)/ρ(z))(1+|z−η|/ρ(η))^{−N}`, and with `ρ(η)/ρ(z) ≲ (1+|z−η|/ρ(η))^γ` (Corollary 3,
   in the form of N-15) `|P_η(z)| ≲ e^{φ(z)−φ(η)}(1+|z−η|/ρ(η))^{γ−1−N}`; `N ≥ γ + δ − 1` gives the display.
-- **Status:** M22 (found while writing the blueprint); rv9 (confirmed, with the counterexample).
+- **Status:** M22 (found while writing the blueprint); rv9 (confirmed, with the counterexample); confirmed by the Lean
+  proof (M22: the repaired argument; M23: the counterexample).
 - **Lean:** `appendix_lemma`, `appendix_claim` (with the factor `(1+|z−η|/ρ(η))^{−M}`), `appendix_peak`; the
   counterexample is `appendix_lemma2_step_false` (M23).
 - **TeX:** the claim gets the factor `$\bigl(1+\frac{|z-\eta|}{\rho(\eta)}\bigr)^{-N}$` ("for a large `N` to be fixed");
@@ -2176,7 +2184,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   necessarily `$u(\eta)=\partial u(\eta)=0$`." (The print has `|z−η| ≤ ρ(η)`.)
 - **Missing:** `∂̄u = ∂̄F = 0` on `D(η)`, so the Hörmander solution `u ∈ L²_loc` has a holomorphic representative near
   `η`, at which `u(η)` makes sense; `∫_{D(η)}|u|²|z−η|^{−4} < ∞` then forces a zero of order 2.
-- **Status:** M22; rv9 (F3).
+- **Status:** M22; rv9 (F3); confirmed by the Lean proof (M22, `appendix_entire_step`).
 - **Lean:** `appendix_lemma` (`OC.removable_of_lintegral_div_normSq` applied to `(F − f)/(z − η)`).
 - **TeX:** l. 3858: "thus necessarily" → "since $\db u=\db F=0$ on $D(\eta)$, $u$ is holomorphic there, and thus
   necessarily".
@@ -2187,7 +2195,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
     `D(z)` is bounded by those of `F` (explicit) and `u` (the Hörmander estimate), and `|u| ≤ |F| + |f_η|`.
   - The log-potential `v` of `Δφ|_{D^s(η)}` can be replaced by the explicit `log|z−η| − ½log(|z−η|² + R²ρ²(η))`
     (harmonic off `η` up to an explicit term), which makes "`v` bounded above, `−v ≤ C` on `supp ∂̄F`" immediate.
-- **Status:** M22; rv9 (F6).
+- **Status:** M22; rv9 (F6); confirmed by the Lean proof (M22, `appendix_pointwise`).
 - **Lean:** `appendix_lemma` (via `lemma19a_pow`), `appendixWeight`.
 
 ---
@@ -2322,12 +2330,14 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M04; rv5.
 
 ### N-160 (D) — not formalized
-- the Appendix (pp. 911–914: an alternative proof of Theorem 18 via Hörmander's theorem and [Be, Lemma 3.1]);
-- the motivating examples of the introduction (Lyubarskiĭ's Paley–Wiener theorem, Lutsenko–Yulmukhametov);
-- the identification for `α = −2` (N-06);
+- in the introduction: Lyubarskiĭ's Paley–Wiener theorem `E²(G) ≅ 𝓕_G` (a cited result of [Lyu88], not a claim of the
+  paper) and the Lutsenko–Yulmukhametov remark ("it seems plausible", "it seems likely": not a claim);
+- the converse inclusion for `α = −2` for a general doubling `Δφ` (N-06; open);
 - "the support of `μ` has positive Hausdorff dimension" (p. 868);
-- `d_φ`, outside the optional M21.
-- **Status:** README §4.
+- `d_φ`, outside M21.
+- Formalized since the first version of this entry: the Appendix (M22) and the claims about the examples of the
+  introduction, including both provable directions of `α = −2` (M23).
+- **Status:** blueprint README §4.
 
 ---
 

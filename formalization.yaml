@@ -52,14 +52,15 @@ sources:
       - "Joaquim Ortega-Cerdà"
     id: "Geom. Funct. Anal. 13 (2003), no. 4, 862–914; doi:10.1007/s00039-003-0434-7; MR2006561"
     type: "article"
-    location: "Theorems A, B, C; Lemmas 1–46, Corollaries, Remarks, Theorems 8–44 (Sections 1–8)"
+    location: "Theorems A, B, C; Lemmas 1–47, Corollaries, Remarks, Theorems 8–44 (Sections 1–8); Appendix; examples of the introduction"
     relationship: "formalizes"
     note: >-
       The printed version is the main source; the authors' TeX preprint (identical mathematically
       except for one broken cross-reference) was used for reading. The Appendix (an alternative
-      proof of Theorem 18) and the motivating examples of the introduction are not formalized.
-      Errata, gaps and simplifications are recorded in NOTEBOOK.md (166 entries); a corrected
-      version of the paper was produced locally (not distributed in the repository).
+      proof of Theorem 18 via Hörmander's L² estimate) and the claims of the introduction about
+      its examples are formalized too. Errata, gaps and simplifications are recorded in
+      NOTEBOOK.md (173 entries); a corrected version of the paper was produced locally (not
+      distributed in the repository).
     author_endorsement: "participated"
   - title: "On the ∂̄ equation in weighted L² norms in C¹"
     authors:
@@ -81,6 +82,17 @@ sources:
       Not assumed: the needed results are proved, partly using the vendored library of the
       companion formalization MR1949832.
     author_endorsement: "participated"
+  - title: "Notions of convexity"
+    authors:
+      - "Lars Hörmander"
+    id: "Birkhäuser, 1994 (cited as [Ho])"
+    type: "book"
+    location: "Hörmander's weighted L² estimate for ∂̄, used in the Appendix"
+    relationship: "background"
+    note: >-
+      Not assumed: the estimate on open subsets of ℂ is proved in the companion formalization
+      MR1340337 and vendored here (OrtegaCerdaMultipliers/Dbar/, OC.hormander).
+    author_endorsement: "n/a"
   - title: "The collected works of Arne Beurling, Vol. 2"
     authors:
       - "Arne Beurling"
@@ -104,8 +116,11 @@ related_formalizations:
       Ortega-Cerdà–Seip (1999), Lean formalization. Montel's theorem in ultrafilter form and some
       Jensen-formula lemmas were copied from it with provenance lines.
   - id: "https://github.com/joaquimortega/MR1340337"
-    relationship: "other"
-    note: "Berndtsson–Ortega-Cerdà (1995), Lean formalization; same workflow and conventions."
+    relationship: "builds-on"
+    note: >-
+      Berndtsson–Ortega-Cerdà (1995), Lean formalization; same workflow and conventions. Its
+      Hörmander L² theorem (Dbar/Duality, Dbar/Hormander, commit 9710d41) is vendored in
+      OrtegaCerdaMultipliers/Dbar/ for the Appendix.
 
 classification:
   arxiv: ["math.CV"]
@@ -113,16 +128,19 @@ classification:
 
 status:
   scope: >-
-    The whole article except the Appendix (an alternative proof of Theorem 18 via Hörmander's theorem) and the
-    motivating examples of the introduction (Paley–Wiener theorems for convex sets, which are not claims of the paper).
+    The whole article, including the Appendix (an alternative proof of Theorem 18 via Hörmander's theorem, independent
+    of Theorem 17) and the claims about the examples of the introduction (|z|^β, |z|k(arg z), bounded Δφ, the spaces
+    F_G, α = −2); not formalized are only the cited Paley–Wiener theorems for convex sets and remarks that are not
+    claims of the paper (NOTEBOOK N-160).
       - Proved: Theorems A, B, C, 8, 14 (including ψ ∈ C^∞), 17, 18, 31, 35, 36, 39, 41, 43, 44; Lemmas 1–7, 9–13,
         15, 16, 19 (a), (c) (with an oscillation estimate replacing the gradient bound (b)), 20–30, 32–34, 37, 38,
         40, 42; Corollaries 3, 7, 10, 25, 30, 32; Remarks 1–6; the description of the weighted spaces of §2.3.
       - Proved in corrected form: Lemma 4(b) (exponent 1/δ instead of 2−δ; the printed bound is false), Lemma 9
         (ε(s) = c r s^{1−γ²}), Lemmas 45–46 (the printed uniformity in ε is false; repaired proof), the normalisation
-        of the weighted spaces in the introduction.
-      - 29,200 lines in MarcoMassanedaOrtega/ (47 files) plus 13,500 lines vendored from the companion project
-        MR1949832 (OrtegaCerdaMultipliers/); no sorry, no axiom, no native_decide; warning-free build.
+        of the weighted spaces in the introduction, the Appendix (Lemma 47 with a decay factor; its bound of the peak
+        functions misuses Lemma 2, NOTEBOOK N-168, with a Lean counterexample).
+      - 32,800 lines in MarcoMassanedaOrtega/ (56 files) plus 14,100 lines vendored from the companion projects
+        MR1949832 and MR1340337 (OrtegaCerdaMultipliers/); no sorry, no axiom, no native_decide; warning-free build.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]

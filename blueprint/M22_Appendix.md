@@ -1,7 +1,7 @@
 # M22 — Appendix: alternative construction of peak functions (pp. 910–912)
 
-**Lean files:** `MarcoMassanedaOrtega/Appendix/Basic.lean` (the definitions `appendixCutoff`, `appendixF`, `appendixWeight`
-and the tools of §2.2–§2.3, §2.5 step 1), `MarcoMassanedaOrtega/Appendix.lean` (the Lemma and its consequences).
+**Lean files:** `MarcoMassanedaOrtega/Appendix/Basic.lean` (+ `Appendix/Tools.lean`; the definitions `appendixCutoff`, `appendixF`, `appendixWeight`
+and the tools of §2.2–§2.3, §2.5 step 1), `MarcoMassanedaOrtega/Appendix.lean` (+ `Appendix/Main.lean`; the Lemma and its consequences).
 **Vendored:** `OrtegaCerdaMultipliers/Dbar/Duality.lean`, `OrtegaCerdaMultipliers/Dbar/Hormander.lean` (Hörmander's
 `L²` theorem, from the companion project MR1340337).
 
