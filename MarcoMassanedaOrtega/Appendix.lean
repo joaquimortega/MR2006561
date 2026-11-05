@@ -77,15 +77,79 @@ theorem appendix_reduction (φ : ℂ → ℝ) (μ : Measure ℂ)
         C * Real.exp (c * (φ z - φ η)) * (1 + dist z η / massRadius μ η) ^ (-δ))
     (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
     ∃ C : ℝ, ∀ η : ℂ, ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P η = 1 ∧
-      ∀ z, ‖P z‖ ≤ C * Real.exp (ε * (φ z - φ η)) / (1 + (dist z η / massRadius μ η) ^ m) :=
-  sorry
+      ∀ z, ‖P z‖ ≤ C * Real.exp (ε * (φ z - φ η)) / (1 + (dist z η / massRadius μ η) ^ m) := by
+  obtain ⟨δ, hδ, H⟩ := hpeak
+  set N : ℕ := ⌈(m : ℝ) / δ⌉₊ ⊔ 1
+  have hN1 : 1 ≤ N := le_max_right _ _
+  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN1
+  have hNδ : (m : ℝ) ≤ N * δ := by
+    have h1 : (m : ℝ) / δ ≤ N := (Nat.le_ceil _).trans (by exact_mod_cast le_max_left _ _)
+    rwa [div_le_iff₀ hδ] at h1
+  obtain ⟨C, hC⟩ := H (ε / N) (div_pos hε hNpos)
+  refine ⟨2 * C ^ N, fun η ↦ ?_⟩
+  obtain ⟨P, hPd, hPη, hP⟩ := hC η
+  have hC1 : 1 ≤ C := by simpa [hPη] using hP η
+  refine ⟨P ^ N, hPd.pow N, by simp [hPη], fun z ↦ ?_⟩
+  set q := dist z η / massRadius μ η
+  have hq0 : 0 ≤ q := div_nonneg dist_nonneg (massRadius_nonneg μ η)
+  have hpow : ‖P z‖ ^ N ≤ (C * Real.exp (ε / N * (φ z - φ η)) * (1 + q) ^ (-δ)) ^ N :=
+    pow_le_pow_left₀ (norm_nonneg _) (hP z) N
+  have h1q : (1 : ℝ) ≤ 1 + q := by linarith
+  have e1 : (C * Real.exp (ε / N * (φ z - φ η)) * (1 + q) ^ (-δ)) ^ N =
+      C ^ N * Real.exp (ε * (φ z - φ η)) * (1 + q) ^ (-(N * δ)) := by
+    rw [mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.rpow_natCast ((1 + q) ^ (-δ)),
+      ← Real.rpow_mul (by linarith)]
+    congr 2
+    · field_simp
+    · ring_nf
+  have h2 : (1 + q) ^ (-((N : ℝ) * δ)) ≤ 2 / (1 + q ^ m) := by
+    have h3 : (1 + q) ^ (-((N : ℝ) * δ)) ≤ (1 + q) ^ (-(m : ℝ)) :=
+      Real.rpow_le_rpow_of_exponent_le h1q (by linarith)
+    have h4 : (1 + q) ^ (-(m : ℝ)) = ((1 + q) ^ m)⁻¹ := by
+      rw [Real.rpow_neg (by linarith), Real.rpow_natCast]
+    have h5 : 1 + q ^ m ≤ 2 * (1 + q) ^ m := by
+      have a1 : 1 ≤ (1 + q) ^ m := one_le_pow₀ h1q
+      have a2 : q ^ m ≤ (1 + q) ^ m := pow_le_pow_left₀ hq0 (by linarith) m
+      linarith
+    rw [h4] at h3
+    refine h3.trans ?_
+    rw [le_div_iff₀ (by positivity), inv_mul_eq_div, div_le_iff₀ (by positivity)]
+    linarith
+  rw [Pi.pow_apply, norm_pow]
+  calc ‖P z‖ ^ N ≤ C ^ N * Real.exp (ε * (φ z - φ η)) * (1 + q) ^ (-(N * δ)) := hpow.trans e1.le
+    _ ≤ C ^ N * Real.exp (ε * (φ z - φ η)) * (2 / (1 + q ^ m)) := by gcongr
+    _ = 2 * C ^ N * Real.exp (ε * (φ z - φ η)) / (1 + q ^ m) := by ring
 
 /-- **Theorem 18 by the Appendix** (pp. 910–912): the statement of `theorem18`, proved without the
 multiplier of Theorem 17. -/
 theorem theorem18_appendix (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) (ε : ℝ)
     (hε : 0 < ε) (m : ℕ) :
     ∃ C : ℝ, ∀ η : ℂ, ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P η = 1 ∧
-      ∀ z, ‖P z‖ ≤ C * Real.exp (ε * (φ z - φ η)) / (1 + (dist z η / massRadius μ η) ^ m) :=
-  sorry
+      ∀ z, ‖P z‖ ≤ C * Real.exp (ε * (φ z - φ η)) / (1 + (dist z η / massRadius μ η) ^ m) := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  have hμ := hφ.isDoublingMeasure hd
+  refine appendix_reduction φ μ ⟨1, one_pos, fun c hc ↦ ?_⟩ ε hε m
+  obtain ⟨A, hA, hAc⟩ := massRadius_smul_comparison Cd c hc
+  obtain ⟨C, hC, hP⟩ := appendix_peak (fun z ↦ c * φ z) (ENNReal.ofReal c • μ)
+    (hφ.const_mul hc) 1
+  refine ⟨C * A, fun η ↦ ?_⟩
+  obtain ⟨P, hPd, hPη, hPb⟩ := hP η
+  refine ⟨P, hPd, hPη, fun z ↦ ?_⟩
+  have hρ := hμ.massRadius_pos η
+  obtain ⟨hlo, hhi⟩ := hAc μ hμ η
+  set ρ := massRadius μ η
+  set ρc := massRadius (ENNReal.ofReal c • μ) η
+  have hρc : 0 < ρc := lt_of_lt_of_le (by positivity) hlo
+  have hd0 : 0 ≤ dist z η := dist_nonneg
+  have key : (1 + dist z η / ρc) ^ (-1 : ℝ) ≤ A * (1 + dist z η / ρ) ^ (-1 : ℝ) := by
+    rw [Real.rpow_neg_one, Real.rpow_neg_one, ← one_div, ← div_eq_mul_inv,
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    have h1 : dist z η / ρ ≤ A * (dist z η / ρc) := by
+      rw [mul_div_assoc', div_le_div_iff₀ hρ hρc]
+      nlinarith
+    nlinarith
+  calc ‖P z‖ ≤ C * Real.exp (c * φ z - c * φ η) * (1 + dist z η / ρc) ^ (-1 : ℝ) := hPb z
+    _ ≤ C * Real.exp (c * φ z - c * φ η) * (A * (1 + dist z η / ρ) ^ (-1 : ℝ)) := by gcongr
+    _ = C * A * Real.exp (c * (φ z - φ η)) * (1 + dist z η / ρ) ^ (-1 : ℝ) := by ring_nf
 
 end MMO
