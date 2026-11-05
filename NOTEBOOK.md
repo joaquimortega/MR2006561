@@ -132,6 +132,24 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** B20 (source check on the render of p. 863).
 - **TeX:** l. 148: `\|f\|_{E^2(G)}` → `\|f\|_{E^2(G)}^2`.
 
+### N-171 (G) — p. 863: `ρ(z) ≃ √|z|` for the weights `|z|k(arg z)`
+- **Printed** (l. 161–162): "since `$\phi(z)=|z|k(\arg(z))$` has doubling Laplacian and `$\rho(z)\simeq\sqrt{|z|}$`".
+- **Correct:** `Δφ = (k + k″)(arg z)|z|^{−1}dm` with `k + k″ ≃ 1`, so `ρ(z) ≃ (1 + |z|)^{1/2}`; `ρ(z) ≃ √|z|` holds only
+  for `|z| ≥ 1` (or `|z| ≥ c`): `ρ(0) > 0`. For the same reason the weight `|z|^{−1/2}` of `𝓕_G` is `≃ ρ^{−1}` only for
+  `|z| ≥ 1`, so `𝓕_G` is not literally the space with weight `ρ^{−1}`. The norms are still equivalent on entire
+  functions: near `0`, `∫_{D(0,1)}|f|²e^{−2φ}|z|^{−1/2} ≲ sup_{D(0,1)}|f|² ≲ ∫_{D(0,2)}|f|²` (sub-mean value property).
+  The claim "`𝓕_G` is of the sort we consider" is true.
+- **Status:** M23; rv10.
+- **Lean:** `example_homogeneous` (`ρ(z) ≃ (1+|z|)^{1/2}`), `example_homogeneous_sqrt` (`|z| ≥ 1`), `example_FG`.
+- **TeX:** l. 162: `$\rho(z)\simeq\sqrt{|z|}$` → `$\rho(z)\simeq\sqrt{|z|}$ for $|z|\ge 1$`.
+
+### N-173 (T) — p. 863: "By the isometry"
+- **Printed** (l. 157): "By the isometry, the description of frames or Riesz families …" (print: "By isometry").
+- **Correct:** "By the isomorphism": the map of the previous sentence identifies the spaces with equivalent norms, not
+  equal ones. Frames and Riesz families are preserved by isomorphisms, so the argument is unaffected.
+- **Status:** rv10 (F10).
+- **TeX:** l. 157: `By the isometry` → `By this isomorphism`.
+
 ### N-08 (G, minor) — p. 864: the interpolation constant
 - **Printed** (l. 200–204): "An application of the closed graph theorem shows that when `Λ ∈ Int F^p_φ` there is
   `M > 0` such that … `$||f||_{\Fpa} \leq M||v||_{ \ellpa(\Lambda)}$`."
@@ -2112,6 +2130,66 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - These are typos in the rescaling argument; the argument is unaffected.
 - **Status:** B52 (source check only; the Appendix is not formalized and was not refereed).
 
+
+### N-167 (E) — Appendix, the opening reduction, p. 910
+- **Printed** (l. 3772–3774): "since then we can apply this to `$\varepsilon\delta /m\; \phi(z)$`, take the `$m$`-th
+  power and use Lemma~\ref{distance} to conclude."
+- **Correct:** apply it to `(ε/N)φ` and take the `N`-th power, with `Nδ ≥ m/δ′`, `δ′` the exponent of Lemma 4(b)
+  (`δ` is that of Lemma 2, the same for all positive multiples of `φ`, which share the doubling constant). The decay of
+  `P` for `(ε/N)φ` is measured with `ρ_{(ε/N)φ} ≃ ρ_φ`.
+- **Why:** the printed choice gives the factor `e^{εδ(φ(z)−φ(η))}`, not `e^{ε(φ(z)−φ(η))}`, and the decay
+  `(ρ(η)/|z−η|)^{mδ}`, which is too small already for `φ = |z|²` (where `d_φ ≃ |z−η|/ρ(η)`, so `1/(1+d_φ^m)` needs
+  decay of order `m`), and more so with the printed Lemma 4(b).
+- **Status:** referee of the corrected TeX (`fixed/REFEREE_REPORT.md`, F12); M22; rv9 (F5).
+- **Lean:** `appendix_reduction` (the decay is `(1+|z−η|/ρ(η))^{−m}`, as in `theorem18`, so `Nδ ≥ m`).
+- **TeX:** l. 3772–3774 → "since then we can apply this to $(\varepsilon/N)\phi$ and take the $N$-th power, with
+  $N\delta\geq m/\delta'$, $\delta'$ the exponent of Lemma~\ref{distance}(b) (here $\delta$ is that of
+  Lemma~\ref{christ}, the same for all positive multiples of $\phi$), and use Lemma~\ref{distance} to conclude."
+
+### N-168 (E) — Appendix, the bound of `P_η`, p. 911
+- **Printed** (l. 3775–3792): the claim `$|f_\eta(z)|\lesssim e^{\phi(z)-\phi(\eta)}\rho^2(\eta)/\rho(z)$`, then
+  "we take `$P_\eta(z)=f_\eta(z)/(z-\eta)$` and use Lemma \ref{christ} to deduce that
+  `$|P_\eta(z)|\lesssim e^{\phi(z)-\phi(\eta)}\frac{\rho(\eta)}{|z-\eta|}\bigl(\frac{|z-\eta|}{\rho(\eta)}\bigr)^{1-\delta}
+  = e^{\phi(z)-\phi(\eta)}\bigl(\frac{\rho(\eta)}{|z-\eta|}\bigr)^{\delta}$`, `$z\notin D(\eta)$`."
+- **The step used:** `ρ(η)/ρ(z) ≲ (|z−η|/ρ(η))^{1−δ}`. Lemma 2 gives `ρ(η)/ρ(z) ≲ (|z−η|/ρ(z))^{1−δ}`, with the radius
+  at the far point in the denominator. The printed inequality is false: for `φ = |z|^{12}` and `η = 0`,
+  `ρ(z) ≃ (1+|z|)^{−5}`, so `ρ(0)/ρ(z) ≃ |z|^5`. From the claim alone one gets only
+  `|P_η(z)| ≲ e^{φ(z)−φ(η)}ρ²(η)/(ρ(z)|z−η|)`, which grows like `|z|⁴` there. It is the same misuse of Lemma 2 as in
+  Lemma 4(b) (N-16). (The printed chain *is* the correct Lemma 2, with the roles `(z, η)`, if the claim read
+  `|f_η| ≲ e^{φ−φ(η)}ρ(z)`; but Lemma 47 only gives `ρ²(η)/ρ(z)`, so the gap is real under either reading.)
+- **Correct:** the conclusion holds, with a stronger claim. Put a polynomial factor in Hörmander's weight:
+  `ψ = φ + 2v − (N/2) log(1 + |z−η|²/(Rρ(η))²)`. Its Laplacian loses `2N/(R²ρ²(η)(1+s²)²)` (`s = |z−η|/(Rρ(η))`),
+  which is `≤ ¼Δφ ≃ ρ^{−2}` for `R = R(N, C_μ)` large, by `ρ(z) ≲ ρ(η)(1+|z−η|/ρ(η))^{1−δ}`. Then
+  `∫|u|²e^{−2φ}(1+|z−η|/ρ(η))^{2N} ≲ ρ⁴(η)e^{−2φ(η)}`, the `L^∞` step gives
+  `|f_η(z)| ≲ e^{φ(z)−φ(η)}(ρ²(η)/ρ(z))(1+|z−η|/ρ(η))^{−N}`, and with `ρ(η)/ρ(z) ≲ (1+|z−η|/ρ(η))^γ` (Corollary 3,
+  in the form of N-15) `|P_η(z)| ≲ e^{φ(z)−φ(η)}(1+|z−η|/ρ(η))^{γ−1−N}`; `N ≥ γ + δ − 1` gives the display.
+- **Status:** M22 (found while writing the blueprint); rv9 (confirmed, with the counterexample).
+- **Lean:** `appendix_lemma`, `appendix_claim` (with the factor `(1+|z−η|/ρ(η))^{−M}`), `appendix_peak`; the
+  counterexample is `appendix_lemma2_step_false` (M23).
+- **TeX:** the claim gets the factor `$\bigl(1+\frac{|z-\eta|}{\rho(\eta)}\bigr)^{-N}$` ("for a large `N` to be fixed");
+  the display of `P_η` is justified by Corollary~\ref{rho} instead of Lemma~\ref{christ}; Lemma 47 gets the same factor;
+  `ψ` gets the term `$-\frac N2\log\bigl(1+\frac{|z-\eta|^2}{R^2\rho^2(\eta)}\bigr)$` with the Laplacian estimate; the
+  `L²` and `L^∞` steps carry the factor (`fixed/CHANGES.md`, N-168).
+
+### N-169 (G, minor) — Appendix, `u(η) = ∂u(η) = 0`, p. 912
+- **Printed** (l. 3853–3858): "`$e^{-2\psi(z)}\simeq |z-\eta|^{-4}$` for `$|z-\eta|\leq \epsilon\rho(\eta)$`, thus
+  necessarily `$u(\eta)=\partial u(\eta)=0$`." (The print has `|z−η| ≤ ρ(η)`.)
+- **Missing:** `∂̄u = ∂̄F = 0` on `D(η)`, so the Hörmander solution `u ∈ L²_loc` has a holomorphic representative near
+  `η`, at which `u(η)` makes sense; `∫_{D(η)}|u|²|z−η|^{−4} < ∞` then forces a zero of order 2.
+- **Status:** M22; rv9 (F3).
+- **Lean:** `appendix_lemma` (`OC.removable_of_lintegral_div_normSq` applied to `(F − f)/(z − η)`).
+- **TeX:** l. 3858: "thus necessarily" → "since $\db u=\db F=0$ on $D(\eta)$, $u$ is holomorphic there, and thus
+  necessarily".
+
+### N-170 (S) — Appendix: neither [Be, Lemma 3.1] nor the logarithmic potential is needed, pp. 911–912
+- **Remark:**
+  - The `L^∞` step only needs the paper's own Lemma 19(a), applied to the entire `f_η = F − u`: its local `L²` norm on
+    `D(z)` is bounded by those of `F` (explicit) and `u` (the Hörmander estimate), and `|u| ≤ |F| + |f_η|`.
+  - The log-potential `v` of `Δφ|_{D^s(η)}` can be replaced by the explicit `log|z−η| − ½log(|z−η|² + R²ρ²(η))`
+    (harmonic off `η` up to an explicit term), which makes "`v` bounded above, `−v ≤ C` on `supp ∂̄F`" immediate.
+- **Status:** M22; rv9 (F6).
+- **Lean:** `appendix_lemma` (via `lemma19a_pow`), `appendixWeight`.
+
 ---
 
 ## Formalization divergences
@@ -2128,6 +2206,15 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - The paper's "nonharmonic" (p. 862) is `μ ≠ 0`.
 - `Δ` is the standard Laplacian (N-10).
 - **Status:** M00 §1.1; rv1; rv3 §2.
+
+### N-172 (D) — the weights `|z|k(arg z)`: the hypothesis is stated on `k`
+- **What we do:** "`G` bounded smooth convex, the curvature of `∂G` bounded above and below" (p. 863) is stated as:
+  `k` is `C²`, `2π`-periodic and `0 < a ≤ k + k″ ≤ b`.
+- **Why it is no loss:** for the support function `k` of a convex `G`, `k + k″` is the radius of curvature of `∂G` at
+  the point with outer normal `e^{iθ}`. The paper itself uses this form on pp. 862 and 866 ("`h` trigonometrically
+  strictly convex"). For `C²` periodic `k`, `0 < a ≤ k + k″ ≤ b` is equivalent to `k + k″ > 0`; `k` may be negative
+  (`0 ∉ G`).
+- **Lean:** `example_homogeneous`, `example_homogeneous_sqrt`, `example_FG`.
 
 ### N-03 (D) — no path metric `d_φ`
 - **What we do:** `d_φ(z,ζ)` is replaced by `|z−ζ|/ρ(z)` (`qdist`), or `|z−ζ|/ρ(ζ)`.
