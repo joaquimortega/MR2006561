@@ -324,6 +324,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Lean:** `lemma6` (both orientations), `one_add_qdist_rpow_le`.
 - **TeX:** l. 628: `\int\limits_{\lambda\notin B(z,r)}` → `\int_{\zeta\notin B(z,r-\delta)}`; l. 631: "Lemma
   \ref{integrals}(b) implies" → "Lemma~\ref{integrals}(b), with the symmetry of $d_\phi$, implies".
+- **TeX (step 1, after the audit):** "let $r\gg\delta$, so that $|z-\zeta|\simeq|z-\lambda|$ …; moreover $\mu(B(\lambda,\delta))\gtrsim c(\delta)>0$".
 
 ### N-01 (T) — Theorem 8(c), p. 871
 - **Printed** (l. 661): "There exists `$C<0$` such that `$C^{-1}\rho(a_k)\leq diam(R_k) \leq C \rho(a_k)$`".
@@ -713,6 +714,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   doubling measures have comparable radius functions.
 - **Status:** M20; rv4.
 - **Lean:** `lemma16`, `lemma16_weight`, `massRadius_comparison_of_comparable_measure`.
+- **TeX:** (after the audit of the corrected TeX) "then $\rho'$ is $\mathcal C^2$ (… a locally finite sum of smooth functions), and $\psi=\phi-\alpha\log\rho'$ will satisfy, in the sense of distributions"; "$\Delta\psi\simeq\Delta\phi$ is a doubling measure"; "$\rho_\psi\simeq\rho_\phi$, the latter because comparable doubling measures have comparable radius functions".
 
 ### N-47 (T) — Lemma 16, proof, p. 880: the cut-off
 - **Printed** (l. 1445–1449): "Let `χ` be a smooth real function with compact support in `D(0,1)` such that `χ = 1`
@@ -775,6 +777,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Status:** M06; rv5.
 - **Lean:** `balancedCells_farField`, `balancedCells_continuousOn`, `balancedCells_locallyIntegrable`,
   `balancedCells_laplacian`, `exists_multiplier_of_balancedCells` (via the vendored `LogModulus` of MR1949832).
+- **TeX:** (Theorem 17, completed after the audit of the corrected TeX) the series of cell potentials is harmonic near a point up to finitely many terms and converges locally uniformly, "so the right hand side is continuous off $\Lambda$, locally integrable, and its Laplacian is $2\pi\sum\delta_\lambda$ in the sense of distributions; such a function is $\log|g|$ for an entire $g$ with simple zeros exactly at $\Lambda$"; the same remark for `w` and `h` in §8.
 
 ### N-52 (G) — Theorem 17, proof, p. 881: the upper bound for `S₂`
 - **Printed** (l. 1538–1545):
@@ -1577,6 +1580,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Lean:** `lemma38`, `IsMultiplierWith.isSampling`.
 - **TeX:** l. 3114: "for all $\varepsilon>0$" → "for all $\varepsilon>0$ (in the second case $\varepsilon<1$)"; l. 3153:
   `By Theorem \ref{inclusions-sampling}` → `By step (c) of the proof of Theorem~\ref{inclusions-sampling}`.
+- **TeX (remaining points, after the audit):** the meaning of $(1-\varepsilon)\phi^*$ and why the multiplier bounds pass to $f^*$ are added in parentheses.
 
 ### N-113 (S) — Lemma 38, sampling, without weak limits
 - For `h ∈ F^∞_{(1−ε)φ}` and `z ∈ ℂ` the Lagrange-type representation `h(z) = Σ_λ h(λ)P_z(λ)g_λ(z)` holds, with `P_z`
@@ -1655,6 +1659,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
 - **Lean:** `eq_zero_of_lowerDensity_gt`.
 - **TeX:** l. 3231: "This contradicts the hypothesis, which implies" → "This contradicts the hypothesis, which implies
   (by Lemma 26(b))".
+- **TeX (remaining points, after the audit):** "where $O(1)=\phi^*(0)-\log|f(0)|$ does not depend on $r$", and the contradiction written out.
 
 ---
 
@@ -1788,6 +1793,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
    this is harmless but implicit.
 4. "Given `ε > 0`": `ε < 1/2` is needed.
 - **Status:** M16 #3, #7; rv2.
+- **TeX:** item 1, after the audit of the corrected TeX: Lemma 40, "There exists a positive function `ϵ(t)`" → "a positive nondecreasing function". Items 2 and 4: `fixed/CHANGES.md`.
 
 ---
 
@@ -1857,6 +1863,7 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   - `ν` must be locally finite for Fubini; this follows from (17).
 - **Status:** M17 (N17-4); rv3.
 - **Lean:** `theorem43`.
+- **TeX:** after the audit of the corrected TeX: "if $s$ is much bigger than $r$ we get" → "integrating over $R^s_\alpha(w)$ we get"; "Reversing the order of integration (which is legitimate, since $\nu$ is locally finite by \eqref{densitat-disc})". The other items: `fixed/CHANGES.md`.
 
 ### N-132 (T) — Theorem 41, proof, p. 907
 - **Printed** (l. 3526–3530): "By hypothesis there exists `ε > 0` such that
