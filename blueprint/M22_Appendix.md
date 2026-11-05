@@ -249,3 +249,64 @@ entry in `scripts/check_statements.py` (APPROVED) and in the NOTEBOOK implementa
 - The du Bois-Reymond step (§2.2) might already exist in `Regularization.lean` for `smoothingPot` (search before
   writing).
 - Constants: everything uniform in `η`; keep `R`, `N`, `C₁`, `C₂` explicit functions of `(Cd, K, A, M)`.
+
+---
+
+## 5. Implementation notes (im-app-tools)
+
+Branch `impl/im-app-tools`. All eleven tool lemmas of `Appendix/Basic.lean` are proved (`appendixF_eq_zero`,
+`contDiff_appendixF`, `appendixF_eq_of_mem_ball`, `appendixF_self`, `hasDerivAt_appendixF_self`, `norm_appendixF_le`,
+`dbar_appendixF`, `laplacian_eq_of_isRegularWeight`, `contDiffOn_appendixWeight`, `lap_appendixWeight`,
+`exists_R_appendixWeight`). Each depends only on `propext`, `Classical.choice` and `Quot.sound`. No frozen statement
+changed, and the file builds without warnings. `Basic.lean` gains one import, `MarcoMassanedaOrtega.Appendix.Tools`,
+and the import closure still avoids `Multiplier`, `Peak` and `TheoremC`.
+
+**Auxiliary lemmas** (new file `MarcoMassanedaOrtega/Appendix/Tools.lean`, namespace `MMO`; it imports only
+`Regularization` and `Local`). They are stated for `t ↦ Real.smoothTransition (2 - t)`, which is
+`appendixCutoff` by `rfl`, so that `Tools.lean` does not need `Basic.lean`.
+- Cut-off: `contDiff_smoothTransition_two_sub`, `smoothTransition_two_sub_eq_one` (`t ≤ 1`),
+  `smoothTransition_two_sub_eq_zero` (`2 ≤ t`), `deriv_smoothTransition_two_sub_eq_zero` (`t < 1 ∨ 2 < t`: the
+  function is locally constant there), `exists_bound_mul_deriv_smoothTransition_two_sub` (`∃ B ≥ 0, ∀ t,
+  |t 𝒳'(t)| ≤ B`).
+- `∂̄`: `dbar_sub_mul_comp_normSq_mul_cexp`:
+  `∂̄[(w−η) G(|w−η|²) e^{H(w)}](z) = (z−η)² G′(|z−η|²) e^{H(z)}` for `G` differentiable at `|z−η|²` and `H`
+  holomorphic at `z`. It is proved with `OC.dbar_mul`, `OC.dbar_eq_zero_of_differentiableAt`, `OC.dbar_comp_sub` and
+  `OC.dbar_cplx_comp_normSq`.
+- Weight: `contDiffAt_log_norm_sub_div` (`z ≠ η`, `c ≠ 0`), `contDiff_log_one_add_sq_norm_sub_div`, `lap_const`,
+  `lap_log_norm_sub_div` (`lap log(|w−η|/c) = 0` off `η`), `lap_log_one_add_normSq_div`
+  (`lap log(1 + |w|²/c²) = c²/(c² + |w|²)²`), `lap_log_one_add_sq_norm_sub_div`
+  (`= 1/(c²(1 + (|z−η|/c)²)²)`).
+- Choice of `R`: `four_mul_sq_le_of_le_rpow`. If `r ≤ Aρ(1 + Rs)^{1−δ}`, `R ≥ 1` and `16K(2+N)A² ≤ R^{2δ}`, then
+  `4K(2+N)r² ≤ R²ρ²(1+s²)²`.
+
+**Deviations from the plan.**
+- §2.5 step 1, the constant `C₁`. The proof does not use `HasCompactSupport.exists_bound_of_continuous` on
+  `deriv appendixCutoff`. It bounds the continuous function `t ↦ t 𝒳′(t)` on the compact interval `[1, 2]`
+  (`IsCompact.exists_bound_of_continuousOn`) and uses `𝒳′ = 0` off `[1, 2]`. The result is `C₁ = B + 1` with
+  `B = sup |t 𝒳′(t)| ≤ 2 sup |𝒳′|`.
+- §2.5 step 1, the support of `∂̄F`. Both conjuncts of `dbar_appendixF` come from one computation. On `D(η, 2ρ)`,
+  `∂̄F = (z−η)² ρ^{−2} 𝒳′(|z−η|²/ρ²) e^{H}`, so `∂̄F(z) ≠ 0` forces `𝒳′(t) ≠ 0`, that is `t ∈ [1, 2]`. Off `D(η, 2ρ)`,
+  `F ≡ 0` on the open set `{|w−η|² > 2ρ²}`, so `∂̄F = 0` there (`OC.dbar_congr`).
+- §2.5 step 1, smoothness. `contDiff_appendixF` uses the open cover planned in §4: `contDiff_iff_contDiffAt`, with
+  `D(η, 2ρ)` and `{|w−η|² > 2ρ²}`.
+- §2.2. The proof uses the global du Bois-Reymond lemma `ae_eq_zero_of_integral_contDiff_smul_eq_zero` (`μ = volume`)
+  instead of the `IsOpen` version, together with `integral_densityMeasure` (`Regularization.lean`),
+  `OC.integral_mul_laplacian_of_contDiffOn isOpen_univ` and `Continuous.ae_eq_iff_eq`.
+- §2.3, `lap Ψ`. The term `log s` is replaced near `z` by `½ log|w−η|² − log(Rρη)` (`OC.lap_congr`, `Real.log_div`),
+  and then `OC.lap_log_normSq` applies. For `log(1+s²)` the proof applies `OC.lap_comp_normSq` to
+  `F(t) = log(1 + t/c²)` directly, with `F′ = (c²+t)^{−1}` near `t₀` and `F″(t₀) = −(c²+t₀)^{−2}` (the pattern of
+  `OC.lap_neg_log_one_sub_normSq`). The result is `c²/(c²+t)²`, as planned. `lap_add` and `lap_const_mul` then
+  assemble `lap Ψ` after the body is rewritten as `(2φ + 4 log s) + (−(2+N)) log(1+s²)`; there is no `OC.lap_sub`.
+- §2.3, the choice of `R`. The proof takes `R = max(1, (16K(2+N)A²)^{1/(2δ)})`, where `A, δ` come from
+  `massRadius_comparison Cd` (first conjunct, at `(η, z)`, so that `qdist μ η z = Rs`). It needs no split into
+  `s ≤ 1` and `s ≥ 1`. With `m = max(1, s)` one has `1 + Rs ≤ 2mR`, `(2m)^{1−δ} ≤ 2m` and `m ≤ 1 + s²`, so
+  `ρ(z) ≤ 2Aρ(η) R^{1−δ}(1+s²)`. Then `R^{2δ}(R^{1−δ})² = R²` closes the bound.
+
+**Hypotheses of the frozen statements.** The linter reports no unused hypothesis, and every hypothesis is used by
+its proof. Two kinds of hypothesis are used but not needed mathematically:
+- `hρ`, `hR` of `contDiffOn_appendixWeight` and `lap_appendixWeight`. They give `Rρη ≠ 0`. With `Rρη = 0`, Lean's
+  junk values (`x/0 = 0`, `log 0 = 0`) make `Ψ = 2φ`, and both statements still hold.
+- `hN` of `exists_R_appendixWeight`. It makes `16K(2+N)A² ≥ 0`.
+
+**Paper.** No new mistakes or gaps. The formula `∂̄F = (z−η)² ρ^{−2} 𝒳′(|z−η|²/ρ²) e^{H}` confirms the paper's
+`|∂̄F| ≲ e^{h_η}` on `{ρ(η) ≤ |z−η| ≤ √2 ρ(η)}`.
