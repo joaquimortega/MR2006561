@@ -2191,8 +2191,8 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   counterexample is `appendix_lemma2_step_false` (M23). The Lean proof puts the decay term into Hörmander's weight
   `ψ` (it proves the strengthened claim directly); the TeX puts it into the weight to which the printed claim is
   applied. The two are the same estimate.
-- **TeX:** the claim stays as printed, with the clause "with a constant depending only on the doubling constant of
-  $\Delta\phi$ and on the constants in $\Delta\phi\simeq\rho^{-2}$"; the paragraph "Once this is proved we take
+- **TeX:** the claim stays as printed, followed by "The constant depends only on the doubling constant of
+  $\Delta\phi$ and on the constants in $\Delta\phi\simeq\rho^{-2}$."; the paragraph "Once this is proved we take
   $P_\eta$ … use Lemma \ref{christ}" is replaced by "Once this is proved, fix $\eta$ … apply the claim to
   $\tilde\phi=\phi-\frac N2\log(1+t^2/R^2)$ …" with the Laplacian estimate, the display through Corollary~\ref{rho}
   and the maximum principle on $D(\eta)$. Lemma 47 and its proof are unchanged (except N-150, N-169). This is the
