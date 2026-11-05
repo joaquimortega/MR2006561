@@ -2,11 +2,11 @@
 
 **Lean file:** `MarcoMassanedaOrtega/Examples.lean` (helpers may go to `MarcoMassanedaOrtega/Examples/*.lean`).
 
-**Paper:** introduction, journal pp. 862–863, TeX l. 113–172.
+**Paper:** abstract and introduction, journal pp. 862–863 and 866, TeX l. 82–86, 113–172, 320–323.
 
 **Statements covered** (frozen, see §3): `isSubharmonicWeight_of_contDiffOn_compl`,
-`isDoublingMeasure_of_rpow_comparable`, `rpowDensity`, `example_rpow`, `homogeneousWeight`, `homogeneousDensity`,
-`example_homogeneous`, `example_homogeneous_sqrt`, `normSqFG`, `example_FG`, `alpha_neg_two_le`,
+`isDoublingMeasure_of_rpow_comparable`, `example_bounded_density`, `rpowDensity`, `example_rpow`, `homogeneousWeight`, `homogeneousDensity`,
+`example_homogeneous`, `example_homogeneous_sqrt`, `normSqFG`, `example_FG`, `alpha_neg_two_le`, `alpha_neg_two_ge`,
 `alpha_neg_two_regular`, `appendix_lemma2_step_false`.
 
 **Why.** The thirteen main theorems are quantified over `IsDoublingWeight φ μ`; no other file contains a concrete
@@ -16,22 +16,28 @@ inhabited by the weights the paper has in mind.
 **Depends on** (names checked in the current tree).
 - **M02** `Doubling/Basic.lean`: `IsDoublingMeasure` (structure in `Basic.lean`: `doublingWith`, `ne_zero`,
   `measure_ball_lt_top`), `IsDoublingMeasure.measure_ball_massRadius`, `IsDoublingMeasure.massRadius_pos`,
-  `strictMonoOn_measure_ball`, `measure_rhoBall_bounds`, `massRadius_comparison`; search the file for the lemmas
-  "`1 ≤ μ(D(z,r)) → ρ(z) ≤ r`" and "`μ(D(z,r)) < 1 → r ≤ ρ(z)`" (they exist in some form; `massRadius` is an `sInf`).
-- **M07** `Local.lean`: `lemma19a` (`|f(z)|e^{−φ(z)} ≲ ‖f e^{−φ}‖_{L^p(σ|D^r(z))}`).
+  `IsDoublingMeasure.one_le_measure_ball_iff`, `IsDoublingMeasure.measure_ball_lt_one_iff` (l. 383, 372),
+  `measure_rhoBall_bounds`, `massRadius_comparison`.
+- **M07** `Local.lean`: `lemma19a_pow` (`(|f(z)|e^{−φ(z)})^p ≤ C∫_{D^r(z)}(|f|e^{−φ})^p dσ`), `fockNorm_eq_lintegral`
+  (l. 1279), `bessel_local` (l. 1187, the Fubini template for §2.6).
 - **M20** `WeightedSpaces.lean`: `weightedSpace` (`e^{−pψ}ρ_ν^{−2} ≃ e^{−pφ}ρ_μ^α`, `ρ_ν ≃ ρ_μ`), `weightedSpace_fockNorm`.
-- **M08** `Translations.lean`: `laplacian_comp_tau` (`Δ(g(x + s·)) = s²(Δg)(x + s·)`), useful for the scaled bump.
 - **OC (vendored)**: `integral_mul_laplacian_of_contDiffOn` (`∫ U Δχ = ∫ ΔU χ`, `U ∈ C²(Ω)`, `tsupport χ ⊆ Ω`),
-  `continuous_laplacian`, `hasCompactSupport_laplacian`, `laplacian_eq_four_mul_lap`, Wirtinger calculus (`lap`),
-  `Foundations/Polar.lean` (integrals in polar coordinates), `Foundations/LocalEstimates.lean`
-  (`norm_sq_le_lintegral_ball`: sub-mean value property of `|f|²`).
+  `isSubharmonicWeight_of_contDiffOn` (`Potential/Weyl.lean:496`, a template for the four fields: its `laplacian_eq`
+  proof is the `Ω = {a}ᶜ` half of §2.1), `measurable_indicator_ofReal_laplacian`, `continuous_laplacian`,
+  `hasCompactSupport_laplacian`, `laplacian_eq_four_mul_lap`, `lap_comp_normSq` (`Foundations/Wirtinger.lean:340`:
+  `lap (F(‖·‖²)) = F′(s) + sF″(s)`), `lap_comp_holomorphic` (`Foundations/DiscGeometry.lean:339`:
+  `lap (u ∘ F) z = lap u (F z) ‖F′(z)‖²`), `lintegral_ball_comp_norm_sub` (`Foundations/Polar.lean:204`),
+  `locallyIntegrable_inv_sub`, `norm_sq_le_lintegral_ball` (`Foundations/LocalEstimates.lean`: sub-mean value property
+  of `|f|²`). All paths under `OrtegaCerdaMultipliers/`.
 - **Bridge**: `isSubharmonicWeight_iff_oc` if an OC lemma about `OC.IsSubharmonicWeight` is used.
-- **Mathlib:** `Complex.contDiffAt_log` (so `arg = Im ∘ log` is smooth on `slitPlane`), `Complex.arg_neg_eq_arg_sub_pi_of_im_pos`
-  and friends (to handle the negative real axis with the `2π`-periodicity of `k`), `contDiffAt_norm` (inner product
-  space, off `0`), `Real.contDiffAt_rpow_const_of_ne`, `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`
-  (or the orthonormal-basis form), `norm_iteratedFDeriv_mul_le` (Leibniz bound), `Real.smoothTransition` /
-  `ContDiffBump` (cut-offs), `MeasureTheory.tendsto_integral_of_dominated_convergence`, `lintegral_lintegral_swap`,
-  `withDensity_congr_ae`, `setLIntegral_mono`.
+- **Mathlib:** `Complex.contDiffAt_log`, `Complex.deriv_log`, `ContDiffAt.restrict_scalars`,
+  `Complex.arg_neg_eq_arg_sub_pi_of_im_pos`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg` (the negative real axis, with the
+  `2π`-periodicity of `k`), `Real.contDiffAt_rpow_const_of_ne`, `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`,
+  `iteratedFDeriv_two_apply`, `ContDiffAt.laplacian_add`, `InnerProductSpace.laplacian_const`,
+  `norm_iteratedFDeriv_mul_le` (Leibniz bound), `ContinuousLinearMap.iteratedFDeriv_comp_right` (scaling of the bump),
+  `ContDiffBump` (`rIn = 1`, `rOut = 2`; pattern at `Regularization.lean:1083`),
+  `MeasureTheory.tendsto_integral_of_dominated_convergence`, `integral_withDensity_eq_integral_toReal_smul₀`,
+  `lintegral_lintegral_swap`, `withDensity_congr_ae`, `setLIntegral_mono`.
 
 **Used by.** Nothing downstream; `README.md` lists the examples.
 
@@ -39,7 +45,11 @@ inhabited by the weights the paper has in mind.
 
 ## 1. The paper
 
-p. 862: "Canonical examples of the weights considered are `φ(z) = |z|^β`, with `β > 0`."
+p. 863: "Canonical examples of the weights considered are `φ(z) = |z|^β`, with `β > 0`."
+
+Abstract (p. 862) and p. 866: the theorems generalise the cases "`Δφ` bounded above and below" ([BeO], [OS]; "in these
+cases the function `ρ` is bounded above and below") and "`φ(z) = |z|h(arg z)`, where `h` is a trigonometrically
+strictly convex function" ([LS]).
 
 p. 863 (spaces `{∫|f|^p e^{−pφ}ρ^α < ∞}`): "… The second case arises when `α = −2`; the standard `F^p_φ` spaces, they
 coincide with `{f ∈ H(ℂ) : ∫ |f|^p e^{−pφ} Δφ < ∞}`."
@@ -53,17 +63,22 @@ curvature vanishes polynomially at some point, via the general Paley–Wiener th
 
 ### 1.1 What is formalized, and what is not
 
+- **Bounded `Δφ`**: `ε ≤ w ≤ M` gives a doubling measure with `ρ ≃ 1` (`example_bounded_density`; the case `γ = 0`
+  of §2.2).
 - **`|z|^β`**: a doubling weight, `Δφ = β²|z|^{β−2}dm`, `ρ(z) ≃ (1+|z|)^{1−β/2}` (`example_rpow`).
 - **`|z|k(arg z)`**: the hypothesis "`G` bounded smooth convex, curvature of `∂G` bounded above and below" is stated
   on `k`: `C²`, `2π`-periodic, `0 < a ≤ k + k'' ≤ b` (`k + k''` is the radius of curvature at the point of `∂G`
   with outer normal `e^{iθ}`). Formalizing support functions of convex sets is not needed for the claim
-  (**[D, N-174]**). Then `Δφ = (k + k'')(arg z)|z|^{−1}dm`, doubling, `ρ(z) ≃ (1+|z|)^{1/2}`
+  (**[D, N-172]**). This is the paper's own wording on pp. 862 and 866 ("`h` trigonometrically strictly convex"); for
+  `C²` periodic `k`, `0 < a ≤ k + k'' ≤ b` is equivalent to `k + k'' > 0` (compactness), and `k` may be negative. Then `Δφ = (k + k'')(arg z)|z|^{−1}dm`, doubling, `ρ(z) ≃ (1+|z|)^{1/2}`
   (`example_homogeneous`).
-- **`ρ(z) ≃ √|z|`**: true only for `|z| ≥ 1` (or `|z| ≥ c`): `ρ(0) > 0` (**[G, N-173]**,
+- **`ρ(z) ≃ √|z|`**: true only for `|z| ≥ 1` (or `|z| ≥ c`): `ρ(0) > 0` (**[G, N-171]**,
   `example_homogeneous_sqrt`). The same affects `|z|^{−1/2} ≃ ρ^{−1}`, so `𝓕_G` is not literally the space with weight
   `ρ^{−1}`; the norms are still equivalent on entire functions (sub-mean value property near `0`), `example_FG`.
-- **`α = −2`** (N-06): `∫|f|^pe^{−pφ}dΔφ ≲ ‖f‖^p` always (`alpha_neg_two_le`), and `≳` when `Δφ ≃ ρ^{−2}dm`
-  (`alpha_neg_two_regular`). The converse for general doubling `Δφ` stays open (N-06).
+- **`α = −2`** (N-06): `∫|f|^pe^{−pφ}dΔφ ≲ ‖f‖^p` always (`alpha_neg_two_le`), and `≳` when `ρ^{−2}dm ≤ KΔφ`
+  (`alpha_neg_two_ge`), in particular for regular weights (`alpha_neg_two_regular`).
+- **[T, N-173]** p. 863 (TeX l. 157): "By the isometry" (print: "By isometry") → "By the isomorphism": the map of the
+  previous sentence is an isomorphism (equivalent norms); frames and Riesz families are preserved by isomorphisms. The converse for general doubling `Δφ` stays open (N-06).
 - **Not formalized:** Lyubarskiĭ's Paley–Wiener theorem (a cited result of [Lyu88], not a claim of the paper) and the
   Lutsenko–Yulmukhametov remark (the paper says "seems plausible", "seems likely": no claim). NOTEBOOK N-160.
 - **A counterexample for the Appendix** (N-168): with `φ = |z|^{12}`, `ρ(0)/ρ(z) ≃ (1+|z|)^5`, so the inequality
@@ -75,20 +90,25 @@ curvature vanishes polynomially at some point, via the general Paley–Wiener th
 
 ### 2.1 `isSubharmonicWeight_of_contDiffOn_compl`
 
-Fields of `IsSubharmonicWeight univ φ μ`, `μ = volume.withDensity (ofReal ∘ Δφ)`:
+Fields of `IsSubharmonicWeight univ φ μ`, `μ = volume.withDensity (ofReal ∘ Δφ)`. Template:
+`OC.isSubharmonicWeight_of_contDiffOn` (`Potential/Weyl.lean:496`, its `laplacian_eq` proof is the `Ω = {a}ᶜ` half
+below); `MMO.isSubharmonicWeight_iff_oc` converts.
 - `continuousOn`: `hφ`. `carried`: `univᶜ = ∅`. `finite_of_compact`: `μ K = ∫⁻_K ofReal(Δφ) ≤ ∫⁻_K ‖Δφ‖ < ∞` (`hloc`).
 - `laplacian_eq`: for a test function `χ` (`C^∞`, compact support): `∫ χ dμ = ∫ χ Δφ`
-  (`integral_withDensity_eq_integral_toReal_smul` or `integral_withDensity_eq_integral_smul` with
-  `ofReal(Δφ)`, using `Δφ ≥ 0` off `a`, i.e. a.e.). Let `b` be a smooth bump, `b = 1` on `D(0,1)`, `0` off `D(0,2)`,
-  `b_ε(z) = b((z−a)/ε)`. Split `χ = χ(1−b_ε) + χb_ε`.
+  (`integral_withDensity_eq_integral_toReal_smul₀`, `Δφ` is only a.e.-measurable from `hloc`; or replace the density by
+  `{a}ᶜ.indicator (ofReal ∘ Δφ)`, measurable by `OC.measurable_indicator_ofReal_laplacian`, via `withDensity_congr_ae`;
+  `Δφ ≥ 0` off `a`). Let `b` be a smooth bump (`ContDiffBump (0 : ℂ)` with `rIn = 1`, `rOut = 2`), `b = 1` on
+  `D̄(0,1)`, support `D(0,2)`, `b_ε(z) = b((z−a)/ε)`. Split `χ = χ(1−b_ε) + χb_ε` (`ContDiffAt.laplacian_add`).
   - `tsupport (χ(1−b_ε)) ⊆ {a}ᶜ`, so `∫ φ Δ(χ(1−b_ε)) = ∫ Δφ χ(1−b_ε)` (`integral_mul_laplacian_of_contDiffOn`,
     `Ω = {a}ᶜ`), and this tends to `∫ Δφ χ` as `ε → 0` (dominated convergence, bound `|Δφ||χ|` integrable by `hloc`
     on the compact `tsupport χ`; pointwise for `z ≠ a`).
-  - `∫ φ Δ(χb_ε) = ∫ (φ − φ(a)) Δ(χb_ε)` (since `∫ Δ(χb_ε) = 0`: the same identity with `U = 1`), and
+  - `∫ φ Δ(χb_ε) = ∫ (φ − φ(a)) Δ(χb_ε)`, since `∫ Δ(χb_ε) = 0` (`integral_mul_laplacian_of_contDiffOn` with
+    `Ω = univ`, `U = 1`, and `InnerProductSpace.laplacian_const`). Then
     `|…| ≤ sup_{D(a,2ε)}|φ − φ(a)| · ∫|Δ(χb_ε)|`. The `L¹` norm of `Δ(χb_ε)` is bounded for `ε ≤ 1`:
-    `|Δ(χb_ε)| ≤ 2‖D²(χb_ε)‖ ≤ C(χ)(1 + ε^{−1} + ε^{−2})` on `D(a,2ε)` (Leibniz, `‖D^k b_ε‖ = ε^{−k}‖D^k b‖`), area
-    `4πε²`. Continuity of `φ` at `a` gives `→ 0`.
-  - So `∫ φΔχ = lim (∫ φΔ(χ(1−b_ε)) + ∫ φΔ(χb_ε)) = ∫ Δφ χ`. Use a sequence `ε = 1/(n+1)`.
+    `|Δ(χb_ε)| ≤ 2‖D²(χb_ε)‖ ≤ C(χ)(1 + ε^{−1} + ε^{−2})` on `D(a,2ε)` (Leibniz `norm_iteratedFDeriv_mul_le`;
+    `‖D^k b_ε‖ = ε^{−k}‖D^k b‖` by `ContinuousLinearMap.iteratedFDeriv_comp_right`), area `4πε²`. Continuity of `φ` at
+    `a` gives `→ 0`.
+  - So `∫ φΔχ = lim (∫ φΔ(χ(1−b_ε)) + ∫ φΔ(χb_ε)) = ∫ Δφ χ`. Use the sequence `ε = 1/(n+1)`.
 
 ### 2.2 `isDoublingMeasure_of_rpow_comparable`
 
@@ -98,20 +118,21 @@ Write `V(z,r) := r² max(|z|, r)^γ`. **Key estimate:** `c₁ V(z,r) ≤ μ(D(z,
   `C 3^{|γ|}|z|^γ` (or `2^{|γ|}`), times `πr²`.
 - `r > |z|/2`: upper, `D(z,r) ⊆ D(0,3r)` and `∫_{D(0,R)}|ζ|^γ dm = 2πR^{γ+2}/(γ+2)` (polar coordinates; `γ > −2`);
   lower, `D(z,r) ⊇ D(z′, r/4)`, `z′ = z + (r/2)u` (`u = z/|z|`, or `1` if `z = 0`), on which `r/4 ≤ |ζ| ≤ 3r`.
-  Here `max(|z|,r) ≃ r`.
+  Here `max(|z|,r) ≃ r`. (`∫_{D(0,R)}|ζ|^γ dm` by `OC.lintegral_ball_comp_norm_sub` with `F t = ofReal (t^γ)`.)
 - Doubling: `V(z,2r) ≤ 4·2^{|γ|}V(z,r)`. `ne_zero` and `measure_ball_lt_top` from the key estimate.
 - `ρ(z) ≃ r₀ := (1+|z|)^{−γ/2}`: `V(z, r₀) ≃ 1` (if `|z| ≥ 1`, `r₀ ≤ 2|z|` because `−γ/2 < 1`, so
   `max(|z|, r₀) ≃ |z| ≃ 1+|z|`; if `|z| < 1`, `r₀ ≃ 1`). Then `V(z, Lr₀) ≥ L^{min(2, 2+γ)}V(z,r₀)` and
   `V(z, r₀/L) ≤ L^{−min(2,2+γ)}V(z,r₀)` for `L ≥ 1`; choose `L` with `μ(D(z,Lr₀)) ≥ 1 > μ(D(z,r₀/L))`, and conclude
-  `r₀/L ≤ ρ(z) ≤ Lr₀` from the definition of `massRadius` (an `sInf`) and strict monotonicity of `r ↦ μ(D(z,r))`.
+  `r₀/L ≤ ρ(z) ≤ Lr₀` (`IsDoublingMeasure.one_le_measure_ball_iff`, `measure_ball_lt_one_iff`).
+- `example_bounded_density`: the case `γ = 0`, `W = w`, `c = ε`, `C = M`.
 - Measurability of the density: `hW`.
 
 ### 2.3 `example_rpow`
 
 - `φ = ‖·‖^β` is continuous (`Real.continuousAt_rpow_const`, `β > 0`), `C^∞` off `0`.
-- Off `0`, `Δφ = β²|z|^{β−2}`: `φ = g ∘ ‖·‖²` with `g(s) = s^{β/2}`; `Δ(g(|z|²)) = 4(g′(s) + s g″(s))`,
-  `s = |z|²` (or through `lap` and the Wirtinger rules, or via directional second derivatives along `z/|z|` and
-  `iz/|z|`).
+- Off `0`, `Δφ = β²|z|^{β−2}`: `φ = g ∘ ‖·‖²` with `g(s) = s^{β/2}` (`Real.contDiffAt_rpow_const_of_ne`,
+  `‖z‖^β = (‖z‖²)^{β/2}`); `OC.lap_comp_normSq` gives `lap φ = g′(s) + s g″(s) = (β²/4)s^{β/2−1}`, `s = |z|²`, and
+  `Δ = 4 lap`.
 - `Δφ ≥ 0`, locally integrable (`β − 2 > −2`, polar coordinates or §2.2's estimate).
 - `isSubharmonicWeight_of_contDiffOn_compl` with `a = 0`, then `withDensity_congr_ae` to replace `ofReal(Δφ)` by
   `ofReal(β²‖z‖^{β−2})` (they agree off `0`).
@@ -123,11 +144,18 @@ Write `V(z,r) := r² max(|z|, r)^γ`. **Key estimate:** `c₁ V(z,r) ≤ μ(D(z,
   the negative real axis via `k(arg z) = k(arg(−z) + π)` and periodicity); at `0`, `|φ(z)| ≤ |z| sup|k| → 0`
   (`k` is continuous and periodic, hence bounded).
 - `C²` off `0`: the same two charts; `arg` is `C^∞` on `slitPlane` (`Im ∘ log`).
-- `Δφ(z) = (k + k″)(arg z)/|z|` for `z ≠ 0`. Suggested route: at `z₀ = r₀e^{iθ₀}`, the Laplacian is the sum of the
-  second derivatives along the orthonormal directions `e^{iθ₀}`, `ie^{iθ₀}`; along the first, `φ(z₀ + te^{iθ₀}) =
-  (r₀ + t)k(θ₀)` (second derivative `0`); along the second, `φ(z₀ + ite^{iθ₀}) = √(r₀² + t²) k(θ₀ + arctan(t/r₀))`,
-  whose second derivative at `0` is `k(θ₀)/r₀ + k″(θ₀)/r₀`. Alternatively the product rule
-  `Δ(fg) = fΔg + 2∇f·∇g + gΔf` with `f = |z|`, `g = k∘arg`, `∇|z| ⊥ ∇arg`, `Δ arg = 0`, `|∇arg| = 1/|z|`.
+- `Δφ(z) = (k + k″)(arg z)/|z|` for `z ≠ 0`, by the **conformal chart** (review rv10 F4; Mathlib has neither a
+  second-derivative-along-a-line lemma nor a product rule for the Laplacian). Put `u(w) = e^{Re w}k(Im w)`; then
+  `φ = u ∘ log` on `ℂ∖{0}` (`log z = log|z| + i arg z`). On `slitPlane` apply `OC.lap_comp_holomorphic`
+  (`lap (u ∘ F) z = lap u (F z) ‖F′(z)‖²`) with `F = Complex.log` (`Complex.contDiffAt_log`,
+  `ContDiffAt.restrict_scalars ℝ`, `Complex.deriv_log`: `‖F′(z)‖² = |z|^{−2}`). Near the negative axis take
+  `F z = log(−z)` and `u_π(w) = e^{Re w}k(Im w + π)`; `φ =ᶠ u_π ∘ F` there by
+  `Complex.arg_neg_eq_arg_sub_pi_of_im_pos` / `…_add_pi_of_im_neg`, `arg(−1) = π` and periodicity. This also gives
+  `ContDiffAt ℝ 2 φ z` for `z ≠ 0` (`ContDiffAt.comp`). The one computation left:
+  `Laplacian.laplacian (fun w ↦ Real.exp w.re * k w.im) w = Real.exp w.re * (k w.im + deriv (deriv k) w.im)`
+  (`laplacian_eq_iteratedFDeriv_complexPlane`, `iteratedFDeriv_two_apply`, the `HasFDerivAt` of
+  `w ↦ e^x k(y)·reCLM + e^x k′(y)·imCLM`; the cross terms vanish because `re I = 0`, `im 1 = 0`). Then
+  `Δφ(z) = 4 lap u(log z)|z|^{−2} = |z|(k+k″)(arg z)/|z|² = (k+k″)(arg z)/|z|`.
 - `a/|z| ≤ Δφ ≤ b/|z|`: apply §2.1 and §2.2 with `γ = −1`. `example_homogeneous_sqrt`: `(1+|z|)^{1/2} ≃ √|z|` for
   `|z| ≥ 1`.
 
@@ -141,15 +169,18 @@ Write `V(z,r) := r² max(|z|, r)^γ`. **Key estimate:** `c₁ V(z,r) ≤ μ(D(z,
 `sup_{D̄(0,1)}|f|² ≤ (1/π)∫_{D(0,2)}|f|² ≤ C′∫_{D(0,2)}|f|²e^{−2φ}(1+|z|)^{−1/2}` (`norm_sq_le_lintegral_ball` with
 radius `1`).
 
-### 2.6 `alpha_neg_two_le`, `alpha_neg_two_regular`
+### 2.6 `alpha_neg_two_le`, `alpha_neg_two_ge`, `alpha_neg_two_regular`
 
 - `alpha_neg_two_le`: `lemma19a` with `r = 1`, raised to the power `p`:
-  `|f(z)|^pe^{−pφ(z)} ≤ C^p ∫_{D(z,ρ(z))} g dσ`, `g = |f|^pe^{−pφ}`. Integrate in `dμ(z)` and swap (Tonelli,
+  `|f(z)|^pe^{−pφ(z)} ≤ C^p ∫_{D(z,ρ(z))} g dσ`, `g = |f|^pe^{−pφ}` (`lemma19a_pow` is exactly this). Integrate in `dμ(z)` and swap (Tonelli,
   `lintegral_lintegral_swap`; the set `{(z,ζ) : |z−ζ| < ρ(z)}` is measurable since `ρ` is continuous):
   `∫ g(ζ) μ({z : |z−ζ| < ρ(z)}) dσ(ζ)`, and `|z−ζ| < ρ(z) ⇒ |z − ζ| ≤ Aρ(ζ)` (`massRadius_comparison`), so
-  `μ({…}) ≤ μ(D(ζ, Aρ(ζ))) ≤ C_A` (`measure_rhoBall_bounds`). Look for an existing template (the discrete version
-  `∑_λ |f(λ)|^pe^{−pφ(λ)} ≲ ‖f‖^p` is proved in M13/M14).
-- `alpha_neg_two_regular`: `ρ^{−2} ≤ K w`, so `∫ g ρ^{−2} dm ≤ K ∫ g w dm = K ∫ g d(densityMeasure w)`.
+  `μ({…}) ≤ μ(D(ζ, Aρ(ζ))) ≤ C_A` (`measure_rhoBall_bounds`). Template: `bessel_local` (`Local.lean:1187`); for
+  `lintegral_lintegral_swap` with an indicator kernel see `SamplingSufficiency.lean:456`.
+- `alpha_neg_two_ge`: `fockNorm^p = ∫ g dσ ≤ K ∫ g dμ` (`lintegral_mono_measure`; `fockNorm_eq_lintegral`; `f`, `φ`
+  continuous make `f e^{−φ}` measurable, so the `eLpNorm` is the integral).
+- `alpha_neg_two_regular`: `ρ^{−2} ≤ K w` (`IsRegularWeight.le_density`), i.e. `sigmaMeasure ≤ K • densityMeasure w`;
+  apply `alpha_neg_two_ge`.
 
 ### 2.7 `appendix_lemma2_step_false`
 
@@ -160,11 +191,13 @@ radius `1`).
 
 ## 3. Frozen statements
 
-See `MarcoMassanedaOrtega/Examples.lean` (scaffold, `sorry`). Changing one needs an APPROVED entry in
-`scripts/check_statements.py` and an implementation-log entry in the NOTEBOOK.
+See `MarcoMassanedaOrtega/Examples.lean` (scaffold, `sorry`), frozen at the tag `scaffold-reviewed-2`. Changing one
+needs an APPROVED entry in `scripts/check_statements.py` and an implementation-log entry in the NOTEBOOK.
 
 ## 4. Risks
 
+- Check scaffolds with `lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false <file>` or `lake build`
+  (plain `lake env lean` ignores the lakefile's `autoImplicit = false`; rv10 F1 found an auto-bound `π`).
 - §2.1 is the only analytic step with real content; budget for the Leibniz bound on `Δ(χb_ε)`.
 - `Complex.arg` near the negative real axis: never differentiate `arg` there; use `arg(−z)` and periodicity.
 - `Real.rpow` at `0` (`0^x = 0` for `x ≠ 0`): the densities are only used a.e.

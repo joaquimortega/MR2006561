@@ -331,6 +331,18 @@ in Theorem 41), N-114 and N-119 (the reductions of §§5–6 and the scaling of 
   scale-free constants (`C₀ = ⌈C_μ⁵⌉`, `C_E = C_μ³`), so the ratio `e` depends only on `C_μ`, as claimed.
 - **Status:** M05; rv5.
 - **Lean:** `theorem8`, `remark3`.
+- **The printed construction is correct** (checked by hand for the corrected TeX, 2026-11-05). Let `l ≤ L ≤ 2l` be
+  the sides of the current quasi-square `Q`, `c` its centre, and `Q₁` the square of side `3L` centred at `c`.
+  - `|AA′| = 3L/2 − l/2 ∈ [L, 5L/4]`. The sides of `R₁, R₂` orthogonal to `AB` lie in `[|AA′|, 2|AA′|]`, and the sides
+    of `R₃, R₄` parallel to `AB` lie in `[L, 2L]`.
+  - So `Q₃` has sides in `[3L, 5L]` and `[3L, 11L/2]`, hence ratio in `[1/2, 2]`. The five pieces have ratio in
+    `[2/11, 11/2]`. Moreover `Q₃ ⊃ D(c, 3L/2)`, its longer side is `≥ 3L`, and its centre moves by `≤ L`.
+  - The longer sides grow by a factor `≥ 3`, so every centre lies within `L/2` of `0` and the quasi-squares exhaust
+    `ℂ`.
+  - The points of the added strips `R′` (both stages) satisfy `L ≤ |λ| ≤ 4.22L ≤ 6√2 l`, and their sides are `≥ L`.
+    So the chain `ρ(λ)/l ≤ 6√2ρ(λ)/|λ| ≤ … ≤ 1/2` holds at every step, and `l^{1−β} ≥ 12√2C₀` persists.
+- **TeX:** after l. 945–947 ("…By construction we have (a), (b) and (d).") insert the verification paragraph "Let us
+  check that the process can indeed be repeated. …" (`fixed/CHANGES.md`, N-21), which states the bounds above.
 
 ### N-22 (E) — Theorem 8, proof of (c), p. 873: a reversed inequality
 - **Printed** (l. 950–954): "Here `$R\subset D(a,L\sqrt 2)$`, hence `$\rho(a) \gtrsim L \gtrsim diam(R)$`. Also,

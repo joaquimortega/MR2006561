@@ -2,7 +2,7 @@ import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Local
 
 /-!
-# M23 — The examples of the introduction (paper, pp. 862–863)
+# M23 — The examples of the introduction (paper, pp. 862–863, 866)
 
 Blueprint: `blueprint/M23_Examples.md`.
 
@@ -14,11 +14,15 @@ checks the claims made about them, and gives concrete instances of the standing 
   that is `C²` off one point is its pointwise Laplacian (tool).
 * `isDoublingMeasure_of_rpow_comparable`: densities comparable to `|z|^γ`, `γ > -2`, are doubling,
   with `ρ(z) ≃ (1 + |z|)^{-γ/2}` (tool).
-* `example_rpow`: the canonical examples `φ(z) = |z|^β`, `β > 0` (p. 862).
-* `example_homogeneous`, `example_homogeneous_sqrt`: `φ(z) = |z| k(arg z)` with `k + k''` bounded
-  above and below (p. 863, [LS94], [Lyu88]); `ρ(z) ≃ √|z|` for `|z| ≥ 1` (NOTEBOOK N-173).
+* `example_rpow`: the canonical examples `φ(z) = |z|^β`, `β > 0` (p. 863).
+* `example_bounded_density`: `Δφ` bounded above and below ([BOC95], [OCS98]; abstract and p. 866):
+  `ρ` is bounded above and below.
+* `example_homogeneous`, `example_homogeneous_sqrt`: `φ(z) = |z| k(arg z)` with `k` trigonometrically
+  strictly convex (abstract, pp. 863 and 866, [LS94], [Lyu88]); `ρ(z) ≃ √|z|` for `|z| ≥ 1` (NOTEBOOK
+  N-171).
 * `example_FG`: the space `𝓕_G` of the introduction is an `F²_ψ` (p. 863).
-* `alpha_neg_two_le`, `alpha_neg_two_regular`: the case `α = -2` (p. 863, NOTEBOOK N-06).
+* `alpha_neg_two_le`, `alpha_neg_two_ge`, `alpha_neg_two_regular`: the case `α = -2` (p. 863,
+  NOTEBOOK N-06).
 * `appendix_lemma2_step_false`: the inequality used in the Appendix to bound `P_η` fails for
   `φ = |z|^{12}` (NOTEBOOK N-168).
 
@@ -56,13 +60,23 @@ theorem isDoublingMeasure_of_rpow_comparable {W : ℂ → ℝ} {γ c C : ℝ} (h
           A * (1 + ‖z‖) ^ (-γ / 2) :=
   sorry
 
-/-! ## `φ(z) = |z|^β` (p. 862) -/
+/-! ## `Δφ` bounded above and below (abstract, p. 866) -/
+
+/-- **Bounded Laplacian** ([BOC95], [OCS98]; p. 866: "In these cases the function `ρ` is bounded
+above and below"): a density `w` with `ε ≤ w ≤ M`, `ε > 0`, is doubling and `ρ ≃ 1`. -/
+theorem example_bounded_density {w : ℂ → ℝ} {ε M : ℝ} (hε : 0 < ε) (hw : Measurable w)
+    (hwb : ∀ z, ε ≤ w z ∧ w z ≤ M) :
+    ∃ (Cd : ℝ≥0) (A : ℝ), IsDoublingMeasure (densityMeasure w) Cd ∧ 0 < A ∧
+      ∀ z : ℂ, A⁻¹ ≤ massRadius (densityMeasure w) z ∧ massRadius (densityMeasure w) z ≤ A :=
+  sorry
+
+/-! ## `φ(z) = |z|^β` (p. 863) -/
 
 /-- The Riesz measure `Δ|z|^β = β² |z|^{β-2} dm`. -/
 def rpowDensity (β : ℝ) : Measure ℂ :=
   volume.withDensity fun z ↦ ENNReal.ofReal (β ^ 2 * ‖z‖ ^ (β - 2))
 
-/-- **The canonical examples** (p. 862): for `β > 0`, `φ(z) = |z|^β` is a doubling weight, with
+/-- **The canonical examples** (p. 863): for `β > 0`, `φ(z) = |z|^β` is a doubling weight, with
 `Δφ = β²|z|^{β-2} dm` and `ρ(z) ≃ (1 + |z|)^{1-β/2}`. -/
 theorem example_rpow {β : ℝ} (hβ : 0 < β) :
     IsDoublingWeight (fun z ↦ ‖z‖ ^ β) (rpowDensity β) ∧
@@ -81,10 +95,11 @@ def homogeneousDensity (k : ℝ → ℝ) : Measure ℂ :=
   volume.withDensity fun z ↦ ENNReal.ofReal ((k (arg z) + deriv (deriv k) (arg z)) / ‖z‖)
 
 /-- **The weights of [LS94]** (p. 863): if `k` is `C²`, `2π`-periodic and `0 < a ≤ k + k'' ≤ b`
-(for the support function `k` of a convex `G`, `k + k''` is the radius of curvature of `∂G`, so this
-is "the curvature of `∂G` is bounded above and below"), then `φ(z) = |z| k(arg z)` is a doubling
+(i.e. `k` is trigonometrically strictly convex, as the paper says on pp. 862 and 866; for the support
+function `k` of a convex `G`, `k + k''` is the radius of curvature of `∂G`, so this is "the curvature
+of `∂G` is bounded above and below", NOTEBOOK N-172), then `φ(z) = |z| k(arg z)` is a doubling
 weight with `Δφ = (k + k'')(arg z) |z|^{-1} dm` and `ρ(z) ≃ (1 + |z|)^{1/2}`. -/
-theorem example_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Periodic k (2 * π))
+theorem example_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Periodic k (2 * Real.pi))
     {a b : ℝ} (ha : 0 < a) (hab : ∀ θ, a ≤ k θ + deriv (deriv k) θ ∧ k θ + deriv (deriv k) θ ≤ b) :
     IsDoublingWeight (homogeneousWeight k) (homogeneousDensity k) ∧
       ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ,
@@ -92,9 +107,9 @@ theorem example_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Fu
           massRadius (homogeneousDensity k) z ≤ A * (1 + ‖z‖) ^ (1 / 2 : ℝ) :=
   sorry
 
-/-- **`ρ(z) ≃ √|z|`** (p. 863), for `|z| ≥ 1` (NOTEBOOK N-173: not near `0`, where `ρ(0) > 0`). -/
+/-- **`ρ(z) ≃ √|z|`** (p. 863), for `|z| ≥ 1` (NOTEBOOK N-171: not near `0`, where `ρ(0) > 0`). -/
 theorem example_homogeneous_sqrt {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k)
-    (hper : Function.Periodic k (2 * π)) {a b : ℝ} (ha : 0 < a)
+    (hper : Function.Periodic k (2 * Real.pi)) {a b : ℝ} (ha : 0 < a)
     (hab : ∀ θ, a ≤ k θ + deriv (deriv k) θ ∧ k θ + deriv (deriv k) θ ≤ b) :
     ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ, 1 ≤ ‖z‖ →
       A⁻¹ * Real.sqrt ‖z‖ ≤ massRadius (homogeneousDensity k) z ∧
@@ -108,7 +123,7 @@ def normSqFG (k : ℝ → ℝ) (f : ℂ → ℂ) : ℝ≥0∞ :=
 
 /-- **`𝓕_G` is one of our spaces** (p. 863): there is a doubling weight `ψ` such that the norm of
 `𝓕_G` is equivalent to that of `F²_ψ` on entire functions. -/
-theorem example_FG {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Periodic k (2 * π))
+theorem example_FG {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Periodic k (2 * Real.pi))
     {a b : ℝ} (ha : 0 < a) (hab : ∀ θ, a ≤ k θ + deriv (deriv k) θ ∧ k θ + deriv (deriv k) θ ≤ b) :
     ∃ (ψ : ℂ → ℝ) (ν : Measure ℂ) (C : ℝ), 0 < C ∧ IsDoublingWeight ψ ν ∧
       ∀ f : ℂ → ℂ, Differentiable ℂ f →
@@ -127,7 +142,17 @@ theorem alpha_neg_two_le (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoubling
         ENNReal.ofReal C * fockNorm φ μ (ENNReal.ofReal p) f ^ p :=
   sorry
 
-/-- **`α = -2`, the other inclusion when `Δφ ≃ ρ^{-2} dm`** (p. 863, N-06): for a regular weight,
+/-- **`α = -2`, the other inclusion when `Δφ ≳ ρ^{-2} dm`** (p. 863, N-06): if `ρ^{-2} dm ≤ K Δφ`,
+then `‖f‖^p_{F^p_φ} ≤ K ∫ |f|^p e^{-pφ} dΔφ` (for continuous `φ`, `f`: the `eLpNorm` of a function
+that is not a.e. strongly measurable is `∞`). -/
+theorem alpha_neg_two_ge {φ : ℂ → ℝ} (hφ : Continuous φ) (μ : Measure ℂ) {K : ℝ}
+    (hσ : sigmaMeasure μ ≤ ENNReal.ofReal K • μ) (p : ℝ) (hp : 1 ≤ p) {f : ℂ → ℂ}
+    (hf : Continuous f) :
+    fockNorm φ μ (ENNReal.ofReal p) f ^ p ≤
+      ENNReal.ofReal K * ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-p * φ z)) ∂μ :=
+  sorry
+
+/-- **`α = -2` for regular weights** (p. 863, N-06; e.g. the regularised weights of Theorem 14):
 `‖f‖^p_{F^p_φ} ≲ ∫ |f|^p e^{-pφ} dΔφ`. -/
 theorem alpha_neg_two_regular {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWeight φ w Cd K)
     (p : ℝ) (hp : 1 ≤ p) :
