@@ -1,5 +1,6 @@
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Examples.Measure
 
 /-!
 # M23 — The examples of the introduction (paper, pp. 862–863, 866)
@@ -58,7 +59,7 @@ theorem isDoublingMeasure_of_rpow_comparable {W : ℂ → ℝ} {γ c C : ℝ} (h
           massRadius (volume.withDensity fun z ↦ ENNReal.ofReal (W z)) z ∧
         massRadius (volume.withDensity fun z ↦ ENNReal.ofReal (W z)) z ≤
           A * (1 + ‖z‖) ^ (-γ / 2) :=
-  sorry
+  ExMeasure.isDoublingMeasure_of_rpow_bounds hγ hc hW hWb
 
 /-! ## `Δφ` bounded above and below (abstract, p. 866) -/
 
@@ -67,8 +68,13 @@ above and below"): a density `w` with `ε ≤ w ≤ M`, `ε > 0`, is doubling an
 theorem example_bounded_density {w : ℂ → ℝ} {ε M : ℝ} (hε : 0 < ε) (hw : Measurable w)
     (hwb : ∀ z, ε ≤ w z ∧ w z ≤ M) :
     ∃ (Cd : ℝ≥0) (A : ℝ), IsDoublingMeasure (densityMeasure w) Cd ∧ 0 < A ∧
-      ∀ z : ℂ, A⁻¹ ≤ massRadius (densityMeasure w) z ∧ massRadius (densityMeasure w) z ≤ A :=
-  sorry
+      ∀ z : ℂ, A⁻¹ ≤ massRadius (densityMeasure w) z ∧ massRadius (densityMeasure w) z ≤ A := by
+  obtain ⟨Cd, A, hμ, hA, hρ⟩ := isDoublingMeasure_of_rpow_comparable (W := w) (γ := 0) (c := ε)
+    (C := M) (by norm_num) hε hw fun z _ ↦ by simpa only [Real.rpow_zero, mul_one] using hwb z
+  refine ⟨Cd, A, hμ, hA, fun z ↦ ?_⟩
+  have h := hρ z
+  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one] at h
+  exact h
 
 /-! ## `φ(z) = |z|^β` (p. 863) -/
 
