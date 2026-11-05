@@ -190,8 +190,31 @@ end F
 
 theorem laplacian_eq_of_isRegularWeight {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ}
     (hφ : IsRegularWeight φ w Cd K) (h2 : ContDiff ℝ 2 φ) (z : ℂ) :
-    Laplacian.laplacian φ z = w z :=
-  sorry
+    Laplacian.laplacian φ z = w z := by
+  have hK0 : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
+  have hw0 : ∀ z, 0 ≤ w z := fun z ↦ le_trans (by positivity) (hφ.le_density z)
+  have hΔc : Continuous (Laplacian.laplacian φ) := OC.continuous_laplacian h2
+  have hwc : Continuous w := hφ.continuous
+  have hae : ∀ᵐ x ∂(volume : Measure ℂ), Laplacian.laplacian φ x - w x = 0 := by
+    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero (hΔc.sub hwc).locallyIntegrable ?_
+    intro χ hχ hc
+    have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (by norm_cast)
+    have hlap := hφ.doublingWeight.weight.laplacian_eq χ hχ hc (subset_univ _)
+    have hIP := OC.integral_mul_laplacian_of_contDiffOn isOpen_univ h2.contDiffOn hχ2 hc
+      (subset_univ _)
+    rw [integral_densityMeasure hwc.measurable hw0, hIP] at hlap
+    have hi1 : Integrable (fun x ↦ χ x * Laplacian.laplacian φ x) :=
+      (hχ.continuous.mul hΔc).integrable_of_hasCompactSupport hc.mul_right
+    have hi2 : Integrable (fun x ↦ χ x * w x) :=
+      (hχ.continuous.mul hwc).integrable_of_hasCompactSupport hc.mul_right
+    simp_rw [smul_eq_mul, mul_sub]
+    rw [integral_sub hi1 hi2, ← hlap, sub_eq_zero]
+    congr 1
+    funext x
+    ring
+  have heq : Laplacian.laplacian φ = w :=
+    (Continuous.ae_eq_iff_eq volume hΔc hwc).1 (hae.mono fun x hx ↦ sub_eq_zero.1 hx)
+  exact congr_fun heq z
 
 /-! ## The singular weight (§2.3) -/
 
@@ -202,15 +225,35 @@ def appendixWeight (φ : ℂ → ℝ) (ρη R N : ℝ) (η z : ℂ) : ℝ :=
     (2 + N) * Real.log (1 + (‖z - η‖ / (R * ρη)) ^ 2)
 
 theorem contDiffOn_appendixWeight {φ : ℂ → ℝ} (h2 : ContDiff ℝ 2 φ) {ρη R : ℝ} (hρ : 0 < ρη)
-    (hR : 0 < R) (N : ℝ) (η : ℂ) : ContDiffOn ℝ 2 (appendixWeight φ ρη R N η) {η}ᶜ :=
-  sorry
+    (hR : 0 < R) (N : ℝ) (η : ℂ) : ContDiffOn ℝ 2 (appendixWeight φ ρη R N η) {η}ᶜ := by
+  intro z hz
+  have hc : R * ρη ≠ 0 := (mul_pos hR hρ).ne'
+  exact (((contDiffAt_const.mul h2.contDiffAt).add
+    (contDiffAt_const.mul (contDiffAt_log_norm_sub_div (mem_compl_singleton_iff.1 hz) hc))).sub
+    (contDiffAt_const.mul (contDiff_log_one_add_sq_norm_sub_div η _).contDiffAt)).contDiffWithinAt
 
 /-- `lap Ψ = ½Δφ − (2+N)/((Rρη)²(1+s²)²)` off `η` (`lap = ¼Δ`). -/
 theorem lap_appendixWeight {φ : ℂ → ℝ} (h2 : ContDiff ℝ 2 φ) {ρη R : ℝ} (hρ : 0 < ρη) (hR : 0 < R)
     (N : ℝ) {η z : ℂ} (hz : z ≠ η) :
     OC.lap (appendixWeight φ ρη R N η) z = Laplacian.laplacian φ z / 2 -
-      (2 + N) / ((R * ρη) ^ 2 * (1 + (‖z - η‖ / (R * ρη)) ^ 2) ^ 2) :=
-  sorry
+      (2 + N) / ((R * ρη) ^ 2 * (1 + (‖z - η‖ / (R * ρη)) ^ 2) ^ 2) := by
+  have hc : R * ρη ≠ 0 := (mul_pos hR hρ).ne'
+  have e : appendixWeight φ ρη R N η = fun w ↦
+      (2 * φ w + 4 * Real.log (‖w - η‖ / (R * ρη))) +
+        -(2 + N) * Real.log (1 + (‖w - η‖ / (R * ρη)) ^ 2) := by
+    funext w
+    simp only [appendixWeight]
+    ring
+  have hA : ContDiffAt ℝ 2 (fun w ↦ 2 * φ w) z := contDiffAt_const.mul h2.contDiffAt
+  have hL1 : ContDiffAt ℝ 2 (fun w : ℂ ↦ Real.log (‖w - η‖ / (R * ρη))) z :=
+    contDiffAt_log_norm_sub_div hz hc
+  have hL2 : ContDiffAt ℝ 2 (fun w : ℂ ↦ Real.log (1 + (‖w - η‖ / (R * ρη)) ^ 2)) z :=
+    (contDiff_log_one_add_sq_norm_sub_div η _).contDiffAt
+  rw [e, OC.lap_add (hA.add (contDiffAt_const.mul hL1)) (contDiffAt_const.mul hL2),
+    OC.lap_add hA (contDiffAt_const.mul hL1), OC.lap_const_mul _ h2.contDiffAt,
+    OC.lap_const_mul _ hL1, OC.lap_const_mul _ hL2, lap_log_norm_sub_div hz hc,
+    lap_log_one_add_sq_norm_sub_div hc, OC.lap]
+  ring
 
 /-- The choice of `R` (§2.3): for a regular weight, `w/4 ≤ lap Ψ` off `η` once `R` is large. -/
 theorem exists_R_appendixWeight (Cd : ℝ≥0) (K N : ℝ) (hN : 0 ≤ N) :
