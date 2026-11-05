@@ -271,6 +271,42 @@ theorem lintegral_appendixF_le {φ : ℂ → ℝ} {A N : ℝ} (hρ : 0 < massRad
         congr 1
         ring
 
+/-- `|F(z)| e^{-φ(z)} ρ(z) ≤ 3√2 e^A 3^N ρ(η)² e^{-φ(η)} (1 + |z - η|/ρ(η))^{-N}`
+(`F` vanishes off `D(η, √2 ρ(η))`, where `ρ ≤ 3ρ(η)` and `1 + t ≤ 3`). -/
+theorem appendixF_pointwise {φ : ℂ → ℝ} {A N : ℝ} (hρ : 0 < massRadius μ η) (hN : 0 ≤ N)
+    (hA : ∀ z ∈ ball η (2 * massRadius μ η), |φ z - φ η - (H z).re| ≤ A) (z : ℂ) :
+    ‖appendixF μ H η z‖ * Real.exp (-φ z) * massRadius μ z ≤
+      3 * Real.sqrt 2 * Real.exp A * 3 ^ N * massRadius μ η ^ 2 * Real.exp (-φ η) *
+        (1 + dist z η / massRadius μ η) ^ (-N) := by
+  set ρ := massRadius μ η with hρdef
+  have hT : 0 < 1 + dist z η / ρ := by positivity
+  have hrhs : 0 ≤ 3 * Real.sqrt 2 * Real.exp A * 3 ^ N * ρ ^ 2 * Real.exp (-φ η) *
+      (1 + dist z η / ρ) ^ (-N) := by positivity
+  by_cases hz : appendixF μ H η z = 0
+  · rw [hz, norm_zero, zero_mul, zero_mul]
+    exact hrhs
+  have hlt := norm_sub_lt_of_appendixF_ne_zero hρ hz
+  have h2 := appendix_sqrt_two_lt_two
+  have hρz : massRadius μ z ≤ 3 * ρ := by
+    have := massRadius_le_add_dist μ z η
+    rw [dist_eq_norm] at this
+    nlinarith
+  have hT3 : 1 + dist z η / ρ ≤ 3 := by
+    rw [dist_eq_norm]
+    have : ‖z - η‖ / ρ ≤ 2 := by rw [div_le_iff₀ hρ]; nlinarith
+    linarith
+  have h1 : 1 ≤ 3 ^ N * (1 + dist z η / ρ) ^ (-N) := by
+    rw [Real.rpow_neg hT.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos hT _), one_mul]
+    exact Real.rpow_le_rpow hT.le hT3 hN
+  have hF := norm_appendixF_mul_exp_le hρ hA z
+  calc ‖appendixF μ H η z‖ * Real.exp (-φ z) * massRadius μ z
+      ≤ (Real.sqrt 2 * Real.exp A * ρ * Real.exp (-φ η)) * (3 * ρ) :=
+        mul_le_mul hF hρz (massRadius_nonneg μ z) (by positivity)
+    _ = 3 * Real.sqrt 2 * Real.exp A * ρ ^ 2 * Real.exp (-φ η) * 1 := by ring
+    _ ≤ 3 * Real.sqrt 2 * Real.exp A * ρ ^ 2 * Real.exp (-φ η) *
+          (3 ^ N * (1 + dist z η / ρ) ^ (-N)) := by gcongr
+    _ = _ := by ring
+
 end F
 
 /-! ## Hörmander's theorem on `ℂ ∖ {η}` (§2.5, step 2) -/
@@ -792,5 +828,100 @@ theorem appendix_pointwise (hφ : IsRegularWeight φ w Cd K) {C₁₉ A' δ γ N
         ring
 
 end Pointwise
+
+/-! ## Lemma 47, core form (§2.5) -/
+
+/-- **Lemma 47, core form** (§2.5): the entire `f = F - u` with `f(η) = 0`, `f'(η) = 1`, and the
+bounds `|f| e^{-φ} ρ ≤ C ρ(η)² e^{-φ(η)} (1 + t)^{-M}` and the same for `|F - f|` (`= |u|`). -/
+theorem appendix_core (Cd : ℝ≥0) (K A M : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ w : ℂ → ℝ), IsRegularWeight φ w Cd K → ContDiff ℝ 2 φ →
+      ∀ (η : ℂ) (H : ℂ → ℂ), DifferentiableOn ℂ H (rhoBall (densityMeasure w) η 2) → H η = 0 →
+        (∀ z ∈ rhoBall (densityMeasure w) η 2, |φ z - φ η - (H z).re| ≤ A) →
+        ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ f η = 0 ∧ HasDerivAt f 1 η ∧
+          (∀ z, ‖f z‖ * Real.exp (-φ z) * massRadius (densityMeasure w) z ≤
+            C * massRadius (densityMeasure w) η ^ 2 * Real.exp (-φ η) *
+              (1 + dist z η / massRadius (densityMeasure w) η) ^ (-M)) ∧
+          ∀ z, ‖appendixF (densityMeasure w) H η z - f z‖ * Real.exp (-φ z) *
+              massRadius (densityMeasure w) z ≤
+            C * massRadius (densityMeasure w) η ^ 2 * Real.exp (-φ η) *
+              (1 + dist z η / massRadius (densityMeasure w) η) ^ (-M) := by
+  set N := max M 0 with hNdef
+  have hN : 0 ≤ N := le_max_right _ _
+  have hMN : M ≤ N := le_max_left _ _
+  obtain ⟨R, hR1, hR⟩ := exists_R_appendixWeight Cd K N hN
+  obtain ⟨C₁, -, hdbar⟩ := dbar_appendixF
+  obtain ⟨A', δ, γ, hA', hδ, hδ1, hγ, hcomp⟩ := massRadius_comparison Cd
+  obtain ⟨C₁₉, hC₁₉, h19⟩ := lemma19a_pow Cd 1 one_pos 2 one_le_two
+  set E := Real.exp (4 * Real.log R + (2 + N) * Real.log 3) with hE
+  set Bh := 144 * Real.pi * K * C₁ ^ 2 * Real.exp A ^ 2 * E with hBh
+  set BF := 8 * Real.pi * Real.exp A ^ 2 * 3 ^ (2 * N) with hBF
+  set Bf := 2 * BF + 2 * ((2 * R ^ 2) ^ N * Bh) with hBf
+  set Cp := Real.sqrt (C₁₉ * (A' * 2 ^ γ) ^ 2 * ((2 * A') ^ (1 / δ)) ^ (2 * N)) *
+    Real.sqrt Bf with hCp
+  set CF := 3 * Real.sqrt 2 * Real.exp A * 3 ^ N with hCF
+  have hCp0 : 0 ≤ Cp := by positivity
+  have hCF0 : 0 < CF := by positivity
+  refine ⟨CF + Cp, by positivity, fun φ w hφ h2 η H hH hH0 hA ↦ ?_⟩
+  set ν := densityMeasure w with hν
+  set ρη := massRadius ν η with hρη
+  have hμ := hφ.appendix_isDoublingMeasure
+  have hρ : 0 < ρη := hμ.massRadius_pos η
+  have hK : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
+  have hH' : DifferentiableOn ℂ H (ball η (2 * ρη)) := hH
+  have hA2 : ∀ z ∈ ball η (2 * ρη), |φ z - φ η - (H z).re| ≤ A := hA
+  -- Hörmander, the entire function, the weighted `L²` bounds
+  obtain ⟨U, hU1, hU2⟩ := appendix_hormander_step hφ h2 hR1 hN
+    (fun z hz ↦ hR φ w hφ h2 η z hz) hH' hA2 (hdbar ν H η hρ hH')
+  obtain ⟨f, hfd, hf0, hf1, hfU⟩ := appendix_entire_step h2.continuous (by linarith : 0 < R) hN
+    hρ hH' hH0 (hU1.trans_lt ENNReal.ofReal_lt_top) hU2
+  have hu := appendix_L2_u (φ := φ) hρ hR1 hN hfU hU1
+  have hFI := lintegral_appendixF_le (φ := φ) hρ hN hA2
+  have hBh0 : 0 ≤ Bh := by positivity
+  have hfI := appendix_L2_f h2.continuous hρ hN (by positivity) (by positivity)
+    (contDiff_appendixF hρ hH').continuous hFI hu
+  set b := Real.sqrt Bf * ρη ^ 2 * Real.exp (-φ η) with hb
+  have hI : ∫⁻ z, ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ 2 *
+      (1 + dist z η / ρη) ^ (2 * N)) ≤ ENNReal.ofReal (b ^ 2) := by
+    refine hfI.trans_eq ?_
+    congr 1
+    rw [hb, mul_pow, mul_pow, Real.sq_sqrt (by positivity), hBf]
+    ring
+  have hpw := appendix_pointwise hφ hC₁₉.le (h19 φ ν hφ.doublingWeight hφ.doublingWith) hA' hδ
+    hδ1 hγ.le (hcomp ν hμ) hN hfd η (by positivity) hI
+  have hFp := appendixF_pointwise (φ := φ) hρ hN hA2
+  have hdec : ∀ z, (1 + dist z η / ρη) ^ (-N) ≤ (1 + dist z η / ρη) ^ (-M) := fun z ↦
+    appendix_one_add_rpow_neg_le (div_nonneg dist_nonneg hρ.le) hMN
+  have hf : ∀ z, ‖f z‖ * Real.exp (-φ z) * massRadius ν z ≤
+      Cp * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := fun z ↦ by
+    calc ‖f z‖ * Real.exp (-φ z) * massRadius ν z ≤ _ := hpw z
+      _ = Cp * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := by rw [hb, hCp]; ring
+  have hT0 : ∀ z, 0 ≤ ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := fun z ↦ by
+    positivity
+  have hfin : ∀ z, (CF + Cp) * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) ≤
+      (CF + Cp) * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-M) := fun z ↦
+    mul_le_mul_of_nonneg_left (hdec z) (by positivity)
+  refine ⟨f, hfd, hf0, hf1, fun z ↦ ?_, fun z ↦ ?_⟩
+  · refine le_trans ?_ (hfin z)
+    calc ‖f z‖ * Real.exp (-φ z) * massRadius ν z
+        ≤ Cp * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := hf z
+      _ = Cp * (ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N)) := by ring
+      _ ≤ (CF + Cp) * (ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N)) :=
+          mul_le_mul_of_nonneg_right (by linarith) (hT0 z)
+      _ = (CF + Cp) * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := by ring
+  · refine le_trans ?_ (hfin z)
+    have hn : ‖appendixF ν H η z - f z‖ ≤ ‖appendixF ν H η z‖ + ‖f z‖ := norm_sub_le _ _
+    have he : 0 ≤ Real.exp (-φ z) * massRadius ν z :=
+      mul_nonneg (Real.exp_pos _).le (massRadius_nonneg ν z)
+    have hF1 : ‖appendixF ν H η z‖ * Real.exp (-φ z) * massRadius ν z ≤
+        CF * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := hFp z
+    calc ‖appendixF ν H η z - f z‖ * Real.exp (-φ z) * massRadius ν z
+        ≤ (‖appendixF ν H η z‖ + ‖f z‖) * Real.exp (-φ z) * massRadius ν z := by
+          rw [mul_assoc, mul_assoc]
+          exact mul_le_mul_of_nonneg_right hn he
+      _ = ‖appendixF ν H η z‖ * Real.exp (-φ z) * massRadius ν z +
+            ‖f z‖ * Real.exp (-φ z) * massRadius ν z := by ring
+      _ ≤ CF * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) +
+            Cp * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := add_le_add hF1 (hf z)
+      _ = (CF + Cp) * ρη ^ 2 * Real.exp (-φ η) * (1 + dist z η / ρη) ^ (-N) := by ring
 
 end MMO
