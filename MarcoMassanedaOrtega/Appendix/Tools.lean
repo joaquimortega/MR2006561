@@ -191,4 +191,50 @@ theorem lap_log_one_add_sq_norm_sub_div {c : ℝ} (hc : c ≠ 0) (η z : ℂ) :
   have : c ^ 2 + ‖z - η‖ ^ 2 ≠ 0 := by positivity
   field_simp
 
+/-! ## The choice of `R` -/
+
+/-- The elementary inequality behind the choice of `R` (blueprint §2.3): if
+`r ≤ A ρ (1 + R s)^{1-δ}`, `R ≥ 1` and `16 K (2 + N) A² ≤ R^{2δ}`, then
+`4 K (2 + N) r² ≤ R² ρ² (1 + s²)²`. -/
+theorem four_mul_sq_le_of_le_rpow {A δ K N R ρ r s : ℝ} (hA : 0 ≤ A) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (hK : 0 < K) (hN : 0 ≤ N) (hR : 1 ≤ R) (hρ : 0 < ρ) (hr0 : 0 ≤ r) (hs : 0 ≤ s)
+    (hr : r ≤ A * ρ * (1 + R * s) ^ (1 - δ)) (hX : 16 * K * (2 + N) * A ^ 2 ≤ R ^ (2 * δ)) :
+    4 * K * (2 + N) * r ^ 2 ≤ R ^ 2 * ρ ^ 2 * (1 + s ^ 2) ^ 2 := by
+  have hR0 : 0 < R := by linarith
+  set m : ℝ := max 1 s with hmdef
+  have hm1 : 1 ≤ m := le_max_left _ _
+  have hsm : s ≤ m := le_max_right _ _
+  have hm : m ≤ 1 + s ^ 2 := by
+    rcases le_total s 1 with h | h
+    · rw [hmdef, max_eq_left h]
+      nlinarith
+    · rw [hmdef, max_eq_right h]
+      nlinarith
+  have h1 : 1 + R * s ≤ 2 * m * R := by nlinarith
+  set P : ℝ := R ^ (1 - δ) with hPdef
+  have hP0 : 0 ≤ P := by positivity
+  have h2 : (1 + R * s) ^ (1 - δ) ≤ 2 * m * P := by
+    calc (1 + R * s) ^ (1 - δ) ≤ (2 * m * R) ^ (1 - δ) :=
+          Real.rpow_le_rpow (by positivity) h1 (by linarith)
+      _ = (2 * m) ^ (1 - δ) * P := Real.mul_rpow (by positivity) hR0.le
+      _ ≤ 2 * m * P := by
+          gcongr
+          exact Real.rpow_le_self_of_one_le (by linarith) (by linarith)
+  have h3 : r ≤ 2 * A * ρ * (1 + s ^ 2) * P := by
+    calc r ≤ A * ρ * (2 * m * P) := hr.trans (by gcongr)
+      _ = 2 * A * ρ * m * P := by ring
+      _ ≤ 2 * A * ρ * (1 + s ^ 2) * P := by gcongr
+  have hRP : R ^ (2 * δ) * P ^ 2 = R ^ 2 := by
+    rw [hPdef, ← Real.rpow_natCast, ← Real.rpow_mul hR0.le, ← Real.rpow_add hR0,
+      ← Real.rpow_natCast]
+    congr 1
+    push_cast
+    ring
+  have h4 : r ^ 2 ≤ (2 * A * ρ * (1 + s ^ 2) * P) ^ 2 := pow_le_pow_left₀ hr0 h3 2
+  calc 4 * K * (2 + N) * r ^ 2 ≤ 4 * K * (2 + N) * (2 * A * ρ * (1 + s ^ 2) * P) ^ 2 := by
+        gcongr
+    _ = 16 * K * (2 + N) * A ^ 2 * (ρ ^ 2 * (1 + s ^ 2) ^ 2 * P ^ 2) := by ring
+    _ ≤ R ^ (2 * δ) * (ρ ^ 2 * (1 + s ^ 2) ^ 2 * P ^ 2) := by gcongr
+    _ = R ^ 2 * ρ ^ 2 * (1 + s ^ 2) ^ 2 := by rw [← hRP]; ring
+
 end MMO

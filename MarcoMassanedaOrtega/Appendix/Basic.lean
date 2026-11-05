@@ -259,7 +259,41 @@ theorem lap_appendixWeight {φ : ℂ → ℝ} (h2 : ContDiff ℝ 2 φ) {ρη R :
 theorem exists_R_appendixWeight (Cd : ℝ≥0) (K N : ℝ) (hN : 0 ≤ N) :
     ∃ R : ℝ, 1 ≤ R ∧ ∀ (φ w : ℂ → ℝ), IsRegularWeight φ w Cd K → ContDiff ℝ 2 φ →
       ∀ η z : ℂ, z ≠ η →
-        w z / 4 ≤ OC.lap (appendixWeight φ (massRadius (densityMeasure w) η) R N η) z :=
-  sorry
+        w z / 4 ≤ OC.lap (appendixWeight φ (massRadius (densityMeasure w) η) R N η) z := by
+  obtain ⟨A, δ, γ, hA, hδ, hδ1, -, hcomp⟩ := massRadius_comparison Cd
+  set X : ℝ := 16 * K * (2 + N) * A ^ 2 with hXdef
+  refine ⟨max 1 (X ^ (2 * δ)⁻¹), le_max_left _ _, fun φ w hφ h2 η z hz ↦ ?_⟩
+  set R := max 1 (X ^ (2 * δ)⁻¹) with hRdef
+  have hR1 : 1 ≤ R := le_max_left _ _
+  have hR0 : 0 < R := by linarith
+  have hK0 : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
+  have hX0 : 0 ≤ X := by positivity
+  have hX : X ≤ R ^ (2 * δ) :=
+    calc X = (X ^ (2 * δ)⁻¹) ^ (2 * δ) := (Real.rpow_inv_rpow hX0 (by positivity)).symm
+      _ ≤ R ^ (2 * δ) := Real.rpow_le_rpow (by positivity) (le_max_right _ _) (by positivity)
+  set μ := densityMeasure w with hμdef
+  have hμ : IsDoublingMeasure μ Cd := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
+  set ρ := massRadius μ η with hρdef
+  have hρ : 0 < ρ := hμ.massRadius_pos η
+  have hr : 0 < massRadius μ z := hμ.massRadius_pos z
+  rw [lap_appendixWeight h2 hρ hR0 N hz, laplacian_eq_of_isRegularWeight hφ h2 z]
+  set s := ‖z - η‖ / (R * ρ) with hsdef
+  have hs0 : 0 ≤ s := by positivity
+  have hq : qdist μ η z = R * s := by
+    rw [qdist, hsdef, dist_comm, dist_eq_norm, ← hρdef]
+    field_simp
+  have hcmp := (hcomp μ hμ η z).1
+  rw [hq] at hcmp
+  have key := four_mul_sq_le_of_le_rpow (by linarith) hδ hδ1 hK0 hN hR1 hρ hr.le hs0 hcmp hX
+  have hwz := hφ.le_density z
+  have hQ : 0 < (R * ρ) ^ 2 * (1 + s ^ 2) ^ 2 := by positivity
+  have h1 : (2 + N) / ((R * ρ) ^ 2 * (1 + s ^ 2) ^ 2) ≤ K⁻¹ / massRadius μ z ^ 2 / 4 := by
+    have e : K⁻¹ / massRadius μ z ^ 2 / 4 = 1 / (4 * K * massRadius μ z ^ 2) := by
+      field_simp
+    rw [e, div_le_div_iff₀ hQ (by positivity)]
+    calc (2 + N) * (4 * K * massRadius μ z ^ 2) = 4 * K * (2 + N) * massRadius μ z ^ 2 := by ring
+      _ ≤ R ^ 2 * ρ ^ 2 * (1 + s ^ 2) ^ 2 := key
+      _ = 1 * ((R * ρ) ^ 2 * (1 + s ^ 2) ^ 2) := by ring
+  linarith
 
 end MMO
