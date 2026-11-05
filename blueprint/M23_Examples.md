@@ -201,3 +201,79 @@ needs an APPROVED entry in `scripts/check_statements.py` and an implementation-l
 - §2.1 is the only analytic step with real content; budget for the Leibniz bound on `Δ(χb_ε)`.
 - `Complex.arg` near the negative real axis: never differentiate `arg` there; use `arg(−z)` and periodicity.
 - `Real.rpow` at `0` (`0^x = 0` for `x ≠ 0`): the densities are only used a.e.
+
+---
+
+## 5. Implementation notes (im-ex-calc)
+
+Branch `impl/im-ex-calc`: §2.1, §2.3, §2.4 (`isSubharmonicWeight_of_contDiffOn_compl`, `example_rpow`,
+`example_homogeneous`, `example_homogeneous_sqrt`).
+
+**Status.** The four proofs have no `sorry`, and the files build with no warnings (only the other agent's `sorry`s).
+The statements are unchanged (`check_statements.py scaffold-reviewed-2`). `#print axioms`:
+- `isSubharmonicWeight_of_contDiffOn_compl`: `[propext, Classical.choice, Quot.sound]`.
+- The other three add `sorryAx`, and only through the black box `isDoublingMeasure_of_rpow_comparable`.
+
+Every hypothesis of the four frozen statements is used. `hab`'s upper bound `b` is redundant by compactness (rv10 F8),
+but the proof uses it as the constant `C` of the black box.
+
+**Auxiliary files.** All of them are in namespace `MMO.Calc`, and `Examples.lean` gets one import line:
+`MarcoMassanedaOrtega/Examples/Calculus.lean`, which only imports the two files below. Neither of those imports any
+`MarcoMassanedaOrtega` module, only `OrtegaCerdaMultipliers.Potential.Fundamental` and
+`OrtegaCerdaMultipliers.Foundations.DiscGeometry`.
+
+`Examples/CalculusCutoff.lean` (§2.1):
+- `bumpB`: the `ContDiffBump (0:ℂ)` with `rIn = 1`, `rOut = 2`.
+- `scaledBump a ε z = B(ε⁻¹ • (z − a))`. It is written through the CLM `ε⁻¹ • id`, so that
+  `iteratedFDeriv_comp_sub` and `ContinuousLinearMap.iteratedFDeriv_comp_right` apply directly.
+- `contDiff_bumpB`, `contDiff_scaledBump`, `scaledBump_nonneg`, `scaledBump_le_one`, `norm_smul_sub_eq`,
+  `scaledBump_eq_one` (on `D̄(a,ε)`), `scaledBump_eq_zero` (off `D(a,2ε)`).
+- `norm_iteratedFDeriv_scaledBump_le`: `‖D^j b_ε(z)‖ ≤ ε^{−j}‖D^j B(·)‖`.
+- `abs_laplacian_le`: `|Δf(z)| ≤ 2‖D²f(z)‖`.
+- `exists_bound_iteratedFDeriv`: one bound `N` for `‖D^i f‖`, `i ≤ 2`, when `f` is `C²` with compact support.
+- `exists_bound_laplacian_mul_scaledBump`: `|Δ(χ b_ε)| ≤ K ε^{−2}` for `0 < ε ≤ 1`, with `K = 8NM`.
+- `tsupport_mul_scaledBump_subset`, `tsupport_mul_one_sub_scaledBump_subset`.
+- `integral_mul_laplacian_of_contDiffOn_compl`: the analytic content of §2.1. If `φ` is continuous, `C²` off `a` and
+  `Δφ ∈ L¹_loc`, then `∫ φ Δχ = ∫ Δφ χ` for every `C²` function `χ` with compact support.
+
+`Examples/CalculusLaplacian.lean` (§2.3, §2.4):
+- `norm_rpow_eq_comp_normSq`, `contDiffAt_norm_rpow`, `laplacian_norm_rpow`: `Δ|z|^β = β²|z|^{β−2}` for `z ≠ 0`.
+- `hasFDerivAt_exp_re_mul`, `contDiff_exp_re_mul`, `laplacian_exp_re_mul`:
+  `Δ(e^{Re w}g(Im w)) = e^{Re w}(g + g'')(Im w)`.
+- `contDiffAt_laplacian_of_chart`: the conformal chart, a generic form of rv10 F4.
+- `periodic_deriv`: Mathlib has no `Function.Periodic.deriv`.
+- `periodic_arg_neg_add_pi`: `h(arg(−w) + π) = h(arg w)` for `2π`-periodic `h` and `w ≠ 0`.
+- `deriv_deriv_comp_add_const`.
+- `contDiffAt_laplacian_homogeneous`: `|z|k(arg z)` is `C²` at `z ≠ 0`, with `Δ = (k + k'')(arg z)/|z|`.
+- `continuous_homogeneous`.
+- `locallyIntegrable_of_withDensity_ball_lt_top`: a nonnegative measurable `W` with `∫_{D(z,r)} W < ∞` for every
+  disc is in `L¹_loc`.
+
+**Deviations from §2.**
+- **§2.1.**
+  - The identity for each `n` (`ε = 1/(n+1)`) is `∫ φΔχ = ∫ Δφ·χ(1−b_ε) + ∫ (φ−φ(a))Δ(χb_ε)`. The first term tends
+    to `∫ Δφ χ` by dominated convergence (bound `|Δφ χ|`). The second is at most `4πK·sup_{D̄(a,2ε)}|φ−φ(a)|`, which
+    tends to `0`. The constant sequence `∫ φΔχ` then has both limits (`tendsto_nhds_unique`).
+  - The Leibniz bound uses one constant for `‖D^iχ‖` (`i ≤ 2`) and one for `‖D^jB‖`, and bounds `ε^{−j} ≤ ε^{−2}`.
+  - `μ K < ∞`: `ofReal ≤ ‖·‖ₑ` and `hloc` on compacts.
+  - `∫ χ dμ`: `integral_withDensity_eq_integral_toReal_smul₀`, with `AEMeasurable` from `hloc` (rv10 F5, first
+    option). `toReal ∘ ofReal = id` holds only off `a`, so this step is a.e.
+- **§2.3, §2.4: local integrability of `Δφ`.** It comes from the black box (`IsDoublingMeasure.measure_ball_lt_top`
+  for the density `W`, then `LocallyIntegrable.congr`, since `Δφ = W` off `0`), not from polar coordinates. Both
+  theorems need the black box anyway.
+- **§2.4.**
+  - Two charts: `F = log` on `slitPlane` with `g = k`, and `F = log(−·)` on `−slitPlane` with `g = k(· + π)`
+    (`mem_slitPlane_or_neg_mem_slitPlane`).
+  - The identity `k(arg(−w) + π) = k(arg w)` holds for every `w ≠ 0`, not only near the negative axis. It is proved
+    without cases, from `Complex.arg_neg_coe_angle` (in `Real.Angle`), `Real.Angle.angle_eq_iff_two_pi_dvd_sub` and
+    `Function.Periodic.int_mul`, and it is applied to `k` and to `k''`.
+  - In `laplacian_exp_re_mul`, `w ↦ Du(w)·1` is `u` itself and `w ↦ Du(w)·I` is `e^{Re w}g'(Im w)`. So
+    `D²u[1,1] + D²u[I,I]` needs one more `HasFDerivAt` (with `g'` for `g`) and `OC.fderiv_fderiv_apply_const`.
+  - Continuity of `|z|k(arg z)` at `0` uses only `sup_{[−π,π]}|k|`, since `arg z ∈ [−π, π]`; periodicity is not
+    needed there.
+- **`example_homogeneous_sqrt`.** Take the `A` of `example_homogeneous`, and `A' = A√2`:
+  `√|z| ≤ (1+|z|)^{1/2} ≤ √2·√|z|` for `|z| ≥ 1`.
+
+**Paper.** No new mistakes, gaps or simplifications. The claims checked here (p. 863: `|z|^β`, and `|z|k(arg z)` has
+doubling Laplacian with `ρ ≃ √|z|` for `|z| ≥ 1`) are covered by N-171 and N-172. The upper bound in `hab` is
+redundant by compactness (rv10 F8).

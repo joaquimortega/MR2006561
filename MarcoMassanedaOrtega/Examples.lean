@@ -1,5 +1,6 @@
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Local
+import MarcoMassanedaOrtega.Examples.Calculus
 
 /-!
 # M23 — The examples of the introduction (paper, pp. 862–863, 866)
@@ -45,8 +46,24 @@ theorem isSubharmonicWeight_of_contDiffOn_compl {φ : ℂ → ℝ} {a : ℂ} (h�
     (h2 : ContDiffOn ℝ 2 φ {a}ᶜ) (hΔ : ∀ z, z ≠ a → 0 ≤ Laplacian.laplacian φ z)
     (hloc : LocallyIntegrable (fun z ↦ Laplacian.laplacian φ z)) :
     IsSubharmonicWeight univ φ
-      (volume.withDensity fun z ↦ ENNReal.ofReal (Laplacian.laplacian φ z)) :=
-  sorry
+      (volume.withDensity fun z ↦ ENNReal.ofReal (Laplacian.laplacian φ z)) := by
+  have hm : AEMeasurable (fun z ↦ ENNReal.ofReal (Laplacian.laplacian φ z)) :=
+    hloc.aestronglyMeasurable.aemeasurable.ennreal_ofReal
+  have hae : ∀ᵐ z ∂(volume : Measure ℂ), z ≠ a := by simp [ae_iff, measure_singleton]
+  refine ⟨hφ.continuousOn, fun K _ hK ↦ ?_, by simp, fun χ hχ hc _ ↦ ?_⟩
+  · rw [withDensity_apply _ hK.measurableSet]
+    calc ∫⁻ z in K, ENNReal.ofReal (Laplacian.laplacian φ z)
+        ≤ ∫⁻ z in K, ‖Laplacian.laplacian φ z‖ₑ := lintegral_mono fun z ↦ by
+          rw [Real.enorm_eq_ofReal_abs]
+          exact ENNReal.ofReal_le_ofReal (le_abs_self _)
+      _ < ⊤ := (hloc.integrableOn_isCompact hK).2
+  · have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+    rw [integral_withDensity_eq_integral_toReal_smul₀ hm
+        (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
+      Calc.integral_mul_laplacian_of_contDiffOn_compl hφ h2 hloc hχ2 hc]
+    refine integral_congr_ae ?_
+    filter_upwards [hae] with z hz
+    rw [ENNReal.toReal_ofReal (hΔ z hz), smul_eq_mul]
 
 /-- A density comparable to `|z|^γ`, `γ > -2`, defines a doubling measure with
 `ρ(z) ≃ (1 + |z|)^{-γ/2}`. -/
@@ -81,8 +98,32 @@ def rpowDensity (β : ℝ) : Measure ℂ :=
 theorem example_rpow {β : ℝ} (hβ : 0 < β) :
     IsDoublingWeight (fun z ↦ ‖z‖ ^ β) (rpowDensity β) ∧
       ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ, A⁻¹ * (1 + ‖z‖) ^ (1 - β / 2) ≤ massRadius (rpowDensity β) z ∧
-        massRadius (rpowDensity β) z ≤ A * (1 + ‖z‖) ^ (1 - β / 2) :=
-  sorry
+        massRadius (rpowDensity β) z ≤ A * (1 + ‖z‖) ^ (1 - β / 2) := by
+  let W : ℂ → ℝ := fun z ↦ β ^ 2 * ‖z‖ ^ (β - 2)
+  have hWm : Measurable W := measurable_const.mul (continuous_norm.measurable.pow_const _)
+  have hW0 : ∀ z, 0 ≤ W z := fun z ↦ by positivity
+  obtain ⟨Cd, A, hd, hA, hρ⟩ := isDoublingMeasure_of_rpow_comparable (W := W) (γ := β - 2)
+    (c := β ^ 2) (C := β ^ 2) (by linarith) (by positivity) hWm fun _ _ ↦ ⟨le_rfl, le_rfl⟩
+  have hΔ : ∀ z : ℂ, z ≠ 0 → Laplacian.laplacian (fun z : ℂ ↦ ‖z‖ ^ β) z = W z :=
+    fun _ hz ↦ Calc.laplacian_norm_rpow β hz
+  have hae : ∀ᵐ z ∂(volume : Measure ℂ), z ≠ 0 := by simp [ae_iff, measure_singleton]
+  have hloc : LocallyIntegrable (fun z ↦ Laplacian.laplacian (fun z : ℂ ↦ ‖z‖ ^ β) z) :=
+    (Calc.locallyIntegrable_of_withDensity_ball_lt_top hWm hW0 hd.measure_ball_lt_top).congr
+      (by filter_upwards [hae] with z hz using (hΔ z hz).symm)
+  have hsw := isSubharmonicWeight_of_contDiffOn_compl (a := 0)
+    (continuous_norm.rpow_const fun _ ↦ Or.inr hβ.le)
+    (fun z hz ↦ (Calc.contDiffAt_norm_rpow β (mem_compl_singleton_iff.1 hz)).contDiffWithinAt)
+    (fun z hz ↦ by rw [hΔ z hz]; exact hW0 z) hloc
+  have hμ : (volume.withDensity fun z ↦
+      ENNReal.ofReal (Laplacian.laplacian (fun z : ℂ ↦ ‖z‖ ^ β) z)) = rpowDensity β := by
+    refine withDensity_congr_ae ?_
+    filter_upwards [hae] with z hz
+    rw [hΔ z hz]
+  rw [hμ] at hsw
+  have e : -(β - 2) / 2 = 1 - β / 2 := by ring
+  refine ⟨⟨hsw, ⟨Cd, hd.doublingWith⟩, hd.ne_zero⟩, A, hA, fun z ↦ ?_⟩
+  rw [← e]
+  exact hρ z
 
 /-! ## `φ(z) = |z| k(arg z)` (p. 863) -/
 
@@ -104,8 +145,42 @@ theorem example_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Fu
     IsDoublingWeight (homogeneousWeight k) (homogeneousDensity k) ∧
       ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ,
         A⁻¹ * (1 + ‖z‖) ^ (1 / 2 : ℝ) ≤ massRadius (homogeneousDensity k) z ∧
-          massRadius (homogeneousDensity k) z ≤ A * (1 + ‖z‖) ^ (1 / 2 : ℝ) :=
-  sorry
+          massRadius (homogeneousDensity k) z ≤ A * (1 + ‖z‖) ^ (1 / 2 : ℝ) := by
+  let W : ℂ → ℝ := fun z ↦ (k (arg z) + deriv (deriv k) (arg z)) / ‖z‖
+  have hk2 : Continuous (deriv (deriv k)) :=
+    (contDiff_succ_iff_deriv.1 hk).2.2.continuous_deriv le_rfl
+  have hWm : Measurable W :=
+    ((hk.continuous.measurable.comp measurable_arg).add
+      (hk2.measurable.comp measurable_arg)).div continuous_norm.measurable
+  have hW0 : ∀ z, 0 ≤ W z := fun z ↦ div_nonneg (ha.le.trans (hab (arg z)).1) (norm_nonneg z)
+  have hWb : ∀ z : ℂ, z ≠ 0 → a * ‖z‖ ^ (-1 : ℝ) ≤ W z ∧ W z ≤ b * ‖z‖ ^ (-1 : ℝ) := by
+    intro z hz
+    have hn : 0 < ‖z‖ := norm_pos_iff.2 hz
+    rw [Real.rpow_neg_one, ← div_eq_mul_inv, ← div_eq_mul_inv]
+    exact ⟨div_le_div_of_nonneg_right (hab _).1 hn.le, div_le_div_of_nonneg_right (hab _).2 hn.le⟩
+  obtain ⟨Cd, A, hd, hA, hρ⟩ := isDoublingMeasure_of_rpow_comparable (W := W) (γ := -1)
+    (c := a) (C := b) (by norm_num) ha hWm hWb
+  have hΔ : ∀ z : ℂ, z ≠ 0 → Laplacian.laplacian (homogeneousWeight k) z = W z :=
+    fun _ hz ↦ (Calc.contDiffAt_laplacian_homogeneous hk hper hz).2
+  have hae : ∀ᵐ z ∂(volume : Measure ℂ), z ≠ 0 := by simp [ae_iff, measure_singleton]
+  have hloc : LocallyIntegrable (fun z ↦ Laplacian.laplacian (homogeneousWeight k) z) :=
+    (Calc.locallyIntegrable_of_withDensity_ball_lt_top hWm hW0 hd.measure_ball_lt_top).congr
+      (by filter_upwards [hae] with z hz using (hΔ z hz).symm)
+  have hsw := isSubharmonicWeight_of_contDiffOn_compl (φ := homogeneousWeight k) (a := 0)
+    (Calc.continuous_homogeneous hk hper)
+    (fun z hz ↦ (Calc.contDiffAt_laplacian_homogeneous hk hper
+      (mem_compl_singleton_iff.1 hz)).1.contDiffWithinAt)
+    (fun z hz ↦ by rw [hΔ z hz]; exact hW0 z) hloc
+  have hμ : (volume.withDensity fun z ↦
+      ENNReal.ofReal (Laplacian.laplacian (homogeneousWeight k) z)) = homogeneousDensity k := by
+    refine withDensity_congr_ae ?_
+    filter_upwards [hae] with z hz
+    rw [hΔ z hz]
+  rw [hμ] at hsw
+  have e : -(-1 : ℝ) / 2 = 1 / 2 := by norm_num
+  refine ⟨⟨hsw, ⟨Cd, hd.doublingWith⟩, hd.ne_zero⟩, A, hA, fun z ↦ ?_⟩
+  rw [← e]
+  exact hρ z
 
 /-- **`ρ(z) ≃ √|z|`** (p. 863), for `|z| ≥ 1` (NOTEBOOK N-171: not near `0`, where `ρ(0) > 0`). -/
 theorem example_homogeneous_sqrt {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k)
@@ -113,8 +188,25 @@ theorem example_homogeneous_sqrt {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k)
     (hab : ∀ θ, a ≤ k θ + deriv (deriv k) θ ∧ k θ + deriv (deriv k) θ ≤ b) :
     ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ, 1 ≤ ‖z‖ →
       A⁻¹ * Real.sqrt ‖z‖ ≤ massRadius (homogeneousDensity k) z ∧
-        massRadius (homogeneousDensity k) z ≤ A * Real.sqrt ‖z‖ :=
-  sorry
+        massRadius (homogeneousDensity k) z ≤ A * Real.sqrt ‖z‖ := by
+  obtain ⟨-, A, hA, hρ⟩ := example_homogeneous hk hper ha hab
+  refine ⟨A * Real.sqrt 2, by positivity, fun z hz ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := hρ z
+  rw [← Real.sqrt_eq_rpow] at h1 h2
+  have l1 : Real.sqrt ‖z‖ ≤ Real.sqrt (1 + ‖z‖) := Real.sqrt_le_sqrt (by linarith)
+  have l2 : Real.sqrt (1 + ‖z‖) ≤ Real.sqrt 2 * Real.sqrt ‖z‖ := by
+    rw [← Real.sqrt_mul (by norm_num)]
+    exact Real.sqrt_le_sqrt (by linarith)
+  have hs2 : 1 ≤ Real.sqrt 2 := Real.one_le_sqrt.2 (by norm_num)
+  constructor
+  · calc (A * Real.sqrt 2)⁻¹ * Real.sqrt ‖z‖ ≤ A⁻¹ * Real.sqrt ‖z‖ := by
+          gcongr
+          exact le_mul_of_one_le_right hA.le hs2
+      _ ≤ A⁻¹ * Real.sqrt (1 + ‖z‖) := by gcongr
+      _ ≤ _ := h1
+  · calc _ ≤ A * Real.sqrt (1 + ‖z‖) := h2
+      _ ≤ A * (Real.sqrt 2 * Real.sqrt ‖z‖) := by gcongr
+      _ = A * Real.sqrt 2 * Real.sqrt ‖z‖ := by ring
 
 /-- The squared norm of the space `𝓕_G` of the introduction:
 `∫ |f|² e^{-2k(arg z)|z|} |z|^{-1/2} dm`. -/
