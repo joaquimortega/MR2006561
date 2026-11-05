@@ -61,7 +61,7 @@ theorem appendix_one_add_ge {A δ ρη ρz d dz : ℝ} (hA : 1 ≤ A) (hδ : 0 <
 
 /-- Comparable bases: if `y ≤ C x` and `x ≤ C y` (`C ≥ 1`, `y > 0`) then
 `x^{-M} ≤ C^{|M|} y^{-M}` for every real `M`. -/
-theorem rpow_neg_le_of_le_mul {x y C M : ℝ} (hC : 1 ≤ C) (hy : 0 < y) (h1 : y ≤ C * x)
+theorem appendix_rpow_neg_le {x y C M : ℝ} (hC : 1 ≤ C) (hy : 0 < y) (h1 : y ≤ C * x)
     (h2 : x ≤ C * y) : x ^ (-M) ≤ C ^ |M| * y ^ (-M) := by
   have hC0 : 0 < C := by linarith
   have hx : 0 < x := by
@@ -77,12 +77,12 @@ theorem rpow_neg_le_of_le_mul {x y C M : ℝ} (hC : 1 ≤ C) (hy : 0 < y) (h1 : 
       _ = C ^ |M| * y ^ (-M) := by rw [abs_of_neg hM, Real.mul_rpow hC0.le hy.le]
 
 /-- `(1 + t)^{-N} ≤ (1 + t)^{-M}` for `t ≥ 0`, `M ≤ N`. -/
-theorem one_add_rpow_neg_le {t M N : ℝ} (ht : 0 ≤ t) (hMN : M ≤ N) :
+theorem appendix_one_add_rpow_neg_le {t M N : ℝ} (ht : 0 ≤ t) (hMN : M ≤ N) :
     (1 + t) ^ (-N) ≤ (1 + t) ^ (-M) :=
   Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
 
 /-- `(e^{-x})² = e^{-2x}`. -/
-theorem exp_neg_sq (x : ℝ) : Real.exp (-x) ^ 2 = Real.exp (-2 * x) := by
+theorem appendix_exp_neg_sq (x : ℝ) : Real.exp (-x) ^ 2 = Real.exp (-2 * x) := by
   rw [← Real.exp_nat_mul]
   ring_nf
 
@@ -96,7 +96,7 @@ variable {φ : ℂ → ℝ} {ρη R N : ℝ} {η z : ℂ}
 theorem appendixWeight_lower_decay (hρ : 0 < ρη) (hR : 1 ≤ R) (hN : 0 ≤ N) (hz : z ≠ η) :
     Real.exp (-φ z) ^ 2 * (1 + dist z η / ρη) ^ (2 * N) ≤
       (2 * R ^ 2) ^ N * Real.exp (-appendixWeight φ ρη R N η z) := by
-  rw [exp_neg_sq]
+  rw [appendix_exp_neg_sq]
   have hR0 : 0 < R := by linarith
   set s := ‖z - η‖ / (R * ρη) with hs
   have hd : 0 < ‖z - η‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)
@@ -130,7 +130,7 @@ theorem appendixWeight_lower_decay (hρ : 0 < ρη) (hR : 1 ≤ R) (hN : 0 ≤ N
 theorem appendixWeight_lower_sing (hρ : 0 < ρη) (hR : 0 < R) (hN : 0 ≤ N) (hz : z ≠ η) :
     Real.exp (-φ z) ^ 2 * (R * ρη) ^ 4 / ‖z - η‖ ^ 4 ≤
       Real.exp (-appendixWeight φ ρη R N η z) := by
-  rw [exp_neg_sq]
+  rw [appendix_exp_neg_sq]
   set s := ‖z - η‖ / (R * ρη) with hs
   have hd : 0 < ‖z - η‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)
   have hs0 : 0 < s := by positivity
@@ -153,7 +153,7 @@ theorem appendixWeight_upper (hρ : 0 < ρη) (hR : 1 ≤ R) (hN : 0 ≤ N) (h1 
     (h2 : ‖z - η‖ ^ 2 ≤ 2 * ρη ^ 2) :
     Real.exp (-appendixWeight φ ρη R N η z) ≤
       Real.exp (-φ z) ^ 2 * Real.exp (4 * Real.log R + (2 + N) * Real.log 3) := by
-  rw [exp_neg_sq]
+  rw [appendix_exp_neg_sq]
   have hR0 : 0 < R := by linarith
   set s := ‖z - η‖ / (R * ρη) with hs
   have hd : 0 < ‖z - η‖ := lt_of_lt_of_le hρ h1
@@ -194,7 +194,7 @@ theorem norm_sub_lt_of_appendixF_ne_zero (hρ : 0 < massRadius μ η) {z : ℂ}
   refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
   rwa [mul_pow, Real.sq_sqrt (by norm_num)]
 
-theorem sqrt_two_lt_two : Real.sqrt 2 < 2 := by
+theorem appendix_sqrt_two_lt_two : Real.sqrt 2 < 2 := by
   rw [Real.sqrt_lt' two_pos]
   norm_num
 
@@ -209,7 +209,7 @@ theorem norm_appendixF_mul_exp_le {φ : ℂ → ℝ} {A : ℝ} (hρ : 0 < massRa
   have hlt := norm_sub_lt_of_appendixF_ne_zero hρ hz
   have hzb : z ∈ ball η (2 * massRadius μ η) := by
     rw [mem_ball, dist_eq_norm]
-    nlinarith [sqrt_two_lt_two]
+    nlinarith [appendix_sqrt_two_lt_two]
   have hre : (H z).re ≤ φ z - φ η + A := by
     have := (abs_le.1 (hA z hzb)).1
     linarith
@@ -242,7 +242,7 @@ theorem lintegral_appendixF_le {φ : ℂ → ℝ} {A N : ℝ} (hρ : 0 < massRad
     have hlt := norm_sub_lt_of_appendixF_ne_zero hρ hz
     have hzb : z ∈ ball η (2 * ρ) := by
       rw [mem_ball, dist_eq_norm]
-      nlinarith [sqrt_two_lt_two]
+      nlinarith [appendix_sqrt_two_lt_two]
     rw [indicator_of_mem hzb]
     refine ENNReal.ofReal_le_ofReal ?_
     have h1 := norm_appendixF_mul_exp_le hρ hA z
@@ -252,7 +252,7 @@ theorem lintegral_appendixF_le {φ : ℂ → ℝ} {A N : ℝ} (hρ : 0 < massRad
     have h3 : (1 + dist z η / ρ) ^ (2 * N) ≤ 3 ^ (2 * N) := by
       refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
       rw [dist_eq_norm]
-      have : ‖z - η‖ / ρ ≤ 2 := by rw [div_le_iff₀ hρ]; nlinarith [sqrt_two_lt_two]
+      have : ‖z - η‖ / ρ ≤ 2 := by rw [div_le_iff₀ hρ]; nlinarith [appendix_sqrt_two_lt_two]
       linarith
     have e : (Real.sqrt 2 * Real.exp A * ρ * Real.exp (-φ η)) ^ 2 =
         2 * Real.exp A ^ 2 * ρ ^ 2 * Real.exp (-φ η) ^ 2 := by
@@ -279,21 +279,22 @@ section Hormander
 
 variable {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} {H : ℂ → ℂ} {η : ℂ}
 
-theorem IsRegularWeight.isDoublingMeasure (hφ : IsRegularWeight φ w Cd K) :
+theorem IsRegularWeight.appendix_isDoublingMeasure (hφ : IsRegularWeight φ w Cd K) :
     IsDoublingMeasure (densityMeasure w) Cd :=
   hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
 
-theorem IsRegularWeight.density_pos (hφ : IsRegularWeight φ w Cd K) (z : ℂ) : 0 < w z := by
-  have hρ := hφ.isDoublingMeasure.massRadius_pos z
+theorem IsRegularWeight.appendix_density_pos (hφ : IsRegularWeight φ w Cd K) (z : ℂ) :
+    0 < w z := by
+  have hρ := hφ.appendix_isDoublingMeasure.massRadius_pos z
   have hK : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
   exact lt_of_lt_of_le (by positivity) (hφ.le_density z)
 
 /-- `4/w(z) ≤ 4K ρ(z)²`. -/
-theorem IsRegularWeight.inv_density_le (hφ : IsRegularWeight φ w Cd K) (z : ℂ) :
+theorem IsRegularWeight.appendix_inv_density_le (hφ : IsRegularWeight φ w Cd K) (z : ℂ) :
     (w z / 4)⁻¹ ≤ 4 * K * massRadius (densityMeasure w) z ^ 2 := by
-  have hρ := hφ.isDoublingMeasure.massRadius_pos z
+  have hρ := hφ.appendix_isDoublingMeasure.massRadius_pos z
   have hK : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
-  have hw := hφ.density_pos z
+  have hw := hφ.appendix_density_pos z
   have h := hφ.le_density z
   rw [inv_div, div_le_iff₀ hw]
   rw [div_le_iff₀ (by positivity)] at h
@@ -315,7 +316,7 @@ theorem appendix_hormander_integrand (hφ : IsRegularWeight φ w Cd K) {A N R C�
           massRadius (densityMeasure w) η ^ 2 * Real.exp (-φ η) ^ 2)) z := by
   set ν := densityMeasure w
   set ρ := massRadius ν η with hρdef
-  have hρ : 0 < ρ := hφ.isDoublingMeasure.massRadius_pos η
+  have hρ : 0 < ρ := hφ.appendix_isDoublingMeasure.massRadius_pos η
   set g := dbar (appendixF ν H η)
   by_cases hz : g z = 0
   · simp [hz]
@@ -342,9 +343,9 @@ theorem appendix_hormander_integrand (hφ : IsRegularWeight φ w Cd K) {A N R C�
     rw [dist_eq_norm] at this
     linarith
   have hinv : (w z / 4)⁻¹ ≤ 36 * K * ρ ^ 2 := by
-    have := hφ.inv_density_le z
+    have := hφ.appendix_inv_density_le z
     have hK : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
-    have h0 := (hφ.isDoublingMeasure.massRadius_pos z).le
+    have h0 := (hφ.appendix_isDoublingMeasure.massRadius_pos z).le
     calc (w z / 4)⁻¹ ≤ 4 * K * massRadius ν z ^ 2 := this
       _ ≤ 4 * K * (3 * ρ) ^ 2 := by gcongr
       _ = 36 * K * ρ ^ 2 := by ring
@@ -352,7 +353,7 @@ theorem appendix_hormander_integrand (hφ : IsRegularWeight φ w Cd K) {A N R C�
     rw [← Real.exp_add, ← Real.exp_add]
     ring_nf
   have hE : 0 ≤ E := (Real.exp_pos _).le
-  have hw : 0 ≤ (w z / 4)⁻¹ := inv_nonneg.2 (by linarith [hφ.density_pos z])
+  have hw : 0 ≤ (w z / 4)⁻¹ := inv_nonneg.2 (by linarith [hφ.appendix_density_pos z])
   calc ‖g z‖ ^ 2 * Real.exp (-appendixWeight φ ρ R N η z) / (w z / 4)
       = ‖g z‖ ^ 2 * Real.exp (-appendixWeight φ ρ R N η z) * (w z / 4)⁻¹ := div_eq_mul_inv _ _
     _ ≤ (C₁ * Real.exp (φ z - φ η + A)) ^ 2 * (Real.exp (-φ z) ^ 2 * E) *
@@ -381,7 +382,7 @@ theorem appendix_hormander_step (hφ : IsRegularWeight φ w Cd K) (h2 : ContDiff
       IsWeakDbarSol {η}ᶜ U (dbar (appendixF (densityMeasure w) H η)) := by
   set ν := densityMeasure w
   set ρ := massRadius ν η with hρdef
-  have hρ : 0 < ρ := hφ.isDoublingMeasure.massRadius_pos η
+  have hρ : 0 < ρ := hφ.appendix_isDoublingMeasure.massRadius_pos η
   have hK : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
   set g := dbar (appendixF ν H η) with hgdef
   set E := Real.exp (4 * Real.log R + (2 + N) * Real.log 3) with hE
@@ -409,10 +410,138 @@ theorem appendix_hormander_step (hφ : IsRegularWeight φ w Cd K) (h2 : ContDiff
           ring
   obtain ⟨U, hU1, hU2⟩ := OC.hormander isOpen_compl_singleton
     (contDiffOn_appendixWeight h2 hρ (by linarith) N η) (hφ.continuous.div_const 4).continuousOn
-    (fun z _ ↦ by linarith [hφ.density_pos z]) (fun z hz ↦ hRw z hz) hgc.aestronglyMeasurable
+    (fun z _ ↦ by linarith [hφ.appendix_density_pos z]) (fun z hz ↦ hRw z hz) hgc.aestronglyMeasurable
     (hI.trans_lt ENNReal.ofReal_lt_top)
   exact ⟨U, hU1.trans hI, hU2⟩
 
 end Hormander
+
+/-! ## The entire function (§2.5, step 3) -/
+
+section Entire
+
+variable {φ : ℂ → ℝ} {μ : Measure ℂ} {H : ℂ → ℂ} {η : ℂ}
+
+/-- From a solution `U` of `∂̄U = ∂̄F` on `ℂ ∖ {η}` with `∫ |U|² e^{-Ψ} < ∞`: an entire `f` with
+`f(η) = 0`, `f'(η) = 1` and `F - f = U` a.e.  (`F - U` is holomorphic off `η`; near `η`,
+`(F - U - F)/(z - η)` has a removable singularity with value `0` at `η`, because
+`e^{-Ψ} ≳ |z - η|^{-4}` there.) -/
+theorem appendix_entire_step (hφc : Continuous φ) {R N : ℝ} (hR : 0 < R) (hN : 0 ≤ N)
+    (hρ : 0 < massRadius μ η)
+    (hH : DifferentiableOn ℂ H (ball η (2 * massRadius μ η))) (hH0 : H η = 0) {U : ℂ → ℂ}
+    (hU : ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 *
+        Real.exp (-appendixWeight φ (massRadius μ η) R N η z)) < ∞)
+    (hUs : IsWeakDbarSol {η}ᶜ U (dbar (appendixF μ H η))) :
+    ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ f η = 0 ∧ HasDerivAt f 1 η ∧
+      ∀ᵐ z ∂(volume.restrict {η}ᶜ), appendixF μ H η z - f z = U z := by
+  classical
+  set ρ := massRadius μ η with hρdef
+  set F := appendixF μ H η with hFdef
+  set Ψ := appendixWeight φ ρ R N η with hΨ
+  have hΩ : IsOpen ({η}ᶜ : Set ℂ) := isOpen_compl_singleton
+  have hF := contDiff_appendixF hρ hH
+  have hFs : IsWeakDbarSol {η}ᶜ F (dbar F) :=
+    OC.isWeakDbarSol_of_contDiffOn hΩ (hF.of_le (by exact_mod_cast le_top)).contDiffOn
+  have h0 : IsWeakDbarSol {η}ᶜ (F - U) 0 :=
+    OC.IsWeakDbarSol.congr hΩ (OC.IsWeakDbarSol.sub hFs hUs) (fun z _ ↦ by simp)
+  obtain ⟨G, hG, hae⟩ := OC.IsWeakDbarSol.exists_holomorphic hΩ h0
+  -- `F` is holomorphic on `D(η, ρ)`
+  have hball : ball η ρ ⊆ ball η (2 * ρ) := ball_subset_ball (by linarith)
+  have hFd : DifferentiableOn ℂ F (ball η ρ) := by
+    have : DifferentiableOn ℂ (fun z ↦ (z - η) * Complex.exp (H z)) (ball η ρ) :=
+      (differentiableOn_id.sub_const η).mul ((hH.mono hball).cexp)
+    exact this.congr (fun z hz ↦ appendixF_eq_of_mem_ball hz)
+  set D : ℂ → ℂ := fun z ↦ (G z - F z) / (z - η) with hD
+  have hDd : DifferentiableOn ℂ D (ball η ρ \ {η}) :=
+    ((hG.mono fun z hz ↦ hz.2).sub (hFd.mono sdiff_subset)).div
+      (differentiableOn_id.sub_const η) fun z hz ↦ sub_ne_zero.2 hz.2
+  -- the `L²` condition of the removable singularity theorem
+  obtain ⟨Mφ, hMφ⟩ := (isCompact_closedBall η ρ).exists_bound_of_continuousOn hφc.continuousOn
+  set c : ℝ := Real.exp Mφ ^ 2 / (R * ρ) ^ 4 with hc
+  have hc0 : 0 ≤ c := by positivity
+  have hL2 : ∫⁻ z in ball η ρ, ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2) < ∞ := by
+    have h1 : ∀ᵐ z ∂volume, z ∈ ({η}ᶜ : Set ℂ) → (F - U) z = G z :=
+      (ae_restrict_iff' hΩ.measurableSet).1 hae
+    have h2 : ∀ᵐ z ∂(volume : Measure ℂ), z ∈ ({η}ᶜ : Set ℂ) :=
+      compl_mem_ae_iff.2 (measure_singleton η)
+    have hpt : ∀ᵐ z ∂(volume.restrict (ball η ρ)), ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2) ≤
+        ENNReal.ofReal c * ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+      refine (ae_restrict_iff' measurableSet_ball).2 ?_
+      filter_upwards [h1, h2] with z hz hzη hzb
+      have hzη' : z ≠ η := hzη
+      have hGz : G z - F z = -U z := by rw [← hz hzη]; simp
+      have hd : 0 < ‖z - η‖ := norm_pos_iff.2 (sub_ne_zero.2 hzη')
+      have hDz : ‖D z‖ = ‖U z‖ / ‖z - η‖ := by
+        simp only [hD, hGz, norm_div, norm_neg]
+      have hφz : φ z ≤ Mφ := (le_abs_self _).trans (hMφ z (ball_subset_closedBall hzb))
+      have hW := appendixWeight_lower_sing (φ := φ) hρ hR hN hzη'
+      have ha : 1 ≤ Real.exp Mφ * Real.exp (-φ z) := by
+        rw [← Real.exp_add]
+        exact Real.one_le_exp (by linarith)
+      have key : 1 / ‖z - η‖ ^ 4 ≤ c * Real.exp (-Ψ z) := by
+        calc 1 / ‖z - η‖ ^ 4 ≤ (Real.exp Mφ * Real.exp (-φ z)) ^ 2 / ‖z - η‖ ^ 4 := by
+              gcongr
+              nlinarith
+          _ = c * (Real.exp (-φ z) ^ 2 * (R * ρ) ^ 4 / ‖z - η‖ ^ 4) := by
+              rw [hc]
+              field_simp
+          _ ≤ c * Real.exp (-Ψ z) := by gcongr
+      rw [← ENNReal.ofReal_mul hc0]
+      refine ENNReal.ofReal_le_ofReal ?_
+      rw [hDz]
+      calc (‖U z‖ / ‖z - η‖) ^ 2 / ‖z - η‖ ^ 2 = ‖U z‖ ^ 2 * (1 / ‖z - η‖ ^ 4) := by
+            field_simp
+        _ ≤ ‖U z‖ ^ 2 * (c * Real.exp (-Ψ z)) := by gcongr
+        _ = c * (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by ring
+    calc ∫⁻ z in ball η ρ, ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2)
+        ≤ ∫⁻ z in ball η ρ, ENNReal.ofReal c * ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
+          lintegral_mono_ae hpt
+      _ = ENNReal.ofReal c * ∫⁻ z in ball η ρ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ ≤ ENNReal.ofReal c * ∫⁻ z, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+          gcongr
+          exact Measure.restrict_le_self
+      _ = ENNReal.ofReal c * ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+          rw [restrict_compl_singleton]
+      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hU
+  obtain ⟨D', hD'd, hD'0, hD'eq⟩ := OC.removable_of_lintegral_div_normSq hρ hDd hL2
+  -- the entire function
+  set f : ℂ → ℂ := fun z ↦ if z = η then 0 else G z with hf
+  have heqball : ∀ z ∈ ball η ρ, f z = F z + (z - η) * D' z := by
+    intro z hz
+    by_cases hzη : z = η
+    · subst hzη
+      simp [hf, hFdef, appendixF_self]
+    · rw [hD'eq z ⟨hz, hzη⟩]
+      have : z - η ≠ 0 := sub_ne_zero.2 hzη
+      simp only [hf, hD, hzη, ite_false]
+      field_simp
+      ring
+  have hloc : f =ᶠ[𝓝 η] fun z ↦ F z + (z - η) * D' z :=
+    Filter.eventually_of_mem (ball_mem_nhds η hρ) heqball
+  have hgd : DifferentiableOn ℂ (fun z ↦ F z + (z - η) * D' z) (ball η ρ) :=
+    hFd.add ((differentiableOn_id.sub_const η).mul hD'd)
+  refine ⟨f, fun z ↦ ?_, by simp [hf], ?_, ?_⟩
+  · by_cases hzη : z = η
+    · subst hzη
+      exact (hgd.differentiableAt (ball_mem_nhds z hρ)).congr_of_eventuallyEq hloc
+    · have hz' : f =ᶠ[𝓝 z] G := Filter.eventually_of_mem (hΩ.mem_nhds hzη)
+        fun x hx ↦ by simp only [hf, show x ≠ η from hx, ite_false]
+      exact (hG.differentiableAt (hΩ.mem_nhds hzη)).congr_of_eventuallyEq hz'
+  · have hF' : HasDerivAt F 1 η := hasDerivAt_appendixF_self hρ hH hH0
+    have hD'' : HasDerivAt D' (deriv D' η) η :=
+      (hD'd.differentiableAt (ball_mem_nhds η hρ)).hasDerivAt
+    have hm : HasDerivAt (fun z ↦ (z - η) * D' z) (1 * D' η + (η - η) * deriv D' η) η :=
+      ((hasDerivAt_id' η).sub_const η).mul hD''
+    have hs := hF'.add hm
+    rw [hD'0, sub_self] at hs
+    simp only [mul_zero, zero_mul, add_zero] at hs
+    exact hs.congr_of_eventuallyEq hloc
+  · filter_upwards [hae, ae_restrict_mem hΩ.measurableSet] with z hz hzΩ
+    have hzη : z ≠ η := hzΩ
+    simp only [hf, hzη, ite_false, ← hz, Pi.sub_apply]
+    ring
+
+end Entire
 
 end MMO
