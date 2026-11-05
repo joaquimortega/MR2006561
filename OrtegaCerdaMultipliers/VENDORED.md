@@ -16,11 +16,24 @@ upstream first).  The bridge between the statement-level definitions of this pro
 `MarcoMassanedaOrtega/Bridge.lean`; the definitions coincide textually, so the bridge lemmas are
 `rfl` or one-line unfoldings.
 
+**Second source.** The two files in `Dbar/` are a copy of `BerndtssonOrtegaCerda/Dbar/{Duality,Hormander}.lean`
+of the companion project
+
+> B. Berndtsson, J. Ortega-Cerdà, *On interpolation and sampling in Hilbert spaces of analytic
+> functions*, J. Reine Angew. Math. 464 (1995), 109–128 — formalization at
+> `github.com/joaquimortega/MR1340337`, commit `9710d41` (same author, Apache-2.0),
+
+with the namespace changed from `BOC` to `OC` and the imports redirected to `Foundations/Basic.lean` and
+`Foundations/Wirtinger.lean` (which are themselves copies of the BOC files, see below). No other change: both files
+build without warnings here. They give Hörmander's weighted `L²` theorem `OC.hormander`, used only by the
+alternative proof of Theorem 18 in the Appendix (`MarcoMassanedaOrtega/Appendix.lean`, M22).
+
 Files (the import closure of what this project uses):
 
 | File | Content used here |
 |---|---|
 | `Defs.lean` | `OC.dbar`, `OC.IsWeakDbarSol`, `OC.IsSubharmonicWeight`, `OC.massRadius`, … |
+| `Dbar/{Duality,Hormander}.lean` | Hilbert-space duality; Hörmander's `L²` estimate for `∂̄` on open sets (`OC.hormander`), from MR1340337 |
 | `Foundations/*` | Wirtinger calculus, polar coordinates, Pompeiu formula and Cauchy transform, Weyl's lemma for `∂̄`, mean-value estimates |
 | `Doubling/{Abstract,Plane,Line,HypDisc,Export}` | local doubling theory (null spheres, porosity); needed by `Partition/Rectangles` |
 | `Potential/*` | `∫ log|z−ζ| Δχ = 2πχ(ζ)`, Weyl's lemma for `Δ`, local potentials, the modified log kernels |

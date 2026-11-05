@@ -1,4 +1,7 @@
--- Vendored subset of github.com/joaquimortega/MR1949832 (commit 0b811f4). See VENDORED.md.
+-- Vendored subset of github.com/joaquimortega/MR1949832 (commit 0b811f4) and of
+-- github.com/joaquimortega/MR1340337 (commit 9710d41, `Dbar/`). See VENDORED.md.
+import OrtegaCerdaMultipliers.Dbar.Duality
+import OrtegaCerdaMultipliers.Dbar.Hormander
 import OrtegaCerdaMultipliers.Defs
 import OrtegaCerdaMultipliers.Doubling.Abstract
 import OrtegaCerdaMultipliers.Doubling.Export
