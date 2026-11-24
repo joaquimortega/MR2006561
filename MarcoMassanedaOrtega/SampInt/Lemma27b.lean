@@ -38,18 +38,19 @@ theorem tsum_comp_le_of_mem_rhoBall {μ : Measure ℂ} {Λ Λ' : Set ℂ} {r : �
   classical
   calc ∑' a : Λ, G (b a)
       ≤ ∑' a : Λ, ∑' c : Λ', (if (a : ℂ) ∈ rhoBall μ c r then G c else 0) := by
-        refine ENNReal.tsum_le_tsum fun a ↦ ?_
-        refine le_trans ?_ (ENNReal.le_tsum ⟨b a, (hb a a.2).1⟩)
+        refine tsum_le_tsum fun a ↦ ?_
+        refine le_trans ?_ (le_tsum _ ⟨b a, (hb a a.2).1⟩)
         simp [(hb a a.2).2]
-    _ = ∑' c : Λ', ∑' a : Λ, (if (a : ℂ) ∈ rhoBall μ c r then G c else 0) := ENNReal.tsum_comm
+    _ = ∑' c : Λ', ∑' a : Λ, (if (a : ℂ) ∈ rhoBall μ c r then G c else 0) := tsum_comm
     _ = ∑' c : Λ', (Λ ∩ rhoBall μ c r).encard * G c := by
         refine tsum_congr fun c ↦ ?_
         rw [tsum_ite_eq_encard_mul Λ (fun a ↦ a ∈ rhoBall μ c r)]
         rfl
     _ ≤ ∑' c : Λ', (N : ℝ≥0∞) * G c := by
-        refine ENNReal.tsum_le_tsum fun c ↦ ?_
+        refine tsum_le_tsum fun c ↦ ?_
         gcongr
-        exact_mod_cast hcount c
+        have h := ENat.toENNReal_le.2 (hcount c)
+        simpa using h
     _ = N * ∑' c : Λ', G c := ENNReal.tsum_mul_left
 
 /-- **Bounded overlap.** If `Λ = ⋃ Λ_i` (finitely many), each `Λ_i` countable and every point
@@ -61,7 +62,7 @@ theorem tsum_setLIntegral_le {μ ν : Measure ℂ} {n : ℕ} (Λs : Fin n → Se
     (hg : Measurable g) :
     ∑' a : ↥(⋃ i, Λs i), ∫⁻ ζ in rhoBall μ a 1, g ζ ∂ν ≤ (∑ i, (N i : ℝ≥0∞)) * ∫⁻ ζ, g ζ ∂ν := by
   classical
-  refine (ENNReal.tsum_iUnion_le (fun a ↦ ∫⁻ ζ in rhoBall μ a 1, g ζ ∂ν) Λs).trans ?_
+  refine (tsum_iUnion_le (fun a ↦ ∫⁻ ζ in rhoBall μ a 1, g ζ ∂ν) Λs).trans ?_
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have := (hc i).to_subtype
@@ -115,7 +116,7 @@ theorem eLpNorm_rpow_toReal {F : ℂ → ℂ} {ν : Measure ℂ} {p : ℝ≥0∞
     (hF : AEStronglyMeasurable F ν) :
     eLpNorm F p ν ^ p.toReal = ∫⁻ ζ, ‖F ζ‖ₑ ^ p.toReal ∂ν := by
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hF, ← ENNReal.rpow_mul,
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hF, ← ENNReal.rpow_mul,
     one_div_mul_cancel hq.ne', ENNReal.rpow_one]
 
 /-- From `X ≤ A + B X` with `B ≤ 1/2` and `X < ∞` to `X ≤ 2A`. -/
@@ -286,7 +287,7 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
     have e4 : (N'' : ℝ≥0∞) = ENNReal.ofReal N'' := (ENNReal.ofReal_natCast _).symm
     set g : ℂ → ℝ≥0∞ := fun ζ ↦ ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ q with hg
     have hgm : Measurable g :=
-      ((hf.1.continuous.mul hexp).measurable.enorm).pow_const q
+      ((hf.1.continuous.mul hexp).measurable.eNorm).pow_const q
     have hXg : X = ∫⁻ ζ, g ζ ∂(sigmaMeasure μ) := by
       rw [hX, fockNorm_of_ne_top hpt, eLpNorm_rpow_toReal (F := fun z ↦ f z * (Real.exp (-φ z) : ℂ))
         hp0 hpt (hf.1.continuous.mul hexp).aestronglyMeasurable]
@@ -296,14 +297,14 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
       rw [seqNorm_rpow hp0 hpt]
       calc ∑' a : Λ, Fe a ^ q
           ≤ ∑' a : Λ, 2 ^ (q - 1) * (Fe (b a) ^ q + ENNReal.ofReal c₀ ^ q * L f a ^ q) := by
-            refine ENNReal.tsum_le_tsum fun a ↦ ?_
+            refine tsum_le_tsum fun a ↦ ?_
             calc Fe a ^ q ≤ (Fe (b a) + ENNReal.ofReal c₀ * L f a) ^ q := by
                   gcongr; exact hpt_osc f hf.1 a a.2
               _ ≤ 2 ^ (q - 1) * (Fe (b a) ^ q + (ENNReal.ofReal c₀ * L f a) ^ q) :=
                   ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq1
               _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le]
         _ = 2 ^ (q - 1) * (∑' a : Λ, Fe (b a) ^ q + ENNReal.ofReal c₀ ^ q * ∑' a : Λ, L f a ^ q) := by
-            rw [ENNReal.tsum_mul_left, ENNReal.tsum_add, ENNReal.tsum_mul_left]
+            rw [ENNReal.tsum_mul_left, tsum_add, ENNReal.tsum_mul_left]
     -- (b) fibres
     have hb : ∑' a : Λ, Fe (b a) ^ q ≤ N * seqNorm φ p Λ' f ^ q := by
       rw [seqNorm_rpow hp0 hpt]

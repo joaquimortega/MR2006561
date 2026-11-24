@@ -268,7 +268,7 @@ private theorem lowerDensity_pos_of_covering {μ : Measure ℂ} {Cd : ℝ≥0}
       _ ≤ ∑' γ : ↥(Γ ∩ closedBall z (r * massRadius μ z)), μ (rhoBall μ γ T₄) :=
         measure_biUnion_le μ (hΓ.mono inter_subset_left) _
       _ ≤ ∑' _ : ↥(Γ ∩ closedBall z (r * massRadius μ z)), ENNReal.ofReal K :=
-        ENNReal.tsum_le_tsum fun γ ↦ (hball μ hμ γ T₄ hT₄).2
+        tsum_le_tsum fun γ ↦ (hball μ hμ γ T₄ hT₄).2
       _ = _ := ENNReal.tsum_set_const _ _
   have hμr : μ (ball z (r * massRadius μ z)) ≤
       (Cd : ℝ≥0∞) ^ k * μ (ball z (t * massRadius μ z)) := by
@@ -1238,7 +1238,7 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
     calc ∑' k : ↥(Λ ∪ Γ), ENNReal.ofReal
           (if (k : ℂ) = j then 0 else ‖f k j‖ * Real.exp (φ k - φ j))
         = ∑' x : ℂ, (Λ ∪ Γ).indicator g x := tsum_subtype (Λ ∪ Γ) g
-      _ ≤ ∑' x : ℂ, P.indicator h x := ENNReal.tsum_le_tsum hpt
+      _ ≤ ∑' x : ℂ, P.indicator h x := tsum_le_tsum hpt
       _ = ∑' a : ↥P, h a := (tsum_subtype P h).symm
       _ = ENNReal.ofReal C *
             ∑' a : ↥P, ENNReal.ofReal ((1 + qdist μ a j) ^ (-(m : ℝ))) := ENNReal.tsum_mul_left

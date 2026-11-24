@@ -328,7 +328,7 @@ theorem massRadius_comparison_of_comparable_measure (Cd : ℝ≥0) (a b : ℝ) (
     apply hμ.ne_zero
     rw [← Measure.measure_univ_eq_zero]
     have := congrArg (fun m : Measure ℂ ↦ m univ) h0
-    simp only [Measure.smul_apply, smul_eq_mul, Measure.coe_zero, Pi.zero_apply,
+    simp only [smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply,
       mul_eq_zero] at this
     exact this.resolve_left (ENNReal.ofReal_pos.mpr ha).ne'
   obtain ⟨Ab, hAb, hB⟩ := massRadius_smul_comparison Cd b hb
@@ -362,7 +362,7 @@ theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0
   rcases le_or_gt b 0 with hb | hb
   · have h0 : ν (ball z (2 * r)) = 0 := by
       have := Measure.le_iff'.mp h₂ (ball z (2 * r))
-      rwa [Measure.smul_apply, ENNReal.ofReal_eq_zero.mpr hb, zero_smul,
+      rwa [smul_apply, ENNReal.ofReal_eq_zero.mpr hb, zero_smul,
         nonpos_iff_eq_zero] at this
     rw [h0]
     exact zero_le
@@ -571,7 +571,7 @@ theorem density_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure 
   have hq : ∀ r z, densityQuot (c' • μ) Λ r z =
       c'⁻¹ * densityQuotWith μ (massRadius (c' • μ)) Λ r z := by
     intro r z
-    simp only [densityQuot, densityQuotWith, Measure.smul_apply, smul_eq_mul]
+    simp only [densityQuot, densityQuotWith, smul_apply, smul_eq_mul]
     rw [div_eq_mul_inv, div_eq_mul_inv, ENNReal.mul_inv (Or.inl hc0) (Or.inl hct)]
     ring
   constructor

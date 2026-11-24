@@ -518,7 +518,7 @@ theorem remark6_uniform (Cd : ℝ≥0) :
           (sigmaMeasure μ) :=
         (hfd.continuous.mul (continuous_ofReal.comp
           (Real.continuous_exp.comp hφc.neg))).aestronglyMeasurable
-      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hmeas]
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hmeas]
       have hpt' : ∀ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ≤
           ENNReal.ofReal (c₀ * CP) ^ p.toReal *
             ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) := by

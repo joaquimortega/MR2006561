@@ -55,7 +55,7 @@ theorem lintegral_compl_ball_rpow_le (ν : Measure ℂ) (z : ℂ) {ρ₀ B s m :
       have := (pow_lt_pow_iff_right₀ one_lt_two).1 h2
       omega
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hKn
-    refine le_trans ?_ (ENNReal.le_tsum j)
+    refine le_trans ?_ (le_tsum _ j)
     have hmem : ζ ∈ ball z (2 ^ (j + K + 1) * ρ₀) := by
       rw [mem_ball, dist_comm]
       exact (div_lt_iff₀ hρ₀).1 hn2
@@ -98,7 +98,7 @@ theorem lintegral_compl_ball_rpow_le (ν : Measure ℂ) (z : ℂ) {ρ₀ B s m :
         ext j
         rw [lintegral_indicator_const measurableSet_ball]
     _ ≤ ∑' j : ℕ, ENNReal.ofReal (B * 2 ^ s * (1 / 2) ^ K * (1 / 2) ^ j) :=
-        ENNReal.tsum_le_tsum hterm
+        tsum_le_tsum hterm
     _ = ENNReal.ofReal (∑' j : ℕ, B * 2 ^ s * (1 / 2) ^ K * (1 / 2) ^ j) :=
         (ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hsum).symm
     _ = ENNReal.ofReal (2 * B * 2 ^ s * (1 / 2) ^ K) := by
@@ -239,7 +239,7 @@ theorem lemma5a (Cd : ℝ≥0) :
         ext k
         rw [lintegral_indicator_const measurableSet_ball]
     _ ≤ ∑' k : ℕ, c * (ENNReal.ofReal (q ^ k) * μ (ball z (2 * r))) :=
-        ENNReal.tsum_le_tsum fun k ↦ by gcongr; exact hstep k
+        tsum_le_tsum fun k ↦ by gcongr; exact hstep k
     _ = c * ENNReal.ofReal (1 + (Cd : ℝ) ^ 3) * μ (ball z (2 * r)) := by
         rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, hgeom, mul_assoc]
     _ ≤ c * ENNReal.ofReal (1 + (Cd : ℝ) ^ 3) * ((Cd : ℝ≥0∞) * μ (ball z r)) := by
@@ -686,7 +686,7 @@ theorem IsRhoSeparatedWith.tsum_le {μ : Measure ℂ} {Cd : ℝ≥0} {δ c K : �
     rw [← ENNReal.tsum_mul_left]
     calc ∑' a : S, ENNReal.ofReal c * F a
         ≤ ∑' a : S, ENNReal.ofReal K * ∫⁻ ζ in rhoBall μ a (δ / 2), g ζ ∂μ :=
-          ENNReal.tsum_le_tsum h1
+          tsum_le_tsum h1
       _ = ENNReal.ofReal K * ∑' a : S, ∫⁻ ζ in rhoBall μ a (δ / 2), g ζ ∂μ :=
           ENNReal.tsum_mul_left
       _ ≤ ENNReal.ofReal K * ∫⁻ ζ in T, g ζ ∂μ := by
@@ -890,10 +890,10 @@ theorem corollary7' (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         ENNReal.ofReal ((1 + qdist μ a z) ^ (-m))
       ≤ ∑' a : ↥{a ∈ Λ | (A * (1 + R₇)) ^ η⁻¹ * massRadius μ a ≤ dist z a},
           ENNReal.ofReal (A ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * η))) :=
-        ENNReal.tsum_le_tsum fun a ↦ ofReal_one_add_qdist_rpow_neg_le hA hm0 (hC μ hμ) z a
+        tsum_le_tsum fun a ↦ ofReal_one_add_qdist_rpow_neg_le hA hm0 (hC μ hμ) z a
     _ ≤ ∑' a : ↥(Λ \ rhoBall μ z R₇),
           ENNReal.ofReal (A ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * η))) :=
-        ENNReal.tsum_mono_subtype
+        tsum_mono_subtype
           (fun a ↦ ENNReal.ofReal (A ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * η)))) hsub
     _ = ENNReal.ofReal (A ^ m) *
           ∑' a : ↥(Λ \ rhoBall μ z R₇), ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * η))) :=

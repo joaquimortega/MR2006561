@@ -55,7 +55,7 @@ theorem isSubharmonicWeight_of_contDiffOn_compl {φ : ℂ → ℝ} {a : ℂ} (h�
   · rw [withDensity_apply _ hK.measurableSet]
     calc ∫⁻ z in K, ENNReal.ofReal (Laplacian.laplacian φ z)
         ≤ ∫⁻ z in K, ‖Laplacian.laplacian φ z‖ₑ := lintegral_mono fun z ↦ by
-          rw [Real.enorm_eq_ofReal_abs]
+          rw [Real.eNorm_eq_ofReal_abs]
           exact ENNReal.ofReal_le_ofReal (le_abs_self _)
       _ < ⊤ := (hloc.integrableOn_isCompact hK).2
   · have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
@@ -106,7 +106,8 @@ theorem example_rpow {β : ℝ} (hβ : 0 < β) :
       ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ, A⁻¹ * (1 + ‖z‖) ^ (1 - β / 2) ≤ massRadius (rpowDensity β) z ∧
         massRadius (rpowDensity β) z ≤ A * (1 + ‖z‖) ^ (1 - β / 2) := by
   let W : ℂ → ℝ := fun z ↦ β ^ 2 * ‖z‖ ^ (β - 2)
-  have hWm : Measurable W := measurable_const.mul (continuous_norm.measurable.pow_const _)
+  have hnp : Measurable (fun z : ℂ ↦ ‖z‖ ^ (β - 2)) := continuous_norm.measurable.pow_const _
+  have hWm : Measurable W := measurable_const.mul hnp
   have hW0 : ∀ z, 0 ≤ W z := fun z ↦ by positivity
   obtain ⟨Cd, A, hd, hA, hρ⟩ := isDoublingMeasure_of_rpow_comparable (W := W) (γ := β - 2)
     (c := β ^ 2) (C := β ^ 2) (by linarith) (by positivity) hWm fun _ _ ↦ ⟨le_rfl, le_rfl⟩

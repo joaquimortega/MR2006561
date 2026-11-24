@@ -237,7 +237,7 @@ theorem abs_logPot_sub_trunc_le {Cd : ℝ≥0} {C₅ : ℝ}
         (ENNReal.ofReal (max K 0 * C₅) * μ (ball z t)).toReal := by
   have hz : α {z} = 0 := by
     refine le_antisymm ((hα {z}).trans ?_) (zero_le)
-    rw [Measure.smul_apply, hμ.measure_singleton, smul_zero]
+    rw [smul_apply, hμ.measure_singleton, smul_zero]
   set g : ℂ → ℝ := fun ζ ↦ Real.log (max ‖z - ζ‖ t) with hg
   have hgc : Continuous g :=
     (by fun_prop : Continuous fun ζ ↦ max ‖z - ζ‖ t).log fun ζ ↦

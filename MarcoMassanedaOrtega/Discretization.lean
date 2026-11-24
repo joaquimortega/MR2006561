@@ -470,7 +470,7 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
       set g : ℕ → ℂ := fun i ↦ c k + ((r k * i / N k : ℝ) : ℂ) with hg
       have hginj : Function.Injective g := fun i j h ↦ by
         simp only [hg, add_right_inj, Complex.ofReal_inj] at h
-        rw [div_left_inj' hNk.ne', mul_right_inj' (hr0 k).ne'] at h
+        rw [div_left_inj₀ hNk.ne', mul_right_inj' (hr0 k).ne'] at h
         exact_mod_cast h
       refine ⟨(Finset.range (N k)).image g, by rw [Finset.card_image_of_injective _ hginj,
         Finset.card_range], fun w hw ↦ ?_, fun h ↦ absurd h hF⟩

@@ -38,7 +38,7 @@ private theorem NSI.exists_eq_pow_mul_of_ne_zero {f : ℂ → ℂ} (hf : Differe
     exact hw (han.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
       (mem_univ z) h (mem_univ w))
   obtain ⟨k, q₀, hq₀, hq₀z, hfq⟩ :=
-    ((han z (mem_univ z)).exists_eventuallyEq_pow_smul_nonzero_iff).2 hnz
+    ((han z (mem_univ z)).exists_eventuallyEq_pow_smul_ne_zero_iff).2 hnz
   set q : ℂ → ℂ := fun ζ ↦ if ζ = z then q₀ z else f ζ / (ζ - z) ^ k with hq_def
   have hfeq : ∀ ζ, f ζ = (ζ - z) ^ k * q ζ := by
     intro ζ
@@ -131,7 +131,7 @@ private theorem NSI.seqNorm_le_of_local {φ : ℂ → ℝ} {μ : Measure ℂ} {C
   · have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
     have hN : ∀ ν : Measure ℂ, eLpNorm G p ν ^ p.toReal = ∫⁻ ζ, ‖G ζ‖ₑ ^ p.toReal ∂ν := by
       intro ν
-      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hG.aestronglyMeasurable,
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hG.aestronglyMeasurable,
         ← ENNReal.rpow_mul, one_div, inv_mul_cancel₀ hq.ne', ENNReal.rpow_one]
     calc (∑' a : S, ENNReal.ofReal (‖u a‖ * Real.exp (-φ a)) ^ p.toReal) ^ (1 / p.toReal)
         ≤ (∑' a : S, (C * eLpNorm G p ((sigmaMeasure μ).restrict
@@ -619,7 +619,7 @@ private theorem NSI.seqNorm_le_of_norm_le {φ : ℂ → ℝ} {p : ℝ≥0∞} {�
   rw [seqNorm, seqNorm]
   split_ifs with hpt
   · exact iSup₂_mono hle
-  · exact ENNReal.rpow_le_rpow (ENNReal.tsum_le_tsum fun a ↦
+  · exact ENNReal.rpow_le_rpow (tsum_le_tsum fun a ↦
       ENNReal.rpow_le_rpow (hle a a.2) ENNReal.toReal_nonneg) (by positivity)
 
 /-- The zero function is in `F^p_φ`. -/
@@ -627,7 +627,7 @@ private theorem NSI.memFock_zero (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ�
     MemFock φ μ p (fun _ ↦ 0) := by
   refine ⟨differentiable_const 0, ?_⟩
   have h := fockNorm_const_mul φ μ p 0 (fun _ ↦ 0)
-  simp only [zero_mul, enorm_zero] at h
+  simp only [zero_mul, eNorm_zero] at h
   rw [h]
   exact ENNReal.zero_lt_top
 
@@ -731,7 +731,7 @@ private theorem NSI.exists_delta_function {φ : ℂ → ℝ} {μ : Measure ℂ} 
     exact le_of_mul_le_mul_right h5 (by linarith)
   refine ⟨fun ζ ↦ (q m)⁻¹ * q ζ, ⟨hq.const_mul _, ?_⟩, inv_mul_cancel₀ hqm, fun a ha ham ↦ ?_⟩
   · rw [fockNorm_const_mul]
-    exact ENNReal.mul_lt_top enorm_lt_top hqF.2
+    exact ENNReal.mul_lt_top eNorm_lt_top hqF.2
   · have h1 := hfq a
     rw [hf₀Λ a ha] at h1
     have h2 : q a = 0 :=
@@ -881,7 +881,7 @@ private theorem NSI.isSampling_diff_singleton {φ : ℂ → ℝ} {μ : Measure �
     have hhm : ∀ j, MemFock φ μ p (h j) := fun j ↦ NSI.memFock_sum hp _ fun m hm ↦
       ⟨(he m (hEΛ j m hm)).1.1.const_mul _, by
         rw [fockNorm_const_mul]
-        exact ENNReal.mul_lt_top enorm_lt_top (he m (hEΛ j m hm)).1.2⟩
+        exact ENNReal.mul_lt_top eNorm_lt_top (he m (hEΛ j m hm)).1.2⟩
     have hhval : ∀ j, ∀ a ∈ Λ, h j a = if a ∈ E j then v a else 0 := by
       intro j a ha
       show ∑ m ∈ E j, v m * e m a = _
@@ -962,7 +962,7 @@ theorem beurlingSigma_pos {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞}
   have hcn : ‖c‖ = (N + 1)⁻¹ := by
     rw [hc, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
   have hcm : MemFock φ μ p (fun ζ ↦ c * q ζ) :=
-    ⟨hq.const_mul c, by rw [fockNorm_const_mul]; exact ENNReal.mul_lt_top enorm_lt_top hqm.2⟩
+    ⟨hq.const_mul c, by rw [fockNorm_const_mul]; exact ENNReal.mul_lt_top eNorm_lt_top hqm.2⟩
   have hcle : fockNorm φ μ p (fun ζ ↦ c * q ζ) ≤ 1 := by
     rw [fockNorm_const_mul, ← ENNReal.ofReal_toReal hqm.2.ne, ← hN, ← ofReal_norm,
       ← ENNReal.ofReal_mul (norm_nonneg _), hcn]

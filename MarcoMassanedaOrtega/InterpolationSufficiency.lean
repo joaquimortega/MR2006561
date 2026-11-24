@@ -656,7 +656,7 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
   set ν : Measure ℂ := θ'⁻¹ • Measure.count.restrict Λ with hν
   have hνB : ∀ B, MeasurableSet B → ν B = θ'⁻¹ * ((B ∩ Λ).encard : ℝ≥0∞) := by
     intro B hB
-    rw [hν, Measure.smul_apply, smul_eq_mul, Measure.restrict_apply hB,
+    rw [hν, smul_apply, smul_eq_mul, Measure.restrict_apply hB,
       Measure.count_apply (hΛm B)]
   have hq : θ₁ / θ' < 1 := by
     rw [ENNReal.div_lt_iff (Or.inl hθ'0) (Or.inl hθ'top), one_mul]

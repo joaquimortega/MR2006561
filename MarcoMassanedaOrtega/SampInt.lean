@@ -255,9 +255,9 @@ theorem lemma27c_count {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {�
     rw [← ENNReal.tsum_set_const]
     calc ∑' _ : ↥(Λ ∩ rhoBall μ z r), ENNReal.ofReal c ^ p.toReal
         ≤ ∑' a : ↥(Λ ∩ rhoBall μ z r), ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal :=
-          ENNReal.tsum_le_tsum fun a ↦ by gcongr; exact hlow a a.2.2
+          tsum_le_tsum fun a ↦ by gcongr; exact hlow a a.2.2
       _ ≤ ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal :=
-          ENNReal.tsum_mono_subtype (fun a ↦ ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal)
+          tsum_mono_subtype (fun a ↦ ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal)
             inter_subset_left
       _ = seqNorm φ p Λ f ^ p.toReal := (SampIntAux.seqNorm_rpow hp0 hp' Λ f).symm
       _ ≤ ENNReal.ofReal (Cs * B) ^ p.toReal := by gcongr
@@ -491,11 +491,11 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
         rw [SampIntAux.seqNorm_rpow hp0 hpt]
         calc ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal
             ≤ ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal :=
-              ENNReal.tsum_mono_subtype
+              tsum_mono_subtype
                 (fun a ↦ ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ p.toReal) hsub
           _ ≤ ∑' a : ↥(Λ \ rhoBall μ z R), ENNReal.ofReal (C ^ p.toReal) *
                 ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m * p.toReal))) := by
-              refine ENNReal.tsum_le_tsum fun a ↦ ?_
+              refine tsum_le_tsum fun a ↦ ?_
               rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,
                 ← ENNReal.ofReal_mul (by positivity)]
               refine ENNReal.ofReal_le_ofReal ?_

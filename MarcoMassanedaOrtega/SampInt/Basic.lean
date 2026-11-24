@@ -39,7 +39,7 @@ theorem eLpNorm_restrict_le_fockNorm {φ : ℂ → ℝ} (hφ : Continuous φ) (�
     eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p ((sigmaMeasure μ).restrict U) ≤
       fockNorm φ μ p f := by
   rcases eq_or_ne p ∞ with rfl | hp
-  · rw [fockNorm_top, eLpNorm_exponent_top, eLpNormEssSup_eq_essSup_enorm]
+  · rw [fockNorm_top, eLpNorm_exponent_top, eLpNormEssSup_eq_essSup_eNorm]
     · refine essSup_le_of_ae_le _ (ae_of_all _ fun z ↦ ?_)
       dsimp only
       rw [enorm_mul_exp]
@@ -247,7 +247,7 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
             fockNorm_add_le μ hp _ _
         _ ≤ n + n := by
             rw [fockNorm_const_mul]
-            simp only [enorm_neg, enorm_one, one_mul]
+            simp only [eNorm_neg, eNorm_one, one_mul]
             exact add_le_add hb₁ hb₂
         _ = 2 * n := by rw [two_mul]
     refine ⟨fun z ↦ (1 / 2 : ℂ) * g z, ⟨?_, ?_⟩, fun a ha ↦ ?_, ?_⟩
@@ -261,7 +261,7 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
     · rw [fockNorm_const_mul]
       calc ‖(1 / 2 : ℂ)‖ₑ * fockNorm φ μ p g ≤ 2⁻¹ * (2 * n) := by
             gcongr
-            · simp [enorm_eq_nnnorm]
+            · simp [eNorm_eq_nnNorm]
         _ = n := by rw [← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
   -- conclusion
   refine ⟨(2 * n / r).toNNReal, fun v hv ↦ ?_⟩
@@ -368,7 +368,7 @@ theorem exists_peak (Cd : ℝ≥0) (m : ℕ) :
 theorem eLpNorm_le_of_enorm_le {F : ℂ → ℂ} {ν : Measure ℂ} {p : ℝ≥0∞} (hp0 : p ≠ 0)
     (hpt : p ≠ ∞) (hF : AEStronglyMeasurable F ν) {G : ℂ → ℝ≥0∞} (h : ∀ ζ, ‖F ζ‖ₑ ≤ G ζ) :
     eLpNorm F p ν ≤ (∫⁻ ζ, G ζ ^ p.toReal ∂ν) ^ (1 / p.toReal) := by
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hF]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hF]
   gcongr
   exact h _
 

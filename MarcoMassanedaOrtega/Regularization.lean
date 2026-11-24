@@ -662,7 +662,7 @@ theorem isDoublingMeasure_smoothed (Cd : ℝ≥0) :
     fun μ hμ ↦ ⟨fun a t ht ↦ ?_, fun h0 ↦ ?_, smoothed_ball_lt_top hμ⟩⟩
   rotate_left
   · have h1 := one_le_smoothed_ball hμ 0
-    rw [h0, Measure.coe_zero, Pi.zero_apply] at h1
+    rw [h0, FunLike.coe_zero, Pi.zero_apply] at h1
     exact absurd h1 (by norm_num)
   set ν := densityMeasure (smoothedDens μ) with hνdef
   set Cd' : ℝ≥0 := Cd ^ 4 + Real.toNNReal (64 * K ^ 2) + Cd ^ 3 * Real.toNNReal (64 * K / Real.pi)

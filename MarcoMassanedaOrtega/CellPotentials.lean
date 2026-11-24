@@ -64,7 +64,7 @@ theorem isLogTame_of_le_smul (Cd : ℝ≥0) (K : ℝ) :
     rw [← measure_add_measure_compl (s := closedBall c r) measurableSet_closedBall, hsupp,
       add_zero]
     refine (hα _).trans_lt ?_
-    rw [Measure.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hμ.measure_closedBall_lt_top c r)
   exact ⟨logEnergy_le_of_le_smul h5 hμ hα, continuous_logPot_of_le_smul h5 hμ hα hsupp⟩
 

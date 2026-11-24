@@ -393,7 +393,7 @@ theorem isDoublingMeasure_of_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ :
   have hne : μ ≠ 0 := by
     intro h0
     have h1 := (hb 0 1 one_pos).1
-    rw [h0, Measure.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at h1
+    rw [h0, FunLike.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at h1
     have := rpowVol_pos γ 0 one_pos
     nlinarith
   have hfin : ∀ (z : ℂ) (r : ℝ), μ (ball z r) < ∞ := by
@@ -472,7 +472,7 @@ theorem fockNorm_rpow_eq {φ : ℂ → ℝ} (hφ : Continuous φ) (μ : Measure 
   have hm : AEStronglyMeasurable (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) (sigmaMeasure μ) :=
     (hf.mul (Complex.continuous_ofReal.comp (Real.continuous_exp.comp hφ.neg))).aestronglyMeasurable
   rw [fockNorm_of_ne_top ENNReal.ofReal_ne_top,
-    eLpNorm_eq_lintegral_rpow_enorm_toReal (by simp [hp]) ENNReal.ofReal_ne_top hm,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp [hp]) ENNReal.ofReal_ne_top hm,
     ENNReal.toReal_ofReal hp.le, one_div, ENNReal.rpow_inv_rpow hp.ne']
   exact lintegral_congr fun z ↦ enorm_mul_exp_rpow f φ hp.le z
 
@@ -500,7 +500,7 @@ theorem alpha_neg_two_le_aux (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoub
   -- the `μ`-mass of `{z : |z - ζ| < ρ(z)}`
   have hset : ∀ ζ : ℂ, μ {z | dist ζ z < massRadius μ z} ≤ ENNReal.ofReal C₂ := by
     intro ζ
-    refine (measure_mono fun z (hz : dist ζ z < massRadius μ z) ↦ ?_).trans
+    refine (measure_mono (s := {z | dist ζ z < massRadius μ z}) fun z (hz : dist ζ z < massRadius μ z) ↦ ?_).trans
       (hbounds μ hμ ζ R hR0).2
     have hρz := hμ.massRadius_pos z
     have hq : qdist μ z ζ < 1 := by

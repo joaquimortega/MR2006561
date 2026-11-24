@@ -31,13 +31,13 @@ theorem tsum_rpow_add_le {α : Type*} (f g : α → ℝ≥0∞) {p : ℝ} (hp : 
   have hp0 : 0 < p := by linarith
   set A := (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p) with hA
   have h : ∑' i, (f i + g i) ^ p ≤ A ^ p := by
-    rw [ENNReal.tsum_eq_iSup_sum]
+    rw [tsum_eq_iSup_sum]
     refine iSup_le fun s ↦ ?_
     have h1 := ENNReal.Lp_add_le s f g hp
     have h2 : (∑ i ∈ s, f i ^ p) ^ (1 / p) ≤ (∑' i, f i ^ p) ^ (1 / p) := by
-      gcongr; exact ENNReal.sum_le_tsum s
+      gcongr; exact sum_le_tsum s
     have h3 : (∑ i ∈ s, g i ^ p) ^ (1 / p) ≤ (∑' i, g i ^ p) ^ (1 / p) := by
-      gcongr; exact ENNReal.sum_le_tsum s
+      gcongr; exact sum_le_tsum s
     calc ∑ i ∈ s, (f i + g i) ^ p = ((∑ i ∈ s, (f i + g i) ^ p) ^ (1 / p)) ^ p := by
           rw [← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
       _ ≤ A ^ p := by gcongr; exact h1.trans (add_le_add h2 h3)
@@ -225,7 +225,7 @@ theorem exists_tail_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (h
   have hsub : (closedBall (0 : ℂ) r')ᶜ ⊆ s N :=
     compl_subset_compl.2 (closedBall_subset_closedBall (by linarith))
   have hmeas : MeasurableSet (closedBall (0 : ℂ) r')ᶜ := isClosed_closedBall.isOpen_compl.measurableSet
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hm.restrict]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hm.restrict]
   calc (∫⁻ z in (closedBall 0 r')ᶜ, ‖f z * (Real.exp (-φ z) : ℂ)‖ₑ ^ p.toReal ∂(sigmaMeasure μ)) ^
         (1 / p.toReal) = ν (closedBall 0 r')ᶜ ^ (1 / p.toReal) := by
         rw [hν, withDensity_apply _ hmeas]

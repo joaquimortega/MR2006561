@@ -335,10 +335,10 @@ theorem TendstoCompactwise.eventually_tsum_le {Λs : ι → Set ℂ} {l : Filter
       ENNReal.ofReal_add_le
     linarith
   calc ∑' a : ↥(Λs i ∩ closedBall 0 R), ENNReal.ofReal (g i a)
-      ≤ ∑' a : ↥(Λs i ∩ closedBall 0 R), F (πA a) := ENNReal.tsum_le_tsum hle
-    _ ≤ ∑' z : ↥B, F z := ENNReal.tsum_comp_le_tsum_of_injective hinj (fun z : ↥B ↦ F z)
+      ≤ ∑' a : ↥(Λs i ∩ closedBall 0 R), F (πA a) := tsum_le_tsum hle
+    _ ≤ ∑' z : ↥B, F z := tsum_comp_le_tsum_of_injective hinj (fun z : ↥B ↦ F z)
     _ = ∑' z : ↥B, ENNReal.ofReal (g' z) + B.encard * ENNReal.ofReal (2 * η') := by
-        rw [ENNReal.tsum_add, ENNReal.tsum_set_const]
+        rw [tsum_add, ENNReal.tsum_set_const]
     _ ≤ ∑' z : ↥B, ENNReal.ofReal (g' z) + ENNReal.ofReal η := by
         gcongr
         rw [hfin.encard_eq_coe_toFinset_card, ← hN]
@@ -565,7 +565,10 @@ private theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ �
     (hd'.measure_ball_lt_one_iff z).2 (by linarith)
   have hup : 1 < densityMeasure w' (ball z (ρ' + ε')) := by
     rw [← hd'.measure_ball_massRadius z]
-    exact hd'.strictMonoOn_measure_ball z hρ' (mem_Ioi.2 (by linarith)) (by linarith)
+    have hm1 : ρ' ∈ Ioi (0 : ℝ) := hρ'
+    have hm2 : ρ' + ε' ∈ Ioi (0 : ℝ) := mem_Ioi.2 (by linarith)
+    have hm3 : ρ' < ρ' + ε' := by linarith
+    exact hd'.strictMonoOn_measure_ball z hm1 hm2 hm3
   have t1 := tendsto_densityMeasure_ball hw z (ρ' - ε') (hd'.measure_ball_lt_top _ _).ne
   have t2 := tendsto_densityMeasure_ball hw z (ρ' + ε') (hd'.measure_ball_lt_top _ _).ne
   filter_upwards [t1.eventually (gt_mem_nhds hlow), t2.eventually (lt_mem_nhds hup)] with i h1 h2

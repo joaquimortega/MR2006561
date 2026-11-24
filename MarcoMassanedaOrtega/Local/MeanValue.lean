@@ -55,7 +55,7 @@ theorem enorm_mul_volume_le_lintegral_annulus {G : ℂ → ℂ} {c : ℂ} {r' s 
   set f : ℂ → ℝ≥0∞ := A.indicator fun z ↦ ‖G z‖ₑ with hf_def
   have hf : Measurable f := by
     have : Measurable ((ball c s).indicator fun z ↦ ‖G z‖ₑ) :=
-      (hG.continuousOn.enorm).measurable_piecewise continuous_const.continuousOn measurableSet_ball
+      (hG.continuousOn.eNorm).measurable_piecewise continuous_const.continuousOn measurableSet_ball
     have h2 : f = A.indicator ((ball c s).indicator fun z ↦ ‖G z‖ₑ) := by
       rw [hf_def, indicator_indicator, inter_eq_left.2 hAs]
     rw [h2]; exact this.indicator hAm
@@ -67,7 +67,7 @@ theorem enorm_mul_volume_le_lintegral_annulus {G : ℂ → ℂ} {c : ℂ} {r' s 
   have hint : ∫⁻ z in A, ‖G z‖ₑ = ∫⁻ z in ball c s, f z := by
     rw [hf_def, lintegral_indicator hAm, Measure.restrict_restrict hAm, inter_eq_left.2 hAs]
   rw [hvol, hint, OC.lintegral_ball_eq_lintegral_circle c s hf,
-    OC.lintegral_ball_eq_lintegral_circle c s hg, ← lintegral_const_mul' _ _ enorm_ne_top]
+    OC.lintegral_ball_eq_lintegral_circle c s hg, ← lintegral_const_mul' _ _ eNorm_ne_top]
   refine setLIntegral_mono' measurableSet_Ioo fun τ hτ ↦ ?_
   rw [mul_left_comm]
   gcongr
@@ -133,7 +133,7 @@ theorem enorm_mul_volume_rpow_le_eLpNorm_annulus {G : ℂ → ℂ} {c : ℂ} {r'
   have hGm : AEStronglyMeasurable G (volume.restrict A) :=
     (hG.continuousOn.mono sdiff_subset).aestronglyMeasurable hAm
   have hHol := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hGm
-  rw [eLpNorm_one_eq_lintegral_enorm hGm, Measure.restrict_apply_univ, ENNReal.toReal_one,
+  rw [eLpNorm_one_eq_lintegral_eNorm hGm, Measure.restrict_apply_univ, ENNReal.toReal_one,
     div_one] at hHol
   have hmv := enorm_mul_volume_le_lintegral_annulus (r' := r') hG
   have hpow : volume A ^ (1 / p.toReal) * volume A ^ (1 - 1 / p.toReal) = volume A := by
@@ -173,7 +173,7 @@ theorem enorm_le_eLpNorm_annulus_of_le {G : ℂ → ℂ} {c : ℂ} {r' s : ℝ} 
   -- `dm|A ≤ κ⁻¹ ν|A`
   have hle : volume.restrict A ≤ ENNReal.ofReal κ⁻¹ • ν.restrict A := by
     refine Measure.le_iff.2 fun B hB ↦ ?_
-    rw [Measure.restrict_apply hB, Measure.smul_apply, Measure.restrict_apply hB, smul_eq_mul]
+    rw [Measure.restrict_apply hB, smul_apply, Measure.restrict_apply hB, smul_eq_mul]
     have h := hν (B ∩ A) inter_subset_right (hB.inter hAm)
     calc volume (B ∩ A) = ENNReal.ofReal κ⁻¹ * (ENNReal.ofReal κ * volume (B ∩ A)) := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hκ.ne',

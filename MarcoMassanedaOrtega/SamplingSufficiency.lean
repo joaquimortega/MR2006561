@@ -268,7 +268,7 @@ theorem sum_log_div_le_circleAverage {f : ℂ → ℂ} (hf : Differentiable ℂ 
     ∑ u ∈ Z, Real.log (A / ‖c - u‖) ≤
       Real.circleAverage (fun z ↦ Real.log ‖f z‖) c A - Real.log ‖f c‖ := by
   have hfa : AnalyticOnNhd ℂ f (closedBall c |A|) := fun z _ ↦ hf.analyticAt z
-  rw [hfa.circleAverage_log_norm hA.ne' hfc, add_sub_cancel_right]
+  rw [hfa.circleAverage_log_norm hfc, add_sub_cancel_right]
   set d := MeromorphicOn.divisor f (closedBall c |A|)
   set g : ℂ → ℝ := fun u ↦ (d u : ℝ) * Real.log (A * ‖c - u‖⁻¹) with hg
   have hfin : (Function.support d).Finite := d.finiteSupport (isCompact_closedBall c |A|)
@@ -393,8 +393,8 @@ theorem sum_log_eq_integral_card {c : ℂ} {R : ℝ} (Z : Finset ℂ)
       · rintro ⟨h1, -, h2⟩; exact ⟨h1, h2⟩
       · rintro ⟨h1, h2⟩; exact ⟨h1, hd.trans_le h1, h2⟩
     have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Icc (dist c u) R) :=
-      (continuousOn_inv₀.mono fun t ht ↦ (hd.trans_le ht.1).ne').integrableOn_compact
-        isCompact_Icc
+      (continuousOn_inv₀.mono fun t (ht : t ∈ Icc (dist c u) R) ↦
+        (hd.trans_le ht.1).ne').integrableOn_compact isCompact_Icc
     constructor
     · rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hR, IntegrableOn,
         integrable_indicator_iff measurableSet_Ici, IntegrableOn,
@@ -411,10 +411,10 @@ private lemma lintegral_Ioc_inv {d R : ℝ} (hd : 0 < d) (hdR : d ≤ R) :
     ∫⁻ t in Ioc d R, (ENNReal.ofReal t)⁻¹ = ENNReal.ofReal (Real.log (R / d)) := by
   rw [← integral_inv_of_pos hd (hd.trans_le hdR), intervalIntegral.integral_of_le hdR,
     ofReal_integral_eq_lintegral_ofReal]
-  · refine setLIntegral_congr_fun measurableSet_Ioc (fun t ht ↦ ?_)
+  · refine setLIntegral_congr_fun measurableSet_Ioc (fun t (ht : t ∈ Ioc d R) ↦ ?_)
     rw [ENNReal.ofReal_inv_of_pos (hd.trans ht.1)]
-  · exact ((continuousOn_inv₀.mono fun t ht ↦ (hd.trans_le ht.1).ne').integrableOn_compact
-      isCompact_Icc).mono_set Ioc_subset_Icc_self
+  · exact ((continuousOn_inv₀.mono fun t (ht : t ∈ Icc d R) ↦
+      (hd.trans_le ht.1).ne').integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
     exact inv_nonneg.2 (hd.le.trans ht.1.le)
 

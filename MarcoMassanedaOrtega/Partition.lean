@@ -115,7 +115,7 @@ theorem measure_toSet_eq_gaugeBall {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDo
   · have h1 : b.toSet = ∅ := OC.rect_eq_empty_of_le (by unfold width at hw; linarith)
     have h2 : gaugeBall (rectGauge (b.height / b.width)) b.centre (b.width / 2) = ∅ := by
       refine eq_empty_of_forall_notMem fun w hw' ↦ ?_
-      change rectGauge _ (w - b.centre) < _ at hw'
+      change rectGauge (b.height / b.width) (w - b.centre) < b.width / 2 at hw'
       unfold rectGauge at hw'
       have := le_max_left |(w - b.centre).re| (|(w - b.centre).im| / (b.height / b.width))
       linarith [abs_nonneg (w - b.centre).re]
@@ -230,7 +230,7 @@ theorem remark3 (Cd : ℝ≥0) :
   refine ⟨R, ⟨hR.ratio, hR.pairwise_disjoint, hR.iUnion_eq, fun k ↦ ?_, hR.ball_subset,
     hR.subset_closedBall⟩⟩
   have h1 := hR.measure_eq k
-  rw [Measure.smul_apply, smul_eq_mul, ENNReal.ofReal_one, mul_comm] at h1
+  rw [smul_apply, smul_eq_mul, ENNReal.ofReal_one, mul_comm] at h1
   rw [ENNReal.eq_inv_of_mul_eq_one_left h1, ENNReal.ofReal_inv_of_pos hs, inv_inv]
 
 /-- **Remark 3** at the scale `ρ_μ`: the constants depend on `Cd` and `s`. -/
@@ -269,7 +269,7 @@ theorem massRadius_inv_smul_ge (Cd : ℝ≥0) :
   set ρ := massRadius μ z with hρdef
   have h1 : μ (ball z R') = ENNReal.ofReal t := by
     have h := hμt.measure_ball_massRadius z
-    rw [Measure.smul_apply, smul_eq_mul, mul_comm] at h
+    rw [smul_apply, smul_eq_mul, mul_comm] at h
     rw [ENNReal.eq_inv_of_mul_eq_one_left h, ENNReal.ofReal_inv_of_pos ht0, inv_inv]
   have hR'ge : ρ ≤ R' :=
     (hμ.one_le_measure_ball_iff z).1 (by rw [h1]; exact ENNReal.one_le_ofReal.2 ht)

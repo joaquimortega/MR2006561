@@ -123,7 +123,7 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
     have h1 : μr (ball z (T * massRadius μ z)) < 1 := by
       calc μr (ball z (T * massRadius μ z))
           = ENNReal.ofReal r⁻¹ * μ (rhoBall μ z T) := by
-            rw [hμrdef, Measure.smul_apply, smul_eq_mul]; rfl
+            rw [hμrdef, smul_apply, smul_eq_mul]; rfl
         _ ≤ ENNReal.ofReal r⁻¹ * ENNReal.ofReal (A * T ^ (1 / γ)) := by gcongr
         _ = ENNReal.ofReal (1 / 2) := by
             rw [← ENNReal.ofReal_mul (inv_pos.2 hr).le]
@@ -305,7 +305,7 @@ theorem lemma16_weight (Cd : ℝ≥0) (K β ε : ℝ) (hε : 0 < ε) :
     calc densityMeasure (fun z ↦ w z - β * L z) S ≤ (ENNReal.ofReal (1 + ε) • densityMeasure w) S :=
           Measure.le_iff'.1 hle S
       _ < ∞ := by
-          rw [Measure.smul_apply, smul_eq_mul]
+          rw [smul_apply, smul_eq_mul]
           exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hφ.finite_of_compact S (subset_univ _) hS)
   · have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (by norm_cast)
     have hΔc := OC.continuous_laplacian hχ2
@@ -358,7 +358,7 @@ private theorem ne_zero_of_smul_le {μ ν : Measure ℂ} (hμ : μ ≠ 0) {a : �
   have h1 : ENNReal.ofReal a • μ = 0 := le_antisymm h (Measure.zero_le _)
   apply hμ
   rw [← Measure.measure_univ_eq_zero] at h1 ⊢
-  rw [Measure.smul_apply, smul_eq_mul, mul_eq_zero] at h1
+  rw [smul_apply, smul_eq_mul, mul_eq_zero] at h1
   exact h1.resolve_left (ENNReal.ofReal_pos.mpr ha).ne'
 
 /-- **§2.3, generalized weighted spaces** (paper, pp. 863 and 879, with the normalisation
@@ -499,9 +499,9 @@ private theorem eLpNorm_withDensity_le {p : ℝ} (hp : 0 < p) {g₁ g₂ : ℂ �
   by_cases hg₂ : AEStronglyMeasurable g₂ volume
   · have hg₁ := hmeas hg₂
     have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
-    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 ENNReal.ofReal_ne_top
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
         (hg₁.mono_ac (withDensity_absolutelyContinuous _ _)),
-      eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 ENNReal.ofReal_ne_top
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
         (hg₂.mono_ac (withDensity_absolutelyContinuous _ _)), ENNReal.toReal_ofReal hp.le,
       lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd₁.ennreal_ofReal
         (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),

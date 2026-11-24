@@ -106,7 +106,7 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
       refine (fockNorm_finset_sum_le (by norm_num) _ _).trans_lt (ENNReal.sum_lt_top.2 ?_)
       intro i _
       rw [fockNorm_const_mul]
-      exact ENNReal.mul_lt_top enorm_lt_top (hmem i (hI₀ i.2)).2
+      exact ENNReal.mul_lt_top eNorm_lt_top (hmem i (hI₀ i.2)).2
     set x : ℂ → ℝ := fun a ↦ ‖F a‖ * Real.exp (-ψ a) with hx
     have hx0 : ∀ a, 0 ≤ x a := fun a ↦ by positivity
     have hpt : ∀ s, ‖F s‖ * Real.exp (-ψ s) ≤ ∑ i ∈ I₀, x i * K i s := by
@@ -146,7 +146,7 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
       calc ∑' s : S, ENNReal.ofReal (‖F s‖ * Real.exp (-ψ s)) ^ 2
           ≤ ∑' s : S, ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) *
               (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) := by
-            refine ENNReal.tsum_le_tsum fun s ↦ ?_
+            refine tsum_le_tsum fun s ↦ ?_
             by_cases hs : (s : ℂ) ∈ S₀
             · rw [hFS s hs]; simp
             · simp only [hs, ↓reduceIte]
@@ -161,7 +161,7 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
                   exact Finset.sum_congr rfl fun i _ ↦ ENNReal.ofReal_mul (sq_nonneg _)
         _ = ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) *
               ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) := by
-            rw [ENNReal.tsum_mul_left, Summable.tsum_finsetSum (fun i _ ↦ ENNReal.summable)]
+            rw [ENNReal.tsum_mul_left, Summable.tsum_finsetSum (fun i _ ↦ CompleteLattice.summable)]
             simp only [ENNReal.tsum_mul_left]
         _ ≤ ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) * ENNReal.ofReal R := by
             gcongr with i hi
@@ -336,7 +336,7 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
         rw [← ENNReal.ofReal_le_ofReal_iff hC₆.le, ENNReal.ofReal_sum_of_nonneg
           (fun i _ ↦ Real.rpow_nonneg (by linarith [hq0 i s]) _),
           ← Finset.tsum_subtype' I₀ (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))))]
-        exact (ENNReal.tsum_mono_subtype
+        exact (tsum_mono_subtype
           (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)))) hI₀).trans
           (h6' ν₁ hμ₁ I hIδ₀ s).2
       calc ∑ i ∈ I₀, K i s ≤ ∑ i ∈ I₀, C' * (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) :=
@@ -347,7 +347,7 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
       calc ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s))
           ≤ ∑' s : S, ENNReal.ofReal C' *
               ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) := by
-            refine ENNReal.tsum_le_tsum fun s ↦ ?_
+            refine tsum_le_tsum fun s ↦ ?_
             split_ifs with hs
             · exact bot_le
             · rw [← ENNReal.ofReal_mul hC'0]

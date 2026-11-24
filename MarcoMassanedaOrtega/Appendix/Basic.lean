@@ -73,7 +73,7 @@ theorem contDiff_appendixF (hρ : 0 < massRadius μ η)
 /-- On `D(η, ρ(η))`, `F(z) = (z - η) e^{H(z)}`. -/
 theorem appendixF_eq_of_mem_ball {z : ℂ} (hz : z ∈ ball η (massRadius μ η)) :
     appendixF μ H η z = (z - η) * Complex.exp (H z) := by
-  have hρ : 0 < massRadius μ η := dist_nonneg.trans_lt hz
+  have hρ : 0 < massRadius μ η := dist_nonneg.trans_lt (mem_ball.1 hz)
   have h : ‖z - η‖ ^ 2 / massRadius μ η ^ 2 ≤ 1 := by
     rw [div_le_one (by positivity)]
     rw [mem_ball, dist_eq_norm] at hz
@@ -136,7 +136,8 @@ theorem dbar_appendixF : ∃ C₁ : ℝ, 0 < C₁ ∧ ∀ (μ : Measure ℂ) (H 
       have h2 : DifferentiableAt ℝ appendixCutoff (s / ρ ^ 2) := by
         rw [hcut]
         exact (contDiff_smoothTransition_two_sub (n := 1)).differentiable one_ne_zero _
-      have h3 := HasDerivAt.comp (h₂ := appendixCutoff) s h2.hasDerivAt h1
+      have h3 : HasDerivAt (appendixCutoff ∘ fun s : ℝ ↦ s / ρ ^ 2)
+          (deriv appendixCutoff (s / ρ ^ 2) * (1 / ρ ^ 2)) s := HasDerivAt.comp s h2.hasDerivAt h1
       exact h3
     have hF : appendixF μ H η = fun w ↦ (w - η) * ((G (‖w - η‖ ^ 2) : ℝ) : ℂ) *
         Complex.exp (H w) := rfl

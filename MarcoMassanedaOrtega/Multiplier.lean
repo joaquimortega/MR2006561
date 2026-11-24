@@ -447,7 +447,7 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
     have hcov := hcor μ hμ (fun k ↦ (R k).toSet) S c hR.iUnion_eq hRS hST
     intro z t ht
     have hsmul : ∀ X, ENNReal.ofReal (1 / (2 * Real.pi)) * μ X = μ' X := fun X ↦ by
-      rw [hμ'_def, Measure.smul_apply, smul_eq_mul]
+      rw [hμ'_def, smul_apply, smul_eq_mul]
     rw [hsmul, hsmul, hcount_eq]
     have hρz := hρ z
     have h1t : 1 ≤ (1 + t) ^ κ := Real.one_le_rpow (by linarith) hκ0.le

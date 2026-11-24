@@ -76,7 +76,7 @@ theorem massRadius_antitone_measure {μ ν : Measure ℂ} (h : μ ≤ ν) {z : �
 theorem isDoublingWith_smul {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingWith μ Cd) (c : ℝ≥0∞) :
     IsDoublingWith (c • μ) Cd := by
   intro z r hr
-  simp only [Measure.smul_apply, smul_eq_mul]
+  simp only [smul_apply, smul_eq_mul]
   calc c * μ (ball z (2 * r)) ≤ c * (Cd * μ (ball z r)) := by gcongr; exact h z r hr
     _ = Cd * (c * μ (ball z r)) := mul_left_comm _ _ _
 
@@ -87,9 +87,9 @@ theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : 
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · exact continuousOn_const.mul hφ.weight.continuousOn
   · intro K hK hKc
-    rw [Measure.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hφ.weight.finite_of_compact K hK hKc)
-  · rw [Measure.smul_apply, hφ.weight.carried, smul_zero]
+  · rw [smul_apply, hφ.weight.carried, smul_zero]
   · intro χ hχ hχc hχs
     simp_rw [mul_assoc]
     rw [integral_const_mul, hφ.weight.laplacian_eq χ hχ hχc hχs, integral_smul_measure,
@@ -99,7 +99,7 @@ theorem IsDoublingWeight.const_mul {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : 
   · intro h0
     apply hφ.ne_zero
     rw [← Measure.measure_univ_eq_zero] at h0 ⊢
-    rw [Measure.smul_apply, smul_eq_mul, mul_eq_zero] at h0
+    rw [smul_apply, smul_eq_mul, mul_eq_zero] at h0
     exact h0.resolve_left hc0
 
 
@@ -398,9 +398,9 @@ theorem smul (h : IsDoublingMeasure μ Cd) {c : ℝ≥0∞} (hc : c ≠ 0) (hc' 
   · intro h0
     apply h.ne_zero
     rw [← Measure.measure_univ_eq_zero] at h0 ⊢
-    rw [Measure.smul_apply, smul_eq_mul, mul_eq_zero] at h0
+    rw [smul_apply, smul_eq_mul, mul_eq_zero] at h0
     exact h0.resolve_left hc
-  · rw [Measure.smul_apply, smul_eq_mul]
+  · rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top hc'.lt_top (h.measure_ball_lt_top z r)
 
 /-- `0 < μ(D(z, r))` as a real number, for `r > 0`. -/
@@ -570,7 +570,7 @@ private theorem rpow_le_measure_ball_real (Cd : ℝ≥0) :
         (R / r) ^ δ * (μ (ball z r)).toReal ≤ A * (μ (ball z' R)).toReal := by
   obtain ⟨A, δ, hA, hδ, h⟩ := rpow_le_measure_ball Cd
   refine ⟨A, δ, hA, hδ, fun μ hμ z z' r R hr hsub ↦ ?_⟩
-  have hR : 0 < R := dist_nonneg.trans_lt (hsub (mem_ball_self hr))
+  have hR : 0 < R := by have := mem_ball.1 (hsub (mem_ball_self hr)); exact (dist_nonneg).trans_lt this
   have hq : 0 ≤ R / r := div_nonneg hR.le hr.le
   have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (hμ.measure_ball_lt_top z' R).ne) (h μ hμ z z' r R hr hsub)
@@ -1118,7 +1118,7 @@ theorem massRadius_smul_comparison (Cd : ℝ≥0) (c : ℝ) (hc : 0 < c) :
   have hν := hμ.smul hc0 ENNReal.ofReal_ne_top
   set ν := ENNReal.ofReal c • μ with hνdef
   have hνapp : ∀ s, (ν s).toReal = c * (μ s).toReal := fun s ↦ by
-    rw [hνdef, Measure.smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hc.le]
+    rw [hνdef, smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hc.le]
   have hρμ := hμ.massRadius_pos z
   have hρν := hν.massRadius_pos z
   constructor

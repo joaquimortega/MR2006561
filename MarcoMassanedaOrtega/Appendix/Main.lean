@@ -491,7 +491,7 @@ theorem appendix_entire_step (hφc : Continuous φ) {R N : ℝ} (hR : 0 < R) (hN
     exact this.congr (fun z hz ↦ appendixF_eq_of_mem_ball hz)
   set D : ℂ → ℂ := fun z ↦ (G z - F z) / (z - η) with hD
   have hDd : DifferentiableOn ℂ D (ball η ρ \ {η}) :=
-    ((hG.mono fun z hz ↦ hz.2).sub (hFd.mono sdiff_subset)).div
+    ((hG.mono fun z (hz : z ∈ ball η ρ \ {η}) ↦ hz.2).sub (hFd.mono sdiff_subset)).div
       (differentiableOn_id.sub_const η) fun z hz ↦ sub_ne_zero.2 hz.2
   -- the `L²` condition of the removable singularity theorem
   obtain ⟨Mφ, hMφ⟩ := (isCompact_closedBall η ρ).exists_bound_of_continuousOn hφc.continuousOn

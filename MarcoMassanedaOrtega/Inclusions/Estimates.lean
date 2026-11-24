@@ -114,10 +114,10 @@ theorem tsum_mul_rpow_le {ι : Type*} (A b : ι → ℝ≥0∞) {q : ℝ} (hq : 
     simp only [e1, e2, e3] at h
     refine h.trans ?_
     gcongr
-    · exact ENNReal.sum_le_tsum s
-    · exact ENNReal.sum_le_tsum s
+    · exact sum_le_tsum s
+    · exact sum_le_tsum s
   have h1 : ∑' i, A i * b i ≤ (∑' i, A i ^ q * b i) ^ (1 / q) * (∑' i, b i) ^ (1 / q') := by
-    rw [ENNReal.tsum_eq_iSup_sum]
+    rw [tsum_eq_iSup_sum]
     exact iSup_le hfin
   calc (∑' i, A i * b i) ^ q
       ≤ ((∑' i, A i ^ q * b i) ^ (1 / q) * (∑' i, b i) ^ (1 / q')) ^ q :=
@@ -225,7 +225,7 @@ theorem fockNorm_eq_lintegral_sigma {φ : ℂ → ℝ} {μ : Measure ℂ} {p : �
       ∂(sigmaMeasure μ)) ^ (1 / p.toReal) := by
   have hm : Continuous fun z ↦ f z * (Real.exp (-φ z) : ℂ) :=
     hf.mul (Complex.continuous_ofReal.comp (Real.continuous_exp.comp hφ.neg))
-  rw [fockNorm_of_ne_top hpt, eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt
+  rw [fockNorm_of_ne_top hpt, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt
     hm.aestronglyMeasurable]
   congr 1
   refine lintegral_congr fun z ↦ ?_

@@ -109,7 +109,7 @@ theorem fockNorm_top_eq_eLpNorm {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsD
   have hae := ENNReal.ae_le_essSup (μ := sigmaMeasure μ) (fun z ↦ ‖F z‖ₑ)
   have hd := Measure.dense_of_ae hae
   have huniv : {z | ‖F z‖ₑ ≤ essSup (fun z ↦ ‖F z‖ₑ) (sigmaMeasure μ)} = univ := by
-    rw [← hd.closure_eq, (isClosed_le hFc.enorm continuous_const).closure_eq]
+    rw [← hd.closure_eq, (isClosed_le hFc.eNorm continuous_const).closure_eq]
   exact iSup_le fun z ↦ (huniv.symm ▸ mem_univ z : z ∈ _)
 
 /-! ## Basic API of the norm `‖·‖_{ℓ^p_φ(Λ)}` -/
@@ -120,7 +120,7 @@ theorem seqNorm_mono {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ Λ' : Set ℂ} (h :
   unfold seqNorm
   split_ifs with hp
   · exact biSup_mono h
-  · exact ENNReal.rpow_le_rpow (ENNReal.tsum_mono_subtype
+  · exact ENNReal.rpow_le_rpow (tsum_mono_subtype
       (fun a ↦ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal) h) (by positivity)
 
 /-- `(∑ i, a i)^e ≤ ∑ i, (a i)^e` for `0 < e ≤ 1`. -/
@@ -152,7 +152,7 @@ theorem seqNorm_iUnion_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {n 
     calc (∑' a : ↥(⋃ i, Λs i), ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal) ^ (1 / p.toReal)
         ≤ (∑ i, ∑' a : Λs i, ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal) ^
             (1 / p.toReal) :=
-          ENNReal.rpow_le_rpow (ENNReal.tsum_iUnion_le
+          ENNReal.rpow_le_rpow (tsum_iUnion_le
             (fun a ↦ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal) Λs) he.le
       _ ≤ _ := rpow_sum_fin_le_sum_rpow _ he he1
 
@@ -175,7 +175,7 @@ theorem ofReal_le_seqNorm {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ
     calc ENNReal.ofReal (‖v a‖ * Real.exp (-φ a))
         = (ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal) ^ (1 / p.toReal) := by
           rw [one_div, ENNReal.rpow_rpow_inv ht.ne']
-      _ ≤ _ := ENNReal.rpow_le_rpow (ENNReal.le_tsum
+      _ ≤ _ := ENNReal.rpow_le_rpow (le_tsum
           (f := fun b : Λ ↦ ENNReal.ofReal (‖v b‖ * Real.exp (-φ b)) ^ p.toReal) ⟨a, ha⟩)
           (by positivity)
 
@@ -198,12 +198,12 @@ theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {
     simp only [one_div, inv_pos, ht, and_true, inv_neg'', not_lt.2 ht.le, and_false, or_false]
     constructor
     · intro h a ha
-      have := ENNReal.tsum_eq_zero.1 h ⟨a, ha⟩
+      have := tsum_eq_zero_iff.1 h ⟨a, ha⟩
       rw [ENNReal.rpow_eq_zero_iff] at this
       simp only [ht, and_true, not_lt.2 ht.le, and_false, or_false] at this
       exact (hx a).1 this
     · intro h
-      refine ENNReal.tsum_eq_zero.2 fun a ↦ ?_
+      refine tsum_eq_zero_iff.2 fun a ↦ ?_
       rw [(hx a).2 (h a a.2), ENNReal.zero_rpow_of_pos ht]
 
 /-- Homogeneity of `seqNorm` (`p ≠ 0`). -/
@@ -668,7 +668,7 @@ theorem lemma19a_pow (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) (p : ℝ) (hp : 1 ≤
       ((sigmaMeasure μ).restrict (rhoBall μ z r)) :=
     (hf.continuousOn.mul (Complex.continuous_ofReal.comp
       (Real.continuous_exp.comp hφc.neg)).continuousOn).aestronglyMeasurable measurableSet_ball
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by simp [hp0]) ENNReal.ofReal_ne_top hFm,
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp [hp0]) ENNReal.ofReal_ne_top hFm,
     ENNReal.toReal_ofReal hp0.le] at h1
   have hpt : ∀ w, ‖f w * (Real.exp (-φ w) : ℂ)‖ₑ = ENNReal.ofReal (‖f w‖ * Real.exp (-φ w)) :=
     fun w ↦ by
@@ -1068,11 +1068,11 @@ theorem fockNorm_le_of_le (Cd : ℝ≥0) :
   have ht1 : 1 ≤ t := by rw [ht, ← ENNReal.toReal_one]; exact ENNReal.toReal_mono hp' hp
   have htu : t ≤ u := ENNReal.toReal_mono hq hpq
   have hX' : X = (∫⁻ z, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^ (1 / t) := by
-    rw [hX, fockNorm_of_ne_top hp', eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hp' hFm]
+    rw [hX, fockNorm_of_ne_top hp', eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hFm]
   have hXt' : X ^ t = ∫⁻ z, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
     rw [hX', ← ENNReal.rpow_mul, one_div_mul_cancel (by linarith), ENNReal.rpow_one]
   rw [show fockNorm φ μ q f = (∫⁻ z, ‖F z‖ₑ ^ u ∂(sigmaMeasure μ)) ^ (1 / u) by
-    rw [fockNorm_of_ne_top hq, eLpNorm_eq_lintegral_rpow_enorm_toReal hq0 hq hFm]]
+    rw [fockNorm_of_ne_top hq, eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hFm]]
   have hint : ∫⁻ z, ‖F z‖ₑ ^ u ∂(sigmaMeasure μ) ≤
       (ENNReal.ofReal C * X) ^ (u - t) * X ^ t := by
     rw [hXt', ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (by linarith)
@@ -1216,7 +1216,7 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       have hm : AEStronglyMeasurable F ((sigmaMeasure μ).restrict (rhoBall μ a (δ / 2))) :=
         hFm.mono_measure (Measure.restrict_mono ha.2 le_rfl)
       have h1 := hpt a ha
-      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 htop hm] at h1
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 htop hm] at h1
       calc ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t
           ≤ (ENNReal.ofReal C₀ * (∫⁻ z in rhoBall μ a (δ / 2), ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^
               (1 / t)) ^ t := ENNReal.rpow_le_rpow h1 ht0.le
@@ -1225,7 +1225,7 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
               one_div_mul_cancel ht0.ne', ENNReal.rpow_one]
     have hsum : ∑' a : ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t ≤
         ENNReal.ofReal C₀ ^ t * ∫⁻ z in U, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
-      rw [ENNReal.tsum_eq_iSup_sum]
+      rw [tsum_eq_iSup_sum]
       refine iSup_le fun S ↦ ?_
       calc ∑ a ∈ S, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t
           ≤ ∑ a ∈ S, ENNReal.ofReal C₀ ^ t *
@@ -1239,7 +1239,7 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
         _ ≤ _ := by
             gcongr
             exact iUnion₂_subset fun a _ ↦ a.2.2
-    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 htop hFm]
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 htop hFm]
     calc (∑' a : ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t) ^ (1 / t)
         ≤ (ENNReal.ofReal C₀ ^ t * ∫⁻ z in U, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^ (1 / t) :=
           ENNReal.rpow_le_rpow hsum (by positivity)
@@ -1281,9 +1281,9 @@ theorem fockNorm_eq_lintegral {ψ : ℂ → ℝ} {ν : Measure ℂ} {p : ℝ≥0
     fockNorm ψ ν p h = (∫⁻ z, ENNReal.ofReal ((‖h z‖ * Real.exp (-ψ z)) ^ p.toReal *
       (massRadius ν z ^ 2)⁻¹)) ^ (1 / p.toReal) := by
   rw [fockNorm_of_ne_top hpt,
-    eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt hm.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hm.aestronglyMeasurable,
     sigmaMeasure, lintegral_withDensity_eq_lintegral_mul _ (measurable_sigmaDensity ν)
-      (hm.enorm.pow_const _)]
+      (hm.eNorm.pow_const _)]
   congr 1
   refine lintegral_congr fun z ↦ ?_
   simp only [Pi.mul_apply]
@@ -1295,7 +1295,7 @@ theorem fockNorm_eq_lintegral {ψ : ℂ → ℝ} {ν : Measure ℂ} {p : ℝ≥0
 theorem fockNorm_sub_comm (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) (f g : ℂ → ℂ) :
     fockNorm φ μ p (fun z ↦ f z - g z) = fockNorm φ μ p (fun z ↦ g z - f z) := by
   have h := fockNorm_const_mul φ μ p (-1) (fun z ↦ g z - f z)
-  simp only [neg_mul, one_mul, neg_sub, enorm_neg, enorm_one] at h
+  simp only [neg_mul, one_mul, neg_sub, eNorm_neg, eNorm_one] at h
   exact h
 
 /-- **Fatou's lemma for `fockNorm` with varying weights**: if `f_n → g`, `φ_n → φ'` and

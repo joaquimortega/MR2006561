@@ -157,7 +157,10 @@ theorem lap_log_one_add_normSq_div {c : ℝ} (hc : c ≠ 0) (v : ℂ) :
   have hF : ContDiffAt ℝ 2 F (‖v‖ ^ 2) := by
     have h1 : ContDiffAt ℝ 2 (fun t : ℝ ↦ 1 + t / c ^ 2) (‖v‖ ^ 2) :=
       contDiffAt_const.add (contDiffAt_id.div_const _)
-    exact (Real.contDiffAt_log.2 (hpos _ ht0).ne').comp (‖v‖ ^ 2) h1
+    have hlog : ContDiffAt ℝ 2 Real.log (1 + ‖v‖ ^ 2 / c ^ 2) :=
+      Real.contDiffAt_log.2 (hpos _ ht0).ne'
+    have h3 := hlog.comp (‖v‖ ^ 2) h1
+    exact h3
   have hderiv : ∀ t : ℝ, -c ^ 2 < t → HasDerivAt F (c ^ 2 + t)⁻¹ t := by
     intro t ht
     have h1 : HasDerivAt (fun t : ℝ ↦ 1 + t / c ^ 2) (1 / c ^ 2) t :=

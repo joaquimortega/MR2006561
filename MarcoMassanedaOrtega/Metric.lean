@@ -145,7 +145,7 @@ private theorem sub_le_segLength {μ : Measure ℂ} (hρ : ∀ w, 0 < massRadius
     ring
   have hφlip : LipschitzWith ‖b - a‖₊ φ := by
     refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
-    simp only [hφdef, Real.dist_eq, coe_nnnorm]
+    simp only [hφdef, Real.dist_eq, coe_nnNorm]
     calc |‖γ s - z‖ - ‖γ t - z‖| ≤ ‖(γ s - z) - (γ t - z)‖ := abs_norm_sub_norm_le _ _
       _ = ‖b - a‖ * |s - t| := by
         rw [sub_sub_sub_cancel_right, hγsub, norm_mul, Complex.norm_real, Real.norm_eq_abs,
@@ -171,7 +171,7 @@ private theorem sub_le_segLength {μ : Measure ℂ} (hρ : ∀ w, 0 < massRadius
     split_ifs
     · exact le_rfl
     · have := norm_deriv_le_of_lipschitz (x₀ := t) hφlip
-      rw [Real.norm_eq_abs, coe_nnnorm] at this
+      rw [Real.norm_eq_abs, coe_nnNorm] at this
       exact (le_abs_self _).trans this
   have hρc : Continuous fun t ↦ (massRadius μ (γ t))⁻¹ :=
     ((continuous_massRadius_any μ).comp (hγdef ▸ (continuous_const.add

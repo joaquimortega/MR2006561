@@ -204,7 +204,8 @@ private theorem lintegral_radial_eq (ζ : ℂ) {s a : ℝ} (hs : 0 < s) (ha : 1 
   rw [OC.lintegral_comp_norm_sub ζ (F := fun t ↦ ENNReal.ofReal ((1 + t / s) ^ (-a) / (t * s)))
     (by fun_prop)]
   rw [setLIntegral_congr_fun measurableSet_Ioi
-    (g := fun t ↦ ENNReal.ofReal ((1 + t / s) ^ (-a) / s)) (fun t (ht : 0 < t) ↦ by
+    (g := fun t ↦ ENNReal.ofReal ((1 + t / s) ^ (-a) / s)) (fun t (ht : t ∈ Ioi (0 : ℝ)) ↦ by
+      have ht : 0 < t := ht
       rw [← ENNReal.ofReal_mul ht.le]; congr 1; field_simp),
     lintegral_Ioi_one_add_div_rpow hs ha, ← ENNReal.ofReal_mul Real.two_pi_pos.le]
   congr 1
@@ -454,7 +455,7 @@ private theorem lintegral_lt_top_of_eLpNorm {ν : Measure ℂ} {g : ℂ → ℝ�
     · exact div_le_one_of_le₀ (by rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt hp)
         ENNReal.toReal_nonneg
   calc ∫⁻ z in K, g z ∂ν = eLpNorm g 1 (ν.restrict K) := by
-        rw [eLpNorm_one_eq_lintegral_enorm hg.restrict]; simp
+        rw [eLpNorm_one_eq_lintegral_eNorm hg.restrict]; simp
     _ ≤ eLpNorm g p (ν.restrict K) *
           (ν.restrict K) univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
         eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg.restrict
@@ -559,7 +560,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
   have hEc : Continuous fun z : ℂ ↦ ((Real.exp (-φ z) : ℝ) : ℂ) := by fun_prop
   have hWc : Continuous fun z : ℂ ↦ ((Real.exp (-φ z) * massRadius μ z : ℝ) : ℂ) := by fun_prop
   have hF : AEStronglyMeasurable F volume := hf.mul hWc.aestronglyMeasurable
-  have hFe : AEMeasurable (fun z ↦ ‖F z‖ₑ) volume := hF.enorm
+  have hFe : AEMeasurable (fun z ↦ ‖F z‖ₑ) volume := hF.eNorm
   have hFnorm : ∀ ζ, ‖F ζ‖ = ‖f ζ‖ * (Real.exp (-φ ζ) * massRadius μ ζ) := by
     intro ζ
     rw [hFdef, norm_mul, Complex.norm_real,
@@ -573,7 +574,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
   have hTFb : ∀ p : ℝ≥0∞, 1 ≤ p → eLpNorm TF p ν ≤ ENNReal.ofReal B * eLpNorm F p ν := by
     intro p hp
     have := hT _ hFe p hp
-    rwa [eLpNorm_enorm _ (hF.mono_ac hν)] at this
+    rwa [eLpNorm_eNorm _ (hF.mono_ac hν)] at this
   have hKP : ∀ z, ∫⁻ ζ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ ≤
       ENNReal.ofReal (A / Real.pi * Real.exp (φ z)) * TF z := by
     intro z
@@ -583,7 +584,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
     rw [locallyIntegrableOn_iff isOpen_univ.isLocallyClosed]
     intro K _ hK
     refine ⟨hf.restrict, ?_⟩
-    rw [hasFiniteIntegral_iff_enorm]
+    rw [hasFiniteIntegral_iff_eNorm]
     have hgc : Continuous fun z ↦ Real.exp (φ z) / massRadius μ z :=
       (Real.continuous_exp.comp hφc).div hρc fun z ↦ (hρ z).ne'
     obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hgc.continuousOn
@@ -603,7 +604,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
       _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
           (hL _ hFe.aestronglyMeasurable p₀ hp₀
-            (by rwa [eLpNorm_enorm _ (hF.mono_ac hν)]) K hK)
+            (by rwa [eLpNorm_eNorm _ (hF.mono_ac hν)]) K hK)
   have hloc : ∀ K ⊆ (univ : Set ℂ), IsCompact K →
       ∫⁻ z in K, ∫⁻ ζ in univ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ < ∞ := by
     intro K _ hK
@@ -633,14 +634,14 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
   have hpt : ∀ᵐ z ∂ν, ‖u z * ((Real.exp (-φ z) : ℝ) : ℂ)‖ₑ ≤
       ‖ENNReal.ofReal (A / Real.pi) * TF z‖ₑ := by
     refine Filter.Eventually.of_forall fun z ↦ ?_
-    rw [enorm_eq_self, enorm_mul, ← ofReal_norm (((Real.exp (-φ z) : ℝ) : ℂ)),
+    rw [eNorm_eq_self, eNorm_mul, ← ofReal_norm (((Real.exp (-φ z) : ℝ) : ℂ)),
       Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
     calc ‖u z‖ₑ * ENNReal.ofReal (Real.exp (-φ z))
         ≤ (∫⁻ ζ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ) *
             ENNReal.ofReal (Real.exp (-φ z)) := by
           gcongr
-          refine (enorm_integral_le_lintegral_enorm _).trans (le_of_eq ?_)
-          simp_rw [enorm_mul]
+          refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
+          simp_rw [eNorm_mul]
       _ ≤ ENNReal.ofReal (A / Real.pi * Real.exp (φ z)) * TF z *
             ENNReal.ofReal (Real.exp (-φ z)) := by
           gcongr
@@ -650,7 +651,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
             ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one, mul_comm]
   calc eLpNorm (fun z ↦ u z * ((Real.exp (-φ z) : ℝ) : ℂ)) p ν
       ≤ eLpNorm (fun z ↦ ENNReal.ofReal (A / Real.pi) * TF z) p ν :=
-        eLpNorm_mono_enorm_ae hv hpt
+        eLpNorm_mono_eNorm_ae hv hpt
     _ = ENNReal.ofReal (A / Real.pi) * eLpNorm TF p ν :=
         eLpNorm_const_mul_ennreal (hTFm.mono_ac hν)
     _ ≤ ENNReal.ofReal (A / Real.pi) * (ENNReal.ofReal B * eLpNorm F p ν) := by

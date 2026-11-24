@@ -605,8 +605,10 @@ theorem measurable_kappa (q : ℕ) : Measurable fun p : ℂ × ℂ ↦ kappa q p
         ((continuous_logTaylor _).measurable.comp (measurable_fst.div measurable_snd).neg))
   · exact Real.measurable_log.comp (measurable_fst.sub measurable_snd).norm
 
-theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) :=
-  (measurable_kappa q).comp (measurable_const.prodMk measurable_id)
+theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) := by
+  have h1 : Measurable (fun ζ : ℂ ↦ (z, ζ)) := measurable_const.prodMk measurable_id
+  have h3 := (measurable_kappa q).comp h1
+  exact h3
 
 /-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`. -/
 theorem abs_kappa_le_far (q : ℕ) {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z ζ : ℂ} (hz : ‖z‖ ≤ R₀)

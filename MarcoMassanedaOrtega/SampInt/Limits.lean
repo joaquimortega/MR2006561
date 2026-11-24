@@ -140,11 +140,11 @@ theorem seqNorm_le_of_injOn {p : ℝ≥0∞} (hp : p ≠ 0) {φ₁ φ₂ : ℂ �
       Subtype.ext (hinj a a.2.1 b b.2.1 a.2.2 b.2.2 (congrArg Subtype.val hab))
     calc ∑' a : S, G a
         ≤ ∑' a : S, ENNReal.ofReal (‖v₂ (e a)‖ * Real.exp (-φ₂ (e a))) ^ p.toReal :=
-          ENNReal.tsum_le_tsum fun a ↦ by
+          tsum_le_tsum fun a ↦ by
             show ENNReal.ofReal (‖v₁ a‖ * Real.exp (-φ₁ a)) ^ p.toReal ≤ _
             exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hmap a a.2.1 a.2.2).2) hq.le
       _ ≤ ∑' b : Λ₂, ENNReal.ofReal (‖v₂ b‖ * Real.exp (-φ₂ b)) ^ p.toReal :=
-          ENNReal.tsum_comp_le_tsum_of_injective he
+          tsum_comp_le_tsum_of_injective he
             (fun b : Λ₂ ↦ ENNReal.ofReal (‖v₂ b‖ * Real.exp (-φ₂ b)) ^ p.toReal)
 
 end SampIntAux

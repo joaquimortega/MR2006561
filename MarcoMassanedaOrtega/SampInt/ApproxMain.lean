@@ -121,7 +121,7 @@ theorem approx_values_fin {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ
       rw [seqNorm_rpow hp0 hpt]
       calc ∑' a : Sin, ENNReal.ofReal (‖f a‖ * Real.exp (-ψ a)) ^ p.toReal
           ≤ ∑' a : Sin, ENNReal.ofReal (Real.exp θ) ^ p.toReal * ENNReal.ofReal (g' a) := by
-            refine ENNReal.tsum_le_tsum fun a ↦ ?_
+            refine tsum_le_tsum fun a ↦ ?_
             have haK : ‖(a : ℂ)‖ ≤ 10 * R₁ := by
               have := a.2.2; rw [mem_closedBall, dist_zero_right] at this
               linarith only [this, hR₁0]
@@ -136,7 +136,7 @@ theorem approx_values_fin {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ
               (S' ^ p.toReal + ENNReal.ofReal ε ^ p.toReal) := by
             refine mul_le_mul' le_rfl (hsum.trans (add_le_add ?_ ?_))
             · rw [hS'def, seqNorm_rpow hp0 hpt]
-              refine (ENNReal.tsum_mono_subtype (fun z ↦ ENNReal.ofReal (g' z))
+              refine (tsum_mono_subtype (fun z ↦ ENNReal.ofReal (g' z))
                 inter_subset_left).trans (le_of_eq (tsum_congr fun z ↦ ?_))
               rw [hg', ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le]
             · rw [ENNReal.ofReal_rpow_of_nonneg hε.le hq.le]
@@ -587,7 +587,7 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
     rw [h1]
     refine (fockNorm_add_le ν hp _ _).trans ?_
     rw [fockNorm_const_mul, hũE]
-    simp only [enorm_neg, enorm_one, one_mul]
+    simp only [eNorm_neg, eNorm_one, one_mul]
     rw [ENNReal.ofReal_add (by positivity) he₀.le]
     exact add_le_add hfX hE
   have hGmem : MemFock ψ ν p G := ⟨hG, hGnorm.trans_lt ENNReal.ofReal_lt_top⟩

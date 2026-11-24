@@ -656,7 +656,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
         ENNReal.ofReal_tsum_of_nonneg (fun a ↦ by have := hbz0 a; positivity) hcsum
     _ ≤ ∑' a : Z, ENNReal.ofReal (2 * Cp * M + 1) * ENNReal.ofReal
           (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / ρz) ^ m)) := by
-        refine ENNReal.tsum_le_tsum fun a ↦ ?_
+        refine tsum_le_tsum fun a ↦ ?_
         rw [← ENNReal.ofReal_mul (by positivity)]
         apply ENNReal.ofReal_le_ofReal
         have hE := Incl.inv_one_add_pow_le_of_le (hx0 a) hmm'
@@ -714,7 +714,7 @@ theorem IsMultiplierWith.isSampling {φ : ℂ → ℝ} {μ : Measure ℂ} {C R �
   rw [ENNReal.ofReal_mul hC'.le, mul_assoc]
   refine mul_le_mul_right ?_ (ENNReal.ofReal C')
   rw [← ENNReal.tsum_mul_left]
-  refine ENNReal.tsum_le_tsum fun a ↦ ?_
+  refine tsum_le_tsum fun a ↦ ?_
   rw [← ENNReal.ofReal_mul (by positivity)]
   apply ENNReal.ofReal_le_ofReal
   have h1 := Incl.inv_one_add_div_pow_le hA1 (hμ.massRadius_pos z) (hA μ hμ z).1

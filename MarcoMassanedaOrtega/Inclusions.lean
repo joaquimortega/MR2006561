@@ -729,7 +729,7 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
     intro z
     calc ∑' a : Λ, β a z
         ≤ ∑' a : Λ, ENNReal.ofReal (2 ^ m) * ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) :=
-          ENNReal.tsum_le_tsum fun a ↦ hβle a z
+          tsum_le_tsum fun a ↦ hβle a z
       _ = ENNReal.ofReal (2 ^ m) * ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) :=
           ENNReal.tsum_mul_left
       _ ≤ ENNReal.ofReal (2 ^ m) * ENNReal.ofReal C₆ := by
@@ -1069,7 +1069,7 @@ theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight
           ENNReal.ofReal_mul (by positivity)
       _ ≤ _ := by
           gcongr
-          exact ENNReal.le_tsum (f := fun a : Λ ↦ ENNReal.ofReal
+          exact le_tsum (f := fun a : Λ ↦ ENNReal.ofReal
             (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m))) ⟨a, ha⟩
   have hfz : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) =
       ENNReal.ofReal (‖f z * P z‖ * Real.exp (-((1 + ε) * φ z))) *
