@@ -144,7 +144,7 @@ theorem exists_extra_points {S P e : ℕ} {c₀ : ℝ} (hS : 0 < S) (hPe : P + e
     ∃ E : Finset ℂ, E.card = e ∧ (∀ x ∈ E, ‖x‖ ≤ 1) ∧
       (∀ x ∈ E, ∀ x' ∈ E, x ≠ x' → 1 / (2 * S) ≤ dist x x') ∧ ∀ x ∈ E, ∀ f ∈ F, c₀ ≤ dist x f := by
   classical
-  have _ : (0 : ℝ) < S := by exact_mod_cast hS
+  have : (0 : ℝ) < S := by exact_mod_cast hS
   set x : ℕ → ℂ := fun s ↦ (((S + s : ℝ) / (2 * S) : ℝ) : ℂ) with hx
   have hxsep : ∀ s s', s ≠ s' → 1 / (2 * S) ≤ dist (x s) (x s') := by
     intro s s' hne
