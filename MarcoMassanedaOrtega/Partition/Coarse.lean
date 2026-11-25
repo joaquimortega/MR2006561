@@ -183,9 +183,13 @@ theorem exists_strip_bottom {ν : Measure ℂ} (him : ∀ y : ℝ, ν {w | w.im 
 
 /-- The state of the spiral: the rectangle `[x₁, x₂) × [y₁, y₂)` built so far. -/
 structure CRect where
+  /-- The left side. -/
   x₁ : ℝ
+  /-- The right side. -/
   x₂ : ℝ
+  /-- The bottom side. -/
   y₁ : ℝ
+  /-- The top side. -/
   y₂ : ℝ
 
 namespace CRect

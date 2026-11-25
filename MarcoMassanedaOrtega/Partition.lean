@@ -44,9 +44,13 @@ namespace MMO
 /-- An axis-parallel rectangle, given by its sides; its set is the half-open
 `[x₁, x₂) × [y₁, y₂)`. -/
 structure Box where
+  /-- The left side. -/
   x₁ : ℝ
+  /-- The right side. -/
   x₂ : ℝ
+  /-- The bottom side. -/
   y₁ : ℝ
+  /-- The top side. -/
   y₂ : ℝ
 
 namespace Box
