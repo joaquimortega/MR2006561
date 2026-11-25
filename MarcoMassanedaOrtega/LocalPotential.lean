@@ -184,6 +184,15 @@ theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {
       refine tsum_eq_zero_iff.2 fun a ↦ ?_
       rw [(hx a).2 (h a a.2), ENNReal.zero_rpow_of_pos ht]
 
+/-- `seqNorm` only depends on the values on `Λ`. -/
+theorem seqNorm_congr {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {v w : ℂ → ℂ}
+    (h : ∀ a ∈ Λ, v a = w a) : seqNorm φ p Λ v = seqNorm φ p Λ w := by
+  unfold seqNorm
+  split_ifs
+  · exact iSup_congr fun a ↦ iSup_congr fun ha ↦ by rw [h a ha]
+  · congr 1
+    exact tsum_congr fun a ↦ by rw [h a a.2]
+
 /-- Homogeneity of `seqNorm` (`p ≠ 0`). -/
 theorem seqNorm_const_mul {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (Λ : Set ℂ) (c : ℂ) (v : ℂ → ℂ) :
     seqNorm φ p Λ (fun z ↦ c * v z) = ‖c‖ₑ * seqNorm φ p Λ v := by
@@ -250,6 +259,64 @@ theorem abs_localPotential_sub_le (Cd : ℝ≥0) :
     exact ENNReal.ofReal_le_ofReal (le_max_left _ _)
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) h3
 
+/-- The far part of the estimate for `localPotential`: `|log|w - η| - log|x - η|| ≤ 2u` for
+`η` outside `D(x, L)`, where `|w - x| = t = u L`. -/
+private theorem lintegral_abs_log_far_le {μ : Measure ℂ} {B : Set ℂ} {x w : ℂ} {t L u : ℝ}
+    (hL0 : 0 < L) (h2tL : 2 * t ≤ L) (htL : t = u * L) (hdist : dist w x = t) (hu0 : 0 < u) :
+    ∫⁻ η in B \ ball x L, ENNReal.ofReal |Real.log ‖w - η‖ - Real.log ‖x - η‖| ∂μ ≤
+      ENNReal.ofReal (2 * u) * μ B := by
+  calc ∫⁻ η in B \ ball x L, ENNReal.ofReal |Real.log ‖w - η‖ - Real.log ‖x - η‖| ∂μ
+      ≤ ∫⁻ _ in B \ ball x L, ENNReal.ofReal (2 * u) ∂μ := by
+        refine setLIntegral_mono measurable_const fun η hη ↦ ENNReal.ofReal_le_ofReal ?_
+        have hxη : L ≤ ‖x - η‖ := by
+          have := hη.2; rw [mem_ball, not_lt, dist_comm, dist_eq_norm] at this; exact this
+        have hb : 0 < ‖x - η‖ := hL0.trans_le hxη
+        have hab : |‖w - η‖ - ‖x - η‖| ≤ t := by
+          rw [← hdist, dist_eq_norm]
+          calc |‖w - η‖ - ‖x - η‖| ≤ ‖(w - η) - (x - η)‖ := abs_norm_sub_norm_le _ _
+            _ = ‖w - x‖ := by congr 1; ring
+        refine (abs_log_sub_log_le_of_two_mul_le hb hab (h2tL.trans hxη)).trans ?_
+        rw [div_le_iff₀ hb, htL]
+        nlinarith
+    _ = ENNReal.ofReal (2 * u) * μ (B \ ball x L) := setLIntegral_const _ _
+    _ ≤ ENNReal.ofReal (2 * u) * μ B := by gcongr; exact sdiff_subset
+
+/-- The final arithmetic of the Hölder estimate for `localPotential`. -/
+private theorem localPotential_total {μ : Measure ℂ} {B : Set ℂ} {A C₀ γ s u : ℝ}
+    (hC₀ : 0 < C₀) (hA : 0 < A) (hγ1 : γ ≤ 1) (hs0 : 0 < s) (hs4 : s ≤ 1 / 4)
+    (hu : u = Real.sqrt s) (hBfin : μ B ≠ ∞) :
+    ENNReal.ofReal C₀ * ENNReal.ofReal (2 * A * u ^ γ) + ENNReal.ofReal (2 * u) * μ B ≤
+      ENNReal.ofReal (max 2 (2 * A * C₀) * (1 + (μ B).toReal) * s ^ (γ / 2)) := by
+  have hu0 : 0 < u := by rw [hu]; exact Real.sqrt_pos.2 hs0
+  have hus : u ^ γ = s ^ (γ / 2) := by
+    rw [hu, Real.sqrt_eq_rpow, ← Real.rpow_mul hs0.le]; ring_nf
+  have hu1 : u ≤ s ^ (γ / 2) := by
+    rw [show u = s ^ (1 / 2 : ℝ) by rw [hu, Real.sqrt_eq_rpow]]
+    exact Real.rpow_le_rpow_of_exponent_ge hs0 (by linarith) (by linarith)
+  rw [← ENNReal.ofReal_mul hC₀.le, ← ENNReal.ofReal_toReal hBfin,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  apply ENNReal.ofReal_le_ofReal
+  rw [hus]
+  set m := max 2 (2 * A * C₀)
+  have hm1 : 2 ≤ m := le_max_left _ _
+  have hm2 : 2 * A * C₀ ≤ m := le_max_right _ _
+  set μB := (μ B).toReal
+  have hμB : 0 ≤ μB := ENNReal.toReal_nonneg
+  set X := s ^ (γ / 2)
+  have hsp : 0 ≤ X := by positivity
+  have e1 : C₀ * (2 * A * X) ≤ m * X := by
+    calc C₀ * (2 * A * X) = (2 * A * C₀) * X := by ring
+      _ ≤ m * X := mul_le_mul_of_nonneg_right hm2 hsp
+  have e2 : 2 * u * μB ≤ m * μB * X := by
+    calc 2 * u * μB ≤ 2 * X * μB :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu1 (by norm_num)) hμB
+      _ = 2 * (μB * X) := by ring
+      _ ≤ m * (μB * X) := mul_le_mul_of_nonneg_right hm1 (mul_nonneg hμB hsp)
+      _ = m * μB * X := by ring
+  rw [ENNReal.toReal_ofReal hμB]
+  calc C₀ * (2 * A * X) + 2 * u * μB ≤ m * X + m * μB * X := add_le_add e1 e2
+    _ = m * (1 + μB) * X := by ring
+
 /-- **Hölder modulus of continuity of the local potential at scale `ρ`**: for `|w - x| ≤ ρ(x)/4`,
 `|p_{z,R}(w) - p_{z,R}(x)| ≤ C (1 + μ(D(z,R))) (|w - x|/ρ(x))^κ`, with `C, κ` depending only on
 `Cd`. -/
@@ -286,23 +353,7 @@ theorem abs_localPotential_sub_le_rpow (Cd : ℝ≥0) :
   have htL : t = u * L := by rw [hL, ← mul_assoc, huu, hs, div_mul_cancel₀ _ hρ.ne']
   have h2tL : 2 * t ≤ L := by rw [htL]; nlinarith
   -- the far part
-  have hfar : ∫⁻ η in B \ ball x L, ENNReal.ofReal |Real.log ‖w - η‖ - Real.log ‖x - η‖| ∂μ ≤
-      ENNReal.ofReal (2 * u) * μ B := by
-    calc ∫⁻ η in B \ ball x L, ENNReal.ofReal |Real.log ‖w - η‖ - Real.log ‖x - η‖| ∂μ
-        ≤ ∫⁻ _ in B \ ball x L, ENNReal.ofReal (2 * u) ∂μ := by
-          refine setLIntegral_mono measurable_const fun η hη ↦ ENNReal.ofReal_le_ofReal ?_
-          have hxη : L ≤ ‖x - η‖ := by
-            have := hη.2; rw [mem_ball, not_lt, dist_comm, dist_eq_norm] at this; exact this
-          have hb : 0 < ‖x - η‖ := hL0.trans_le hxη
-          have hab : |‖w - η‖ - ‖x - η‖| ≤ t := by
-            rw [ht, dist_eq_norm]
-            calc |‖w - η‖ - ‖x - η‖| ≤ ‖(w - η) - (x - η)‖ := abs_norm_sub_norm_le _ _
-              _ = ‖w - x‖ := by congr 1; ring
-          refine (abs_log_sub_log_le_of_two_mul_le hb hab (h2tL.trans hxη)).trans ?_
-          rw [div_le_iff₀ hb, htL]
-          nlinarith
-      _ = ENNReal.ofReal (2 * u) * μ (B \ ball x L) := setLIntegral_const _ _
-      _ ≤ ENNReal.ofReal (2 * u) * μ B := by gcongr; exact sdiff_subset
+  have hfar := lintegral_abs_log_far_le (μ := μ) (B := B) hL0 h2tL htL ht.symm hu0
   -- the near part
   set S := L + t with hS
   have hSρ : S ≤ 2 * u * ρ := by rw [hS, hL]; nlinarith
@@ -336,35 +387,7 @@ theorem abs_localPotential_sub_le_rpow (Cd : ℝ≥0) :
   have htot : ∫⁻ η in B, ENNReal.ofReal |Real.log ‖w - η‖ - Real.log ‖x - η‖| ∂μ ≤
       ENNReal.ofReal (max 2 (2 * A * C₀) * (1 + (μ B).toReal) * s ^ (γ / 2)) := by
     rw [← lintegral_inter_add_sdiff _ B (measurableSet_ball (x := x) (ε := L))]
-    refine (add_le_add hnear' hfar).trans ?_
-    have hus : u ^ γ = s ^ (γ / 2) := by
-      rw [hu, Real.sqrt_eq_rpow, ← Real.rpow_mul hs0.le]; ring_nf
-    have hu1 : u ≤ s ^ (γ / 2) := by
-      rw [show u = s ^ (1 / 2 : ℝ) by rw [hu, Real.sqrt_eq_rpow]]
-      exact Real.rpow_le_rpow_of_exponent_ge hs0 (by linarith) (by linarith)
-    rw [← ENNReal.ofReal_mul hC₀.le, ← ENNReal.ofReal_toReal hBfin,
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
-    apply ENNReal.ofReal_le_ofReal
-    rw [hus]
-    set m := max 2 (2 * A * C₀)
-    have hm1 : 2 ≤ m := le_max_left _ _
-    have hm2 : 2 * A * C₀ ≤ m := le_max_right _ _
-    set μB := (μ B).toReal
-    have hμB : 0 ≤ μB := ENNReal.toReal_nonneg
-    set X := s ^ (γ / 2)
-    have hsp : 0 ≤ X := by positivity
-    have e1 : C₀ * (2 * A * X) ≤ m * X := by
-      calc C₀ * (2 * A * X) = (2 * A * C₀) * X := by ring
-        _ ≤ m * X := mul_le_mul_of_nonneg_right hm2 hsp
-    have e2 : 2 * u * μB ≤ m * μB * X := by
-      calc 2 * u * μB ≤ 2 * X * μB :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu1 (by norm_num)) hμB
-        _ = 2 * (μB * X) := by ring
-        _ ≤ m * (μB * X) := mul_le_mul_of_nonneg_right hm1 (mul_nonneg hμB hsp)
-        _ = m * μB * X := by ring
-    rw [ENNReal.toReal_ofReal hμB]
-    calc C₀ * (2 * A * X) + 2 * u * μB ≤ m * X + m * μB * X := add_le_add e1 e2
-      _ = m * (1 + μB) * X := by ring
+    exact (add_le_add hnear' hfar).trans (localPotential_total hC₀ hA hγ1 hs0 hs4 hu hBfin)
   refine (abs_localPotential_sub_le_lintegral hμ z R x w).trans ?_
   rw [mul_assoc, mul_assoc]
   gcongr

@@ -30,7 +30,7 @@ namespace MMO
 
 /-- **Division by finitely many zeros**: an entire function vanishing on a finite set `S` is
 `Π_{σ ∈ S} (z - σ)` times an entire function. -/
-private theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F) (S : Finset ℂ)
+theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F) (S : Finset ℂ)
     (hS : ∀ σ ∈ S, F σ = 0) :
     ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = (∏ σ ∈ S, (z - σ)) * Q z := by
   induction S using Finset.induction_on generalizing F with
@@ -175,6 +175,116 @@ private theorem peak_geom (Cd : ℝ≥0) (R δ r : ℝ) (m : ℕ) (hR : 0 < R) (
           _ ≤ K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖ := by gcongr
 
 
+/-- Off the finite set `S`, the upper bound for `‖Q z / Q η‖ (1 + |z - η|/s)^m` (first half of
+`peak_of_multiplier`). -/
+private theorem peak_of_multiplier_off {Cd : ℝ≥0} {ν : Measure ℂ} {ψ : ℂ → ℝ}
+    {C δ r K : ℝ} {m : ℕ} {h : ℂ → ℂ} {R : ℝ} (hC : 0 < C) (hδ : 0 < δ) (hr : 0 < r)
+    (hK : 0 < K) (hν : IsDoublingMeasure ν Cd) (hh : IsMultiplierWith ψ ν C R δ h) {η : ℂ}
+    {S : Finset ℂ} {Q : ℂ → ℂ}
+    (hnormh : ∀ z, ‖h z‖ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖) (hQη0 : 0 < ‖Q η‖)
+    (hQη_ge : C⁻¹ * Real.exp (ψ η) * δ / (r * massRadius ν η) ^ m ≤ ‖Q η‖)
+    (hgeom' : ∀ z, infDist z {w | h w = 0} * massRadius ν η ^ m *
+      (1 + dist z η / massRadius ν η) ^ m ≤ K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖)
+    (z : ℂ) (hz : z ∉ (S : Set ℂ)) :
+    ‖Q z / Q η‖ * (1 + dist z η / massRadius ν η) ^ m ≤
+      C * C * K * r ^ m / δ * Real.exp (ψ z - ψ η) := by
+  have hρ := hν.massRadius_pos
+  set s := massRadius ν η
+  have hs : 0 < s := hρ η
+  have hs' : s ≠ 0 := hs.ne'
+  set Z := {w | h w = 0}
+  have hPiz : 0 < ∏ σ ∈ S, ‖z - σ‖ := Finset.prod_pos fun σ hσ ↦
+    norm_pos_iff.2 (sub_ne_zero.2 fun e ↦ hz (e ▸ hσ))
+  have hρz := hρ z
+  have hQz : ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m ≤ C * Real.exp (ψ z) * K := by
+    have h2 := hh.norm_le z
+    rw [hnormh z] at h2
+    refine le_of_mul_le_mul_right ?_ (mul_pos hPiz hρz)
+    calc ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m * ((∏ σ ∈ S, ‖z - σ‖) * massRadius ν z)
+        = ((∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖) * massRadius ν z *
+            ((1 + dist z η / s) ^ m * s ^ m) := by ring
+      _ ≤ C * (Real.exp (ψ z) * (infDist z Z / massRadius ν z)) * massRadius ν z *
+            ((1 + dist z η / s) ^ m * s ^ m) := by gcongr
+      _ = C * Real.exp (ψ z) * (infDist z Z * s ^ m * (1 + dist z η / s) ^ m) := by
+          field_simp
+      _ ≤ C * Real.exp (ψ z) * (K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖) :=
+          mul_le_mul_of_nonneg_left (hgeom' z) (by positivity)
+      _ = C * Real.exp (ψ z) * K * ((∏ σ ∈ S, ‖z - σ‖) * massRadius ν z) := by ring
+  rw [norm_div, Real.exp_sub, div_mul_eq_mul_div, div_le_iff₀ hQη0]
+  calc ‖Q z‖ * (1 + dist z η / s) ^ m
+      = ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m / s ^ m := by field_simp
+    _ ≤ C * Real.exp (ψ z) * K / s ^ m := by gcongr
+    _ = C * C * K * r ^ m / δ * (Real.exp (ψ z) / Real.exp (ψ η)) *
+          (C⁻¹ * Real.exp (ψ η) * δ / (r * s) ^ m) := by
+        rw [mul_pow]
+        field_simp
+    _ ≤ C * C * K * r ^ m / δ * (Real.exp (ψ z) / Real.exp (ψ η)) * ‖Q η‖ := by
+        gcongr
+
+/-- Near `η`, the lower bound for `‖Q z / Q η‖` (second half of `peak_of_multiplier`). -/
+private theorem peak_of_multiplier_lower {Cd : ℝ≥0} {ν : Measure ℂ} {ψ : ℂ → ℝ}
+    {C R δ r : ℝ} {m : ℕ} {h : ℂ → ℂ} (hC : 0 < C) (hR : 0 < R) (hδ : 0 < δ) (hr : 0 < r)
+    (hν : IsDoublingMeasure ν Cd) (hh : IsMultiplierWith ψ ν C R δ h) {η : ℂ} {S : Finset ℂ}
+    {Q : ℂ → ℂ} (hS : S.card = m)
+    (hSZ : ∀ σ ∈ S, h σ = 0 ∧ dist σ η ≤ r * massRadius ν η)
+    (hZη : ∀ σ ∈ {w | h w = 0}, δ * massRadius ν η ≤ dist σ η)
+    (hZne : {w | h w = 0}.Nonempty)
+    (hnormh : ∀ z, ‖h z‖ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖) (hQη0 : 0 < ‖Q η‖)
+    (hQη_le : ‖Q η‖ ≤ C * Real.exp (ψ η) * R / (δ * massRadius ν η) ^ m)
+    (z : ℂ) (hz : dist z η < δ / 2 * massRadius ν η) :
+    C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
+      Real.exp (ψ z - ψ η) ≤ ‖Q z / Q η‖ := by
+  have hρ := hν.massRadius_pos
+  set s := massRadius ν η
+  have hs : 0 < s := hρ η
+  have hs' : s ≠ 0 := hs.ne'
+  set Z := {w | h w = 0}
+  have hρz := hρ z
+  have hez := Real.exp_pos (ψ z)
+  have hzZ : ∀ σ ∈ Z, δ / 2 * s ≤ dist z σ := fun σ hσ ↦ by
+    have h1 := hZη σ hσ
+    have h2 := dist_triangle σ z η
+    rw [dist_comm σ z] at h2
+    linarith
+  have hdz : δ / 2 * s ≤ infDist z Z := (le_infDist hZne).2 hzZ
+  have hρz_le : massRadius ν z ≤ (1 + δ / 2) * s := by
+    have := massRadius_le_add_dist ν z η
+    linarith
+  have hPiz_le : ∏ σ ∈ S, ‖z - σ‖ ≤ ((δ / 2 + r) * s) ^ m := by
+    rw [← hS, ← Finset.prod_const]
+    refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun σ hσ ↦ ?_
+    rw [← dist_eq_norm]
+    have h1 := dist_triangle z η σ
+    have h2 := (hSZ σ hσ).2
+    rw [dist_comm η σ] at h1
+    linarith
+  have hhz : C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) ≤ ‖h z‖ := by
+    calc C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2))
+        = C⁻¹ * (Real.exp (ψ z) * (δ / 2 * s / ((1 + δ / 2) * s))) := by
+          field_simp
+      _ ≤ C⁻¹ * (Real.exp (ψ z) * (infDist z Z / massRadius ν z)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+            (div_le_div₀ infDist_nonneg hdz hρz hρz_le) hez.le) (by positivity)
+      _ ≤ ‖h z‖ := hh.le_norm z
+  have hQz : C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) / ((δ / 2 + r) * s) ^ m ≤
+      ‖Q z‖ := by
+    rw [div_le_iff₀ (by positivity)]
+    calc C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) ≤ ‖h z‖ := hhz
+      _ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖ := hnormh z
+      _ ≤ ((δ / 2 + r) * s) ^ m * ‖Q z‖ := mul_le_mul_of_nonneg_right hPiz_le (norm_nonneg _)
+      _ = ‖Q z‖ * ((δ / 2 + r) * s) ^ m := mul_comm _ _
+  change _ ≤ ‖Q z / Q η‖
+  rw [norm_div, le_div_iff₀ hQη0, Real.exp_sub]
+  calc C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
+        (Real.exp (ψ z) / Real.exp (ψ η)) * ‖Q η‖
+      ≤ C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
+        (Real.exp (ψ z) / Real.exp (ψ η)) * (C * Real.exp (ψ η) * R / (δ * s) ^ m) := by
+        gcongr
+    _ = C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) / ((δ / 2 + r) * s) ^ m := by
+        rw [div_pow, mul_pow, mul_pow]
+        field_simp
+    _ ≤ ‖Q z‖ := hQz
+
 /-- **Peak functions from a multiplier** (single scale): if `h` is a multiplier for `ψ` (at the
 scale `ρ_ν`) not vanishing at `η`, with `Z(h) ∪ {η}` separated, and `S` consists of `m` zeros
 of `h` within `r ρ(η)` of `η`, then `P = (h/Π_{σ∈S}(z - σ)) / (same at η)` satisfies
@@ -250,36 +360,8 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
   have hgeom' := hgeom ν hν Z η hh.separated (fun z ↦ hh.dense z) S hS
     (fun σ hσ ↦ hSZ σ hσ)
   refine ⟨fun z ↦ Q z / Q η, hQd.div_const _, div_self hQη, ?_, ?_⟩
-  · have hoff : ∀ z ∉ (S : Set ℂ), ‖Q z / Q η‖ * (1 + dist z η / s) ^ m ≤
-        C * C * K * r ^ m / δ * Real.exp (ψ z - ψ η) := by
-      intro z hz
-      have hPiz : 0 < ∏ σ ∈ S, ‖z - σ‖ := Finset.prod_pos fun σ hσ ↦
-        norm_pos_iff.2 (sub_ne_zero.2 fun e ↦ hz (e ▸ hσ))
-      have hρz := hρ z
-      have hQz : ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m ≤ C * Real.exp (ψ z) * K := by
-        have h2 := hh.norm_le z
-        rw [hnormh z] at h2
-        refine le_of_mul_le_mul_right ?_ (mul_pos hPiz hρz)
-        calc ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m * ((∏ σ ∈ S, ‖z - σ‖) * massRadius ν z)
-            = ((∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖) * massRadius ν z *
-                ((1 + dist z η / s) ^ m * s ^ m) := by ring
-          _ ≤ C * (Real.exp (ψ z) * (infDist z Z / massRadius ν z)) * massRadius ν z *
-                ((1 + dist z η / s) ^ m * s ^ m) := by gcongr
-          _ = C * Real.exp (ψ z) * (infDist z Z * s ^ m * (1 + dist z η / s) ^ m) := by
-              field_simp
-          _ ≤ C * Real.exp (ψ z) * (K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖) :=
-              mul_le_mul_of_nonneg_left (hgeom' z) (by positivity)
-          _ = C * Real.exp (ψ z) * K * ((∏ σ ∈ S, ‖z - σ‖) * massRadius ν z) := by ring
-      rw [norm_div, Real.exp_sub, div_mul_eq_mul_div, div_le_iff₀ hQη0]
-      calc ‖Q z‖ * (1 + dist z η / s) ^ m
-          = ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m / s ^ m := by field_simp
-        _ ≤ C * Real.exp (ψ z) * K / s ^ m := by gcongr
-        _ = C * C * K * r ^ m / δ * (Real.exp (ψ z) / Real.exp (ψ η)) *
-              (C⁻¹ * Real.exp (ψ η) * δ / (r * s) ^ m) := by
-            rw [mul_pow]
-            field_simp
-        _ ≤ C * C * K * r ^ m / δ * (Real.exp (ψ z) / Real.exp (ψ η)) * ‖Q η‖ := by
-            gcongr
+  · have hoff := fun z hz ↦
+      peak_of_multiplier_off hC hδ hr hK hν hh hnormh hQη0 hQη_ge hgeom' z hz
     have hPc : Continuous fun z ↦ Q z / Q η := (hQd.div_const _).continuous
     intro z
     exact M09.le_of_forall_notMem_countable
@@ -290,51 +372,8 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
       (continuous_const.mul (Real.continuous_exp.comp (hψ.sub continuous_const)))
       S.countable_toSet hoff z
   · intro z hz
-    have hρz := hρ z
-    have hez := Real.exp_pos (ψ z)
-    have hzZ : ∀ σ ∈ Z, δ / 2 * s ≤ dist z σ := fun σ hσ ↦ by
-      have h1 := hZη σ hσ
-      have h2 := dist_triangle σ z η
-      rw [dist_comm σ z] at h2
-      linarith
-    have hdz : δ / 2 * s ≤ infDist z Z := (le_infDist hZne).2 hzZ
-    have hρz_le : massRadius ν z ≤ (1 + δ / 2) * s := by
-      have := massRadius_le_add_dist ν z η
-      linarith
-    have hPiz_le : ∏ σ ∈ S, ‖z - σ‖ ≤ ((δ / 2 + r) * s) ^ m := by
-      rw [← hS, ← Finset.prod_const]
-      refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun σ hσ ↦ ?_
-      rw [← dist_eq_norm]
-      have h1 := dist_triangle z η σ
-      have h2 := (hSZ σ hσ).2
-      rw [dist_comm η σ] at h1
-      linarith
-    have hhz : C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) ≤ ‖h z‖ := by
-      calc C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2))
-          = C⁻¹ * (Real.exp (ψ z) * (δ / 2 * s / ((1 + δ / 2) * s))) := by
-            field_simp
-        _ ≤ C⁻¹ * (Real.exp (ψ z) * (infDist z Z / massRadius ν z)) :=
-            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-              (div_le_div₀ infDist_nonneg hdz hρz hρz_le) hez.le) (by positivity)
-        _ ≤ ‖h z‖ := hh.le_norm z
-    have hQz : C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) / ((δ / 2 + r) * s) ^ m ≤
-        ‖Q z‖ := by
-      rw [div_le_iff₀ (by positivity)]
-      calc C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) ≤ ‖h z‖ := hhz
-        _ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖ := hnormh z
-        _ ≤ ((δ / 2 + r) * s) ^ m * ‖Q z‖ := mul_le_mul_of_nonneg_right hPiz_le (norm_nonneg _)
-        _ = ‖Q z‖ * ((δ / 2 + r) * s) ^ m := mul_comm _ _
     change _ ≤ ‖Q z / Q η‖
-    rw [norm_div, le_div_iff₀ hQη0, Real.exp_sub]
-    calc C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
-          (Real.exp (ψ z) / Real.exp (ψ η)) * ‖Q η‖
-        ≤ C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
-          (Real.exp (ψ z) / Real.exp (ψ η)) * (C * Real.exp (ψ η) * R / (δ * s) ^ m) := by
-          gcongr
-      _ = C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) / ((δ / 2 + r) * s) ^ m := by
-          rw [div_pow, mul_pow, mul_pow]
-          field_simp
-      _ ≤ ‖Q z‖ := hQz
+    exact peak_of_multiplier_lower hC hR hδ hr hν hh hS hSZ hZη hZne hnormh hQη0 hQη_le z hz
 
 
 /-! ## Theorem 18, Lemma 21 and Remark 6 -/
@@ -437,6 +476,81 @@ theorem theorem18 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       ≤ C * Real.exp (ε * (φ z - φ η)) * (2 * (1 + q) ^ m) := by gcongr
     _ = 2 * C * Real.exp (ε * (φ z - φ η)) * (1 + q) ^ m := by ring
 
+/-- The `F^p_φ` norm of the peak function of `remark6_uniform` is at most `1`
+(norm estimate step). -/
+private theorem remark6_uniform_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc : Continuous φ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {z : ℂ} {M : ℕ} {f : ℂ → ℂ} (hfd : Differentiable ℂ f)
+    {c₀ CP Cσ' : ℝ} (hc₀ : 0 < c₀) (hCP : 0 < CP) (hCσ' : 1 ≤ Cσ') (hc₀CP : c₀ * CP * Cσ' = 1)
+    (hc₀CP1 : c₀ * CP ≤ 1)
+    (hfb : ∀ ζ, ‖f ζ‖ * Real.exp (-φ ζ) ≤ c₀ * CP * ((1 + qdist μ z ζ) ^ M)⁻¹)
+    (hqb : ∀ ζ, ((1 + qdist μ z ζ) ^ M)⁻¹ ≤ 1)
+    (hσM : ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) ≤
+      ENNReal.ofReal Cσ') :
+    fockNorm φ μ p f ≤ 1 := by
+  by_cases hpt : p = ∞
+  · simp only [fockNorm, hpt, ↓reduceIte]
+    refine iSup_le fun ζ ↦ ?_
+    rw [← ENNReal.ofReal_one]
+    refine ENNReal.ofReal_le_ofReal ((hfb ζ).trans ?_)
+    calc c₀ * CP * ((1 + qdist μ z ζ) ^ M)⁻¹ ≤ c₀ * CP * 1 :=
+          mul_le_mul_of_nonneg_left (hqb ζ) (by positivity)
+      _ ≤ 1 := by linarith
+  · simp only [fockNorm, hpt, ↓reduceIte]
+    have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
+    have hp1 : 1 ≤ p.toReal := by
+      have := ENNReal.toReal_mono hpt hp
+      rwa [ENNReal.toReal_one] at this
+    have hp0' : 0 < p.toReal := by linarith
+    have hmeas : AEStronglyMeasurable (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ))
+        (sigmaMeasure μ) :=
+      (hfd.continuous.mul (continuous_ofReal.comp
+        (Real.continuous_exp.comp hφc.neg))).aestronglyMeasurable
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hmeas]
+    have hpt' : ∀ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ≤
+        ENNReal.ofReal (c₀ * CP) ^ p.toReal *
+          ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) := by
+      intro ζ
+      have hq0 : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg (massRadius_nonneg μ z)
+      rw [Real.rpow_neg (by linarith), Real.rpow_natCast]
+      have h1 : ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ≤ ENNReal.ofReal (c₀ * CP) *
+          ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹) := by
+        rw [← ofReal_norm, norm_mul, Complex.norm_real,
+          Real.norm_of_nonneg (Real.exp_pos _).le, ← ENNReal.ofReal_mul (by positivity)]
+        exact ENNReal.ofReal_le_ofReal (hfb ζ)
+      calc ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal
+          ≤ (ENNReal.ofReal (c₀ * CP) * ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹)) ^
+              p.toReal := ENNReal.rpow_le_rpow h1 hp0'.le
+        _ = ENNReal.ofReal (c₀ * CP) ^ p.toReal *
+              ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹) ^ p.toReal :=
+            ENNReal.mul_rpow_of_nonneg _ _ hp0'.le
+        _ ≤ ENNReal.ofReal (c₀ * CP) ^ p.toReal *
+              ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹) := by
+            gcongr
+            exact ENNReal.rpow_le_self_of_le_one (ENNReal.ofReal_le_one.2 (hqb ζ)) hp1
+    calc (∫⁻ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ∂(sigmaMeasure μ)) ^ (1 / p.toReal)
+        ≤ (ENNReal.ofReal (c₀ * CP) ^ p.toReal * ENNReal.ofReal Cσ') ^ (1 / p.toReal) := by
+          gcongr
+          calc ∫⁻ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ∂(sigmaMeasure μ)
+              ≤ ∫⁻ ζ, ENNReal.ofReal (c₀ * CP) ^ p.toReal *
+                  ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) :=
+                lintegral_mono hpt'
+            _ = ENNReal.ofReal (c₀ * CP) ^ p.toReal *
+                  ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) :=
+                lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp0'.le
+                  ENNReal.ofReal_ne_top)
+            _ ≤ ENNReal.ofReal (c₀ * CP) ^ p.toReal * ENNReal.ofReal Cσ' := by
+                gcongr
+      _ = ENNReal.ofReal (c₀ * CP) * ENNReal.ofReal Cσ' ^ (1 / p.toReal) := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+            mul_one_div_cancel hp0'.ne', ENNReal.rpow_one]
+      _ ≤ ENNReal.ofReal (c₀ * CP) * ENNReal.ofReal Cσ' ^ (1 : ℝ) := by
+          gcongr
+          · exact ENNReal.one_le_ofReal.2 hCσ'
+          · rw [div_le_one hp0']
+            exact hp1
+      _ = 1 := by
+          rw [ENNReal.rpow_one, ← ENNReal.ofReal_mul (by positivity), hc₀CP, ENNReal.ofReal_one]
+
 /-- **Lemma 21 and Remark 6, uniform form**: one constant `C = C(Cd)` for all doubling weights
 with constant `Cd`, all `p ∈ [1, ∞]` and all `z`. -/
 theorem remark6_uniform (Cd : ℝ≥0) :
@@ -492,71 +606,9 @@ theorem remark6_uniform (Cd : ℝ≥0) :
   have hc₀CP1 : c₀ * CP ≤ 1 := by
     have : c₀ * CP * 1 ≤ c₀ * CP * Cσ' := mul_le_mul_of_nonneg_left hCσ' (by positivity)
     linarith
-  have hnorm : fockNorm φ μ p f ≤ 1 := by
-    by_cases hpt : p = ∞
-    · simp only [fockNorm, hpt, ↓reduceIte]
-      refine iSup_le fun ζ ↦ ?_
-      rw [← ENNReal.ofReal_one]
-      refine ENNReal.ofReal_le_ofReal ((hfb ζ).trans ?_)
-      calc c₀ * CP * ((1 + qdist μ z ζ) ^ M)⁻¹ ≤ c₀ * CP * 1 :=
-            mul_le_mul_of_nonneg_left (hqb ζ) (by positivity)
-        _ ≤ 1 := by linarith
-    · simp only [fockNorm, hpt, ↓reduceIte]
-      have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
-      have hp1 : 1 ≤ p.toReal := by
-        have := ENNReal.toReal_mono hpt hp
-        rwa [ENNReal.toReal_one] at this
-      have hp0' : 0 < p.toReal := by linarith
-      have hmeas : AEStronglyMeasurable (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ))
-          (sigmaMeasure μ) :=
-        (hfd.continuous.mul (continuous_ofReal.comp
-          (Real.continuous_exp.comp hφc.neg))).aestronglyMeasurable
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hmeas]
-      have hpt' : ∀ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ≤
-          ENNReal.ofReal (c₀ * CP) ^ p.toReal *
-            ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) := by
-        intro ζ
-        have hq0 : 0 ≤ qdist μ z ζ := div_nonneg dist_nonneg (massRadius_nonneg μ z)
-        rw [Real.rpow_neg (by linarith), Real.rpow_natCast]
-        have h1 : ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ≤ ENNReal.ofReal (c₀ * CP) *
-            ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹) := by
-          rw [← ofReal_norm, norm_mul, Complex.norm_real,
-            Real.norm_of_nonneg (Real.exp_pos _).le, ← ENNReal.ofReal_mul (by positivity)]
-          exact ENNReal.ofReal_le_ofReal (hfb ζ)
-        calc ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal
-            ≤ (ENNReal.ofReal (c₀ * CP) * ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹)) ^
-                p.toReal := ENNReal.rpow_le_rpow h1 hp0'.le
-          _ = ENNReal.ofReal (c₀ * CP) ^ p.toReal *
-                ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹) ^ p.toReal :=
-              ENNReal.mul_rpow_of_nonneg _ _ hp0'.le
-          _ ≤ ENNReal.ofReal (c₀ * CP) ^ p.toReal *
-                ENNReal.ofReal (((1 + qdist μ z ζ) ^ M)⁻¹) := by
-              gcongr
-              exact ENNReal.rpow_le_self_of_le_one (ENNReal.ofReal_le_one.2 (hqb ζ)) hp1
-      calc (∫⁻ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ∂(sigmaMeasure μ)) ^ (1 / p.toReal)
-          ≤ (ENNReal.ofReal (c₀ * CP) ^ p.toReal * ENNReal.ofReal Cσ') ^ (1 / p.toReal) := by
-            gcongr
-            calc ∫⁻ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ p.toReal ∂(sigmaMeasure μ)
-                ≤ ∫⁻ ζ, ENNReal.ofReal (c₀ * CP) ^ p.toReal *
-                    ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) :=
-                  lintegral_mono hpt'
-              _ = ENNReal.ofReal (c₀ * CP) ^ p.toReal *
-                    ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) :=
-                  lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp0'.le
-                    ENNReal.ofReal_ne_top)
-              _ ≤ ENNReal.ofReal (c₀ * CP) ^ p.toReal * ENNReal.ofReal Cσ' := by
-                  gcongr
-                  exact ((hσM μ hμ z).1).trans (ENNReal.ofReal_le_ofReal (le_max_right _ _))
-        _ = ENNReal.ofReal (c₀ * CP) * ENNReal.ofReal Cσ' ^ (1 / p.toReal) := by
-            rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-              mul_one_div_cancel hp0'.ne', ENNReal.rpow_one]
-        _ ≤ ENNReal.ofReal (c₀ * CP) * ENNReal.ofReal Cσ' ^ (1 : ℝ) := by
-            gcongr
-            · exact ENNReal.one_le_ofReal.2 hCσ'
-            · rw [div_le_one hp0']
-              exact hp1
-        _ = 1 := by
-            rw [ENNReal.rpow_one, ← ENNReal.ofReal_mul (by positivity), hc₀CP, ENNReal.ofReal_one]
+  have hnorm : fockNorm φ μ p f ≤ 1 :=
+    remark6_uniform_norm_le hφc hp hfd hc₀ hCP hCσ' hc₀CP hc₀CP1 hfb hqb
+      (((hσM μ hμ z).1).trans (ENNReal.ofReal_le_ofReal (le_max_right _ _)))
   refine ⟨f, ⟨hfd, hnorm.trans_lt ENNReal.one_lt_top⟩, hnorm, ?_⟩
   rw [hnf, hPz, norm_one, mul_one]
   refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le

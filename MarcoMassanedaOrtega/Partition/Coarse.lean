@@ -358,6 +358,119 @@ theorem exists_step {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure �
 
 end CRect
 
+/-- Every side of the spiral moves outwards by at least `S/2` once every four steps. -/
+private theorem exists_coarse_partition_growth {S : ℝ} {Q : ℕ → CRect} {t : ℕ → ℝ}
+    (hinv0 : CRect.Inv S 0 (Q 0))
+    (hQs : ∀ n, Q (n + 1) = CRect.grow n (Q n) (t n))
+    (hside : ∀ n, S ≤ CRect.side n (Q n)) (ht : ∀ n, CRect.side n (Q n) / 2 ≤ t n) :
+    ∀ m : ℕ, (((m + 2) / 4 : ℕ) : ℝ) * (S / 2) ≤ (Q m).x₂ ∧
+      ((m / 4 : ℕ) : ℝ) * (S / 2) ≤ -(Q m).x₁ ∧
+      (((m + 3) / 4 : ℕ) : ℝ) * (S / 2) ≤ (Q m).y₂ ∧
+      (((m + 1) / 4 : ℕ) : ℝ) * (S / 2) ≤ -(Q m).y₁ := by
+  intro m
+  induction m with
+  | zero =>
+    obtain ⟨h1, h2, h3, h4, -⟩ := hinv0
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num <;> linarith
+  | succ m ih =>
+    obtain ⟨i1, i2, i3, i4⟩ := ih
+    have t1 := ht m
+    have hs := hside m
+    rw [hQs]
+    rcases CRect.mod_four m with h | h | h | h
+    · rw [CRect.grow_of_mod0 h]
+      have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 by omega)
+      have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 2) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c1]
+      have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1) / 4 = m / 4 by omega)
+      have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          (((m / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c2]
+      have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) + 1 := by
+        exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 + 1 by omega)
+      have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
+          (((((m + 3) / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c3]
+      have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 by omega)
+      have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c4]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
+    · rw [CRect.grow_of_mod1 h]
+      have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) + 1 := by
+        exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 + 1 by omega)
+      have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
+          (((((m + 2) / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c1]
+      have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1) / 4 = m / 4 by omega)
+      have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          (((m / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c2]
+      have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 by omega)
+      have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 3) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c3]
+      have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 by omega)
+      have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c4]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
+    · rw [CRect.grow_of_mod2 h]
+      have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 by omega)
+      have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 2) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c1]
+      have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1) / 4 = m / 4 by omega)
+      have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          (((m / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c2]
+      have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 by omega)
+      have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 3) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c3]
+      have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) + 1 := by
+        exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 + 1 by omega)
+      have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          (((((m + 1) / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c4]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
+    · rw [CRect.grow_of_mod3 h]
+      have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 by omega)
+      have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 2) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c1]
+      have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) + 1 := by
+        exact_mod_cast (show (m + 1) / 4 = m / 4 + 1 by omega)
+      have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c2]
+      have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 by omega)
+      have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 3) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c3]
+      have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) := by
+        exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 by omega)
+      have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
+          ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c4]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
+
+/-- The blocks of the spiral cover the plane. -/
+private theorem exists_coarse_partition_cover {S : ℝ} (hS : 0 < S) {Q : ℕ → CRect}
+    {B : ℕ → CRect}
+    (hgrowth : ∀ m : ℕ, (((m + 2) / 4 : ℕ) : ℝ) * (S / 2) ≤ (Q m).x₂ ∧
+      ((m / 4 : ℕ) : ℝ) * (S / 2) ≤ -(Q m).x₁ ∧
+      (((m + 3) / 4 : ℕ) : ℝ) * (S / 2) ≤ (Q m).y₂ ∧
+      (((m + 1) / 4 : ℕ) : ℝ) * (S / 2) ≤ -(Q m).y₁)
+    (hQB : ∀ n, (Q n).toSet ⊆ ⋃ j, (B j).toSet) : ⋃ j, (B j).toSet = univ := by
+  refine eq_univ_of_forall fun z ↦ ?_
+  obtain ⟨N, hN⟩ := exists_nat_gt ((|z.re| + |z.im|) / (S / 2))
+  rw [div_lt_iff₀ (by positivity)] at hN
+  obtain ⟨g1, g2, g3, g4⟩ := hgrowth (4 * N)
+  rw [show (4 * N + 2) / 4 = N by omega] at g1
+  rw [show 4 * N / 4 = N by omega] at g2
+  rw [show (4 * N + 3) / 4 = N by omega] at g3
+  rw [show (4 * N + 1) / 4 = N by omega] at g4
+  refine hQB (4 * N) ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
+    linarith [abs_nonneg z.re, abs_nonneg z.im, le_abs_self z.re, neg_abs_le z.re,
+      le_abs_self z.im, neg_abs_le z.im]
+
 /-- The coarse partition: rectangles of side ratio `≤ 3` and positive integer mass, pairwise
 disjoint and covering `ℂ`. -/
 theorem exists_coarse_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) :
@@ -439,105 +552,9 @@ theorem exists_coarse_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoubl
       rw [hgrow]
       exact union_subset ih (subset_iUnion (fun j ↦ (B j).toSet) (n + 1))
   -- every side moves outwards by at least `S/2` once every four steps
-  have hgrowth : ∀ m : ℕ, (((m + 2) / 4 : ℕ) : ℝ) * (S / 2) ≤ (Q m).x₂ ∧
-      ((m / 4 : ℕ) : ℝ) * (S / 2) ≤ -(Q m).x₁ ∧
-      (((m + 3) / 4 : ℕ) : ℝ) * (S / 2) ≤ (Q m).y₂ ∧
-      (((m + 1) / 4 : ℕ) : ℝ) * (S / 2) ≤ -(Q m).y₁ := by
-    intro m
-    induction m with
-    | zero =>
-      obtain ⟨h1, h2, h3, h4, -⟩ := hinv 0
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num <;> linarith
-    | succ m ih =>
-      obtain ⟨i1, i2, i3, i4⟩ := ih
-      obtain ⟨t1, -, -⟩ := hTn m
-      have hs := hside m
-      rw [hQs]
-      rcases CRect.mod_four m with h | h | h | h
-      · rw [CRect.grow_of_mod0 h]
-        have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 by omega)
-        have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 2) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c1]
-        have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1) / 4 = m / 4 by omega)
-        have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            (((m / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c2]
-        have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) + 1 := by
-          exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 + 1 by omega)
-        have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
-            (((((m + 3) / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c3]
-        have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 by omega)
-        have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c4]
-        refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
-      · rw [CRect.grow_of_mod1 h]
-        have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) + 1 := by
-          exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 + 1 by omega)
-        have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
-            (((((m + 2) / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c1]
-        have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1) / 4 = m / 4 by omega)
-        have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            (((m / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c2]
-        have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 by omega)
-        have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 3) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c3]
-        have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 by omega)
-        have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c4]
-        refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
-      · rw [CRect.grow_of_mod2 h]
-        have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 by omega)
-        have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 2) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c1]
-        have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1) / 4 = m / 4 by omega)
-        have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            (((m / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c2]
-        have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 by omega)
-        have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 3) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c3]
-        have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) + 1 := by
-          exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 + 1 by omega)
-        have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            (((((m + 1) / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c4]
-        refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
-      · rw [CRect.grow_of_mod3 h]
-        have c1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) = ((((m + 2) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 2) / 4 = (m + 2) / 4 by omega)
-        have d1 : ((((m + 1 + 2) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 2) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c1]
-        have c2 : ((((m + 1) / 4 : ℕ)) : ℝ) = (((m / 4 : ℕ)) : ℝ) + 1 := by
-          exact_mod_cast (show (m + 1) / 4 = m / 4 + 1 by omega)
-        have d2 : ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m / 4 : ℕ)) : ℝ) + 1) * (S / 2) := by rw [c2]
-        have c3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) = ((((m + 3) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 3) / 4 = (m + 3) / 4 by omega)
-        have d3 : ((((m + 1 + 3) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 3) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c3]
-        have c4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) = ((((m + 1) / 4 : ℕ)) : ℝ) := by
-          exact_mod_cast (show (m + 1 + 1) / 4 = (m + 1) / 4 by omega)
-        have d4 : ((((m + 1 + 1) / 4 : ℕ)) : ℝ) * (S / 2) =
-            ((((m + 1) / 4 : ℕ)) : ℝ) * (S / 2) := by rw [c4]
-        refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only <;> linarith
-  have hcov : ⋃ j, (B j).toSet = univ := by
-    refine eq_univ_of_forall fun z ↦ ?_
-    obtain ⟨N, hN⟩ := exists_nat_gt ((|z.re| + |z.im|) / (S / 2))
-    rw [div_lt_iff₀ (by positivity)] at hN
-    obtain ⟨g1, g2, g3, g4⟩ := hgrowth (4 * N)
-    rw [show (4 * N + 2) / 4 = N by omega] at g1
-    rw [show 4 * N / 4 = N by omega] at g2
-    rw [show (4 * N + 3) / 4 = N by omega] at g3
-    rw [show (4 * N + 1) / 4 = N by omega] at g4
-    refine hQB (4 * N) ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
-      linarith [abs_nonneg z.re, abs_nonneg z.im, le_abs_self z.re, neg_abs_le z.re,
-        le_abs_self z.im, neg_abs_le z.im]
+  have hgrowth := exists_coarse_partition_growth (hinv 0) (t := fun n ↦ T n (Q n)) hQs hside
+    fun n ↦ (hTn n).1
+  have hcov : ⋃ j, (B j).toSet = univ := exists_coarse_partition_cover hS hgrowth hQB
   have hdisj : Pairwise (Function.onFun Disjoint fun j ↦ (B j).toSet) := by
     rw [pairwise_disjoint_on]
     intro j k hjk

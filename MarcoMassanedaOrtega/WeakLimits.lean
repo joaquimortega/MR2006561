@@ -981,7 +981,7 @@ theorem IsWeakLimit.isWeakLimitSet {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ
 
 /-- A `ρ`-separated set (constant `δ > 0`, doubling measure) has finitely many points in every
 disc `D̄(z, rρ(z))` (M03 `countRho_le`). -/
-private theorem finite_inter_closedBall_of_isRhoSeparatedWith {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ}
+theorem finite_inter_closedBall_of_isRhoSeparatedWith {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ}
     (hδ : 0 < δ) (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ)
     (z : ℂ) (r : ℝ) : (Λ ∩ closedBall z (r * massRadius μ z)).Finite := by
   obtain ⟨C, s, -, -, hcnt⟩ := countRho_le Cd δ hδ

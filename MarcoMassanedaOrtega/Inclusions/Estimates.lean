@@ -235,15 +235,6 @@ theorem fockNorm_eq_lintegral_sigma {φ : ℂ → ℝ} {μ : Measure ℂ} {p : �
   refine lintegral_congr fun z ↦ ?_
   rw [← ofReal_norm, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
 
-/-- `seqNorm` only depends on the values on `Λ`. -/
-theorem seqNorm_congr {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {v w : ℂ → ℂ}
-    (h : ∀ a ∈ Λ, v a = w a) : seqNorm φ p Λ v = seqNorm φ p Λ w := by
-  unfold seqNorm
-  split_ifs
-  · exact iSup_congr fun a ↦ iSup_congr fun ha ↦ by rw [h a ha]
-  · congr 1
-    exact tsum_congr fun a ↦ by rw [h a a.2]
-
 /-- The `ℓ^p_φ(Λ)` norm of the Kronecker delta at `a ∈ Λ` is `e^{-φ(a)}`. -/
 theorem seqNorm_indicator {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {Λ : Set ℂ} {a : ℂ}
     (ha : a ∈ Λ) : seqNorm φ p Λ (fun b ↦ if b = a then 1 else 0) =

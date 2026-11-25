@@ -151,9 +151,8 @@ theorem appendix_peak (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
       ∀ z, ‖P z‖ ≤ C * Real.exp (φ z - φ η) * (1 + dist z η / massRadius μ η) ^ (-δ) := by
   obtain ⟨Cd, hd⟩ := hφ.doubling
   have hμ := hφ.isDoublingMeasure hd
-  set δ' := max δ 0
-  have hδ' : 0 ≤ δ' := le_max_right _ _
-  have hδδ' : δ ≤ δ' := le_max_left _ _
+  obtain ⟨δ', hδ', hδδ'⟩ : ∃ δ' : ℝ, 0 ≤ δ' ∧ δ ≤ δ' :=
+    ⟨max δ 0, le_max_right _ _, le_max_left _ _⟩
   obtain ⟨A', δ₀, γ, hA', -, -, -, hcomp⟩ := massRadius_comparison Cd
   obtain ⟨Cm, hCm, hmax⟩ := norm_mul_exp_le_of_sphere Cd
   obtain ⟨C₀, hC₀, hclaim⟩ := appendix_claim φ μ hφ (δ' + γ - 1)
@@ -204,9 +203,9 @@ theorem appendix_peak (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
           ring_nf
   refine ⟨dslope f η, hPd, by rw [dslope_same, hf1], fun z ↦ ?_⟩
   have hT : 0 < 1 + dist z η / ρη := by positivity
+  have hm1 : 1 ≤ max 1 Cm := le_max_left _ _
   have hdec : (1 + dist z η / ρη) ^ (-δ') ≤ (1 + dist z η / ρη) ^ (-δ) :=
     appendix_one_add_rpow_neg_le (div_nonneg dist_nonneg hρη.le) hδδ'
-  have hm1 : 1 ≤ max 1 Cm := le_max_left _ _
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hdec (by positivity))
   rcases le_or_gt ρη (dist z η) with hz | hz
   · calc ‖dslope f η z‖ ≤ C' * Real.exp (φ z - φ η) * (1 + dist z η / ρη) ^ (-δ') := hfar z hz

@@ -64,6 +64,83 @@ private theorem encard_le_of_forall_finset {s : Set ℂ} {n : ℕ}
   rw [hfin.encard_eq_coe_toFinset_card, Nat.cast_inj] at hcard
   omega
 
+/-- The tail estimate in the dimension argument: the `ℓ²` norm of `F` on `S` is at most
+`R` times its norm on `I₀`, if `F` vanishes on `S₀` and the pointwise bound `hsq` holds. -/
+private theorem card_le_card_of_tail_tail {ψ : ℂ → ℝ} {S : Set ℂ} {K : ℂ → ℂ → ℝ} {R : ℝ}
+    (hR : 0 ≤ R) {I₀ S₀ : Finset ℂ} {F : ℂ → ℂ}
+    (hK0 : ∀ i ∈ I₀, ∀ z, 0 ≤ K i z) (hFS : ∀ s ∈ S₀, F s = 0)
+    (hsq : ∀ s ∈ S, s ∉ S₀ → (‖F s‖ * Real.exp (-ψ s)) ^ 2 ≤
+      R * ∑ i ∈ I₀, (‖F i‖ * Real.exp (-ψ i)) ^ 2 * K i s)
+    (hcol : ∀ i ∈ I₀, ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) ≤
+      ENNReal.ofReal R) :
+    seqNorm ψ 2 S F ^ 2 ≤ ENNReal.ofReal R ^ 2 * seqNorm ψ 2 (↑I₀) F ^ 2 := by
+  classical
+  set x : ℂ → ℝ := fun a ↦ ‖F a‖ * Real.exp (-ψ a)
+  have hx0 : ∀ a, 0 ≤ x a := fun a ↦ by positivity
+  rw [seqNorm_two_sq, seqNorm_two_sq]
+  have hfin : ∑' a : (↑I₀ : Set ℂ), ENNReal.ofReal (‖F a‖ * Real.exp (-ψ a)) ^ 2 =
+      ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) := by
+    rw [Finset.tsum_subtype' I₀ (fun a ↦ ENNReal.ofReal (‖F a‖ * Real.exp (-ψ a)) ^ 2)]
+    exact Finset.sum_congr rfl fun i _ ↦ (ENNReal.ofReal_pow (hx0 i) 2).symm
+  rw [hfin]
+  calc ∑' s : S, ENNReal.ofReal (‖F s‖ * Real.exp (-ψ s)) ^ 2
+      ≤ ∑' s : S, ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) *
+          (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) := by
+        refine tsum_le_tsum fun s ↦ ?_
+        by_cases hs : (s : ℂ) ∈ S₀
+        · rw [hFS s hs]; simp
+        · simp only [hs, ↓reduceIte]
+          rw [← ENNReal.ofReal_pow (by positivity)]
+          calc ENNReal.ofReal ((‖F s‖ * Real.exp (-ψ s)) ^ 2)
+              ≤ ENNReal.ofReal (R * ∑ i ∈ I₀, x i ^ 2 * K i s) :=
+                ENNReal.ofReal_le_ofReal (hsq s s.2 hs)
+            _ = _ := by
+              rw [ENNReal.ofReal_mul hR, ENNReal.ofReal_sum_of_nonneg
+                (fun i hi ↦ mul_nonneg (sq_nonneg _) (hK0 i hi s))]
+              congr 1
+              exact Finset.sum_congr rfl fun i _ ↦ ENNReal.ofReal_mul (sq_nonneg _)
+    _ = ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) *
+          ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) := by
+        rw [ENNReal.tsum_mul_left, Summable.tsum_finsetSum (fun i _ ↦ CompleteLattice.summable)]
+        simp only [ENNReal.tsum_mul_left]
+    _ ≤ ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) * ENNReal.ofReal R := by
+        gcongr with i hi
+        exact hcol i hi
+    _ = ENNReal.ofReal R ^ 2 * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) := by
+        rw [← Finset.sum_mul]; ring
+
+/-- The contraction argument of the dimension argument: if `‖F|S‖² ≤ R² ‖F|I₀‖²`, `B L R < 1`,
+`‖F|I₀‖ ≤ B ‖F‖` and `‖F‖ ≤ L ‖F|S‖`, then `F` vanishes on `I₀`. -/
+private theorem card_le_card_of_tail_contract {ψ : ℂ → ℝ} {ν : Measure ℂ} {S : Set ℂ} {T : Set ℂ}
+    {B L : ℝ≥0} {R : ℝ} {F : ℂ → ℂ} (hsmall : (B : ℝ) * L * R < 1)
+    (hFmem : MemFock ψ ν 2 F) (hI₀I : seqNorm ψ 2 T F ≤ B * fockNorm ψ ν 2 F)
+    (hSam : fockNorm ψ ν 2 F ≤ L * seqNorm ψ 2 S F)
+    (htail : seqNorm ψ 2 S F ^ 2 ≤ ENNReal.ofReal R ^ 2 * seqNorm ψ 2 T F ^ 2) :
+    seqNorm ψ 2 T F = 0 := by
+  have hXt : seqNorm ψ 2 T F ^ 2 ≠ ∞ :=
+    ENNReal.pow_ne_top (hI₀I.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hFmem.2)).ne
+  have hy : (B : ℝ≥0∞) * L * ENNReal.ofReal R = ENNReal.ofReal ((B : ℝ) * L * R) := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
+  have hθ : ((B : ℝ≥0∞) * L * ENNReal.ofReal R) ^ 2 < 1 := by
+    rw [hy]
+    exact pow_lt_one₀ bot_le (ENNReal.ofReal_lt_one.2 hsmall) two_ne_zero
+  have hX : seqNorm ψ 2 T F ^ 2 ≤
+      seqNorm ψ 2 T F ^ 2 * ((B : ℝ≥0∞) * L * ENNReal.ofReal R) ^ 2 :=
+    calc seqNorm ψ 2 T F ^ 2 ≤ ((B : ℝ≥0∞) * (L * seqNorm ψ 2 S F)) ^ 2 := by
+          gcongr
+          exact hI₀I.trans (mul_le_mul_right (hSam) _)
+      _ = (B : ℝ≥0∞) ^ 2 * L ^ 2 * seqNorm ψ 2 S F ^ 2 := by ring
+      _ ≤ (B : ℝ≥0∞) ^ 2 * L ^ 2 * (ENNReal.ofReal R ^ 2 * seqNorm ψ 2 T F ^ 2) := by
+          gcongr
+      _ = _ := by ring
+  have hX0 : seqNorm ψ 2 T F ^ 2 = 0 := by
+    by_contra h0
+    have := ENNReal.mul_lt_mul_right h0 hXt hθ
+    rw [mul_one] at this
+    exact absurd hX (not_le.2 this)
+  exact (pow_eq_zero_iff two_ne_zero).1 hX0
+
 /-- **The dimension argument** (core of Lemma 40).  Let `g_a ∈ F²_ψ`, `a ∈ I`, satisfy
 `g_a(b) = δ_{ab}` on `I` and `|g_a(z)| e^{-ψ(z)} ≤ e^{-ψ(a)} K(a, z)`, let `I` satisfy the Bessel
 inequality with constant `B` and `S` the sampling inequality with constant `L`.  If, for finite
@@ -113,7 +190,6 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
       rw [fockNorm_const_mul]
       exact ENNReal.mul_lt_top eNorm_lt_top (hmem i (hI₀ i.2)).2
     set x : ℂ → ℝ := fun a ↦ ‖F a‖ * Real.exp (-ψ a) with hx
-    have hx0 : ∀ a, 0 ≤ x a := fun a ↦ by positivity
     have hpt : ∀ s, ‖F s‖ * Real.exp (-ψ s) ≤ ∑ i ∈ I₀, x i * K i s := by
       intro s
       calc ‖F s‖ * Real.exp (-ψ s) ≤ (∑ i : I₀, ‖b i‖ * ‖g i s‖) * Real.exp (-ψ s) := by
@@ -141,82 +217,18 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
         _ ≤ R * ∑ i ∈ I₀, x i ^ 2 * K i s :=
             mul_le_mul_of_nonneg_right (hrow s hs hs0)
               (Finset.sum_nonneg fun i hi ↦ mul_nonneg (sq_nonneg _) (hK i hi))
-    have htail : seqNorm ψ 2 S F ^ 2 ≤ ENNReal.ofReal R ^ 2 * seqNorm ψ 2 (↑I₀) F ^ 2 := by
-      rw [seqNorm_two_sq, seqNorm_two_sq]
-      have hfin : ∑' a : (↑I₀ : Set ℂ), ENNReal.ofReal (‖F a‖ * Real.exp (-ψ a)) ^ 2 =
-          ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) := by
-        rw [Finset.tsum_subtype' I₀ (fun a ↦ ENNReal.ofReal (‖F a‖ * Real.exp (-ψ a)) ^ 2)]
-        exact Finset.sum_congr rfl fun i _ ↦ (ENNReal.ofReal_pow (hx0 i) 2).symm
-      rw [hfin]
-      calc ∑' s : S, ENNReal.ofReal (‖F s‖ * Real.exp (-ψ s)) ^ 2
-          ≤ ∑' s : S, ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) *
-              (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) := by
-            refine tsum_le_tsum fun s ↦ ?_
-            by_cases hs : (s : ℂ) ∈ S₀
-            · rw [hFS s hs]; simp
-            · simp only [hs, ↓reduceIte]
-              rw [← ENNReal.ofReal_pow (by positivity)]
-              calc ENNReal.ofReal ((‖F s‖ * Real.exp (-ψ s)) ^ 2)
-                  ≤ ENNReal.ofReal (R * ∑ i ∈ I₀, x i ^ 2 * K i s) :=
-                    ENNReal.ofReal_le_ofReal (hsq s s.2 hs)
-                _ = _ := by
-                  rw [ENNReal.ofReal_mul hR, ENNReal.ofReal_sum_of_nonneg
-                    (fun i hi ↦ mul_nonneg (sq_nonneg _) (hK0 i (hI₀ hi) s))]
-                  congr 1
-                  exact Finset.sum_congr rfl fun i _ ↦ ENNReal.ofReal_mul (sq_nonneg _)
-        _ = ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) *
-              ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) := by
-            rw [ENNReal.tsum_mul_left, Summable.tsum_finsetSum (fun i _ ↦ CompleteLattice.summable)]
-            simp only [ENNReal.tsum_mul_left]
-        _ ≤ ENNReal.ofReal R * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) * ENNReal.ofReal R := by
-            gcongr with i hi
-            exact hcol i hi
-        _ = ENNReal.ofReal R ^ 2 * ∑ i ∈ I₀, ENNReal.ofReal (x i ^ 2) := by
-            rw [← Finset.sum_mul]; ring
+    have htail := card_le_card_of_tail_tail hR (fun i hi z ↦ hK0 i (hI₀ hi) z) hFS
+      hsq hcol
     have hI₀I : seqNorm ψ 2 (↑I₀) F ≤ B * fockNorm ψ ν 2 F :=
       (seqNorm_mono hI₀ F).trans (hBes F hFmem)
-    have hXt : seqNorm ψ 2 (↑I₀) F ^ 2 ≠ ∞ :=
-      ENNReal.pow_ne_top (hI₀I.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hFmem.2)).ne
-    have hy : (B : ℝ≥0∞) * L * ENNReal.ofReal R = ENNReal.ofReal ((B : ℝ) * L * R) := by
-      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    have hθ : ((B : ℝ≥0∞) * L * ENNReal.ofReal R) ^ 2 < 1 := by
-      rw [hy]
-      exact pow_lt_one₀ bot_le (ENNReal.ofReal_lt_one.2 hsmall) two_ne_zero
-    have hX : seqNorm ψ 2 (↑I₀) F ^ 2 ≤
-        seqNorm ψ 2 (↑I₀) F ^ 2 * ((B : ℝ≥0∞) * L * ENNReal.ofReal R) ^ 2 :=
-      calc seqNorm ψ 2 (↑I₀) F ^ 2 ≤ ((B : ℝ≥0∞) * (L * seqNorm ψ 2 S F)) ^ 2 := by
-            gcongr
-            exact hI₀I.trans (mul_le_mul_right (hSam F hFmem) _)
-        _ = (B : ℝ≥0∞) ^ 2 * L ^ 2 * seqNorm ψ 2 S F ^ 2 := by ring
-        _ ≤ (B : ℝ≥0∞) ^ 2 * L ^ 2 * (ENNReal.ofReal R ^ 2 * seqNorm ψ 2 (↑I₀) F ^ 2) := by
-            gcongr
-        _ = _ := by ring
-    have hX0 : seqNorm ψ 2 (↑I₀) F ^ 2 = 0 := by
-      by_contra h0
-      have := ENNReal.mul_lt_mul_right h0 hXt hθ
-      rw [mul_one] at this
-      exact absurd hX (not_le.2 this)
-    have hs0 : seqNorm ψ 2 (↑I₀) F = 0 := pow_eq_zero_iff two_ne_zero |>.1 hX0
+    have hs0 : seqNorm ψ 2 (↑I₀) F = 0 :=
+      card_le_card_of_tail_contract hsmall hFmem hI₀I (hSam F hFmem) htail
     rw [seqNorm_eq_zero_iff (by norm_num)] at hs0
     funext j
     rw [← hFI j]
     exact hs0 j (Finset.mem_coe.2 j.2)
   have := LinearMap.finrank_le_finrank_of_injective hinj
   simpa [Module.finrank_fintype_fun_eq_card] using this
-
-/-- (E') `1/(1 + x^m) ≤ 2^m (1+x)^{-m}` for `x ≥ 0`. -/
-private theorem one_div_one_add_pow_le {x : ℝ} (hx : 0 ≤ x) (m : ℕ) :
-    1 / (1 + x ^ m) ≤ 2 ^ m * (1 + x) ^ (-(m : ℝ)) := by
-  rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv,
-    div_le_div_iff₀ (by positivity) (by positivity), one_mul]
-  rcases le_total x 1 with h | h
-  · calc (1 + x) ^ m ≤ 2 ^ m := pow_le_pow_left₀ (by positivity) (by linarith) m
-      _ ≤ 2 ^ m * (1 + x ^ m) :=
-          le_mul_of_one_le_right (by positivity) (by linarith [pow_nonneg hx m])
-  · calc (1 + x) ^ m ≤ (2 * x) ^ m := pow_le_pow_left₀ (by positivity) (by linarith) m
-      _ = 2 ^ m * x ^ m := mul_pow 2 x m
-      _ ≤ 2 ^ m * (1 + x ^ m) := by gcongr; linarith
 
 /-- (E''') `(1+q)^{-m} ≤ (1+R)^{-1} (1+q)^{-(m-1)}` for `q ≥ R ≥ 0`. -/
 private theorem rpow_neg_le_inv_mul {q R : ℝ} (hR : 0 ≤ R) (hq : R ≤ q) (m : ℝ) :
@@ -239,6 +251,115 @@ private theorem le_dist_div_of_far {z i s : ℂ} {ρz ρi t A₀ R e : ℝ} (hρ
       _ ≤ (R + 1) * (A₀ * ρz * e) := by nlinarith
       _ = A₀ * (R + 1) * e * ρz := by ring
   linarith
+
+/-- The pointwise bound for the peak functions of Lemma 34, with the kernel
+`K(a, z) = C₃₄ 2^m (1 + |z - a|/ρ(a))^{-m}`. -/
+private theorem lemma40_bound {ψ₁ : ℂ → ℝ} {ν₁ : Measure ℂ} {I : Set ℂ} {g : ℂ → ℂ → ℂ}
+    {c C₃₄ : ℝ} {m : ℕ} (hC₃₄ : 0 ≤ C₃₄)
+    (hgbound : ∀ a ∈ I, ∀ z, ‖g a z‖ ≤
+      C₃₄ * Real.exp (c * (ψ₁ z - ψ₁ a)) / (1 + (dist z a / massRadius ν₁ a) ^ m)) :
+    ∀ a ∈ I, ∀ z, ‖g a z‖ * Real.exp (-(c * ψ₁ z)) ≤
+      Real.exp (-(c * ψ₁ a)) * (C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ))) := by
+  intro a ha z
+  have hq : 0 ≤ dist z a / massRadius ν₁ a := div_nonneg dist_nonneg (massRadius_nonneg _ _)
+  have hE := Incl.inv_one_add_pow_le hq m
+  have hexp : Real.exp (c * (ψ₁ z - ψ₁ a)) * Real.exp (-(c * ψ₁ z)) =
+      Real.exp (-(c * ψ₁ a)) := by
+    rw [← Real.exp_add]; ring_nf
+  calc ‖g a z‖ * Real.exp (-(c * ψ₁ z))
+      ≤ C₃₄ * Real.exp (c * (ψ₁ z - ψ₁ a)) / (1 + (dist z a / massRadius ν₁ a) ^ m) *
+          Real.exp (-(c * ψ₁ z)) :=
+        mul_le_mul_of_nonneg_right (hgbound a ha z) (Real.exp_pos _).le
+    _ = C₃₄ * Real.exp (-(c * ψ₁ a)) * (1 / (1 + (dist z a / massRadius ν₁ a) ^ m)) := by
+        rw [← hexp]; ring
+    _ ≤ C₃₄ * Real.exp (-(c * ψ₁ a)) * (2 ^ m * (1 + dist z a / massRadius ν₁ a) ^ (-(m : ℝ))) :=
+        mul_le_mul_of_nonneg_left hE (by positivity)
+    _ = Real.exp (-(c * ψ₁ a)) * (C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ))) := by
+        rw [qdist, dist_comm a z]; ring
+
+/-- From the cardinality inequality for finite subsets to the counting functions, for the discs
+of any `ν` whose radius function is comparable to that of `ν₁`. -/
+private theorem lemma40_count {ν₁ : Measure ℂ} {Cd : ℝ≥0} (hμ₁ : IsDoublingMeasure ν₁ Cd)
+    {I S : Set ℂ} {R' Ac A₁ δ₁ : ℝ} (hR'0 : 0 ≤ R') (hAc : 0 ≤ Ac) (hA₁ : 0 ≤ A₁)
+    (hδ₁1 : δ₁ < 1)
+    (hcard : ∀ I₀ S₀ : Finset ℂ, ↑I₀ ⊆ I →
+      (∀ i ∈ I₀, ∀ s ∈ S, s ∉ S₀ → R' ≤ qdist ν₁ i s) → I₀.card ≤ S₀.card)
+    (ν : Measure ℂ) (hρ : ∀ z, 0 < massRadius ν z)
+    (hcmpν : ∀ z i, massRadius ν₁ i ≤
+      Ac * A₁ * massRadius ν z * (1 + dist z i / massRadius ν z) ^ (1 - δ₁))
+    (z : ℂ) (t : ℝ) :
+    countRho ν I z t ≤ countRho ν S z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) := by
+  by_cases hT : (S ∩ rhoClosedBall ν z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁))).Finite
+  · rw [countRho, countRho, hT.encard_eq_coe_toFinset_card]
+    refine encard_le_of_forall_finset fun u hu ↦
+      hcard u hT.toFinset (hu.trans inter_subset_left) ?_
+    intro i hi s hs hsT
+    have hiu := hu hi
+    have hsfar : (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) * massRadius ν z <
+        dist s z := by
+      rw [Set.Finite.mem_toFinset] at hsT
+      have : s ∉ rhoClosedBall ν z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) :=
+        fun h ↦ hsT ⟨hs, h⟩
+      simpa [rhoClosedBall, mem_closedBall] using this
+    have hid : dist i z ≤ t * massRadius ν z := hiu.2
+    have hρi : massRadius ν₁ i ≤ Ac * A₁ * massRadius ν z * (1 + t) ^ (1 - δ₁) := by
+      refine (hcmpν z i).trans ?_
+      have : 0 ≤ Ac * A₁ * massRadius ν z :=
+        mul_nonneg (mul_nonneg (by linarith) (by linarith)) (hρ z).le
+      have hd : 0 ≤ dist z i / massRadius ν z := div_nonneg dist_nonneg (hρ z).le
+      refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) ?_ (by linarith)) this
+      rw [dist_comm, add_le_add_iff_left, div_le_iff₀ (hρ z)]
+      exact hid
+    exact le_dist_div_of_far (hμ₁.massRadius_pos i) hR'0 hid hsfar hρi
+  · rw [countRho, countRho, Set.Infinite.encard_eq hT]; exact le_top
+
+/-- The kernel `K(a, z) = C₃₄ 2^m (1 + q)^{-m}` is bounded by `C' (1 + q)^{-(m-1)}` for
+`q ≥ R'`, with `C' = C₃₄ 2^m (1 + R')⁻¹`. -/
+private theorem lemma40_Kfar {C₃₄ R' q : ℝ} {m : ℕ} (hC₃₄ : 0 ≤ C₃₄) (hR'0 : 0 ≤ R')
+    (haz : R' ≤ q) :
+    C₃₄ * 2 ^ m * (1 + q) ^ (-(m : ℝ)) ≤
+      C₃₄ * 2 ^ m * (1 + R')⁻¹ * (1 + q) ^ (-((m : ℝ) - 1)) := by
+  rw [mul_assoc (C₃₄ * 2 ^ m)]
+  exact mul_le_mul_of_nonneg_left (rpow_neg_le_inv_mul hR'0 haz _) (by positivity)
+
+/-- A finite partial sum of the kernel `(1 + q)^{-(m-1)}` is bounded by the constant of
+Lemma 6. -/
+private theorem lemma40_sum_le {ν₁ : Measure ℂ} {I : Set ℂ} {I₀ : Finset ℂ} {s : ℂ} {C₆ : ℝ}
+    {m : ℕ} (hC₆ : 0 < C₆) (hq0 : ∀ i, 0 ≤ qdist ν₁ i s) (hI₀ : ↑I₀ ⊆ I)
+    (h6 : ∑' i : I, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) ≤
+      ENNReal.ofReal C₆) :
+    ∑ i ∈ I₀, (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) ≤ C₆ := by
+  rw [← ENNReal.ofReal_le_ofReal_iff hC₆.le, ENNReal.ofReal_sum_of_nonneg
+    (fun i _ ↦ Real.rpow_nonneg (by linarith [hq0 i]) _),
+    ← Finset.tsum_subtype' I₀ (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) -
+        1))))]
+  exact (tsum_mono_subtype
+    (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)))) hI₀).trans
+    h6
+
+/-- The column sums of the kernel `K` outside `S₀`, from the sum bound of Lemma 6. -/
+private theorem lemma40_col {ν₁ : Measure ℂ} {S : Set ℂ} {S₀ : Finset ℂ} {i : ℂ} {C' C₆ R' : ℝ}
+    {m : ℕ} {K : ℂ → ℂ → ℝ} (hC'0 : 0 ≤ C')
+    (hKfar : ∀ a z, R' ≤ qdist ν₁ a z → K a z ≤ C' * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1)))
+    (hfar : ∀ s ∈ S, s ∉ S₀ → R' ≤ qdist ν₁ i s)
+    (h6 : ∑' s : S, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) ≤
+      ENNReal.ofReal C₆) :
+    ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) ≤
+      ENNReal.ofReal (C' * C₆) := by
+  calc ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s))
+      ≤ ∑' s : S, ENNReal.ofReal C' *
+          ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) := by
+        refine tsum_le_tsum fun s ↦ ?_
+        split_ifs with hs
+        · exact bot_le
+        · rw [← ENNReal.ofReal_mul hC'0]
+          exact ENNReal.ofReal_le_ofReal (hKfar i s (hfar s s.2 hs))
+    _ = ENNReal.ofReal C' *
+          ∑' s : S, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) :=
+        ENNReal.tsum_mul_left
+    _ ≤ ENNReal.ofReal C' * ENNReal.ofReal C₆ := by
+        gcongr
+    _ = ENNReal.ofReal (C' * C₆) := (ENNReal.ofReal_mul hC'0).symm
 
 /-- **Lemma 40, general form, by a dimension argument** (paper, p. 903; used in §6 with
 `ψ₁ = (1-ε)φ`, `ψ₂ = φ`, and in §8 with `ψ₁ = φ`, `ψ₂ = (1+ε)φ`).  Let `ψ₁` be a doubling weight
@@ -297,32 +418,10 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
   have hC'0 : 0 ≤ C' := by positivity
   set K : ℂ → ℂ → ℝ := fun a z ↦ C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ))
   have hKfar : ∀ a z, R' ≤ qdist ν₁ a z →
-      K a z ≤ C' * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1)) := by
-    intro a z haz
-    change C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ)) ≤
-      C₃₄ * 2 ^ m * (1 + R')⁻¹ * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1))
-    rw [mul_assoc (C₃₄ * 2 ^ m)]
-    exact mul_le_mul_of_nonneg_left (rpow_neg_le_inv_mul hR'0 haz _) (by positivity)
+      K a z ≤ C' * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1)) :=
+    fun a z haz ↦ lemma40_Kfar hC₃₄.le hR'0 haz
   have hbound : ∀ a ∈ I, ∀ z, ‖g a z‖ * Real.exp (-(c * ψ₁ z)) ≤
-      Real.exp (-(c * ψ₁ a)) * K a z := by
-    intro a ha z
-    have hq : 0 ≤ dist z a / massRadius ν₁ a := div_nonneg dist_nonneg (massRadius_nonneg _ _)
-    have hE := one_div_one_add_pow_le hq m
-    have hexp : Real.exp (c * (ψ₁ z - ψ₁ a)) * Real.exp (-(c * ψ₁ z)) =
-        Real.exp (-(c * ψ₁ a)) := by
-      rw [← Real.exp_add]; ring_nf
-    calc ‖g a z‖ * Real.exp (-(c * ψ₁ z))
-        ≤ C₃₄ * Real.exp (c * (ψ₁ z - ψ₁ a)) / (1 + (dist z a / massRadius ν₁ a) ^ m) *
-            Real.exp (-(c * ψ₁ z)) :=
-          mul_le_mul_of_nonneg_right (hgbound a ha z) (Real.exp_pos _).le
-      _ = C₃₄ * Real.exp (-(c * ψ₁ a)) * (1 / (1 + (dist z a / massRadius ν₁ a) ^ m)) := by
-          rw [← hexp]; ring
-      _ ≤ C₃₄ * Real.exp (-(c * ψ₁ a)) * (2 ^ m * (1 + dist z a / massRadius ν₁ a) ^ (-(m : ℝ))) :=
-          mul_le_mul_of_nonneg_left hE (by positivity)
-      _ = Real.exp (-(c * ψ₁ a)) * K a z := by
-          change _ = Real.exp (-(c * ψ₁ a)) *
-            (C₃₄ * 2 ^ m * (1 + dist a z / massRadius ν₁ a) ^ (-(m : ℝ)))
-          rw [dist_comm a z]; ring
+      Real.exp (-(c * ψ₁ a)) * K a z := lemma40_bound hC₃₄.le hgbound
   have hsmall : (B : ℝ) * L * (C' * C₆) < 1 := by
     have hy : (B : ℝ) * L * (C' * C₆) = (B * L * κ) / (1 + R') := by
       rw [hC', hκ]; field_simp
@@ -335,64 +434,22 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
     refine card_le_card_of_tail (K := K) hgmem hgdelta hbound hB (fun f hf ↦ (hL f hf).2)
       (by positivity) hsmall I₀ S₀ hI₀ ?_ ?_
     · intro s hs hsS₀
-      have hsum : ∑ i ∈ I₀, (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) ≤ C₆ := by
-        rw [← ENNReal.ofReal_le_ofReal_iff hC₆.le, ENNReal.ofReal_sum_of_nonneg
-          (fun i _ ↦ Real.rpow_nonneg (by linarith [hq0 i s]) _),
-          ← Finset.tsum_subtype' I₀ (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) -
-              1))))]
-        exact (tsum_mono_subtype
-          (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)))) hI₀).trans
-          (h6' ν₁ hμ₁ I hIδ₀ s).2
+      have hsum : ∑ i ∈ I₀, (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) ≤ C₆ :=
+        lemma40_sum_le hC₆ (fun i ↦ hq0 i s) hI₀ (h6' ν₁ hμ₁ I hIδ₀ s).2
       calc ∑ i ∈ I₀, K i s ≤ ∑ i ∈ I₀, C' * (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) :=
             Finset.sum_le_sum fun i hi ↦ hKfar i s (hfar i hi s hs hsS₀)
         _ = C' * ∑ i ∈ I₀, (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) := by rw [Finset.mul_sum]
         _ ≤ C' * C₆ := mul_le_mul_of_nonneg_left hsum hC'0
     · intro i hi
-      calc ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s))
-          ≤ ∑' s : S, ENNReal.ofReal C' *
-              ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) := by
-            refine tsum_le_tsum fun s ↦ ?_
-            split_ifs with hs
-            · exact bot_le
-            · rw [← ENNReal.ofReal_mul hC'0]
-              exact ENNReal.ofReal_le_ofReal (hKfar i s (hfar i hi s s.2 hs))
-        _ = ENNReal.ofReal C' *
-              ∑' s : S, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) :=
-            ENNReal.tsum_mul_left
-        _ ≤ ENNReal.ofReal C' * ENNReal.ofReal C₆ := by
-            gcongr
-            exact (h6' ν₁ hμ₁ S hSδ₀ i).1
-        _ = ENNReal.ofReal (C' * C₆) := (ENNReal.ofReal_mul hC'0).symm
+      exact lemma40_col hC'0 hKfar (fun s hs hs0 ↦ hfar i hi s hs hs0) (h6' ν₁ hμ₁ S hSδ₀ i).1
   -- From finite subsets to counting functions, for the discs of any `ν` comparable to `ν₁`.
   have hcount : ∀ ν : Measure ℂ, (∀ z, 0 < massRadius ν z) →
       (∀ z i, massRadius ν₁ i ≤
         Ac * A₁ * massRadius ν z * (1 + dist z i / massRadius ν z) ^ (1 - δ₁)) →
       ∀ z t, 0 ≤ t → countRho ν I z t ≤
-        countRho ν S z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) := by
-    intro ν hρ hcmpν z t _
-    by_cases hT : (S ∩ rhoClosedBall ν z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁))).Finite
-    · rw [countRho, countRho, hT.encard_eq_coe_toFinset_card]
-      refine encard_le_of_forall_finset fun u hu ↦
-        hcard u hT.toFinset (hu.trans inter_subset_left) ?_
-      intro i hi s hs hsT
-      have hiu := hu hi
-      have hsfar : (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) * massRadius ν z <
-          dist s z := by
-        rw [Set.Finite.mem_toFinset] at hsT
-        have : s ∉ rhoClosedBall ν z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) :=
-          fun h ↦ hsT ⟨hs, h⟩
-        simpa [rhoClosedBall, mem_closedBall] using this
-      have hid : dist i z ≤ t * massRadius ν z := hiu.2
-      have hρi : massRadius ν₁ i ≤ Ac * A₁ * massRadius ν z * (1 + t) ^ (1 - δ₁) := by
-        refine (hcmpν z i).trans ?_
-        have : 0 ≤ Ac * A₁ * massRadius ν z :=
-          mul_nonneg (mul_nonneg (by linarith) (by linarith)) (hρ z).le
-        have hd : 0 ≤ dist z i / massRadius ν z := div_nonneg dist_nonneg (hρ z).le
-        refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) ?_ (by linarith)) this
-        rw [dist_comm, add_le_add_iff_left, div_le_iff₀ (hρ z)]
-        exact hid
-      exact le_dist_div_of_far (hμ₁.massRadius_pos i) hR'0 hid hsfar hρi
-    · rw [countRho, countRho, Set.Infinite.encard_eq hT]; exact le_top
+        countRho ν S z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) :=
+    fun ν hρ hcmpν z t _ ↦
+      lemma40_count hμ₁ hR'0 (by linarith) (by linarith) hδ₁1 hcard ν hρ hcmpν z t
   refine ⟨Ac * A₁ * (R' + 1), δ₁, mul_pos (mul_pos (by linarith) (by linarith)) (by linarith),
     hδ₁, hδ₁1, fun z t ht ↦ ⟨?_, ?_⟩⟩
   · refine hcount ν₁ hμ₁.massRadius_pos (fun z i ↦ ?_) z t ht

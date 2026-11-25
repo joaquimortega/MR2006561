@@ -79,16 +79,6 @@ theorem eq_zero_of_fockNorm_eq_zero {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ :
     · exact h1
     · exact absurd (ofReal_eq_zero.1 h1) (Real.exp_pos _).ne'
 
-/-! ## `seqNorm` only depends on the values on `Λ` -/
-
-theorem seqNorm_congr {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {v v' : ℂ → ℂ}
-    (h : ∀ a ∈ Λ, v a = v' a) : seqNorm φ p Λ v = seqNorm φ p Λ v' := by
-  unfold seqNorm
-  split_ifs
-  · exact iSup_congr fun a ↦ iSup_congr fun ha ↦ by rw [h a ha]
-  · congr 1
-    exact tsum_congr fun a ↦ by rw [h a a.2]
-
 theorem fockNorm_zero (φ : ℂ → ℝ) (μ : Measure ℂ) (p : ℝ≥0∞) :
     fockNorm φ μ p (fun _ ↦ 0) = 0 := by
   have h := fockNorm_const_mul φ μ p 0 (fun _ ↦ 0)
@@ -333,11 +323,6 @@ theorem seqNorm_le_of_eq_zero_of_ne {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p 
     calc (∑' z : Λ, ENNReal.ofReal (‖v z‖ * Real.exp (-φ z)) ^ p.toReal) ^ (1 / p.toReal)
         ≤ (c ^ p.toReal) ^ (1 / p.toReal) := by gcongr
       _ = c := by rw [← ENNReal.rpow_mul, mul_one_div_cancel hq.ne', ENNReal.rpow_one]
-
-/-- `dslope f b` of an entire `f` is entire. -/
-theorem differentiable_dslope {f : ℂ → ℂ} (hf : Differentiable ℂ f) (b : ℂ) :
-    Differentiable ℂ (dslope f b) :=
-  differentiableOn_univ.1 ((differentiableOn_dslope univ_mem).2 hf.differentiableOn)
 
 /-! ## Peak functions at a point (blueprint §4.4) -/
 

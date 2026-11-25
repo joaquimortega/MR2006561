@@ -671,6 +671,42 @@ theorem interval_decay (K : ℝ≥0) :
   rw [div_lt_iff₀ (by positivity)] at hn
   exact hn.le
 
+/-- Gauge-projected balls have finite measure. -/
+private theorem annular_decay_gauge_proj_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) (z : ℂ)
+    (x t : ℝ) : gaugeProj μ N z (ball x t) < ∞ := by
+  have hc0 : 0 < c := hN.pos_const
+  rw [gaugeProj_ball hN]
+  refine lt_of_le_of_lt (measure_mono ?_) (hμ.measure_ball_lt_top z (c * (|x| + t)))
+  intro ζ hζ
+  change |N (ζ - z) - x| < t at hζ
+  rw [mem_ball, dist_eq_norm]
+  have h1 := hN.norm_le (ζ - z)
+  have h2 : N (ζ - z) < |x| + t := by
+    have := le_abs_self x
+    rw [abs_lt] at hζ
+    linarith
+  have h3 := mul_lt_mul_of_pos_left h2 hc0
+  linarith
+
+/-- Both gauge annuli of width `h` lie in `{|N(ζ - z) - R| < 2h}`. -/
+private theorem annular_decay_gauge_subset (N : ℂ → ℝ) (z : ℂ) (R : ℝ) {h : ℝ} (hh : 0 < h) :
+    gaugeBall N z (R + h) \ gaugeBall N z R ⊆ {ζ | |N (ζ - z) - R| < 2 * h} ∧
+      gaugeBall N z R \ gaugeBall N z (R - h) ⊆ {ζ | |N (ζ - z) - R| < 2 * h} := by
+  constructor
+  · rintro ζ ⟨h1, h1'⟩
+    change N (ζ - z) < R + h at h1
+    change ¬ N (ζ - z) < R at h1'
+    change |N (ζ - z) - R| < 2 * h
+    rw [abs_lt]
+    constructor <;> linarith
+  · rintro ζ ⟨h1, h1'⟩
+    change N (ζ - z) < R at h1
+    change ¬ N (ζ - z) < R - h at h1'
+    change |N (ζ - z) - R| < 2 * h
+    rw [abs_lt]
+    constructor <;> linarith
+
 /-- **Annular decay for gauge balls** (quantitative Lemma 11 / Remark 4): for `0 ≤ h ≤ R`, the
 gauge annuli of width `h` at the outer and inner side of `B_N(z, R)` carry at most
 `A (h/R)^γ μ(B_N(z, R))`. -/
@@ -691,20 +727,8 @@ theorem annular_decay_gauge (Cd : ℝ≥0) (c : ℝ) :
   rw [max_eq_left hc] at hk₂
   rcases hh.eq_or_lt with rfl | hh
   · simp
-  have hfin : ∀ x t : ℝ, gaugeProj μ N z (ball x t) < ∞ := by
-    intro x t
-    rw [gaugeProj_ball hN]
-    refine lt_of_le_of_lt (measure_mono ?_) (hμ.measure_ball_lt_top z (c * (|x| + t)))
-    intro ζ hζ
-    change |N (ζ - z) - x| < t at hζ
-    rw [mem_ball, dist_eq_norm]
-    have h1 := hN.norm_le (ζ - z)
-    have h2 : N (ζ - z) < |x| + t := by
-      have := le_abs_self x
-      rw [abs_lt] at hζ
-      linarith
-    have h3 := mul_lt_mul_of_pos_left h2 hc0
-    linarith
+  have hfin : ∀ x t : ℝ, gaugeProj μ N z (ball x t) < ∞ := fun x t ↦
+    annular_decay_gauge_proj_lt_top hμ hN z x t
   have hd : ∀ x r : ℝ, 0 ≤ x → 0 < r →
       gaugeProj μ N z (ball x (2 * r)) ≤ K * gaugeProj μ N z (ball x r) :=
     fun x r hx hr ↦ hK μ hμ N hN z x r hx hr
@@ -733,21 +757,8 @@ theorem annular_decay_gauge (Cd : ℝ≥0) (c : ℝ) :
             calc A₂ * (2 ^ γ * (h / R) ^ γ) ≤ (A₂ + (Cd : ℝ) ^ k₂ + 1) * (2 ^ γ * (h / R) ^ γ) := by
                   gcongr
               _ = (A₂ + (Cd : ℝ) ^ k₂ + 1) * 2 ^ γ * (h / R) ^ γ := by ring
-    constructor
-    · refine (measure_mono ?_).trans hmain
-      rintro ζ ⟨h1, h1'⟩
-      change N (ζ - z) < R + h at h1
-      change ¬ N (ζ - z) < R at h1'
-      change |N (ζ - z) - R| < 2 * h
-      rw [abs_lt]
-      constructor <;> linarith
-    · refine (measure_mono ?_).trans hmain
-      rintro ζ ⟨h1, h1'⟩
-      change N (ζ - z) < R at h1
-      change ¬ N (ζ - z) < R - h at h1'
-      change |N (ζ - z) - R| < 2 * h
-      rw [abs_lt]
-      constructor <;> linarith
+    obtain ⟨hs1, hs2⟩ := annular_decay_gauge_subset N z R hh
+    exact ⟨(measure_mono hs1).trans hmain, (measure_mono hs2).trans hmain⟩
   · push Not at h2
     have hge : 1 ≤ 2 ^ γ * (h / R) ^ γ := by
       rw [← Real.mul_rpow (by norm_num) (by positivity)]

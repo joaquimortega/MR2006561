@@ -87,6 +87,59 @@ private theorem exp_neg_half_log_sq {x : ℝ} (hx : 0 < x) :
   push_cast
   ring
 
+/-- Two-sided comparison between `ρ' = exp(-½ log w)` and the radius `ρ_r` when
+`K⁻¹/ρ_r² ≤ w ≤ K/ρ_r²`. -/
+private theorem lemma16_two_sided {K w ρr : ℝ} (hK1 : 1 ≤ K) (hρr : 0 < ρr) (hwz : 0 < w)
+    (hw1 : K⁻¹ / ρr ^ 2 ≤ w) (hw2 : w ≤ K / ρr ^ 2) :
+    Real.exp (-(1 / 2) * Real.log w) ≤ K * ρr ∧ ρr ≤ K * Real.exp (-(1 / 2) * Real.log w) := by
+  have hK0 : 0 < K := one_pos.trans_le hK1
+  set ρ' := Real.exp (-(1 / 2) * Real.log w)
+  have hρ'0 : 0 < ρ' := Real.exp_pos _
+  have hsq : ρ' ^ 2 = w⁻¹ := exp_neg_half_log_sq hwz
+  -- `ρ' ≤ K ρ_r` and `ρ_r ≤ K ρ'`
+  have h1 : ρ' ≤ K * ρr := by
+    refine (sq_le_sq₀ hρ'0.le (mul_pos hK0 hρr).le).1 ?_
+    rw [hsq]
+    calc w⁻¹ ≤ (K⁻¹ / ρr ^ 2)⁻¹ :=
+          inv_anti₀ (div_pos (inv_pos.2 hK0) (pow_pos hρr 2)) hw1
+      _ = K * ρr ^ 2 := by rw [inv_div, div_inv_eq_mul, mul_comm]
+      _ ≤ K ^ 2 * ρr ^ 2 := by gcongr; nlinarith
+      _ = (K * ρr) ^ 2 := by ring
+  have h2 : ρr ≤ K * ρ' := by
+    refine (sq_le_sq₀ hρr.le (mul_pos hK0 hρ'0).le).1 ?_
+    have h3 : w * ρr ^ 2 ≤ K := (le_div_iff₀ (pow_pos hρr 2)).1 hw2
+    calc ρr ^ 2 ≤ K * w⁻¹ := by
+          rw [← div_eq_mul_inv, le_div_iff₀ hwz]; linarith
+      _ ≤ K ^ 2 * w⁻¹ := by gcongr; nlinarith
+      _ = (K * ρ') ^ 2 := by rw [mul_pow, hsq]
+  exact ⟨h1, h2⟩
+
+/-- The radius of `r⁻¹ μ` is at least `T` times the radius of `μ`, when `μ(D^T(z)) ≤ A T^{1/γ}`
+and `r = 2 A T^{1/γ}`. -/
+private theorem lemma16_hlow {μ : Measure ℂ} {Cd : ℝ≥0} {r T A γ : ℝ}
+    (hμr : IsDoublingMeasure (ENNReal.ofReal r⁻¹ • μ) Cd) (hr : r = 2 * A * T ^ (1 / γ))
+    (hr0 : 0 < r) (hA : 0 < A) (hT1 : 1 ≤ T) (hγ : 0 < γ) (hγ1 : γ ≤ 1)
+    (hball : ∀ z, μ (rhoBall μ z T) ≤ ENNReal.ofReal (A * max (T ^ γ) (T ^ (1 / γ)))) (z : ℂ) :
+    T * massRadius μ z ≤ massRadius (ENNReal.ofReal r⁻¹ • μ) z := by
+  have hb := hball z
+  have hmax : max (T ^ γ) (T ^ (1 / γ)) = T ^ (1 / γ) := by
+    refine max_eq_right (Real.rpow_le_rpow_of_exponent_le hT1 ?_)
+    rw [le_div_iff₀ hγ]
+    nlinarith
+  rw [hmax] at hb
+  have h1 : (ENNReal.ofReal r⁻¹ • μ) (ball z (T * massRadius μ z)) < 1 := by
+    calc (ENNReal.ofReal r⁻¹ • μ) (ball z (T * massRadius μ z))
+        = ENNReal.ofReal r⁻¹ * μ (rhoBall μ z T) := by
+          rw [smul_apply, smul_eq_mul]; rfl
+      _ ≤ ENNReal.ofReal r⁻¹ * ENNReal.ofReal (A * T ^ (1 / γ)) := by gcongr
+      _ = ENNReal.ofReal (1 / 2) := by
+          rw [← ENNReal.ofReal_mul (inv_pos.2 hr0).le]
+          congr 1
+          rw [hr]
+          field_simp
+      _ < 1 := by rw [ENNReal.ofReal_lt_one]; norm_num
+  exact ((hμr.measure_ball_lt_one_iff z).1 h1).le
+
 /-- **Lemma 16** (p. 879): for every `ε > 0` there is a smooth `ρ' ≃ ρ_μ` with
 `|Δ log ρ'| ≤ ε/ρ_μ²`; the comparison constant depends only on `Cd` and `ε`. -/
 theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
@@ -108,7 +161,7 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
   have hr : 0 < r := mul_pos (mul_pos two_pos hA) hTγ
   obtain ⟨A', hA'1, hA'⟩ := massRadius_smul_comparison Cd r⁻¹ (inv_pos.2 hr)
   refine ⟨K * A', one_le_mul_of_one_le_of_one_le hK1 hA'1, fun μ hμ ↦ ?_⟩
-  set μr := ENNReal.ofReal r⁻¹ • μ with hμrdef
+  set μr := ENNReal.ofReal r⁻¹ • μ
   have hμr : IsDoublingMeasure μr Cd :=
     hμ.smul (ENNReal.ofReal_pos.2 (inv_pos.2 hr)).ne' ENNReal.ofReal_ne_top
   set w := smoothedDens μr
@@ -117,26 +170,8 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
   have hwpos : ∀ x, 0 < w x := fun x ↦
     lt_of_lt_of_le (div_pos (inv_pos.2 hK0) (pow_pos (hμr.massRadius_pos x) 2)) (hK μr hμr x).1
   -- `ρ_r ≥ T ρ`
-  have hlow : ∀ z, T * massRadius μ z ≤ massRadius μr z := by
-    intro z
-    have hb := (hball μ hμ z T hT0).2
-    have hmax : max (T ^ γ) (T ^ (1 / γ)) = T ^ (1 / γ) := by
-      refine max_eq_right (Real.rpow_le_rpow_of_exponent_le hT1 ?_)
-      rw [le_div_iff₀ hγ]
-      nlinarith
-    rw [hmax] at hb
-    have h1 : μr (ball z (T * massRadius μ z)) < 1 := by
-      calc μr (ball z (T * massRadius μ z))
-          = ENNReal.ofReal r⁻¹ * μ (rhoBall μ z T) := by
-            rw [hμrdef, smul_apply, smul_eq_mul]; rfl
-        _ ≤ ENNReal.ofReal r⁻¹ * ENNReal.ofReal (A * T ^ (1 / γ)) := by gcongr
-        _ = ENNReal.ofReal (1 / 2) := by
-            rw [← ENNReal.ofReal_mul (inv_pos.2 hr).le]
-            congr 1
-            rw [hrdef]
-            field_simp
-        _ < 1 := by rw [ENNReal.ofReal_lt_one]; norm_num
-    exact ((hμr.measure_ball_lt_one_iff z).1 h1).le
+  have hlow : ∀ z, T * massRadius μ z ≤ massRadius μr z := fun z ↦
+    lemma16_hlow hμr hrdef hr hA hT1 hγ hγ1 (fun z ↦ (hball μ hμ z T hT0).2) z
   refine ⟨fun z ↦ Real.exp (-(1 / 2) * Real.log (w z)),
     Real.contDiff_exp.comp (contDiff_const.mul (hw.log fun x ↦ (hwpos x).ne')),
     fun z ↦ Real.exp_pos _, fun z ↦ ?_, fun z ↦ ?_⟩
@@ -144,25 +179,7 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
     obtain ⟨hw1, hw2⟩ := hK μr hμr z
     obtain ⟨hA1, hA2⟩ := hA' μ hμ z
     set ρ' := Real.exp (-(1 / 2) * Real.log (w z)) with hρ'def
-    have hρ'0 : 0 < ρ' := Real.exp_pos _
-    have hsq : ρ' ^ 2 = (w z)⁻¹ := exp_neg_half_log_sq (hwpos z)
-    have hwz := hwpos z
-    -- `ρ' ≤ K ρ_r` and `ρ_r ≤ K ρ'`
-    have h1 : ρ' ≤ K * massRadius μr z := by
-      refine (sq_le_sq₀ hρ'0.le (mul_pos hK0 hρr).le).1 ?_
-      rw [hsq]
-      calc (w z)⁻¹ ≤ (K⁻¹ / massRadius μr z ^ 2)⁻¹ :=
-            inv_anti₀ (div_pos (inv_pos.2 hK0) (pow_pos hρr 2)) hw1
-        _ = K * massRadius μr z ^ 2 := by rw [inv_div, div_inv_eq_mul, mul_comm]
-        _ ≤ K ^ 2 * massRadius μr z ^ 2 := by gcongr; nlinarith
-        _ = (K * massRadius μr z) ^ 2 := by ring
-    have h2 : massRadius μr z ≤ K * ρ' := by
-      refine (sq_le_sq₀ hρr.le (mul_pos hK0 hρ'0).le).1 ?_
-      have h3 : w z * massRadius μr z ^ 2 ≤ K := (le_div_iff₀ (pow_pos hρr 2)).1 hw2
-      calc massRadius μr z ^ 2 ≤ K * (w z)⁻¹ := by
-            rw [← div_eq_mul_inv, le_div_iff₀ hwz]; linarith
-        _ ≤ K ^ 2 * (w z)⁻¹ := by gcongr; nlinarith
-        _ = (K * ρ') ^ 2 := by rw [mul_pow, hsq]
+    obtain ⟨h1, h2⟩ := lemma16_two_sided hK1 hρr (hwpos z) hw1 hw2
     constructor
     · calc ρ' ≤ K * massRadius μr z := h1
         _ ≤ K * (A' * massRadius μ z) := by gcongr
@@ -365,6 +382,18 @@ private theorem ne_zero_of_smul_le {μ ν : Measure ℂ} (hμ : μ ≠ 0) {a : �
   rw [smul_apply, smul_eq_mul, mul_eq_zero] at h1
   exact h1.resolve_left (ENNReal.ofReal_pos.mpr ha).ne'
 
+/-- Transitivity of two-sided comparisons: `x ≍_C y` and `y ≍_D z` give `x ≍_{D C} z`. -/
+private theorem two_sided_trans {x y z C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
+    (h1 : x ≤ C * y ∧ y ≤ C * x) (h2 : y ≤ D * z ∧ z ≤ D * y) :
+    x ≤ D * C * z ∧ z ≤ D * C * x := by
+  constructor
+  · calc x ≤ C * y := h1.1
+      _ ≤ C * (D * z) := by gcongr; exact h2.1
+      _ = D * C * z := by ring
+  · calc z ≤ D * y := h2.2
+      _ ≤ D * (C * x) := by gcongr; exact h1.2
+      _ = D * C * x := by ring
+
 /-- **§2.3, generalized weighted spaces** (paper, pp. 863 and 879, with the normalisation
 corrected, NOTEBOOK): for `α ∈ ℝ` and `1 ≤ p < ∞` there is a weight `ψ` with doubling Laplacian
 `ν`, `ρ_ν ≃ ρ_μ` and `e^{-pψ} ρ_ν⁻² ≃ e^{-pφ} ρ_μ^α`; hence
@@ -408,37 +437,17 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
   set L' := C₁ * C₃
   set L := C₁ * C₂
   have hL'1 : 1 ≤ L' := one_le_mul_of_one_le_of_one_le hC₁1 hC₃1
-  have hrad : ∀ z, massRadius ν z ≤ L' * massRadius μ z ∧ massRadius μ z ≤ L' * massRadius ν z := by
-    intro z
-    obtain ⟨a1, a2⟩ := hC₃ ν₁ ν hν₁ h1 h2 z
-    have b1 := hcomp.massRadius_le z
-    have b2 := hcomp.le_massRadius z
-    have := massRadius_nonneg ν₁ z
-    constructor
-    · calc massRadius ν z ≤ C₃ * massRadius ν₁ z := a1
-        _ ≤ C₃ * (C₁ * massRadius μ z) := by gcongr
-        _ = L' * massRadius μ z := by ring
-    · calc massRadius μ z ≤ C₁ * massRadius ν₁ z := b2
-        _ ≤ C₁ * (C₃ * massRadius ν z) := by gcongr
-        _ = L' * massRadius ν z := by ring
-  have hρ' : ∀ z, ρ' z ≤ L * massRadius μ z ∧ massRadius μ z ≤ L * ρ' z := by
-    intro z
-    obtain ⟨a1, a2⟩ := hρ'comp z
-    have b1 := hcomp.massRadius_le z
-    have b2 := hcomp.le_massRadius z
-    constructor
-    · calc ρ' z ≤ C₂ * massRadius ν₁ z := a1
-        _ ≤ C₂ * (C₁ * massRadius μ z) := by gcongr
-        _ = L * massRadius μ z := by ring
-    · calc massRadius μ z ≤ C₁ * massRadius ν₁ z := b2
-        _ ≤ C₁ * (C₂ * ρ' z) := by gcongr
-        _ = L * ρ' z := by ring
+  have hrad : ∀ z, massRadius ν z ≤ L' * massRadius μ z ∧ massRadius μ z ≤ L' * massRadius ν z :=
+    fun z ↦ two_sided_trans (zero_le_one.trans hC₃1) (zero_le_one.trans hC₁1)
+      (hC₃ ν₁ ν hν₁ h1 h2 z) ⟨hcomp.massRadius_le z, hcomp.le_massRadius z⟩
+  have hρ' : ∀ z, ρ' z ≤ L * massRadius μ z ∧ massRadius μ z ≤ L * ρ' z :=
+    fun z ↦ two_sided_trans (zero_le_one.trans hC₂1) (zero_le_one.trans hC₁1) (hρ'comp z)
+      ⟨hcomp.massRadius_le z, hcomp.le_massRadius z⟩
   -- the constant
   set M := p * C₁ + |α + 2| * Real.log L + 2 * Real.log L' with hMdef
   refine ⟨ψ, ν, max L' (Real.exp M), lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _)), hψw,
     fun z ↦ ?_, fun z ↦ ?_⟩
-  · have _ := hμ.massRadius_pos z
-    have hC0 : 0 < max L' (Real.exp M) := lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _))
+  · have hC0 : 0 < max L' (Real.exp M) := lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _))
     obtain ⟨r1, r2⟩ := hrad z
     constructor
     · rw [inv_mul_le_iff₀ hC0]

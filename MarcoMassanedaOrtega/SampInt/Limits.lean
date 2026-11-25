@@ -96,23 +96,12 @@ theorem exists_pos_eventually_le {F : ι → ℂ → ℝ} {f : ℂ → ℝ} {l :
   have h2 := hcK z hz
   linarith [le_abs_self (f z - F i z)]
 
-/-- A `ρ`-separated set has finitely many points in every disc `D̄(z, rρ(z))`. -/
-theorem finite_inter_closedBall_of_sep {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
-    (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ) (z : ℂ) (r : ℝ) :
-    (Λ ∩ closedBall z (r * massRadius μ z)).Finite := by
-  obtain ⟨C, s, -, -, hcnt⟩ := countRho_le Cd δ hδ
-  have h := hcnt μ hμ Λ hΛ z (max r 1) (le_max_right _ _)
-  have h' : (countRho μ Λ z (max r 1) : ℝ≥0∞) < ∞ := h.trans_lt ENNReal.ofReal_lt_top
-  rw [ENat.toENNReal_lt_top, countRho, rhoClosedBall, Set.encard_lt_top_iff] at h'
-  refine h'.subset (inter_subset_inter_right _ (closedBall_subset_closedBall ?_))
-  exact mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _)
-
 /-- A `ρ`-separated set has finitely many points in every Euclidean disc. -/
 theorem finite_inter_closedBall_zero {μ : Measure ℂ} {Cd : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
     (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ) (R : ℝ) :
     (Λ ∩ closedBall 0 R).Finite := by
   have hρ := hμ.massRadius_pos 0
-  refine (finite_inter_closedBall_of_sep hδ hμ hΛ 0 (R / massRadius μ 0)).subset ?_
+  refine (finite_inter_closedBall_of_isRhoSeparatedWith hδ hμ hΛ 0 (R / massRadius μ 0)).subset ?_
   rw [div_mul_cancel₀ R hρ.ne']
 
 /-- Comparison of `ℓ^p_φ` norms along a map which is injective on the support. -/

@@ -459,6 +459,64 @@ section Entire
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {H : ℂ → ℂ} {η : ℂ}
 
+/-- The `L²` condition for the removable singularity theorem in `appendix_entire_step`. -/
+private theorem appendix_entire_step_L2 {φ : ℂ → ℝ} {η : ℂ} {ρ R N : ℝ} (hφc : Continuous φ)
+    (hρ : 0 < ρ) (hR : 0 < R) (hN : 0 ≤ N) {F G U : ℂ → ℂ}
+    (hae : ∀ᵐ z ∂(volume.restrict {η}ᶜ), (F - U) z = G z)
+    (hU : ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 *
+      Real.exp (-appendixWeight φ ρ R N η z)) < ∞) :
+    ∫⁻ z in ball η ρ, ENNReal.ofReal (‖(G z - F z) / (z - η)‖ ^ 2 / ‖z - η‖ ^ 2) < ∞ := by
+  set Ψ := appendixWeight φ ρ R N η
+  have hΩ : IsOpen ({η}ᶜ : Set ℂ) := isOpen_compl_singleton
+  set D : ℂ → ℂ := fun z ↦ (G z - F z) / (z - η) with hD
+  obtain ⟨Mφ, hMφ⟩ := (isCompact_closedBall η ρ).exists_bound_of_continuousOn hφc.continuousOn
+  set c : ℝ := Real.exp Mφ ^ 2 / (R * ρ) ^ 4 with hc
+  have hc0 : 0 ≤ c := by positivity
+  have h1 : ∀ᵐ z ∂volume, z ∈ ({η}ᶜ : Set ℂ) → (F - U) z = G z :=
+    (ae_restrict_iff' hΩ.measurableSet).1 hae
+  have h2 : ∀ᵐ z ∂(volume : Measure ℂ), z ∈ ({η}ᶜ : Set ℂ) :=
+    compl_mem_ae_iff.2 (measure_singleton η)
+  have hpt : ∀ᵐ z ∂(volume.restrict (ball η ρ)), ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2) ≤
+      ENNReal.ofReal c * ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+    refine (ae_restrict_iff' measurableSet_ball).2 ?_
+    filter_upwards [h1, h2] with z hz hzη hzb
+    have hzη' : z ≠ η := hzη
+    have hGz : G z - F z = -U z := by rw [← hz hzη]; simp
+    have hd : 0 < ‖z - η‖ := norm_pos_iff.2 (sub_ne_zero.2 hzη')
+    have hDz : ‖D z‖ = ‖U z‖ / ‖z - η‖ := by
+      simp only [hD, hGz, norm_div, norm_neg]
+    have hφz : φ z ≤ Mφ := (le_abs_self _).trans (hMφ z (ball_subset_closedBall hzb))
+    have hW := appendixWeight_lower_sing (φ := φ) hρ hR hN hzη'
+    have ha : 1 ≤ Real.exp Mφ * Real.exp (-φ z) := by
+      rw [← Real.exp_add]
+      exact Real.one_le_exp (by linarith)
+    have key : 1 / ‖z - η‖ ^ 4 ≤ c * Real.exp (-Ψ z) := by
+      calc 1 / ‖z - η‖ ^ 4 ≤ (Real.exp Mφ * Real.exp (-φ z)) ^ 2 / ‖z - η‖ ^ 4 := by
+            gcongr
+            nlinarith
+        _ = c * (Real.exp (-φ z) ^ 2 * (R * ρ) ^ 4 / ‖z - η‖ ^ 4) := by
+            rw [hc]
+            field_simp
+        _ ≤ c * Real.exp (-Ψ z) := by gcongr
+    rw [← ENNReal.ofReal_mul hc0]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [hDz]
+    calc (‖U z‖ / ‖z - η‖) ^ 2 / ‖z - η‖ ^ 2 = ‖U z‖ ^ 2 * (1 / ‖z - η‖ ^ 4) := by
+          field_simp
+      _ ≤ ‖U z‖ ^ 2 * (c * Real.exp (-Ψ z)) := by gcongr
+      _ = c * (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by ring
+  calc ∫⁻ z in ball η ρ, ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2)
+      ≤ ∫⁻ z in ball η ρ, ENNReal.ofReal c * ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
+        lintegral_mono_ae hpt
+    _ = ENNReal.ofReal c * ∫⁻ z in ball η ρ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ ≤ ENNReal.ofReal c * ∫⁻ z, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+        gcongr
+        exact Measure.restrict_le_self
+    _ = ENNReal.ofReal c * ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
+        rw [restrict_compl_singleton]
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hU
+
 /-- From a solution `U` of `∂̄U = ∂̄F` on `ℂ ∖ {η}` with `∫ |U|² e^{-Ψ} < ∞`: an entire `f` with
 `f(η) = 0`, `f'(η) = 1` and `F - f = U` a.e.  (`F - U` is holomorphic off `η`; near `η`,
 `(F - U - F)/(z - η)` has a removable singularity with value `0` at `η`, because
@@ -493,54 +551,8 @@ theorem appendix_entire_step (hφc : Continuous φ) {R N : ℝ} (hR : 0 < R) (hN
     ((hG.mono fun z (hz : z ∈ ball η ρ \ {η}) ↦ hz.2).sub (hFd.mono sdiff_subset)).div
       (differentiableOn_id.sub_const η) fun z hz ↦ sub_ne_zero.2 hz.2
   -- the `L²` condition of the removable singularity theorem
-  obtain ⟨Mφ, hMφ⟩ := (isCompact_closedBall η ρ).exists_bound_of_continuousOn hφc.continuousOn
-  set c : ℝ := Real.exp Mφ ^ 2 / (R * ρ) ^ 4 with hc
-  have hc0 : 0 ≤ c := by positivity
-  have hL2 : ∫⁻ z in ball η ρ, ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2) < ∞ := by
-    have h1 : ∀ᵐ z ∂volume, z ∈ ({η}ᶜ : Set ℂ) → (F - U) z = G z :=
-      (ae_restrict_iff' hΩ.measurableSet).1 hae
-    have h2 : ∀ᵐ z ∂(volume : Measure ℂ), z ∈ ({η}ᶜ : Set ℂ) :=
-      compl_mem_ae_iff.2 (measure_singleton η)
-    have hpt : ∀ᵐ z ∂(volume.restrict (ball η ρ)), ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2) ≤
-        ENNReal.ofReal c * ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
-      refine (ae_restrict_iff' measurableSet_ball).2 ?_
-      filter_upwards [h1, h2] with z hz hzη hzb
-      have hzη' : z ≠ η := hzη
-      have hGz : G z - F z = -U z := by rw [← hz hzη]; simp
-      have hd : 0 < ‖z - η‖ := norm_pos_iff.2 (sub_ne_zero.2 hzη')
-      have hDz : ‖D z‖ = ‖U z‖ / ‖z - η‖ := by
-        simp only [hD, hGz, norm_div, norm_neg]
-      have hφz : φ z ≤ Mφ := (le_abs_self _).trans (hMφ z (ball_subset_closedBall hzb))
-      have hW := appendixWeight_lower_sing (φ := φ) hρ hR hN hzη'
-      have ha : 1 ≤ Real.exp Mφ * Real.exp (-φ z) := by
-        rw [← Real.exp_add]
-        exact Real.one_le_exp (by linarith)
-      have key : 1 / ‖z - η‖ ^ 4 ≤ c * Real.exp (-Ψ z) := by
-        calc 1 / ‖z - η‖ ^ 4 ≤ (Real.exp Mφ * Real.exp (-φ z)) ^ 2 / ‖z - η‖ ^ 4 := by
-              gcongr
-              nlinarith
-          _ = c * (Real.exp (-φ z) ^ 2 * (R * ρ) ^ 4 / ‖z - η‖ ^ 4) := by
-              rw [hc]
-              field_simp
-          _ ≤ c * Real.exp (-Ψ z) := by gcongr
-      rw [← ENNReal.ofReal_mul hc0]
-      refine ENNReal.ofReal_le_ofReal ?_
-      rw [hDz]
-      calc (‖U z‖ / ‖z - η‖) ^ 2 / ‖z - η‖ ^ 2 = ‖U z‖ ^ 2 * (1 / ‖z - η‖ ^ 4) := by
-            field_simp
-        _ ≤ ‖U z‖ ^ 2 * (c * Real.exp (-Ψ z)) := by gcongr
-        _ = c * (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by ring
-    calc ∫⁻ z in ball η ρ, ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2)
-        ≤ ∫⁻ z in ball η ρ, ENNReal.ofReal c * ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
-          lintegral_mono_ae hpt
-      _ = ENNReal.ofReal c * ∫⁻ z in ball η ρ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) :=
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ ≤ ENNReal.ofReal c * ∫⁻ z, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
-          gcongr
-          exact Measure.restrict_le_self
-      _ = ENNReal.ofReal c * ∫⁻ z in {η}ᶜ, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-Ψ z)) := by
-          rw [restrict_compl_singleton]
-      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hU
+  have hL2 : ∫⁻ z in ball η ρ, ENNReal.ofReal (‖D z‖ ^ 2 / ‖z - η‖ ^ 2) < ∞ :=
+    appendix_entire_step_L2 hφc hρ hR hN hae hU
   obtain ⟨D', hD'd, hD'0, hD'eq⟩ := OC.removable_of_lintegral_div_normSq hρ hDd hL2
   -- the entire function
   set f : ℂ → ℂ := fun z ↦ if z = η then 0 else G z with hf
@@ -696,6 +708,87 @@ theorem appendix_setLIntegral_sigmaMeasure (μ : Measure ℂ) {s : Set ℂ} (hs 
       (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   rfl
 
+/-- The local comparison in `appendix_pointwise`: on `D(z, ρ(z))` the integrand of `σ` is
+bounded by the weighted integrand with the factor `K1`. -/
+private theorem appendix_pointwise_local (hφ : IsRegularWeight φ w Cd K) {A' δ γ N : ℝ}
+    (hA' : 1 ≤ A') (hδ : 0 < δ) (hδ1 : δ < 1) (hγ : 0 ≤ γ)
+    (hcomp : ∀ z ζ : ℂ,
+      massRadius (densityMeasure w) ζ ≤
+          A' * massRadius (densityMeasure w) z * (1 + qdist (densityMeasure w) z ζ) ^ (1 - δ) ∧
+        massRadius (densityMeasure w) z ≤
+          A' * massRadius (densityMeasure w) ζ * (1 + qdist (densityMeasure w) z ζ) ^ γ)
+    (hN : 0 ≤ N) (f : ℂ → ℂ) (η z : ℂ) :
+    ∀ ζ ∈ rhoBall (densityMeasure w) z 1,
+      ENNReal.ofReal ((massRadius (densityMeasure w) ζ ^ 2)⁻¹) *
+        ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ)) ^ (2 : ℝ) ≤
+      ENNReal.ofReal ((A' * 2 ^ γ) ^ 2 * ((2 * A') ^ (1 / δ)) ^ (2 * N) *
+          (massRadius (densityMeasure w) z ^ 2)⁻¹ *
+          ((1 + dist z η / massRadius (densityMeasure w) η) ^ (2 * N))⁻¹) *
+        ENNReal.ofReal ((‖f ζ‖ * Real.exp (-φ ζ)) ^ 2 *
+          (1 + dist ζ η / massRadius (densityMeasure w) η) ^ (2 * N)) := by
+  set ν := densityMeasure w
+  set ρ := massRadius ν
+  have hμ := hφ.appendix_isDoublingMeasure
+  have hρη : 0 < ρ η := hμ.massRadius_pos η
+  have hρz : 0 < ρ z := hμ.massRadius_pos z
+  set T : ℂ → ℝ := fun x ↦ 1 + dist x η / ρ η with hT
+  have hT1 : ∀ x, 1 ≤ T x := fun x ↦ by
+    have := div_nonneg (dist_nonneg (x := x) (y := η)) hρη.le
+    simp only [hT]
+    linarith
+  have hTpos : ∀ x, 0 < T x := fun x ↦ lt_of_lt_of_le one_pos (hT1 x)
+  set c₀ := (2 * A') ^ (1 / δ)
+  have hc₀ : 0 < c₀ := by positivity
+  have hTz : 0 < T z ^ (2 * N) := Real.rpow_pos_of_pos (hTpos z) _
+  set k := (A' * 2 ^ γ) ^ 2 * c₀ ^ (2 * N) with hk
+  have hk0 : 0 ≤ k := mul_nonneg (sq_nonneg _) (Real.rpow_nonneg hc₀.le _)
+  set K1 := k * (ρ z ^ 2)⁻¹ * (T z ^ (2 * N))⁻¹ with hK1
+  have hK10 : 0 ≤ K1 := mul_nonneg (mul_nonneg hk0 (by positivity)) (inv_nonneg.2 hTz.le)
+  intro ζ hζ
+  have hζ' : dist ζ z < ρ z := by
+    have : dist ζ z < 1 * ρ z := hζ
+    linarith
+  have hρζ : 0 < ρ ζ := hμ.massRadius_pos ζ
+  set X := ‖f ζ‖ * Real.exp (-φ ζ)
+  have hX0 : 0 ≤ X := by positivity
+  rw [ENNReal.ofReal_rpow_of_nonneg hX0 (by norm_num), Real.rpow_two,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hK10]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h1 : ρ z ≤ A' * 2 ^ γ * ρ ζ := by
+    have hq0 : 0 ≤ qdist ν z ζ := div_nonneg dist_nonneg hρz.le
+    have hq : qdist ν z ζ ≤ 1 := by
+      rw [qdist, div_le_one hρz, dist_comm]
+      exact hζ'.le
+    have h2 : (1 + qdist ν z ζ) ^ γ ≤ 2 ^ γ :=
+      Real.rpow_le_rpow (by linarith) (by linarith) hγ
+    calc ρ z ≤ A' * ρ ζ * (1 + qdist ν z ζ) ^ γ := (hcomp z ζ).2
+      _ ≤ A' * ρ ζ * 2 ^ γ := by gcongr
+      _ = A' * 2 ^ γ * ρ ζ := by ring
+  have h2 : (ρ ζ ^ 2)⁻¹ ≤ (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ := by
+    rw [← one_div, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+    have := pow_le_pow_left₀ hρz.le h1 2
+    rw [mul_pow] at this
+    exact this
+  have h3 : T z / c₀ ≤ T ζ := by
+    refine appendix_one_add_ge (ρz := ρ z) hA' hδ hδ1 hρη dist_nonneg dist_nonneg ?_ ?_
+    · have := (hcomp η z).1
+      rwa [qdist, dist_comm η z] at this
+    · have := dist_triangle z ζ η
+      rw [dist_comm z ζ] at this
+      linarith
+  have h4 : T z ^ (2 * N) ≤ c₀ ^ (2 * N) * T ζ ^ (2 * N) := by
+    have := Real.rpow_le_rpow (div_nonneg (hTpos z).le hc₀.le) h3 (by positivity : 0 ≤ 2 * N)
+    rw [Real.div_rpow (hTpos z).le hc₀.le, div_le_iff₀ (Real.rpow_pos_of_pos hc₀ _)] at this
+    linarith
+  have h5 : 1 ≤ c₀ ^ (2 * N) * T ζ ^ (2 * N) * (T z ^ (2 * N))⁻¹ := by
+    rw [← div_eq_mul_inv, le_div_iff₀ hTz, one_mul]
+    exact h4
+  calc (ρ ζ ^ 2)⁻¹ * X ^ 2 ≤ (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ * X ^ 2 := by gcongr
+    _ = (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ * X ^ 2 * 1 := by ring
+    _ ≤ (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ * X ^ 2 *
+          (c₀ ^ (2 * N) * T ζ ^ (2 * N) * (T z ^ (2 * N))⁻¹) := by gcongr
+    _ = K1 * (X ^ 2 * T ζ ^ (2 * N)) := by rw [hK1, hk]; ring
+
 /-- **The `L^∞` step** (§2.4, replacing [Be, Lemma 3.1]): Lemma 19(a) on `D(z, ρ(z))` and the
 decay comparison `1 + t(ζ) ≥ (1 + t(z))/(2A')^{1/δ}` there turn the weighted `L²` bound
 `∫ |f|² e^{-2φ} (1 + t)^{2N} ≤ b²` into `|f(z)| e^{-φ(z)} ρ(z) ≤ C b (1 + t(z))^{-N}`. -/
@@ -738,51 +831,8 @@ theorem appendix_pointwise (hφ : IsRegularWeight φ w Cd K) {C₁₉ A' δ γ N
   -- the pointwise bound on `D(z, ρ(z))`
   have hpt : ∀ ζ ∈ rhoBall ν z 1, ENNReal.ofReal ((ρ ζ ^ 2)⁻¹) *
       ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ)) ^ (2 : ℝ) ≤
-        ENNReal.ofReal K1 * ENNReal.ofReal ((‖f ζ‖ * Real.exp (-φ ζ)) ^ 2 * T ζ ^ (2 * N)) := by
-    intro ζ hζ
-    have hζ' : dist ζ z < ρ z := by
-      have : dist ζ z < 1 * ρ z := hζ
-      linarith
-    have hρζ : 0 < ρ ζ := hμ.massRadius_pos ζ
-    set X := ‖f ζ‖ * Real.exp (-φ ζ)
-    have hX0 : 0 ≤ X := by positivity
-    rw [ENNReal.ofReal_rpow_of_nonneg hX0 (by norm_num), Real.rpow_two,
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hK10]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h1 : ρ z ≤ A' * 2 ^ γ * ρ ζ := by
-      have hq0 : 0 ≤ qdist ν z ζ := div_nonneg dist_nonneg hρz.le
-      have hq : qdist ν z ζ ≤ 1 := by
-        rw [qdist, div_le_one hρz, dist_comm]
-        exact hζ'.le
-      have h2 : (1 + qdist ν z ζ) ^ γ ≤ 2 ^ γ :=
-        Real.rpow_le_rpow (by linarith) (by linarith) hγ
-      calc ρ z ≤ A' * ρ ζ * (1 + qdist ν z ζ) ^ γ := (hcomp z ζ).2
-        _ ≤ A' * ρ ζ * 2 ^ γ := by gcongr
-        _ = A' * 2 ^ γ * ρ ζ := by ring
-    have h2 : (ρ ζ ^ 2)⁻¹ ≤ (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ := by
-      rw [← one_div, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
-      have := pow_le_pow_left₀ hρz.le h1 2
-      rw [mul_pow] at this
-      exact this
-    have h3 : T z / c₀ ≤ T ζ := by
-      refine appendix_one_add_ge (ρz := ρ z) hA' hδ hδ1 hρη dist_nonneg dist_nonneg ?_ ?_
-      · have := (hcomp η z).1
-        rwa [qdist, dist_comm η z] at this
-      · have := dist_triangle z ζ η
-        rw [dist_comm z ζ] at this
-        linarith
-    have h4 : T z ^ (2 * N) ≤ c₀ ^ (2 * N) * T ζ ^ (2 * N) := by
-      have := Real.rpow_le_rpow (div_nonneg (hTpos z).le hc₀.le) h3 (by positivity : 0 ≤ 2 * N)
-      rw [Real.div_rpow (hTpos z).le hc₀.le, div_le_iff₀ (Real.rpow_pos_of_pos hc₀ _)] at this
-      linarith
-    have h5 : 1 ≤ c₀ ^ (2 * N) * T ζ ^ (2 * N) * (T z ^ (2 * N))⁻¹ := by
-      rw [← div_eq_mul_inv, le_div_iff₀ hTz, one_mul]
-      exact h4
-    calc (ρ ζ ^ 2)⁻¹ * X ^ 2 ≤ (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ * X ^ 2 := by gcongr
-      _ = (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ * X ^ 2 * 1 := by ring
-      _ ≤ (A' * 2 ^ γ) ^ 2 * (ρ z ^ 2)⁻¹ * X ^ 2 *
-            (c₀ ^ (2 * N) * T ζ ^ (2 * N) * (T z ^ (2 * N))⁻¹) := by gcongr
-      _ = K1 * (X ^ 2 * T ζ ^ (2 * N)) := by rw [hK1, hk]; ring
+        ENNReal.ofReal K1 * ENNReal.ofReal ((‖f ζ‖ * Real.exp (-φ ζ)) ^ 2 * T ζ ^ (2 * N)) :=
+    appendix_pointwise_local hφ hA' hδ hδ1 hγ hcomp hN f η z
   -- the `σ`-integral over `D(z, ρ(z))`
   have hBm : MeasurableSet (rhoBall ν z 1) := measurableSet_ball
   have hσ : ∫⁻ ζ in rhoBall ν z 1, ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ)) ^ (2 : ℝ)

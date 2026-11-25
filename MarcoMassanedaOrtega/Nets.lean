@@ -224,6 +224,577 @@ theorem IsMultiplierWith.exists_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ}
   obtain ⟨-, -, hd, -, hδ', hM⟩ := dual_props hg hφ hC hδ
   exact ⟨_, fun a z ↦ dslope g a z / deriv g a, by positivity, fun a _ ↦ hd a, hδ', hM⟩
 
+/-- Norm-lemma helper: the decay weights `b_z(ζ) = 1/(1 + (|ζ - z|/ρ(z))^{m'})` are summable on a
+separated set (with `(1 + x)`-weight as well), with explicit bounds on the sums. -/
+private theorem normLeTsum_decay {μ : Measure ℂ} {Z : Set ℂ} {z : ℂ} {m' k : ℕ} {C₆ : ℝ}
+    {x bz : ℂ → ℝ} (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z) (hρz0 : 0 < massRadius μ z)
+    (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m')) (hkm' : k + 1 ≤ m') (hC₆ : 0 < C₆)
+    (hwsumE : ∑' a : Z, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(k : ℝ))) ≤ ENNReal.ofReal C₆) :
+    (∀ ζ, 0 ≤ x ζ) ∧ (∀ ζ, 0 ≤ bz ζ) ∧ (∀ ζ, bz ζ ≤ 1) ∧ Summable (fun a : Z ↦ bz a) ∧
+      Summable (fun a : Z ↦ (1 + x a) * bz a) ∧ ∑' a : Z, bz a ≤ 2 ^ m' * C₆ ∧
+      ∑' a : Z, (1 + x a) * bz a ≤ 2 ^ m' * C₆ := by
+  have hx0 : ∀ ζ, 0 ≤ x ζ := fun ζ ↦ by rw [hx]; exact div_nonneg dist_nonneg hρz0.le
+  have hbz0 : ∀ ζ, 0 ≤ bz ζ := fun ζ ↦ by have := hx0 ζ; rw [hbz]; positivity
+  have hbz1 : ∀ ζ, bz ζ ≤ 1 := fun ζ ↦ by
+    rw [hbz, div_le_one (by have := hx0 ζ; positivity)]
+    have := pow_nonneg (hx0 ζ) m'; linarith
+  set wz : ℂ → ℝ := fun a ↦ (1 + qdist μ z a) ^ (-(k : ℝ))
+  have hwz0 : ∀ a, 0 ≤ wz a := fun a ↦
+    Real.rpow_nonneg (by have := qdist_nonneg μ z a; linarith) _
+  have hwsum : Summable fun a : Z ↦ wz a :=
+    Incl.summable_of_tsum_ofReal_ne_top (fun a ↦ hwz0 _)
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hwsumE)
+  have hwtsum : ∑' a : Z, wz a ≤ C₆ := by
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a ↦ hwz0 _) hwsum] at hwsumE
+    exact (ENNReal.ofReal_le_ofReal_iff hC₆.le).1 hwsumE
+  have hxq : ∀ a, qdist μ z a = x a := fun a ↦ by rw [hx, qdist, dist_comm]
+  have hB2 : ∀ a, (1 + x a) * bz a ≤ 2 ^ m' * wz a := by
+    intro a
+    have h1 := Incl.inv_one_add_pow_le (hx0 a) m'
+    have hb : 1 ≤ 1 + x a := le_add_of_nonneg_right (hx0 a)
+    rw [hbz a]
+    calc (1 + x a) * (1 / (1 + x a ^ m'))
+        ≤ (1 + x a) * (2 ^ m' * (1 + x a) ^ (-(m' : ℝ))) := by gcongr
+      _ = 2 ^ m' * ((1 + x a) ^ (1 : ℝ) * (1 + x a) ^ (-(m' : ℝ))) := by
+          rw [Real.rpow_one]; ring
+      _ = 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) := by
+          rw [Real.rpow_add (by linarith)]
+      _ ≤ 2 ^ m' * wz a := by
+          change 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) ≤ 2 ^ m' * (1 + qdist μ z a) ^ (-(k : ℝ))
+          rw [hxq]
+          gcongr
+          have : ((k + 1 : ℕ) : ℝ) ≤ m' := by exact_mod_cast hkm'
+          push_cast at this; linarith
+  have hB1 : ∀ a, bz a ≤ 2 ^ m' * wz a := fun a ↦
+    (le_mul_of_one_le_left (hbz0 a) (le_add_of_nonneg_right (hx0 a))).trans (hB2 a)
+  have hbsum : Summable fun a : Z ↦ bz a :=
+    Summable.of_nonneg_of_le (fun a ↦ hbz0 _) (fun a ↦ hB1 a) (hwsum.mul_left _)
+  have hxbsum : Summable fun a : Z ↦ (1 + x a) * bz a :=
+    Summable.of_nonneg_of_le (fun a ↦ mul_nonneg (by linarith [hx0 a]) (hbz0 _))
+      (fun a ↦ hB2 a) (hwsum.mul_left _)
+  refine ⟨hx0, hbz0, hbz1, hbsum, hxbsum, ?_, ?_⟩
+  · exact (hbsum.tsum_le_tsum (fun a : Z ↦ hB1 a) (hwsum.mul_left _)).trans
+      (by rw [tsum_mul_left]; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
+  · exact (hxbsum.tsum_le_tsum (fun a : Z ↦ hB2 a) (hwsum.mul_left _)).trans
+      (by rw [tsum_mul_left]; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
+
+/-- Norm-lemma helper: a function of finite `F^∞` norm is bounded by `H e^{(1-ε)φ}`. -/
+private theorem normLeTsum_bound_h {φ : ℂ → ℝ} {μ : Measure ℂ} {ε : ℝ} {h : ℂ → ℂ}
+    (hh : MemFock (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h) :
+    ∃ H : ℝ, 0 ≤ H ∧ ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ) := by
+  refine ⟨(fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h).toReal,
+    ENNReal.toReal_nonneg, fun ζ ↦ ?_⟩
+  set H := (fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h).toReal
+  have h1 : ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ))) ≤
+      fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h := by
+    rw [fockNorm_top]
+    exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ)))) ζ
+  have h2 := (ENNReal.ofReal_le_iff_le_toReal hh.2.ne).1 h1
+  calc ‖h ζ‖ = ‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ)) * Real.exp ((1 - ε) * φ ζ) := by
+        rw [mul_assoc, ← Real.exp_add]; simp
+    _ ≤ H * Real.exp ((1 - ε) * φ ζ) := by gcongr
+
+/-- Norm-lemma helper: the series `L(ζ) = ∑_{λ ∈ Z} u(λ) f_λ(ζ)` is entire and interpolates `u`
+on `Z`. -/
+private theorem normLeTsum_series {φ : ℂ → ℝ} {Z : Set ℂ} {u : ℂ → ℂ} {f : ℂ → ℂ → ℂ}
+    {bz : ℂ → ℝ} {K : ℝ} (hK : 0 ≤ K) (hφc : Continuous φ) (hfd : ∀ a ∈ Z, Differentiable ℂ (f a))
+    (hfδ : ∀ a ∈ Z, ∀ b ∈ Z, f a b = if a = b then 1 else 0) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : Z ↦ bz a)
+    (hT2 : ∀ a ∈ Z, ∀ ζ, ‖u a * f a ζ‖ ≤ K * Real.exp (φ ζ) * bz a) :
+    Differentiable ℂ (fun ζ ↦ ∑' a : Z, u a * f a ζ) ∧
+      ∀ b ∈ Z, ∑' a : Z, u a * f a b = u b := by
+  refine ⟨?_, fun b hb ↦ ?_⟩
+  · refine Incl.differentiable_tsum (fun a : Z ↦ (hfd a a.2).const_mul (u a)) fun ζ₀ ↦ ?_
+    obtain ⟨Kb, hKb⟩ := (isCompact_closedBall ζ₀ 1).exists_bound_of_continuousOn
+      hφc.continuousOn
+    refine ⟨1, one_pos, fun a : Z ↦ K * Real.exp Kb * bz a, hbsum.mul_left _,
+      fun a ζ hζ ↦ (hT2 a a.2 ζ).trans ?_⟩
+    have : φ ζ ≤ Kb := (le_abs_self _).trans
+      (by simpa [Real.norm_eq_abs] using hKb ζ (ball_subset_closedBall hζ))
+    change K * Real.exp (φ ζ) * bz a ≤ K * Real.exp Kb * bz a
+    have := hbz0 a
+    gcongr
+  · rw [tsum_eq_single (⟨b, hb⟩ : Z)]
+    · simp only [hfδ b hb b hb, ↓reduceIte, mul_one]
+    · intro a ha
+      have : (a : ℂ) ≠ b := fun h ↦ ha (Subtype.ext h)
+      simp only [hfδ a a.2 b hb, this, ↓reduceIte, mul_zero]
+
+/-- Norm-lemma helper: a point at distance `< c₀ ρ(ζ)` from `Z` is within `δ ρ(a)/2` of some
+`a ∈ Z`. -/
+private theorem normLeTsum_notF {μ : Measure ℂ} {Z : Set ℂ} {δ c₀ : ℝ} (hδ : 0 < δ)
+    (hc₀0 : 0 < c₀) (hc₀δ : c₀ * (2 + δ) = δ) (hZne : Z.Nonempty) {ζ : ℂ}
+    (hζ : ¬ c₀ * massRadius μ ζ ≤ infDist ζ Z) :
+    ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2 := by
+  have h1 : infDist ζ Z < c₀ * massRadius μ ζ := lt_of_not_ge hζ
+  obtain ⟨a, ha, hd⟩ := (infDist_lt_iff hZne).1 h1
+  refine ⟨a, ha, ?_⟩
+  have h2 := massRadius_le_add_dist μ ζ a
+  have h3 : dist ζ a < c₀ * (massRadius μ a + dist ζ a) :=
+    hd.trans_le (mul_le_mul_of_nonneg_left (by linarith) hc₀0.le)
+  have h4 : dist ζ a * (2 + δ) < δ * (massRadius μ a + dist ζ a) := by
+    calc dist ζ a * (2 + δ) < c₀ * (massRadius μ a + dist ζ a) * (2 + δ) :=
+          mul_lt_mul_of_pos_right h3 (by linarith)
+      _ = δ * (massRadius μ a + dist ζ a) := by rw [mul_right_comm, hc₀δ]
+  linarith
+
+/-- Norm-lemma helper: the circles of radius `δ ρ(a)/2` around the points of `Z` lie in `F`. -/
+private theorem normLeTsum_sphere {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hδ : 0 < δ) (hρ : ∀ z, 0 < massRadius μ z) {c₀ : ℝ}
+    (hc₀ : c₀ = δ / (2 + δ)) (hZne : {w | g w = 0}.Nonempty) {a : ℂ} (ha : g a = 0) {w : ℂ}
+    (hw : w ∈ sphere a (δ * massRadius μ a / 2)) :
+    c₀ * massRadius μ w ≤ infDist w {w | g w = 0} := by
+  have hc₀0 : 0 < c₀ := by rw [hc₀]; positivity
+  rw [mem_sphere] at hw
+  have hρa := hρ a
+  have h1 : δ * massRadius μ a / 2 ≤ infDist w {w | g w = 0} := by
+    rw [le_infDist hZne]
+    intro b hb
+    by_cases hba : b = a
+    · rw [hba, hw]
+    · have h2 := hg.separated a ha b hb (fun h ↦ hba h.symm)
+      have h3 : δ * massRadius μ a ≤ dist a b :=
+        (mul_le_mul_of_nonneg_left (le_max_left _ _) hδ.le).trans h2
+      have h4 := dist_triangle a w b
+      rw [dist_comm a w, hw] at h4
+      linarith
+  have h5 : massRadius μ w ≤ massRadius μ a + δ * massRadius μ a / 2 := by
+    have := massRadius_le_add_dist μ w a; rwa [hw] at this
+  calc c₀ * massRadius μ w ≤ c₀ * (massRadius μ a + δ * massRadius μ a / 2) := by gcongr
+    _ = δ * massRadius μ a / 2 := by rw [hc₀]; field_simp
+    _ ≤ infDist w {w | g w = 0} := h1
+
+/-- Norm-lemma helper: `F` contains points arbitrarily far from `z`. -/
+private theorem normLeTsum_far {μ : Measure ℂ} {Z : Set ℂ} {δ : ℝ} {z : ℂ} {F : Set ℂ}
+    (hδ : 0 < δ) (hρ : ∀ z, 0 < massRadius μ z)
+    (hnotF : ∀ ζ ∉ F, ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2)
+    (hsph : ∀ a ∈ Z, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F) :
+    ∀ D : ℝ, 0 < D → ∃ ζ ∈ F, D < dist ζ z := by
+  intro D hD
+  set ζ₁ := z + ((D + 1 : ℝ) : ℂ) with hζ₁def
+  have hζ₁ : dist ζ₁ z = D + 1 := by
+    rw [dist_eq_norm, hζ₁def, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (by linarith)]
+  by_cases h₁ : ζ₁ ∈ F
+  · exact ⟨ζ₁, h₁, by rw [hζ₁]; linarith⟩
+  · obtain ⟨a, ha, hd⟩ := hnotF ζ₁ h₁
+    have hr : 0 < δ * massRadius μ a / 2 := by have := hρ a; positivity
+    refine ⟨a + ((δ * massRadius μ a / 2 : ℝ) : ℂ), hsph a ha _ ?_, ?_⟩
+    · rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hr]
+    · have h1 : -dist ζ₁ a ≤ (a - ζ₁).re := by
+        have := Complex.abs_re_le_norm (a - ζ₁)
+        rw [← dist_eq_norm, dist_comm] at this
+        linarith [(abs_le.1 this).1]
+      have h3 : (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z).re =
+          (a - ζ₁).re + δ * massRadius μ a / 2 + (D + 1) := by
+        simp only [hζ₁def, Complex.sub_re, Complex.add_re, Complex.ofReal_re]; ring
+      calc D < (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z).re := by rw [h3]; linarith
+        _ ≤ ‖a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z‖ := Complex.re_le_norm _
+        _ = dist (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ)) z := (dist_eq_norm _ _).symm
+
+/-- Norm-lemma helper (maximum principle and Liouville): an entire `Q`, bounded on `F` and
+decaying like `1/|ζ - z|` there, vanishes at `z`. -/
+private theorem normLeTsum_Q_zero {μ : Measure ℂ} {Z : Set ℂ} {δ MQ K₂ : ℝ} {z : ℂ}
+    {F : Set ℂ} {Q : ℂ → ℂ} (hδ : 0 < δ) (hK₂ : 0 ≤ K₂) (hρ : ∀ z, 0 < massRadius μ z)
+    (hQd : Differentiable ℂ Q) (hnotF : ∀ ζ ∉ F, ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2)
+    (hsph : ∀ a ∈ Z, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F)
+    (hQbF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ MQ)
+    (hQdec : ∀ ζ ∈ F, 0 < dist ζ z → ‖Q ζ‖ ≤ K₂ * (massRadius μ z / dist ζ z)) :
+    Q z = 0 := by
+  have hρz0 := hρ z
+  have hQbdd : ∀ ζ, ‖Q ζ‖ ≤ MQ := by
+    intro ζ
+    by_cases hζ : ζ ∈ F
+    · exact hQbF ζ hζ
+    · obtain ⟨a, ha, hd⟩ := hnotF ζ hζ
+      have hr : 0 < δ * massRadius μ a / 2 := by have := hρ a; positivity
+      exact Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hQd.diffContOnCl
+        (fun w hw ↦ by rw [frontier_ball a hr.ne'] at hw; exact hQbF w (hsph a ha w hw))
+        (subset_closure (mem_ball.2 hd))
+  have hconst : ∀ ζ, Q ζ = Q z := fun ζ ↦
+    hQd.apply_eq_apply_of_bounded
+      (isBounded_iff_forall_norm_le.2 ⟨MQ, by rintro _ ⟨ζ, rfl⟩; exact hQbdd ζ⟩) ζ z
+  have hfar := normLeTsum_far (z := z) hδ hρ hnotF hsph
+  by_contra hq
+  have hq0 : 0 < ‖Q z‖ := norm_pos_iff.2 hq
+  obtain ⟨ζ, hζ, hD⟩ := hfar ((K₂ * massRadius μ z + 1) / ‖Q z‖) (by positivity)
+  have hD0 : 0 < dist ζ z := lt_trans (by positivity) hD
+  have h1 := hQdec ζ hζ hD0
+  rw [hconst ζ] at h1
+  have h2 : ‖Q z‖ * dist ζ z ≤ K₂ * massRadius μ z := by
+    calc ‖Q z‖ * dist ζ z ≤ K₂ * (massRadius μ z / dist ζ z) * dist ζ z := by gcongr
+      _ = K₂ * massRadius μ z := by field_simp
+  rw [div_lt_iff₀ hq0] at hD
+  have := mul_comm (dist ζ z) ‖Q z‖
+  linarith
+
+/-- Norm-lemma helper: for `ζ` at distance `≥ c₀ ρ(ζ)` from `Z` and `a ∈ Z`: `ρ(a)/|ζ - a|` is
+bounded by `1/c₀ + 1`. -/
+private theorem normLeTsum_G1 {μ : Measure ℂ} {Z : Set ℂ} {c₀ : ℝ} (hρ : ∀ z, 0 < massRadius μ z)
+    (hc₀0 : 0 < c₀) {ζ : ℂ} (hζ : c₀ * massRadius μ ζ ≤ infDist ζ Z) {a : ℂ} (ha : a ∈ Z) :
+    0 < dist ζ a ∧ massRadius μ a / dist ζ a ≤ 1 / c₀ + 1 := by
+  have hFZ : c₀ * massRadius μ ζ ≤ dist ζ a := le_trans hζ (infDist_le_dist_of_mem ha)
+  have hd : 0 < dist ζ a := lt_of_lt_of_le (by have := hρ ζ; positivity) hFZ
+  refine ⟨hd, ?_⟩
+  have h1 := massRadius_le_add_dist μ a ζ
+  have h3 : massRadius μ ζ ≤ dist ζ a / c₀ := by rw [le_div_iff₀ hc₀0]; linarith
+  rw [dist_comm a ζ] at h1
+  rw [div_le_iff₀ hd]
+  calc massRadius μ a ≤ massRadius μ ζ + dist ζ a := h1
+    _ ≤ dist ζ a / c₀ + dist ζ a := by linarith
+    _ = (1 / c₀ + 1) * dist ζ a := by ring
+
+/-- Norm-lemma helper: the refined bound for `ρ(a)/|ζ - a|` with decay in `|a - z|`. -/
+private theorem normLeTsum_G2 {μ : Measure ℂ} {K₁ : ℝ} {z ζ a : ℂ} (hρz0 : 0 < massRadius μ z)
+    (hK₁ : 1 ≤ K₁) (hD : 0 < dist ζ z) (hG1 : massRadius μ a / dist ζ a ≤ K₁) :
+    massRadius μ a / dist ζ a ≤
+      2 * K₁ * (1 + dist a z / massRadius μ z) * (massRadius μ z / dist ζ z) := by
+  set ρz := massRadius μ z
+  set xa := dist a z / ρz
+  have hxa : xa * ρz = dist a z := div_mul_cancel₀ _ hρz0.ne'
+  have h1 : massRadius μ a ≤ ρz * (1 + xa) := by
+    calc massRadius μ a ≤ ρz + dist a z := massRadius_le_add_dist μ a z
+      _ = ρz * (1 + xa) := by rw [← hxa]; ring
+  have hxa0 : 0 ≤ xa := by positivity
+  by_cases hc : dist a z ≤ dist ζ z / 2
+  · have h2 : dist ζ z / 2 ≤ dist ζ a := by have := dist_triangle ζ a z; linarith
+    calc massRadius μ a / dist ζ a ≤ ρz * (1 + xa) / (dist ζ z / 2) :=
+          div_le_div₀ (by positivity) h1 (by positivity) h2
+      _ = 2 * 1 * (1 + xa) * (ρz / dist ζ z) := by field_simp
+      _ ≤ 2 * K₁ * (1 + xa) * (ρz / dist ζ z) := by gcongr
+  · push Not at hc
+    have h2 : 1 ≤ 2 * (1 + xa) * (ρz / dist ζ z) := by
+      have : 2 * (1 + xa) * (ρz / dist ζ z) = 2 * (ρz + dist a z) / dist ζ z := by
+        rw [← hxa]; ring
+      rw [this, le_div_iff₀ hD]; linarith
+    calc massRadius μ a / dist ζ a ≤ K₁ := hG1
+      _ = K₁ * 1 := (mul_one _).symm
+      _ ≤ K₁ * (2 * (1 + xa) * (ρz / dist ζ z)) := by gcongr
+      _ = 2 * K₁ * (1 + xa) * (ρz / dist ζ z) := by ring
+
+/-- Norm-lemma helper: bound for the dual functions `f_a(ζ) = g(ζ)/((ζ - a) g'(a))`. -/
+private theorem normLeTsum_fz {μ : Measure ℂ} {φ : ℂ → ℝ} {C : ℝ} {g : ℂ → ℂ} {f : ℂ → ℂ → ℂ}
+    {ζ a : ℂ} (hinv : ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a))
+    (hform : f a ζ = g ζ / ((ζ - a) * deriv g a)) (hd : 0 < dist ζ a) :
+    ‖f a ζ‖ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
+  rw [hform, norm_div, norm_mul, ← dist_eq_norm]
+  calc ‖g ζ‖ / (dist ζ a * ‖deriv g a‖) = ‖g ζ‖ * ‖deriv g a‖⁻¹ / dist ζ a := by
+        field_simp
+    _ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
+        gcongr
+
+/-- Norm-lemma helper: bounds for the sums `S(ζ) = ∑_{a ∈ Z} b_z(a) ρ(a)/|ζ - a|`. -/
+private theorem normLeTsum_S {μ : Measure ℂ} {Z : Set ℂ} {z ζ : ℂ} {bz x : ℂ → ℝ}
+    {K₁ C₆' : ℝ} (hρ : ∀ z, 0 < massRadius μ z) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : Z ↦ bz a) (hxbsum : Summable fun a : Z ↦ (1 + x a) * bz a)
+    (hbtsum : ∑' a : Z, bz a ≤ C₆') (hxbtsum : ∑' a : Z, (1 + x a) * bz a ≤ C₆')
+    (hK₁0 : 0 ≤ K₁) (hG1 : ∀ a ∈ Z, massRadius μ a / dist ζ a ≤ K₁)
+    (hG2 : 0 < dist ζ z → ∀ a ∈ Z, massRadius μ a / dist ζ a ≤
+      2 * K₁ * (1 + x a) * (massRadius μ z / dist ζ z)) :
+    Summable (fun a : Z ↦ bz a * (massRadius μ a / dist ζ a)) ∧
+      ∑' a : Z, bz a * (massRadius μ a / dist ζ a) ≤ K₁ * C₆' ∧
+      (0 < dist ζ z → ∑' a : Z, bz a * (massRadius μ a / dist ζ a) ≤
+        2 * K₁ * C₆' * (massRadius μ z / dist ζ z)) := by
+  have hle1 : ∀ a : Z, bz a * (massRadius μ a / dist ζ a) ≤ K₁ * bz a := fun a ↦
+    (mul_le_mul_of_nonneg_left (hG1 a a.2) (hbz0 _)).trans_eq (mul_comm _ _)
+  have hSsum : Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a) :=
+    Summable.of_nonneg_of_le
+      (fun a ↦ mul_nonneg (hbz0 _) (div_nonneg (hρ a).le dist_nonneg)) hle1
+      (hbsum.mul_left K₁)
+  refine ⟨hSsum, (hSsum.tsum_le_tsum hle1 (hbsum.mul_left K₁)).trans
+    (by rw [tsum_mul_left]; exact mul_le_mul_of_nonneg_left hbtsum hK₁0), fun hD ↦ ?_⟩
+  have hle : ∀ a : Z, bz a * (massRadius μ a / dist ζ a) ≤
+      2 * K₁ * (massRadius μ z / dist ζ z) * ((1 + x a) * bz a) := fun a ↦
+    (mul_le_mul_of_nonneg_left (hG2 hD a a.2) (hbz0 _)).trans_eq (by ring)
+  have hρz := hρ z
+  calc ∑' a : Z, bz a * (massRadius μ a / dist ζ a)
+      ≤ ∑' a : Z, 2 * K₁ * (massRadius μ z / dist ζ z) * ((1 + x a) * bz a) :=
+        hSsum.tsum_le_tsum hle (hxbsum.mul_left _)
+    _ = 2 * K₁ * (massRadius μ z / dist ζ z) * ∑' a : Z, (1 + x a) * bz a := tsum_mul_left
+    _ ≤ 2 * K₁ * (massRadius μ z / dist ζ z) * C₆' := by gcongr
+    _ = _ := by ring
+
+/-- Norm-lemma helper: the series `L` is bounded by `|g(ζ)|` times the sum `S(ζ)`. -/
+private theorem normLeTsum_L_bound {μ : Measure ℂ} {φ : ℂ → ℝ} {Z : Set ℂ} {u : ℂ → ℂ}
+    {f : ℂ → ℂ → ℂ} {bz : ℂ → ℝ} {K₀ C G : ℝ} {ζ : ℂ} (hK₀0 : 0 ≤ K₀)
+    (hbz0 : ∀ ζ, 0 ≤ bz ζ) (hu : ∀ a ∈ Z, ‖u a‖ ≤ K₀ * Real.exp (φ a) * bz a)
+    (hfz : ∀ a ∈ Z, ‖f a ζ‖ ≤ G * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a)
+    (hsumT : Summable fun a : Z ↦ ‖u a * f a ζ‖)
+    (hSsum : Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a)) :
+    ‖∑' a : Z, u a * f a ζ‖ ≤ G * (K₀ * C * ∑' a : Z, bz a * (massRadius μ a / dist ζ a)) := by
+  have hT3 : ∀ a ∈ Z, ‖u a * f a ζ‖ ≤ G * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
+    intro a ha
+    rw [norm_mul]
+    calc ‖u a‖ * ‖f a ζ‖ ≤ (K₀ * Real.exp (φ a) * bz a) *
+          (G * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a) :=
+          mul_le_mul (hu a ha) (hfz a ha) (norm_nonneg _)
+            (mul_nonneg (mul_nonneg hK₀0 (Real.exp_pos _).le) (hbz0 _))
+      _ = G * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) *
+            (Real.exp (φ a) * Real.exp (-φ a)) := by ring
+      _ = G * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
+          rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  calc ‖∑' a : Z, u a * f a ζ‖ ≤ ∑' a : Z, ‖u a * f a ζ‖ := norm_tsum_le_tsum_norm hsumT
+    _ ≤ ∑' a : Z, G * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) :=
+        hsumT.tsum_le_tsum (fun a ↦ hT3 a a.2) ((hSsum.mul_left (K₀ * C)).mul_left _)
+    _ = _ := by rw [tsum_mul_left, tsum_mul_left]
+
+/-- Norm-lemma helper: the pointwise bound for `Q = (h P - L)/g` on `F`. -/
+private theorem normLeTsum_QF {C c₀ K₀ bz S E : ℝ} {Q Gv hv Pv L : ℂ} (hC : 0 < C)
+    (hc₀0 : 0 < c₀) (hK₀0 : 0 ≤ K₀) (hbz0 : 0 ≤ bz) (hg0 : 0 < ‖Gv‖)
+    (hFg : C⁻¹ * c₀ * E ≤ ‖Gv‖) (hΦQ : hv * Pv - L = Q * Gv)
+    (hhP : ‖hv‖ * ‖Pv‖ ≤ K₀ * E * bz) (hLF : ‖L‖ ≤ ‖Gv‖ * (K₀ * C * S)) :
+    ‖Q‖ ≤ K₀ * C * (bz / c₀ + S) := by
+  have hexp : E ≤ C * ‖Gv‖ / c₀ := by
+    rw [le_div_iff₀ hc₀0]
+    calc E * c₀ = C * (C⁻¹ * c₀ * E) := by field_simp
+      _ ≤ C * ‖Gv‖ := by gcongr
+  have h1 : ‖Q‖ * ‖Gv‖ ≤ K₀ * C * (bz / c₀ + S) * ‖Gv‖ := by
+    calc ‖Q‖ * ‖Gv‖ = ‖hv * Pv - L‖ := by rw [hΦQ, norm_mul]
+      _ ≤ ‖hv‖ * ‖Pv‖ + ‖L‖ := by rw [← norm_mul]; exact norm_sub_le _ _
+      _ ≤ K₀ * E * bz + ‖Gv‖ * (K₀ * C * S) := add_le_add hhP hLF
+      _ ≤ K₀ * (C * ‖Gv‖ / c₀) * bz + ‖Gv‖ * (K₀ * C * S) := by gcongr
+      _ = K₀ * C * (bz / c₀ + S) * ‖Gv‖ := by ring
+  exact le_of_mul_le_mul_right h1 hg0
+
+/-- Norm-lemma helper: the peak function inherits the bound `C_p e^{ε(φ - φ(z))} b_z`. -/
+private theorem normLeTsum_Pbound {φ : ℂ → ℝ} {ε C₁₈ Cp : ℝ} {z : ℂ} {P : ℂ → ℂ}
+    {x bz : ℂ → ℝ} {m' : ℕ} (hCp : C₁₈ ≤ Cp) (hx0 : ∀ ζ, 0 ≤ x ζ)
+    (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m'))
+    (hPb : ∀ ζ, ‖P ζ‖ ≤ C₁₈ * Real.exp (ε * (φ ζ - φ z)) / (1 + x ζ ^ m')) (ζ : ℂ) :
+    ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ := by
+  have hD : 0 < 1 + x ζ ^ m' := by have := hx0 ζ; positivity
+  calc ‖P ζ‖ ≤ C₁₈ * Real.exp (ε * (φ ζ - φ z)) / (1 + x ζ ^ m') := hPb ζ
+    _ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) / (1 + x ζ ^ m') :=
+        div_le_div_of_nonneg_right
+          (mul_le_mul_of_nonneg_right hCp (Real.exp_pos _).le) hD.le
+    _ = _ := by rw [hbz]; ring
+
+/-- Norm-lemma helper: `|h(ζ)| |P(ζ)| ≤ K₀ e^{φ(ζ)} b_z(ζ)`. -/
+private theorem normLeTsum_hhP {φ : ℂ → ℝ} {ε H Cp : ℝ} {z : ℂ} {h P : ℂ → ℂ} {bz : ℂ → ℝ}
+    (hH0 : 0 ≤ H) (hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ))
+    (hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ) (ζ : ℂ) :
+    ‖h ζ‖ * ‖P ζ‖ ≤ H * Cp * Real.exp (-(ε * φ z)) * Real.exp (φ ζ) * bz ζ := by
+  calc ‖h ζ‖ * ‖P ζ‖ ≤ (H * Real.exp ((1 - ε) * φ ζ)) *
+        (Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ) :=
+        mul_le_mul (hhH ζ) (hPb' ζ) (norm_nonneg _) (by positivity)
+    _ = H * Cp * (Real.exp ((1 - ε) * φ ζ) * Real.exp (ε * (φ ζ - φ z))) * bz ζ := by ring
+    _ = H * Cp * Real.exp (-(ε * φ z)) * Real.exp (φ ζ) * bz ζ := by
+        have he : Real.exp ((1 - ε) * φ ζ) * Real.exp (ε * (φ ζ - φ z)) =
+            Real.exp (-(ε * φ z)) * Real.exp (φ ζ) := by
+          rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+        rw [he]; ring
+
+/-- Norm-lemma helper: the terms of the interpolation series are dominated by `b_z(a)`. -/
+private theorem normLeTsum_T2 {φ : ℂ → ℝ} {K₀ M : ℝ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ}
+    {bz : ℂ → ℝ} {a : ℂ} (hK₀0 : 0 ≤ K₀) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ) (ζ : ℂ)
+    (hfM : ‖f a ζ‖ ≤ M * Real.exp (φ ζ - φ a)) :
+    ‖h a * P a * f a ζ‖ ≤ K₀ * M * Real.exp (φ ζ) * bz a := by
+  rw [norm_mul, norm_mul]
+  calc ‖h a‖ * ‖P a‖ * ‖f a ζ‖ ≤ (K₀ * Real.exp (φ a) * bz a) *
+        (M * Real.exp (φ ζ - φ a)) :=
+        mul_le_mul (hhP a) hfM (norm_nonneg _)
+          (mul_nonneg (mul_nonneg hK₀0 (Real.exp_pos _).le) (hbz0 _))
+    _ = K₀ * M * (Real.exp (φ a) * Real.exp (φ ζ - φ a)) * bz a := by ring
+    _ = K₀ * M * Real.exp (φ ζ) * bz a := by rw [← Real.exp_add]; ring_nf
+
+/-- Norm-lemma helper: `‖Q‖` is bounded on `F`. -/
+private theorem normLeTsum_Qbdd {K₀ C c₀ K₁ C₆' b S q : ℝ} (hc₀0 : 0 < c₀) (hb : b ≤ 1)
+    (hS : S ≤ K₁ * C₆') (hK₀C : 0 ≤ K₀ * C)
+    (hq : q ≤ K₀ * C * (b / c₀ + S)) : q ≤ K₀ * C * (1 / c₀ + K₁ * C₆') := by
+  refine hq.trans ?_
+  have h1 : b / c₀ ≤ 1 / c₀ := div_le_div_of_nonneg_right hb hc₀0.le
+  gcongr
+
+/-- Norm-lemma helper: `‖Q‖` decays on `F`. -/
+private theorem normLeTsum_Qdec {K₀ C c₀ K₁ C₆' b S q r : ℝ} (hc₀0 : 0 < c₀) (hb : b ≤ r)
+    (hS : S ≤ 2 * K₁ * C₆' * r) (hK₀C : 0 ≤ K₀ * C)
+    (hq : q ≤ K₀ * C * (b / c₀ + S)) : q ≤ K₀ * C * (1 / c₀ + 2 * K₁ * C₆') * r := by
+  refine hq.trans ?_
+  have h2 : b / c₀ ≤ r / c₀ := div_le_div_of_nonneg_right hb hc₀0.le
+  calc K₀ * C * (b / c₀ + S) ≤ K₀ * C * (r / c₀ + 2 * K₁ * C₆' * r) := by gcongr
+    _ = _ := by ring
+
+/-- Norm-lemma helper: lower bound `|g| ≥ C⁻¹ c₀ e^φ` on `F`, in particular `g ≠ 0` there. -/
+private theorem normLeTsum_Fg {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ c₀ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hC : 0 < C) (hρ : ∀ z, 0 < massRadius μ z)
+    (hc₀0 : 0 < c₀) {ζ : ℂ} (hζ : c₀ * massRadius μ ζ ≤ infDist ζ {w | g w = 0}) :
+    C⁻¹ * c₀ * Real.exp (φ ζ) ≤ ‖g ζ‖ ∧ 0 < ‖g ζ‖ := by
+  have hρζ := hρ ζ
+  have h1 : c₀ ≤ infDist ζ {w | g w = 0} / massRadius μ ζ := by
+    rw [le_div_iff₀ hρζ]; exact hζ
+  have h : C⁻¹ * c₀ * Real.exp (φ ζ) ≤ ‖g ζ‖ := by
+    calc C⁻¹ * c₀ * Real.exp (φ ζ) = C⁻¹ * (Real.exp (φ ζ) * c₀) := by ring
+      _ ≤ C⁻¹ * (Real.exp (φ ζ) * (infDist ζ {w | g w = 0} / massRadius μ ζ)) := by gcongr
+      _ ≤ ‖g ζ‖ := hg.le_norm ζ
+  exact ⟨h, lt_of_lt_of_le (by positivity) h⟩
+
+/-- Norm-lemma helper: the final estimate, from the representation `h(z) = ∑ h(λ) P(λ) f_λ(z)`. -/
+private theorem normLeTsum_final {φ : ℂ → ℝ} {μ : Measure ℂ} {Z : Set ℂ} {ε Cp M H : ℝ}
+    {z : ℂ} {m m' : ℕ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ} {x bz : ℂ → ℝ} (hCp : 0 ≤ Cp)
+    (hM : 0 ≤ M) (hmm' : m ≤ m') (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z)
+    (hx0 : ∀ ζ, 0 ≤ x ζ) (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m')) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : Z ↦ bz a)
+    (hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ))
+    (hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ)
+    (hfM : ∀ a ∈ Z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a))
+    (hsumT : Summable fun a : Z ↦ ‖h a * P a * f a z‖)
+    (hrep : h z = ∑' a : Z, h a * P a * f a z) :
+    ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z))) ≤ ENNReal.ofReal (2 * Cp * M + 1) *
+      ∑' a : Z, ENNReal.ofReal
+        (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) := by
+  have hαH : ∀ a, ‖h a‖ * Real.exp (-((1 - ε) * φ a)) ≤ H := fun a ↦ by
+    calc ‖h a‖ * Real.exp (-((1 - ε) * φ a))
+        ≤ H * Real.exp ((1 - ε) * φ a) * Real.exp (-((1 - ε) * φ a)) := by gcongr; exact hhH a
+      _ = H := by rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  have hc : ∀ a ∈ Z, ‖h a * P a * f a z‖ * Real.exp (-((1 - ε) * φ z)) ≤
+      Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
+    intro a ha
+    rw [norm_mul, norm_mul]
+    calc ‖h a‖ * ‖P a‖ * ‖f a z‖ * Real.exp (-((1 - ε) * φ z))
+        ≤ ‖h a‖ * (Cp * Real.exp (ε * (φ a - φ z)) * bz a) * (M * Real.exp (φ z - φ a)) *
+            Real.exp (-((1 - ε) * φ z)) := by
+          have := hbz0 a
+          gcongr
+          · exact hPb' a
+          · exact hfM a ha
+      _ = Cp * M * (‖h a‖ * bz a) * (Real.exp (ε * (φ a - φ z)) * Real.exp (φ z - φ a) *
+            Real.exp (-((1 - ε) * φ z))) := by ring
+      _ = Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
+          have he : Real.exp (ε * (φ a - φ z)) * Real.exp (φ z - φ a) *
+              Real.exp (-((1 - ε) * φ z)) = Real.exp (-((1 - ε) * φ a)) := by
+            rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+          rw [he]; ring
+  have hcsum : Summable fun a : Z ↦ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) :=
+    Summable.of_nonneg_of_le (fun a ↦ by have := hbz0 a; positivity)
+      (fun a ↦ mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hαH a) (hbz0 _))
+        (by positivity))
+      ((hbsum.mul_left H).mul_left (Cp * M))
+  have hreal : ‖h z‖ * Real.exp (-((1 - ε) * φ z)) ≤
+      ∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
+    rw [hrep]
+    calc ‖∑' a : Z, h a * P a * f a z‖ * Real.exp (-((1 - ε) * φ z))
+        ≤ (∑' a : Z, ‖h a * P a * f a z‖) * Real.exp (-((1 - ε) * φ z)) := by
+          gcongr; exact norm_tsum_le_tsum_norm hsumT
+      _ = ∑' a : Z, ‖h a * P a * f a z‖ * Real.exp (-((1 - ε) * φ z)) := tsum_mul_right.symm
+      _ ≤ _ := (hsumT.mul_right _).tsum_le_tsum (fun a ↦ hc a a.2) hcsum
+  calc ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z)))
+      ≤ ENNReal.ofReal (∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
+        ENNReal.ofReal_le_ofReal hreal
+    _ = ∑' a : Z, ENNReal.ofReal (Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
+        ENNReal.ofReal_tsum_of_nonneg (fun a ↦ by have := hbz0 a; positivity) hcsum
+    _ ≤ ∑' a : Z, ENNReal.ofReal (2 * Cp * M + 1) * ENNReal.ofReal
+          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) /
+            (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) := by
+        refine tsum_le_tsum fun a ↦ ?_
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        apply ENNReal.ofReal_le_ofReal
+        have hE := Incl.inv_one_add_pow_le_of_le (hx0 a) hmm'
+        have hxa := hx0 a
+        rw [← hx a]
+        rw [hbz a]
+        calc Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (1 / (1 + x a ^ m')))
+            ≤ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (2 / (1 + x a ^ m))) := by
+              gcongr
+          _ = 2 * Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (1 / (1 + x a ^ m))) := by
+              ring
+          _ ≤ (2 * Cp * M + 1) * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) *
+                (1 / (1 + x a ^ m))) := by
+              gcongr; linarith
+          _ = _ := by rw [mul_one_div]
+    _ = _ := ENNReal.tsum_mul_left
+
+/-- Norm-lemma helper: at a point `ζ` of `F`, the series `L` and the sum `S(ζ)` satisfy
+`|L(ζ)| ≤ |g(ζ)| K₀ C S(ζ)` and `S` is bounded, resp. decays like `ρ(z)/|ζ - z|`. -/
+private theorem normLeTsum_LS {φ : ℂ → ℝ} {μ : Measure ℂ} {C c₀ K₀ C₆' : ℝ} {g : ℂ → ℂ}
+    {z ζ : ℂ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ} {x bz : ℂ → ℝ}
+    (hρ : ∀ z, 0 < massRadius μ z) (hc₀0 : 0 < c₀)
+    (hinv : ∀ a, g a = 0 → ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a))
+    (hform : ∀ a, g a = 0 → ∀ ζ, ζ ≠ a → f a ζ = g ζ / ((ζ - a) * deriv g a))
+    (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : {w | g w = 0} ↦ bz a)
+    (hxbsum : Summable fun a : {w | g w = 0} ↦ (1 + x a) * bz a)
+    (hbtsum : ∑' a : {w | g w = 0}, bz a ≤ C₆')
+    (hxbtsum : ∑' a : {w | g w = 0}, (1 + x a) * bz a ≤ C₆') (hK₀0 : 0 ≤ K₀)
+    (hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ)
+    (hsumT : Summable fun a : {w | g w = 0} ↦ ‖h a * P a * f a ζ‖)
+    (hζ : c₀ * massRadius μ ζ ≤ infDist ζ {w | g w = 0}) :
+    ‖∑' a : {w | g w = 0}, h a * P a * f a ζ‖ ≤
+        ‖g ζ‖ * (K₀ * C * ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a)) ∧
+      ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a) ≤ (1 / c₀ + 1) * C₆' ∧
+      (0 < dist ζ z → ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a) ≤
+        2 * (1 / c₀ + 1) * C₆' * (massRadius μ z / dist ζ z)) := by
+  have hρz0 := hρ z
+  have hK₁1 : 1 ≤ 1 / c₀ + 1 := le_add_of_nonneg_left (by positivity)
+  have hK₁0 : 0 ≤ 1 / c₀ + 1 := by positivity
+  have hG1 : ∀ a ∈ {w | g w = 0}, massRadius μ a / dist ζ a ≤ 1 / c₀ + 1 :=
+    fun a ha ↦ (normLeTsum_G1 hρ hc₀0 hζ ha).2
+  have hS := normLeTsum_S (z := z) hρ hbz0 hbsum hxbsum hbtsum hxbtsum hK₁0 hG1
+    (fun hD a ha ↦ by
+      have := normLeTsum_G2 (z := z) hρz0 hK₁1 hD (hG1 a ha)
+      rwa [← hx] at this)
+  refine ⟨?_, hS.2.1, hS.2.2⟩
+  have hfz : ∀ a ∈ {w | g w = 0}, ‖f a ζ‖ ≤
+      ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := fun a ha ↦
+    normLeTsum_fz (hinv a ha) (hform a ha ζ (dist_pos.1 (normLeTsum_G1 hρ hc₀0 hζ ha).1))
+      (normLeTsum_G1 hρ hc₀0 hζ ha).1
+  have hu : ∀ a ∈ {w | g w = 0}, ‖h a * P a‖ ≤ K₀ * Real.exp (φ a) * bz a := fun a _ ↦
+    (norm_mul (h a) (P a)).le.trans (hhP a)
+  exact normLeTsum_L_bound (u := fun a ↦ h a * P a) (f := f) (G := ‖g ζ‖) hK₀0 hbz0 hu hfz
+    hsumT hS.1
+
+/-- Norm-lemma helper: the entire function `Q = (h P - L)/g` vanishes at `z`
+(estimates on `F`, then the maximum principle and Liouville's theorem). -/
+private theorem normLeTsum_Q_vanish {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ c₀ K₀ C₆' : ℝ}
+    {g : ℂ → ℂ} {z : ℂ} {m' : ℕ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ} {x bz : ℂ → ℝ} {Q : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hC : 0 < C) (hδ : 0 < δ)
+    (hρ : ∀ z, 0 < massRadius μ z) (hc₀ : c₀ = δ / (2 + δ)) (hm'1 : 1 ≤ m')
+    (hinv : ∀ a, g a = 0 → ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a))
+    (hform : ∀ a, g a = 0 → ∀ ζ, ζ ≠ a → f a ζ = g ζ / ((ζ - a) * deriv g a))
+    (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z)
+    (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m')) (hbz0 : ∀ ζ, 0 ≤ bz ζ) (hbz1 : ∀ ζ, bz ζ ≤ 1)
+    (hbsum : Summable fun a : {w | g w = 0} ↦ bz a)
+    (hxbsum : Summable fun a : {w | g w = 0} ↦ (1 + x a) * bz a)
+    (hbtsum : ∑' a : {w | g w = 0}, bz a ≤ C₆')
+    (hxbtsum : ∑' a : {w | g w = 0}, (1 + x a) * bz a ≤ C₆') (hC₆' : 0 ≤ C₆')
+    (hK₀0 : 0 ≤ K₀)
+    (hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ)
+    (hsumT : ∀ ζ, Summable fun a : {w | g w = 0} ↦ ‖h a * P a * f a ζ‖)
+    (hQd : Differentiable ℂ Q)
+    (hΦQ : ∀ ζ, h ζ * P ζ - ∑' a : {w | g w = 0}, h a * P a * f a ζ = Q ζ * g ζ) :
+    Q z = 0 := by
+  have hc₀0 : 0 < c₀ := by rw [hc₀]; positivity
+  have hc₀δ : c₀ * (2 + δ) = δ := by rw [hc₀]; field_simp
+  have hρz0 := hρ z
+  have hZne : {w | g w = 0}.Nonempty := by obtain ⟨w, hw, -⟩ := hg.dense 0; exact ⟨w, hw⟩
+  set F := {ζ : ℂ | c₀ * massRadius μ ζ ≤ infDist ζ {w | g w = 0}}
+  have hnotF : ∀ ζ ∉ F, ∃ a ∈ {w | g w = 0}, dist ζ a < δ * massRadius μ a / 2 :=
+    fun ζ hζ ↦ normLeTsum_notF hδ hc₀0 hc₀δ hZne hζ
+  have hsph : ∀ a ∈ {w | g w = 0}, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F :=
+    fun a ha w hw ↦ normLeTsum_sphere hg hδ hρ hc₀ hZne ha hw
+  have hK₀C : 0 ≤ K₀ * C := mul_nonneg hK₀0 hC.le
+  have hQF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ K₀ * C * (bz ζ / c₀ +
+      ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a)) := by
+    intro ζ hζ
+    obtain ⟨hFg, hg0⟩ := normLeTsum_Fg hg hC hρ hc₀0 hζ
+    obtain ⟨hL, -, -⟩ := normLeTsum_LS hρ hc₀0 hinv hform hx hbz0 hbsum hxbsum hbtsum
+      hxbtsum hK₀0 hhP (hsumT ζ) hζ
+    exact normLeTsum_QF hC hc₀0 hK₀0 (hbz0 ζ) hg0 hFg (hΦQ ζ) (hhP ζ) hL
+  have hQbF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ K₀ * C * (1 / c₀ + (1 / c₀ + 1) * C₆') := fun ζ hζ ↦
+    normLeTsum_Qbdd hc₀0 (hbz1 ζ) (normLeTsum_LS hρ hc₀0 hinv hform hx hbz0 hbsum hxbsum
+      hbtsum hxbtsum hK₀0 hhP (hsumT ζ) hζ).2.1 hK₀C (hQF ζ hζ)
+  have hQdec : ∀ ζ ∈ F, 0 < dist ζ z → ‖Q ζ‖ ≤
+      K₀ * C * (1 / c₀ + 2 * (1 / c₀ + 1) * C₆') * (massRadius μ z / dist ζ z) := by
+    intro ζ hζ hD
+    have hxζ : 0 < x ζ := by rw [hx]; exact div_pos hD hρz0
+    have hb : bz ζ ≤ massRadius μ z / dist ζ z := by
+      calc bz ζ ≤ 1 / x ζ := by rw [hbz]; exact Incl.inv_one_add_pow_le_inv hxζ hm'1
+        _ = massRadius μ z / dist ζ z := by rw [hx, one_div_div]
+    exact normLeTsum_Qdec hc₀0 hb ((normLeTsum_LS hρ hc₀0 hinv hform hx hbz0 hbsum hxbsum
+      hbtsum hxbtsum hK₀0 hhP (hsumT ζ) hζ).2.2 hD) hK₀C (hQF ζ hζ)
+  exact normLeTsum_Q_zero hδ (by positivity) hρ hQd hnotF hsph hQbF hQdec
+
 /-- **Pointwise domination on the zero set of a multiplier** (proof of Lemma 38, sampling part).
 For `ε > 0` and `m ∈ ℕ` there is `C' > 0` such that every `h ∈ F^∞_{(1-ε)φ}` satisfies
 `|h(z)| e^{-(1-ε)φ(z)} ≤ C' ∑_{λ ∈ Z(g)} |h(λ)| e^{-(1-ε)φ(λ)} / (1 + (|λ - z|/ρ(z))^m)`.
@@ -243,8 +814,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   obtain ⟨hne, hinv, hfd, hform, hfδ, hfM⟩ := dual_props hg hφ hC hδ
   set M := 1 + 2 * C ^ 2 * max 1 R
   set Z := {w | g w = 0}
-  set f : ℂ → ℂ → ℂ := fun a z ↦ dslope g a z / deriv g a with hf
-  have hZne : Z.Nonempty := by obtain ⟨w, hw, -⟩ := hg.dense 0; exact ⟨w, hw⟩
+  set f : ℂ → ℂ → ℂ := fun a z ↦ dslope g a z / deriv g a
   obtain ⟨m₆, -, h6⟩ := lemma6 Cd δ hδ
   set k := ⌈m₆⌉₊
   obtain ⟨C₆, hC₆, h6m⟩ := h6 k (Nat.le_ceil _)
@@ -253,421 +823,40 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   have hkm' : k + 1 ≤ m' := le_max_right _ _
   obtain ⟨C₁₈, hP⟩ := theorem18 φ μ hφ ε hε m'
   set Cp := max C₁₈ 0
+  have hCp : 0 ≤ Cp := le_max_right _ _
   set c₀ := δ / (2 + δ) with hc₀
-  have hc₀0 : 0 < c₀ := by positivity
-  have hc₀δ : c₀ * (2 + δ) = δ := by rw [hc₀]; field_simp
   refine ⟨2 * Cp * M + 1, by positivity, fun h hh z ↦ ?_⟩
   obtain ⟨P, hPd, hP1, hPb⟩ := hP z
-  set ρz := massRadius μ z
-  have hρz0 : 0 < ρz := hρ z
-  -- the decay `b(ζ) = 1/(1 + (|ζ - z|/ρ(z))^{m'})`
-  set x : ℂ → ℝ := fun ζ ↦ dist ζ z / ρz
-  have hx0 : ∀ ζ, 0 ≤ x ζ := fun ζ ↦ div_nonneg dist_nonneg hρz0.le
-  set bz : ℂ → ℝ := fun ζ ↦ 1 / (1 + x ζ ^ m') with hbz
-  have hbz0 : ∀ ζ, 0 ≤ bz ζ := fun ζ ↦ by have := hx0 ζ; positivity
-  have hbz1 : ∀ ζ, bz ζ ≤ 1 := fun ζ ↦ by
-    rw [hbz, div_le_one (by have := hx0 ζ; positivity)]
-    have := pow_nonneg (hx0 ζ) m'; linarith
-  -- sums over `Z` (Lemma 6)
-  set wz : ℂ → ℝ := fun a ↦ (1 + qdist μ z a) ^ (-(k : ℝ))
-  have hwz0 : ∀ a, 0 ≤ wz a := fun a ↦
-    Real.rpow_nonneg (by have := qdist_nonneg μ z a; linarith) _
-  have hwsumE := (h6m μ hμ Z hg.separated z).1
-  have hwsum : Summable fun a : Z ↦ wz a :=
-    Incl.summable_of_tsum_ofReal_ne_top (fun a ↦ hwz0 _)
-      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hwsumE)
-  have hwtsum : ∑' a : Z, wz a ≤ C₆ := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a ↦ hwz0 _) hwsum] at hwsumE
-    exact (ENNReal.ofReal_le_ofReal_iff hC₆.le).1 hwsumE
-  have hxq : ∀ a, qdist μ z a = x a := fun a ↦ by rw [qdist, dist_comm]
-  have hB2 : ∀ a, (1 + x a) * bz a ≤ 2 ^ m' * wz a := by
-    intro a
-    have h1 := Incl.inv_one_add_pow_le (hx0 a) m'
-    have hb : 1 ≤ 1 + x a := le_add_of_nonneg_right (hx0 a)
-    calc (1 + x a) * bz a ≤ (1 + x a) * (2 ^ m' * (1 + x a) ^ (-(m' : ℝ))) := by
-          gcongr
-      _ = 2 ^ m' * ((1 + x a) ^ (1 : ℝ) * (1 + x a) ^ (-(m' : ℝ))) := by
-          rw [Real.rpow_one]; ring
-      _ = 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) := by
-          rw [Real.rpow_add (by linarith)]
-      _ ≤ 2 ^ m' * wz a := by
-          change 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) ≤ 2 ^ m' * (1 + qdist μ z a) ^ (-(k : ℝ))
-          rw [hxq]
-          gcongr
-          have : ((k + 1 : ℕ) : ℝ) ≤ m' := by exact_mod_cast hkm'
-          push_cast at this; linarith
-  have hB1 : ∀ a, bz a ≤ 2 ^ m' * wz a := fun a ↦
-    (le_mul_of_one_le_left (hbz0 a) (le_add_of_nonneg_right (hx0 a))).trans (hB2 a)
-  have hbsum : Summable fun a : Z ↦ bz a :=
-    Summable.of_nonneg_of_le (fun a ↦ hbz0 _) (fun a ↦ hB1 a) (hwsum.mul_left _)
-  have hxbsum : Summable fun a : Z ↦ (1 + x a) * bz a :=
-    Summable.of_nonneg_of_le (fun a ↦ mul_nonneg (by linarith [hx0 a]) (hbz0 _))
-      (fun a ↦ hB2 a) (hwsum.mul_left _)
-  set C₆' := 2 ^ m' * C₆ with hC₆'
-  have hbtsum : ∑' a : Z, bz a ≤ C₆' :=
-    (hbsum.tsum_le_tsum (fun a : Z ↦ hB1 a) (hwsum.mul_left _)).trans
-      (by rw [tsum_mul_left, hC₆']; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
-  have hxbtsum : ∑' a : Z, (1 + x a) * bz a ≤ C₆' :=
-    (hxbsum.tsum_le_tsum (fun a : Z ↦ hB2 a) (hwsum.mul_left _)).trans
-      (by rw [tsum_mul_left, hC₆']; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
-  -- the bound on `h`
-  set H := (fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h).toReal
-  have hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ) := fun ζ ↦ by
-    have h1 : ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ))) ≤
-        fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h := by
-      rw [fockNorm_top]
-      exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ)))) ζ
-    have h2 := (ENNReal.ofReal_le_iff_le_toReal hh.2.ne).1 h1
-    calc ‖h ζ‖ = ‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ)) * Real.exp ((1 - ε) * φ ζ) := by
-          rw [mul_assoc, ← Real.exp_add]; simp
-      _ ≤ H * Real.exp ((1 - ε) * φ ζ) := by gcongr
-  have hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ := fun ζ ↦ by
-    have hD : 0 < 1 + x ζ ^ m' := by have := hx0 ζ; positivity
-    calc ‖P ζ‖ ≤ C₁₈ * Real.exp (ε * (φ ζ - φ z)) / (1 + (dist ζ z / massRadius μ z) ^ m') :=
-          hPb ζ
-      _ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) / (1 + x ζ ^ m') :=
-          div_le_div_of_nonneg_right
-            (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le) hD.le
-      _ = _ := by rw [hbz]; ring
-  set K₀ := H * Cp * Real.exp (-(ε * φ z)) with hK₀
+  have hρz0 : 0 < massRadius μ z := hρ z
+  set x : ℂ → ℝ := fun ζ ↦ dist ζ z / massRadius μ z
+  set bz : ℂ → ℝ := fun ζ ↦ 1 / (1 + x ζ ^ m')
+  obtain ⟨hx0, hbz0, hbz1, hbsum, hxbsum, hbtsum, hxbtsum⟩ := normLeTsum_decay (x := x)
+    (bz := bz) (fun _ ↦ rfl) hρz0 (fun _ ↦ rfl) hkm' hC₆ (h6m μ hμ Z hg.separated z).1
+  obtain ⟨H, hH0, hhH⟩ := normLeTsum_bound_h hh
+  have hPb' := normLeTsum_Pbound (le_max_left C₁₈ 0) hx0 (fun _ ↦ rfl) (fun ζ ↦ hPb ζ)
+  set K₀ := H * Cp * Real.exp (-(ε * φ z))
   have hK₀0 : 0 ≤ K₀ := by positivity
-  have hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ := fun ζ ↦ by
-    calc ‖h ζ‖ * ‖P ζ‖ ≤ (H * Real.exp ((1 - ε) * φ ζ)) *
-          (Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ) :=
-          mul_le_mul (hhH ζ) (hPb' ζ) (norm_nonneg _) (by positivity)
-      _ = H * Cp * (Real.exp ((1 - ε) * φ ζ) * Real.exp (ε * (φ ζ - φ z))) * bz ζ := by ring
-      _ = K₀ * Real.exp (φ ζ) * bz ζ := by
-          have he : Real.exp ((1 - ε) * φ ζ) * Real.exp (ε * (φ ζ - φ z)) =
-              Real.exp (-(ε * φ z)) * Real.exp (φ ζ) := by
-            rw [← Real.exp_add, ← Real.exp_add]; ring_nf
-          rw [he, hK₀]; ring
-  set u : ℂ → ℂ := fun a ↦ h a * P a with hu
-  have hT2 : ∀ a ∈ Z, ∀ ζ, ‖u a * f a ζ‖ ≤ K₀ * M * Real.exp (φ ζ) * bz a := by
-    intro a ha ζ
-    rw [norm_mul, hu, norm_mul]
-    calc ‖h a‖ * ‖P a‖ * ‖f a ζ‖ ≤ (K₀ * Real.exp (φ a) * bz a) *
-          (M * Real.exp (φ ζ - φ a)) :=
-          mul_le_mul (hhP a) (hfM a ha ζ) (norm_nonneg _)
-            (mul_nonneg (mul_nonneg hK₀0 (Real.exp_pos _).le) (hbz0 _))
-      _ = K₀ * M * (Real.exp (φ a) * Real.exp (φ ζ - φ a)) * bz a := by ring
-      _ = K₀ * M * Real.exp (φ ζ) * bz a := by rw [← Real.exp_add]; ring_nf
-  have hsumT : ∀ ζ, Summable fun a : Z ↦ ‖u a * f a ζ‖ := fun ζ ↦
+  have hhP := normLeTsum_hhP (z := z) hH0 hhH hPb'
+  have hT2 : ∀ a ∈ Z, ∀ ζ, ‖h a * P a * f a ζ‖ ≤ K₀ * M * Real.exp (φ ζ) * bz a :=
+    fun a ha ζ ↦ normLeTsum_T2 hK₀0 hbz0 hhP ζ (hfM a ha ζ)
+  have hsumT : ∀ ζ, Summable fun a : Z ↦ ‖h a * P a * f a ζ‖ := fun ζ ↦
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ hT2 a a.2 ζ) (hbsum.mul_left _)
-  set L : ℂ → ℂ := fun ζ ↦ ∑' a : Z, u a * f a ζ with hL
-  have hLd : Differentiable ℂ L := by
-    refine Incl.differentiable_tsum (fun a ↦ (hfd a).const_mul (u a)) fun ζ₀ ↦ ?_
-    obtain ⟨Kb, hKb⟩ := (isCompact_closedBall ζ₀ 1).exists_bound_of_continuousOn
-      (continuousOn_univ.1 hφ.weight.continuousOn).continuousOn
-    refine ⟨1, one_pos, fun a : Z ↦ K₀ * M * Real.exp Kb * bz a, hbsum.mul_left _,
-      fun a ζ hζ ↦ (hT2 a a.2 ζ).trans ?_⟩
-    have : φ ζ ≤ Kb := (le_abs_self _).trans
-      (by simpa [Real.norm_eq_abs] using hKb ζ (ball_subset_closedBall hζ))
-    change K₀ * M * Real.exp (φ ζ) * bz a ≤ K₀ * M * Real.exp Kb * bz a
-    have := hbz0 a
-    gcongr
-  have hLZ : ∀ b ∈ Z, L b = u b := by
-    intro b hb
-    simp only [hL]
-    rw [tsum_eq_single (⟨b, hb⟩ : Z)]
-    · simp only [hf, hfδ b hb b hb, ↓reduceIte, mul_one]
-    · intro a ha
-      have : (a : ℂ) ≠ b := fun h ↦ ha (Subtype.ext h)
-      simp only [hf, hfδ a a.2 b hb, this, ↓reduceIte, mul_zero]
-  set Φ : ℂ → ℂ := fun ζ ↦ h ζ * P ζ - L ζ with hΦ
-  have hΦd : Differentiable ℂ Φ := (hh.1.mul hPd).sub hLd
-  have hΦZ : ∀ a, g a = 0 → Φ a = 0 := fun a ha ↦ by
-    simp only [hΦ, hLZ a ha, hu, sub_self]
-  obtain ⟨Q, hQd, hΦQ⟩ := exists_differentiable_eq_mul_of_simple_zeros hΦd
-    hg.differentiable hne hΦZ
-  -- the set `F` of points at distance `≥ c₀ ρ` from `Z`
-  set F := {ζ : ℂ | c₀ * massRadius μ ζ ≤ infDist ζ Z}
-  have hFZ : ∀ ζ ∈ F, ∀ a ∈ Z, c₀ * massRadius μ ζ ≤ dist ζ a := fun ζ hζ a ha ↦
-    le_trans hζ (infDist_le_dist_of_mem ha)
-  have hFpos : ∀ ζ ∈ F, ∀ a ∈ Z, 0 < dist ζ a := fun ζ hζ a ha ↦
-    lt_of_lt_of_le (by have := hρ ζ; positivity) (hFZ ζ hζ a ha)
-  have hFne : ∀ ζ ∈ F, ∀ a ∈ Z, ζ ≠ a := fun ζ hζ a ha h ↦ by
-    have := hFpos ζ hζ a ha; rw [h, dist_self] at this; exact lt_irrefl _ this
-  have hFg : ∀ ζ ∈ F, C⁻¹ * c₀ * Real.exp (φ ζ) ≤ ‖g ζ‖ := by
-    intro ζ hζ
-    have hρζ := hρ ζ
-    have h1 : c₀ ≤ infDist ζ Z / massRadius μ ζ := by rw [le_div_iff₀ hρζ]; exact hζ
-    calc C⁻¹ * c₀ * Real.exp (φ ζ) = C⁻¹ * (Real.exp (φ ζ) * c₀) := by ring
-      _ ≤ C⁻¹ * (Real.exp (φ ζ) * (infDist ζ Z / massRadius μ ζ)) := by gcongr
-      _ ≤ ‖g ζ‖ := hg.le_norm ζ
-  have hFg0 : ∀ ζ ∈ F, 0 < ‖g ζ‖ := fun ζ hζ ↦ lt_of_lt_of_le (by positivity) (hFg ζ hζ)
-  set K₁ := 1 / c₀ + 1 with hK₁
-  have hK₁0 : 0 ≤ K₁ := by positivity
-  have hG1 : ∀ ζ ∈ F, ∀ a ∈ Z, massRadius μ a / dist ζ a ≤ K₁ := by
-    intro ζ hζ a ha
-    have hd := hFpos ζ hζ a ha
-    have h1 := massRadius_le_add_dist μ a ζ
-    have h2 := hFZ ζ hζ a ha
-    have h3 : massRadius μ ζ ≤ dist ζ a / c₀ := by rw [le_div_iff₀ hc₀0]; linarith
-    rw [dist_comm a ζ] at h1
-    rw [div_le_iff₀ hd]
-    calc massRadius μ a ≤ massRadius μ ζ + dist ζ a := h1
-      _ ≤ dist ζ a / c₀ + dist ζ a := by linarith
-      _ = K₁ * dist ζ a := by rw [hK₁]; ring
-  have hG2 : ∀ ζ ∈ F, 0 < dist ζ z → ∀ a ∈ Z,
-      massRadius μ a / dist ζ a ≤ 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by
-    intro ζ hζ hD a ha
-    have hxa : x a * ρz = dist a z := by
-      change dist a z / ρz * ρz = dist a z
-      exact div_mul_cancel₀ _ hρz0.ne'
-    have h1 : massRadius μ a ≤ ρz * (1 + x a) := by
-      calc massRadius μ a ≤ ρz + dist a z := massRadius_le_add_dist μ a z
-        _ = ρz * (1 + x a) := by rw [← hxa]; ring
-    have hxa0 := hx0 a
-    by_cases hc : dist a z ≤ dist ζ z / 2
-    · have h2 : dist ζ z / 2 ≤ dist ζ a := by have := dist_triangle ζ a z; linarith
-      calc massRadius μ a / dist ζ a ≤ ρz * (1 + x a) / (dist ζ z / 2) :=
-            div_le_div₀ (by positivity) h1 (by positivity) h2
-        _ = 2 * 1 * (1 + x a) * (ρz / dist ζ z) := by field_simp
-        _ ≤ 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by
-            gcongr; rw [hK₁]; exact le_add_of_nonneg_left (by positivity)
-    · push Not at hc
-      have h2 : 1 ≤ 2 * (1 + x a) * (ρz / dist ζ z) := by
-        have : 2 * (1 + x a) * (ρz / dist ζ z) = 2 * (ρz + dist a z) / dist ζ z := by
-          rw [← hxa]; ring
-        rw [this, le_div_iff₀ hD]; linarith
-      calc massRadius μ a / dist ζ a ≤ K₁ := hG1 ζ hζ a ha
-        _ = K₁ * 1 := (mul_one _).symm
-        _ ≤ K₁ * (2 * (1 + x a) * (ρz / dist ζ z)) := by gcongr
-        _ = 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by ring
-  -- the terms of the series at points of `F`
-  have hT3 : ∀ ζ ∈ F, ∀ a ∈ Z, ‖u a * f a ζ‖ ≤
-      ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
-    intro ζ hζ a ha
-    have hd := hFpos ζ hζ a ha
-    have hg' : 0 < ‖deriv g a‖ := norm_pos_iff.2 (hne a ha)
-    have hfz : ‖f a ζ‖ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
-      simp only [hf]
-      rw [hform a ha ζ (hFne ζ hζ a ha), norm_div, norm_mul, ← dist_eq_norm]
-      calc ‖g ζ‖ / (dist ζ a * ‖deriv g a‖) = ‖g ζ‖ * ‖deriv g a‖⁻¹ / dist ζ a := by
-            field_simp
-        _ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
-            gcongr; exact hinv a ha
-    rw [norm_mul]
-    calc ‖u a‖ * ‖f a ζ‖ ≤ (K₀ * Real.exp (φ a) * bz a) *
-          (‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a) :=
-          mul_le_mul (by rw [hu, norm_mul]; exact hhP a) hfz (norm_nonneg _)
-            (mul_nonneg (mul_nonneg hK₀0 (Real.exp_pos _).le) (hbz0 _))
-      _ = ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) *
-            (Real.exp (φ a) * Real.exp (-φ a)) := by ring
-      _ = ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
-          rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
-  set S : ℂ → ℝ := fun ζ ↦ ∑' a : Z, bz a * (massRadius μ a / dist ζ a)
-  have hSsum : ∀ ζ ∈ F, Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a) :=
-    fun ζ hζ ↦ Summable.of_nonneg_of_le
-      (fun a ↦ mul_nonneg (hbz0 _) (div_nonneg (hρ a).le dist_nonneg))
-      (fun a ↦ (mul_le_mul_of_nonneg_left (hG1 ζ hζ a a.2) (hbz0 _)).trans_eq (mul_comm _ _))
-      (hbsum.mul_left K₁)
-  have hSF : ∀ ζ ∈ F, S ζ ≤ K₁ * C₆' := fun ζ hζ ↦
-    ((hSsum ζ hζ).tsum_le_tsum
-      (fun a : Z ↦ (mul_le_mul_of_nonneg_left (hG1 ζ hζ a a.2) (hbz0 _)).trans_eq (mul_comm _ _))
-      (hbsum.mul_left K₁)).trans
-      (by rw [tsum_mul_left]; exact mul_le_mul_of_nonneg_left hbtsum hK₁0)
-  have hSdec : ∀ ζ ∈ F, 0 < dist ζ z → S ζ ≤ 2 * K₁ * C₆' * (ρz / dist ζ z) := by
-    intro ζ hζ hD
-    have hle : ∀ a : Z, bz a * (massRadius μ a / dist ζ a) ≤
-        2 * K₁ * (ρz / dist ζ z) * ((1 + x a) * bz a) := fun a ↦
-      (mul_le_mul_of_nonneg_left (hG2 ζ hζ hD a a.2) (hbz0 _)).trans_eq (by ring)
-    calc S ζ ≤ ∑' a : Z, 2 * K₁ * (ρz / dist ζ z) * ((1 + x a) * bz a) :=
-          (hSsum ζ hζ).tsum_le_tsum hle (hxbsum.mul_left _)
-      _ = 2 * K₁ * (ρz / dist ζ z) * ∑' a : Z, (1 + x a) * bz a := tsum_mul_left
-      _ ≤ 2 * K₁ * (ρz / dist ζ z) * C₆' := by gcongr
-      _ = _ := by ring
-  have hLF : ∀ ζ ∈ F, ‖L ζ‖ ≤ ‖g ζ‖ * (K₀ * C * S ζ) := by
-    intro ζ hζ
-    calc ‖L ζ‖ ≤ ∑' a : Z, ‖u a * f a ζ‖ := norm_tsum_le_tsum_norm (hsumT ζ)
-      _ ≤ ∑' a : Z, ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) :=
-          (hsumT ζ).tsum_le_tsum (fun a ↦ hT3 ζ hζ a a.2)
-            (((hSsum ζ hζ).mul_left (K₀ * C)).mul_left _)
-      _ = ‖g ζ‖ * (K₀ * C * S ζ) := by rw [tsum_mul_left, tsum_mul_left]
-  have hQF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) := by
-    intro ζ hζ
-    have hg0 := hFg0 ζ hζ
-    have hexp : Real.exp (φ ζ) ≤ C * ‖g ζ‖ / c₀ := by
-      have h1 := hFg ζ hζ
-      rw [le_div_iff₀ hc₀0]
-      calc Real.exp (φ ζ) * c₀ = C * (C⁻¹ * c₀ * Real.exp (φ ζ)) := by field_simp
-        _ ≤ C * ‖g ζ‖ := by gcongr
-    have h1 : ‖Q ζ‖ * ‖g ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) * ‖g ζ‖ := by
-      calc ‖Q ζ‖ * ‖g ζ‖ = ‖Φ ζ‖ := by rw [hΦQ ζ, norm_mul]
-        _ ≤ ‖h ζ‖ * ‖P ζ‖ + ‖L ζ‖ := by
-            simp only [hΦ]; rw [← norm_mul]; exact norm_sub_le _ _
-        _ ≤ K₀ * Real.exp (φ ζ) * bz ζ + ‖g ζ‖ * (K₀ * C * S ζ) :=
-            add_le_add (hhP ζ) (hLF ζ hζ)
-        _ ≤ K₀ * (C * ‖g ζ‖ / c₀) * bz ζ + ‖g ζ‖ * (K₀ * C * S ζ) := by
-            have := hbz0 ζ
-            gcongr
-        _ = K₀ * C * (bz ζ / c₀ + S ζ) * ‖g ζ‖ := by ring
-    exact le_of_mul_le_mul_right h1 hg0
-  set MQ := K₀ * C * (1 / c₀ + K₁ * C₆') with hMQ
-  have hQbF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ MQ := fun ζ hζ ↦ (hQF ζ hζ).trans (by
-    have h1 : bz ζ / c₀ ≤ 1 / c₀ := div_le_div_of_nonneg_right (hbz1 ζ) hc₀0.le
-    have h2 := hSF ζ hζ
-    rw [hMQ]
-    gcongr)
-  set K₂ := K₀ * C * (1 / c₀ + 2 * K₁ * C₆') with hK₂
-  have hm'1 : 1 ≤ m' := le_trans (by omega) hkm'
-  have hQdec : ∀ ζ ∈ F, 0 < dist ζ z → ‖Q ζ‖ ≤ K₂ * (ρz / dist ζ z) := by
-    intro ζ hζ hD
-    have hxζ : 0 < x ζ := div_pos hD hρz0
-    have hb : bz ζ ≤ ρz / dist ζ z := by
-      calc bz ζ ≤ 1 / x ζ := Incl.inv_one_add_pow_le_inv hxζ hm'1
-        _ = ρz / dist ζ z := by change 1 / (dist ζ z / ρz) = ρz / dist ζ z; rw [one_div_div]
-    calc ‖Q ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) := hQF ζ hζ
-      _ ≤ K₀ * C * ((ρz / dist ζ z) / c₀ + 2 * K₁ * C₆' * (ρz / dist ζ z)) := by
-          have h1 := hSdec ζ hζ hD
-          have h2 : bz ζ / c₀ ≤ (ρz / dist ζ z) / c₀ := div_le_div_of_nonneg_right hb hc₀0.le
-          gcongr
-      _ = K₂ * (ρz / dist ζ z) := by rw [hK₂]; ring
-  -- points off `F` are close to `Z`; the circles around the points of `Z` lie in `F`
-  have hnotF : ∀ ζ ∉ F, ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2 := by
-    intro ζ hζ
-    have h1 : infDist ζ Z < c₀ * massRadius μ ζ := lt_of_not_ge hζ
-    obtain ⟨a, ha, hd⟩ := (infDist_lt_iff hZne).1 h1
-    refine ⟨a, ha, ?_⟩
-    have h2 := massRadius_le_add_dist μ ζ a
-    have h3 : dist ζ a < c₀ * (massRadius μ a + dist ζ a) :=
-      hd.trans_le (mul_le_mul_of_nonneg_left (by linarith) hc₀0.le)
-    have h4 : dist ζ a * (2 + δ) < δ * (massRadius μ a + dist ζ a) := by
-      calc dist ζ a * (2 + δ) < c₀ * (massRadius μ a + dist ζ a) * (2 + δ) :=
-            mul_lt_mul_of_pos_right h3 (by linarith)
-        _ = δ * (massRadius μ a + dist ζ a) := by rw [mul_right_comm, hc₀δ]
-    linarith
-  have hsph : ∀ a ∈ Z, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F := by
-    intro a ha w hw
-    rw [mem_sphere] at hw
-    have hρa := hρ a
-    have h1 : δ * massRadius μ a / 2 ≤ infDist w Z := by
-      rw [le_infDist hZne]
-      intro b hb
-      by_cases hba : b = a
-      · rw [hba, hw]
-      · have h2 := hg.separated a ha b hb (fun h ↦ hba h.symm)
-        have h3 : δ * massRadius μ a ≤ dist a b :=
-          (mul_le_mul_of_nonneg_left (le_max_left _ _) hδ.le).trans h2
-        have h4 := dist_triangle a w b
-        rw [dist_comm a w, hw] at h4
-        linarith
-    have h5 : massRadius μ w ≤ massRadius μ a + δ * massRadius μ a / 2 := by
-      have := massRadius_le_add_dist μ w a; rwa [hw] at this
-    change c₀ * massRadius μ w ≤ infDist w Z
-    calc c₀ * massRadius μ w ≤ c₀ * (massRadius μ a + δ * massRadius μ a / 2) := by gcongr
-      _ = δ * massRadius μ a / 2 := by rw [hc₀]; field_simp
-      _ ≤ infDist w Z := h1
-  -- maximum principle and Liouville
-  have hQbdd : ∀ ζ, ‖Q ζ‖ ≤ MQ := by
-    intro ζ
-    by_cases hζ : ζ ∈ F
-    · exact hQbF ζ hζ
-    · obtain ⟨a, ha, hd⟩ := hnotF ζ hζ
-      have hr : 0 < δ * massRadius μ a / 2 := by have := hρ a; positivity
-      exact Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hQd.diffContOnCl
-        (fun w hw ↦ by rw [frontier_ball a hr.ne'] at hw; exact hQbF w (hsph a ha w hw))
-        (subset_closure (mem_ball.2 hd))
-  have hconst : ∀ ζ, Q ζ = Q z := fun ζ ↦
-    hQd.apply_eq_apply_of_bounded
-      (isBounded_iff_forall_norm_le.2 ⟨MQ, by rintro _ ⟨ζ, rfl⟩; exact hQbdd ζ⟩) ζ z
-  -- `F` contains points arbitrarily far from `z`
-  have hfar : ∀ D : ℝ, 0 < D → ∃ ζ ∈ F, D < dist ζ z := by
-    intro D hD
-    set ζ₁ := z + ((D + 1 : ℝ) : ℂ) with hζ₁def
-    have hζ₁ : dist ζ₁ z = D + 1 := by
-      rw [dist_eq_norm, hζ₁def, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_pos (by linarith)]
-    by_cases h₁ : ζ₁ ∈ F
-    · exact ⟨ζ₁, h₁, by rw [hζ₁]; linarith⟩
-    · obtain ⟨a, ha, hd⟩ := hnotF ζ₁ h₁
-      have hr : 0 < δ * massRadius μ a / 2 := by have := hρ a; positivity
-      refine ⟨a + ((δ * massRadius μ a / 2 : ℝ) : ℂ), hsph a ha _ ?_, ?_⟩
-      · rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_pos hr]
-      · have h1 : -dist ζ₁ a ≤ (a - ζ₁).re := by
-          have := Complex.abs_re_le_norm (a - ζ₁)
-          rw [← dist_eq_norm, dist_comm] at this
-          linarith [(abs_le.1 this).1]
-        have h3 : (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z).re =
-            (a - ζ₁).re + δ * massRadius μ a / 2 + (D + 1) := by
-          simp only [hζ₁def, Complex.sub_re, Complex.add_re, Complex.ofReal_re]; ring
-        calc D < (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z).re := by rw [h3]; linarith
-          _ ≤ ‖a + ((δ * massRadius μ a / 2 : ℝ) : ℂ) - z‖ := Complex.re_le_norm _
-          _ = dist (a + ((δ * massRadius μ a / 2 : ℝ) : ℂ)) z := (dist_eq_norm _ _).symm
-  have hQz : Q z = 0 := by
-    by_contra hq
-    have hq0 : 0 < ‖Q z‖ := norm_pos_iff.2 hq
-    obtain ⟨ζ, hζ, hD⟩ := hfar ((K₂ * ρz + 1) / ‖Q z‖) (by positivity)
-    have hD0 : 0 < dist ζ z := lt_trans (by positivity) hD
-    have h1 := hQdec ζ hζ hD0
-    rw [hconst ζ] at h1
-    have h2 : ‖Q z‖ * dist ζ z ≤ K₂ * ρz := by
-      calc ‖Q z‖ * dist ζ z ≤ K₂ * (ρz / dist ζ z) * dist ζ z := by gcongr
-        _ = K₂ * ρz := by field_simp
-    rw [div_lt_iff₀ hq0] at hD
-    have := mul_comm (dist ζ z) ‖Q z‖
-    linarith
-  -- the representation `h(z) = ∑ h(λ) P_z(λ) g_λ(z)` and the estimate
-  have hrep : h z = L z := by
-    have hΦz : Φ z = 0 := by rw [hΦQ z, hQz, zero_mul]
-    simp only [hΦ, hP1, mul_one] at hΦz
-    exact sub_eq_zero.1 hΦz
-  have hαH : ∀ a, ‖h a‖ * Real.exp (-((1 - ε) * φ a)) ≤ H := fun a ↦ by
-    calc ‖h a‖ * Real.exp (-((1 - ε) * φ a))
-        ≤ H * Real.exp ((1 - ε) * φ a) * Real.exp (-((1 - ε) * φ a)) := by gcongr; exact hhH a
-      _ = H := by rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
-  have hc : ∀ a ∈ Z, ‖u a * f a z‖ * Real.exp (-((1 - ε) * φ z)) ≤
-      Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
-    intro a ha
-    rw [norm_mul, hu, norm_mul]
-    calc ‖h a‖ * ‖P a‖ * ‖f a z‖ * Real.exp (-((1 - ε) * φ z))
-        ≤ ‖h a‖ * (Cp * Real.exp (ε * (φ a - φ z)) * bz a) * (M * Real.exp (φ z - φ a)) *
-            Real.exp (-((1 - ε) * φ z)) := by
-          have := hbz0 a
-          gcongr
-          · exact hPb' a
-          · exact hfM a ha z
-      _ = Cp * M * (‖h a‖ * bz a) * (Real.exp (ε * (φ a - φ z)) * Real.exp (φ z - φ a) *
-            Real.exp (-((1 - ε) * φ z))) := by ring
-      _ = Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
-          have he : Real.exp (ε * (φ a - φ z)) * Real.exp (φ z - φ a) *
-              Real.exp (-((1 - ε) * φ z)) = Real.exp (-((1 - ε) * φ a)) := by
-            rw [← Real.exp_add, ← Real.exp_add]; ring_nf
-          rw [he]; ring
-  have hcsum : Summable fun a : Z ↦ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) :=
-    Summable.of_nonneg_of_le (fun a ↦ by have := hbz0 a; positivity)
-      (fun a ↦ mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hαH a) (hbz0 _))
-        (by positivity))
-      ((hbsum.mul_left H).mul_left (Cp * M))
-  have hreal : ‖h z‖ * Real.exp (-((1 - ε) * φ z)) ≤
-      ∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a) := by
-    rw [hrep]
-    calc ‖L z‖ * Real.exp (-((1 - ε) * φ z))
-        ≤ (∑' a : Z, ‖u a * f a z‖) * Real.exp (-((1 - ε) * φ z)) := by
-          gcongr; exact norm_tsum_le_tsum_norm (hsumT z)
-      _ = ∑' a : Z, ‖u a * f a z‖ * Real.exp (-((1 - ε) * φ z)) := tsum_mul_right.symm
-      _ ≤ _ := ((hsumT z).mul_right _).tsum_le_tsum (fun a ↦ hc a a.2) hcsum
-  calc ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z)))
-      ≤ ENNReal.ofReal (∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
-        ENNReal.ofReal_le_ofReal hreal
-    _ = ∑' a : Z, ENNReal.ofReal (Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
-        ENNReal.ofReal_tsum_of_nonneg (fun a ↦ by have := hbz0 a; positivity) hcsum
-    _ ≤ ∑' a : Z, ENNReal.ofReal (2 * Cp * M + 1) * ENNReal.ofReal
-          (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / ρz) ^ m)) := by
-        refine tsum_le_tsum fun a ↦ ?_
-        rw [← ENNReal.ofReal_mul (by positivity)]
-        apply ENNReal.ofReal_le_ofReal
-        have hE := Incl.inv_one_add_pow_le_of_le (hx0 a) hmm'
-        calc Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)
-            ≤ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (2 / (1 + x a ^ m))) := by
-              gcongr
-          _ = 2 * Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (1 / (1 + x a ^ m))) := by
-              ring
-          _ ≤ (2 * Cp * M + 1) * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (1 / (1 + x a ^ m))) := by
-              gcongr; linarith
-          _ = _ := by rw [mul_one_div]
-    _ = _ := ENNReal.tsum_mul_left
+  obtain ⟨hLd, hLZ⟩ := normLeTsum_series (mul_nonneg hK₀0 (by positivity))
+    (continuousOn_univ.1 hφ.weight.continuousOn) (fun a _ ↦ hfd a)
+    (fun a ha b hb ↦ hfδ a ha b hb) hbz0 hbsum hT2
+  set L : ℂ → ℂ := fun ζ ↦ ∑' a : Z, h a * P a * f a ζ
+  have hΦZ : ∀ a, g a = 0 → h a * P a - L a = 0 := fun a ha ↦ by
+    rw [sub_eq_zero]; exact (hLZ a ha).symm
+  obtain ⟨Q, hQd, hΦQ⟩ := exists_differentiable_eq_mul_of_simple_zeros
+    ((hh.1.mul hPd).sub hLd) hg.differentiable hne hΦZ
+  have hΦQ' : ∀ ζ, h ζ * P ζ - L ζ = Q ζ * g ζ := hΦQ
+  have hQz : Q z = 0 := normLeTsum_Q_vanish hg hC hδ hρ hc₀ (le_trans (by omega) hkm')
+    (fun a ha ↦ hinv a ha) (fun a ha ζ hζ ↦ hform a ha ζ hζ) (fun _ ↦ rfl) (fun _ ↦ rfl)
+    hbz0 hbz1 hbsum hxbsum hbtsum hxbtsum (by positivity) hK₀0 hhP hsumT hQd hΦQ'
+  have hΦz : h z * P z - L z = 0 := by rw [hΦQ' z, hQz, zero_mul]
+  rw [hP1, mul_one, sub_eq_zero] at hΦz
+  exact normLeTsum_final hCp (by positivity) hmm' (fun _ ↦ rfl) hx0 (fun _ ↦ rfl) hbz0 hbsum
+    hhH hPb' (fun a ha ↦ hfM a ha z) (hsumT z) hΦz
 
 /-- **Lemma 38, interpolation, for zero sets of multipliers**:
 `Z(g) ∈ Int F^p_{(1+ε)φ}` for every `ε > 0` and `p ∈ [1, ∞]`. -/

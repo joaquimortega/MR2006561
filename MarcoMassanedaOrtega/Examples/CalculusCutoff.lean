@@ -170,6 +170,154 @@ theorem tsupport_mul_one_sub_scaledBump_subset (χ : ℂ → ℝ) {a : ℂ} {ε 
   subst hza
   exact hsub hz (mem_ball_self hε)
 
+/-- The identity `∫ φ Δχ = ∫ Δφ χ(1 - b_ε) + ∫ (φ - φ(a)) Δ(χ b_ε)`, for a fixed cut-off `b_ε`
+(the integral of `Δ(χ b_ε)` vanishes). -/
+theorem integral_mul_laplacian_cutoff_split {φ : ℂ → ℝ} {a : ℂ} (hφ : Continuous φ)
+    (h2 : ContDiffOn ℝ 2 φ {a}ᶜ) {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∫ z, φ z * Laplacian.laplacian χ z =
+      (∫ z, Laplacian.laplacian φ z * (χ z * (1 - scaledBump a ε z))) +
+        ∫ z, (φ z - φ a) * Laplacian.laplacian (fun w ↦ χ w * scaledBump a ε w) z := by
+  set ψ : ℂ → ℝ := fun w ↦ χ w * scaledBump a ε w with hψdef
+  set θ : ℂ → ℝ := fun w ↦ χ w * (1 - scaledBump a ε w) with hθdef
+  have hψ2 : ContDiff ℝ 2 ψ := hχ.mul (contDiff_scaledBump a ε 2)
+  have hθ2 : ContDiff ℝ 2 θ := hχ.mul (contDiff_const.sub (contDiff_scaledBump a ε 2))
+  have hψc : HasCompactSupport ψ := hc.mul_right
+  have hθc : HasCompactSupport θ := hc.mul_right
+  have hsplit : χ = θ + ψ := by
+    funext w
+    simp only [hθdef, hψdef, Pi.add_apply]
+    ring
+  have hΔsplit : ∀ z, Laplacian.laplacian χ z =
+      Laplacian.laplacian θ z + Laplacian.laplacian ψ z := fun z ↦ by
+    conv_lhs => rw [hsplit]
+    exact hθ2.contDiffAt.laplacian_add hψ2.contDiffAt
+  have hint : ∀ f : ℂ → ℝ, ContDiff ℝ 2 f → HasCompactSupport f →
+      Integrable (fun z ↦ φ z * Laplacian.laplacian f z) := fun f hf hfc ↦
+    (hφ.mul (OC.continuous_laplacian hf)).integrable_of_hasCompactSupport
+      (OC.hasCompactSupport_laplacian hfc).mul_left
+  -- `∫ Δ(χ b_ε) = 0`
+  have hzero : ∫ z, Laplacian.laplacian ψ z = 0 := by
+    have h := OC.integral_mul_laplacian_of_contDiffOn isOpen_univ (U := fun _ ↦ (1 : ℝ))
+      contDiffOn_const hψ2 hψc (subset_univ _)
+    simpa [InnerProductSpace.laplacian_const] using h
+  have e1 : ∫ z, φ z * Laplacian.laplacian χ z =
+      (∫ z, φ z * Laplacian.laplacian θ z) + ∫ z, φ z * Laplacian.laplacian ψ z := by
+    rw [← integral_add (hint _ hθ2 hθc) (hint _ hψ2 hψc)]
+    congr 1
+    funext z
+    rw [hΔsplit z, mul_add]
+  have e2 : ∫ z, φ z * Laplacian.laplacian θ z = ∫ z, Laplacian.laplacian φ z * θ z :=
+    OC.integral_mul_laplacian_of_contDiffOn isOpen_compl_singleton h2 hθ2 hθc
+      (tsupport_mul_one_sub_scaledBump_subset χ hε)
+  have e3 : ∫ z, (φ z - φ a) * Laplacian.laplacian ψ z =
+      ∫ z, φ z * Laplacian.laplacian ψ z := by
+    simp_rw [sub_mul]
+    rw [integral_sub (hint _ hψ2 hψc)
+      (((OC.continuous_laplacian hψ2).integrable_of_hasCompactSupport
+        (OC.hasCompactSupport_laplacian hψc)).const_mul (φ a)), integral_const_mul,
+      hzero, mul_zero, sub_zero]
+  rw [e1, e2, e3]
+
+/-- First term: `∫ Δφ χ (1 - b_ε) → ∫ Δφ χ` as `ε = 1/(n+1) → 0` (dominated convergence). -/
+theorem tendsto_integral_laplacian_mul_cutoff {φ : ℂ → ℝ} {a : ℂ}
+    (hloc : LocallyIntegrable (fun z ↦ Laplacian.laplacian φ z))
+    {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
+    Tendsto (fun n : ℕ ↦ ∫ z, Laplacian.laplacian φ z *
+        (χ z * (1 - scaledBump a (1 / ((n : ℝ) + 1)) z))) atTop
+      (𝓝 (∫ z, Laplacian.laplacian φ z * χ z)) := by
+  set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1) with hεdef
+  have hε : ∀ n, 0 < ε n := fun n ↦ by positivity
+  set θ : ℕ → ℂ → ℝ := fun n w ↦ χ w * (1 - scaledBump a (ε n) w) with hθdef
+  have hθ2 : ∀ n, ContDiff ℝ 2 (θ n) := fun n ↦
+    hχ.mul (contDiff_const.sub (contDiff_scaledBump a (ε n) 2))
+  change Tendsto (fun n ↦ ∫ z, Laplacian.laplacian φ z * θ n z) atTop
+      (𝓝 (∫ z, Laplacian.laplacian φ z * χ z))
+  have hbound : Integrable (fun z ↦ Laplacian.laplacian φ z * χ z) := by
+    simpa [smul_eq_mul] using hloc.integrable_smul_right_of_hasCompactSupport hχ.continuous hc
+  refine tendsto_integral_of_dominated_convergence (fun z ↦ ‖Laplacian.laplacian φ z * χ z‖)
+    (fun n ↦ hloc.aestronglyMeasurable.mul (hθ2 n).continuous.aestronglyMeasurable)
+    hbound.norm (fun n ↦ Eventually.of_forall fun z ↦ ?_) ?_
+  · simp only [hθdef, norm_mul]
+    have h01 : ‖1 - scaledBump a (ε n) z‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [scaledBump_nonneg a (ε n) z, scaledBump_le_one a (ε n) z]
+    calc ‖Laplacian.laplacian φ z‖ * (‖χ z‖ * ‖1 - scaledBump a (ε n) z‖)
+        ≤ ‖Laplacian.laplacian φ z‖ * (‖χ z‖ * 1) := by gcongr
+      _ = ‖Laplacian.laplacian φ z‖ * ‖χ z‖ := by rw [mul_one]
+  · have hae : ∀ᵐ z ∂(volume : Measure ℂ), z ≠ a := by
+      simp [ae_iff, measure_singleton]
+    filter_upwards [hae] with z hz
+    have hd : 0 < dist z a := dist_pos.2 hz
+    obtain ⟨N, hN⟩ := exists_nat_one_div_lt (half_pos hd)
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop N] with n hn
+    have hεn : ε n ≤ ε N := by
+      simp only [hεdef]
+      gcongr
+    have : 2 * ε n ≤ dist z a := by
+      have : ε N < dist z a / 2 := hN
+      linarith
+    simp only [hθdef, scaledBump_eq_zero (hε n) this, sub_zero, mul_one]
+
+/-- Second term: `∫ (φ - φ(a)) Δ(χ b_ε) → 0` as `ε = 1/(n+1) → 0` (continuity of `φ` at `a`). -/
+theorem tendsto_integral_sub_mul_laplacian_cutoff {φ : ℂ → ℝ} {a : ℂ} (hφ : Continuous φ)
+    {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
+    Tendsto (fun n : ℕ ↦ ∫ z, (φ z - φ a) * Laplacian.laplacian
+        (fun w ↦ χ w * scaledBump a (1 / ((n : ℝ) + 1)) w) z) atTop (𝓝 0) := by
+  set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1) with hεdef
+  have hε : ∀ n, 0 < ε n := fun n ↦ by positivity
+  have hε1 : ∀ n, ε n ≤ 1 := fun n ↦ by
+    rw [hεdef, div_le_one (by positivity)]
+    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  set ψ : ℕ → ℂ → ℝ := fun n w ↦ χ w * scaledBump a (ε n) w
+  change Tendsto (fun n ↦ ∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z) atTop (𝓝 0)
+  obtain ⟨K, hK, hKb⟩ := exists_bound_laplacian_mul_scaledBump hχ hc a
+  -- the bound `|∫ (φ - φ a) Δψ| ≤ 4π K η`
+  have hest : ∀ n (η : ℝ), (∀ z ∈ closedBall a (2 * ε n), |φ z - φ a| ≤ η) →
+      ‖∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z‖ ≤ 4 * Real.pi * K * η := by
+    intro n η hη
+    have hη0 : 0 ≤ η := (abs_nonneg _).trans (hη a (mem_closedBall_self (by
+      linarith [hε n])))
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := closedBall a (2 * ε n))
+      (fun z hz ↦ by
+        rw [OC.laplacian_eq_zero_of_notMem_tsupport
+          (fun h ↦ hz (tsupport_mul_scaledBump_subset χ (hε n) h)), mul_zero])]
+    have hvol : volume (closedBall a (2 * ε n)) < ⊤ := measure_closedBall_lt_top
+    refine (norm_setIntegral_le_of_norm_le_const (C := η * (K * (ε n)⁻¹ ^ 2)) hvol
+      fun z hz ↦ ?_).trans (le_of_eq ?_)
+    · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact mul_le_mul (hη z hz) (hKb (ε n) (hε n) (hε1 n) z) (abs_nonneg _) hη0
+    · rw [Measure.real, Complex.volume_closedBall]
+      have h2ε : 0 ≤ 2 * ε n := by linarith [hε n]
+      simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal h2ε,
+        ENNReal.coe_toReal, NNReal.coe_real_pi]
+      have := (hε n).ne'
+      field_simp
+      ring
+  rw [Metric.tendsto_atTop]
+  intro η' hη'
+  set K' := 4 * Real.pi * K
+  set η := η' / (K' + 1) with hηdef
+  have hη : 0 < η := by positivity
+  obtain ⟨δ, hδ, hδb⟩ := Metric.continuousAt_iff.1 hφ.continuousAt η hη
+  obtain ⟨N, hN⟩ := exists_nat_one_div_lt (half_pos hδ)
+  refine ⟨N, fun n hn ↦ ?_⟩
+  have hεn : ε n ≤ ε N := by
+    simp only [hεdef]
+    gcongr
+  have hball : ∀ z ∈ closedBall a (2 * ε n), |φ z - φ a| ≤ η := by
+    intro z hz
+    have hz' : dist z a < δ := by
+      have : ε N < δ / 2 := hN
+      linarith [mem_closedBall.1 hz]
+    exact (hδb hz').le
+  rw [dist_zero_right]
+  calc ‖∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z‖ ≤ K' * η := hest n η hball
+    _ < η' := by
+      rw [hηdef, mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith
+
 /-- **A point is removable for the weak Laplacian of a continuous function.**  If `φ` is
 continuous, `C²` off `a`, and `Δφ` (pointwise, off `a`) is locally integrable, then
 `∫ φ Δχ = ∫ Δφ χ` for every `C²` function `χ` with compact support. -/
@@ -178,134 +326,10 @@ theorem integral_mul_laplacian_of_contDiffOn_compl {φ : ℂ → ℝ} {a : ℂ} 
     (hloc : LocallyIntegrable (fun z ↦ Laplacian.laplacian φ z))
     {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
     ∫ z, φ z * Laplacian.laplacian χ z = ∫ z, Laplacian.laplacian φ z * χ z := by
-  set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1) with hεdef
-  have hε : ∀ n, 0 < ε n := fun n ↦ by positivity
-  have hε1 : ∀ n, ε n ≤ 1 := fun n ↦ by
-    rw [hεdef, div_le_one (by positivity)]
-    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  set ψ : ℕ → ℂ → ℝ := fun n w ↦ χ w * scaledBump a (ε n) w with hψdef
-  set θ : ℕ → ℂ → ℝ := fun n w ↦ χ w * (1 - scaledBump a (ε n) w) with hθdef
-  have hψ2 : ∀ n, ContDiff ℝ 2 (ψ n) := fun n ↦ hχ.mul (contDiff_scaledBump a (ε n) 2)
-  have hθ2 : ∀ n, ContDiff ℝ 2 (θ n) := fun n ↦
-    hχ.mul (contDiff_const.sub (contDiff_scaledBump a (ε n) 2))
-  have hψc : ∀ n, HasCompactSupport (ψ n) := fun n ↦ hc.mul_right
-  have hθc : ∀ n, HasCompactSupport (θ n) := fun n ↦ hc.mul_right
-  have hsplit : ∀ n, χ = θ n + ψ n := fun n ↦ by
-    funext w
-    simp only [hθdef, hψdef, Pi.add_apply]
-    ring
-  have hΔsplit : ∀ n z, Laplacian.laplacian χ z =
-      Laplacian.laplacian (θ n) z + Laplacian.laplacian (ψ n) z := fun n z ↦ by
-    conv_lhs => rw [hsplit n]
-    exact ((hθ2 n).contDiffAt).laplacian_add (hψ2 n).contDiffAt
-  have hint : ∀ f : ℂ → ℝ, ContDiff ℝ 2 f → HasCompactSupport f →
-      Integrable (fun z ↦ φ z * Laplacian.laplacian f z) := fun f hf hfc ↦
-    (hφ.mul (OC.continuous_laplacian hf)).integrable_of_hasCompactSupport
-      (OC.hasCompactSupport_laplacian hfc).mul_left
-  -- `∫ Δ(χ b_ε) = 0`
-  have hzero : ∀ n, ∫ z, Laplacian.laplacian (ψ n) z = 0 := fun n ↦ by
-    have h := OC.integral_mul_laplacian_of_contDiffOn isOpen_univ (U := fun _ ↦ (1 : ℝ))
-      contDiffOn_const (hψ2 n) (hψc n) (subset_univ _)
-    simpa [InnerProductSpace.laplacian_const] using h
-  -- the identity for each `n`
-  have hid : ∀ n, ∫ z, φ z * Laplacian.laplacian χ z =
-      (∫ z, Laplacian.laplacian φ z * θ n z) +
-        ∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z := fun n ↦ by
-    have e1 : ∫ z, φ z * Laplacian.laplacian χ z =
-        (∫ z, φ z * Laplacian.laplacian (θ n) z) + ∫ z, φ z * Laplacian.laplacian (ψ n) z := by
-      rw [← integral_add (hint _ (hθ2 n) (hθc n)) (hint _ (hψ2 n) (hψc n))]
-      congr 1
-      funext z
-      rw [hΔsplit n z, mul_add]
-    have e2 : ∫ z, φ z * Laplacian.laplacian (θ n) z =
-        ∫ z, Laplacian.laplacian φ z * θ n z :=
-      OC.integral_mul_laplacian_of_contDiffOn isOpen_compl_singleton h2 (hθ2 n) (hθc n)
-        (tsupport_mul_one_sub_scaledBump_subset χ (hε n))
-    have e3 : ∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z =
-        ∫ z, φ z * Laplacian.laplacian (ψ n) z := by
-      simp_rw [sub_mul]
-      rw [integral_sub (hint _ (hψ2 n) (hψc n))
-        (((OC.continuous_laplacian (hψ2 n)).integrable_of_hasCompactSupport
-          (OC.hasCompactSupport_laplacian (hψc n))).const_mul (φ a)), integral_const_mul,
-        hzero n, mul_zero, sub_zero]
-    rw [e1, e2, e3]
-  -- first term: dominated convergence
-  have hT : Tendsto (fun n ↦ ∫ z, Laplacian.laplacian φ z * θ n z) atTop
-      (𝓝 (∫ z, Laplacian.laplacian φ z * χ z)) := by
-    have hbound : Integrable (fun z ↦ Laplacian.laplacian φ z * χ z) := by
-      simpa [smul_eq_mul] using hloc.integrable_smul_right_of_hasCompactSupport hχ.continuous hc
-    refine tendsto_integral_of_dominated_convergence (fun z ↦ ‖Laplacian.laplacian φ z * χ z‖)
-      (fun n ↦ hloc.aestronglyMeasurable.mul (hθ2 n).continuous.aestronglyMeasurable)
-      hbound.norm (fun n ↦ Eventually.of_forall fun z ↦ ?_) ?_
-    · simp only [hθdef, norm_mul]
-      have h01 : ‖1 - scaledBump a (ε n) z‖ ≤ 1 := by
-        rw [Real.norm_eq_abs, abs_le]
-        constructor <;> linarith [scaledBump_nonneg a (ε n) z, scaledBump_le_one a (ε n) z]
-      calc ‖Laplacian.laplacian φ z‖ * (‖χ z‖ * ‖1 - scaledBump a (ε n) z‖)
-          ≤ ‖Laplacian.laplacian φ z‖ * (‖χ z‖ * 1) := by gcongr
-        _ = ‖Laplacian.laplacian φ z‖ * ‖χ z‖ := by rw [mul_one]
-    · have hae : ∀ᵐ z ∂(volume : Measure ℂ), z ≠ a := by
-        simp [ae_iff, measure_singleton]
-      filter_upwards [hae] with z hz
-      have hd : 0 < dist z a := dist_pos.2 hz
-      obtain ⟨N, hN⟩ := exists_nat_one_div_lt (half_pos hd)
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_ge_atTop N] with n hn
-      have hεn : ε n ≤ ε N := by
-        simp only [hεdef]
-        gcongr
-      have : 2 * ε n ≤ dist z a := by
-        have : ε N < dist z a / 2 := hN
-        linarith
-      simp only [hθdef, scaledBump_eq_zero (hε n) this, sub_zero, mul_one]
-  -- second term: the cut-off near `a`
-  have hA : Tendsto (fun n ↦ ∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z) atTop (𝓝 0) := by
-    obtain ⟨K, hK, hKb⟩ := exists_bound_laplacian_mul_scaledBump hχ hc a
-    -- the bound `|∫ (φ - φ a) Δψ| ≤ 4π K η`
-    have hest : ∀ n (η : ℝ), (∀ z ∈ closedBall a (2 * ε n), |φ z - φ a| ≤ η) →
-        ‖∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z‖ ≤ 4 * Real.pi * K * η := by
-      intro n η hη
-      have hη0 : 0 ≤ η := (abs_nonneg _).trans (hη a (mem_closedBall_self (by
-        linarith [hε n])))
-      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := closedBall a (2 * ε n))
-        (fun z hz ↦ by
-          rw [OC.laplacian_eq_zero_of_notMem_tsupport
-            (fun h ↦ hz (tsupport_mul_scaledBump_subset χ (hε n) h)), mul_zero])]
-      have hvol : volume (closedBall a (2 * ε n)) < ⊤ := measure_closedBall_lt_top
-      refine (norm_setIntegral_le_of_norm_le_const (C := η * (K * (ε n)⁻¹ ^ 2)) hvol
-        fun z hz ↦ ?_).trans (le_of_eq ?_)
-      · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-        exact mul_le_mul (hη z hz) (hKb (ε n) (hε n) (hε1 n) z) (abs_nonneg _) hη0
-      · rw [Measure.real, Complex.volume_closedBall]
-        have h2ε : 0 ≤ 2 * ε n := by linarith [hε n]
-        simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal h2ε,
-          ENNReal.coe_toReal, NNReal.coe_real_pi]
-        have := (hε n).ne'
-        field_simp
-        ring
-    rw [Metric.tendsto_atTop]
-    intro η' hη'
-    set K' := 4 * Real.pi * K
-    set η := η' / (K' + 1) with hηdef
-    have hη : 0 < η := by positivity
-    obtain ⟨δ, hδ, hδb⟩ := Metric.continuousAt_iff.1 hφ.continuousAt η hη
-    obtain ⟨N, hN⟩ := exists_nat_one_div_lt (half_pos hδ)
-    refine ⟨N, fun n hn ↦ ?_⟩
-    have hεn : ε n ≤ ε N := by
-      simp only [hεdef]
-      gcongr
-    have hball : ∀ z ∈ closedBall a (2 * ε n), |φ z - φ a| ≤ η := by
-      intro z hz
-      have hz' : dist z a < δ := by
-        have : ε N < δ / 2 := hN
-        linarith [mem_closedBall.1 hz]
-      exact (hδb hz').le
-    rw [dist_zero_right]
-    calc ‖∫ z, (φ z - φ a) * Laplacian.laplacian (ψ n) z‖ ≤ K' * η := hest n η hball
-      _ < η' := by
-        rw [hηdef, mul_div_assoc', div_lt_iff₀ (by positivity)]
-        nlinarith
-  have hlim := hT.add hA
+  have hid := fun n : ℕ ↦ integral_mul_laplacian_cutoff_split hφ h2 hχ hc
+    (ε := 1 / ((n : ℝ) + 1)) (by positivity)
+  have hlim := (tendsto_integral_laplacian_mul_cutoff (a := a) hloc hχ hc).add
+    (tendsto_integral_sub_mul_laplacian_cutoff (a := a) hφ hχ hc)
   rw [add_zero] at hlim
   exact tendsto_nhds_unique (tendsto_const_nhds.congr fun n ↦ hid n) hlim
 

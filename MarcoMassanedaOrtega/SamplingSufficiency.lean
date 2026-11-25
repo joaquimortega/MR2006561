@@ -132,6 +132,14 @@ private lemma circleAverage_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : 
     integral_const_mul, smul_eq_mul]
   ring
 
+/-- Integration against the density measure `w⁺ dm` of a continuous `w`. -/
+private theorem integral_densityMeasure_eq_max {w : ℂ → ℝ} (hw : Continuous w) (F : ℂ → ℝ) :
+    ∫ s, F s ∂(densityMeasure w) = ∫ s, max (w s) 0 * F s := by
+  rw [densityMeasure, integral_withDensity_eq_integral_toReal_smul
+    hw.measurable.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
+  simp only [ENNReal.toReal_ofReal', smul_eq_mul]
+
 /-- **Riesz–Jensen formula** (the "Green's identity" of p. 903) for a weight whose Laplacian has a
 continuous density `w`:
 `(1/2π) ∫_0^{2π} φ(c + R e^{iθ}) dθ - φ(c) = (1/2π) ∫_{D(c,R)} log(R/|c - ζ|) w(ζ) dm(ζ)`. -/
@@ -154,12 +162,8 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
   have hPc : Continuous P := continuous_integral_mul_log_norm_sub hgc hgs
   have hVc : Continuous V := continuous_const.mul hPc
   /- integrals against `μ = w⁺ dm` -/
-  have hμint : ∀ F : ℂ → ℝ, ∫ s, F s ∂(densityMeasure w) = ∫ s, max (w s) 0 * F s := by
-    intro F
-    rw [densityMeasure, integral_withDensity_eq_integral_toReal_smul
-      hw.measurable.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-    refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-    simp only [ENNReal.toReal_ofReal', smul_eq_mul]
+  have hμint : ∀ F : ℂ → ℝ, ∫ s, F s ∂(densityMeasure w) = ∫ s, max (w s) 0 * F s :=
+    integral_densityMeasure_eq_max hw
   /- `φ - V` is harmonic on `D(c, 2R)` (Weyl's lemma) -/
   have hharm : InnerProductSpace.HarmonicOnNhd (φ - V) (ball c (2 * R)) := by
     refine OC.harmonicOnNhd_of_weakHarmonic isOpen_ball (hφc.sub hVc).continuousOn
@@ -467,123 +471,64 @@ theorem lintegral_log_eq_lintegral_measure {μ : Measure ℂ} [SFinite μ] {c : 
 
 /-! ## Uniqueness and sufficiency -/
 
-/-- **Uniqueness** (paper, p. 903): if the Laplacian of `φ` has a continuous density and
-`D⁻_{Δφ}(Λ) > 1/2π`, then every `f ∈ F^∞_φ` vanishing on `Λ` is `0`. -/
-theorem eq_zero_of_lowerDensity_gt {φ w : ℂ → ℝ} (hφ : IsDoublingWeight φ (densityMeasure w))
-    (hw : Continuous w) {Λ : Set ℂ}
-    (hΛ : criticalDensity < lowerDensity (densityMeasure w) Λ) {f : ℂ → ℂ}
-    (hf : MemFock φ (densityMeasure w) ∞ f) (hfΛ : ∀ a ∈ Λ, f a = 0) : f = 0 := by
-  by_contra hne
-  obtain ⟨c, hfc⟩ : ∃ c, f c ≠ 0 := by
-    by_contra h
-    exact hne (funext fun z ↦ not_not.1 (not_exists.1 h z))
-  set μ := densityMeasure w
-  obtain ⟨Cd, hdm⟩ := hφ.exists_isDoublingMeasure
-  have : SigmaFinite μ := hdm.sigmaFinite
-  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
-  /- the bound `|f| ≤ M e^φ` -/
-  set M := (fockNorm φ μ ∞ f).toReal
-  have hM : ∀ z, ‖f z‖ ≤ M * Real.exp (φ z) := by
-    intro z
-    have h1 : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ fockNorm φ μ ∞ f := by
-      simp only [fockNorm]
-      exact le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z
-    have h2 := (ENNReal.ofReal_le_iff_le_toReal hf.2.ne).1 h1
-    calc ‖f z‖ = ‖f z‖ * Real.exp (-φ z) * Real.exp (φ z) := by
-          rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-      _ ≤ M * Real.exp (φ z) := mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le
-  /- the density at `c` -/
-  obtain ⟨a, ha0, hcrit, hlow⟩ := ENNReal.lt_iff_exists_real_btwn.1 hΛ
-  have ha : (2 * Real.pi)⁻¹ < a := by
-    rw [criticalDensity] at hcrit
-    have := (ENNReal.ofReal_lt_ofReal_iff'.1 hcrit).1
-    rwa [one_div] at this
-  obtain ⟨r₀, hr₀⟩ := eventually_atTop.1 (eventually_lt_of_lt_liminf hlow)
-  have hρ := hdm.massRadius_pos c
-  set t₀ := max r₀ 1 * massRadius μ c with ht₀
-  have ht₀pos : 0 < t₀ := mul_pos (lt_max_of_lt_right one_pos) hρ
-  have hdens : ∀ t, t₀ ≤ t →
-      ENNReal.ofReal a * μ (closedBall c t) ≤ ((Λ ∩ closedBall c t).encard : ℝ≥0∞) := by
-    intro t ht
-    have hr : r₀ ≤ t / massRadius μ c := by
-      rw [le_div_iff₀ hρ]
-      exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le).trans ht
-    have h1 := (hr₀ _ hr).trans_le (iInf_le _ c)
-    rw [densityQuot, div_mul_cancel₀ _ hρ.ne'] at h1
-    have htpos : 0 < t := ht₀pos.trans_le ht
-    rw [hdm.measure_closedBall_eq]
-    exact ((ENNReal.lt_div_iff_mul_lt (Or.inl (hdm.measure_ball_pos c htpos).ne')
-      (Or.inl (hdm.measure_ball_lt_top c t).ne)).1 h1).le
-  /- finiteness of `∫_{D̄(c,R)} log(R/|c - ζ|) dμ` (Lemma 5(a)) -/
+/-- A function in `F^∞_φ` satisfies `|f| ≤ ‖f‖ e^φ`. -/
+private theorem norm_le_fockNorm_top_mul_exp {φ : ℂ → ℝ} {μ : Measure ℂ} {f : ℂ → ℂ}
+    (hf : MemFock φ μ ∞ f) (z : ℂ) :
+    ‖f z‖ ≤ (fockNorm φ μ ∞ f).toReal * Real.exp (φ z) := by
+  have h1 : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ fockNorm φ μ ∞ f := by
+    simp only [fockNorm]
+    exact le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z
+  have h2 := (ENNReal.ofReal_le_iff_le_toReal hf.2.ne).1 h1
+  calc ‖f z‖ = ‖f z‖ * Real.exp (-φ z) * Real.exp (φ z) := by
+        rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    _ ≤ (fockNorm φ μ ∞ f).toReal * Real.exp (φ z) :=
+        mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le
+
+/-- Finiteness of `∫_{D̄(c,R)} log(R/|c - ζ|) dμ` (Lemma 5(a)). -/
+private theorem lintegral_log_closedBall_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hdm : IsDoublingMeasure μ Cd) (c : ℂ) {R : ℝ} (hR : 0 < R) :
+    ∫⁻ ζ in closedBall c R, ENNReal.ofReal (Real.log (R / dist c ζ)) ∂μ < ∞ := by
   obtain ⟨C5, -, h5⟩ := lemma5a Cd
-  have hI : ∀ R, 0 < R →
-      ∫⁻ ζ in closedBall c R, ENNReal.ofReal (Real.log (R / dist c ζ)) ∂μ < ∞ := by
-    intro R hR
-    calc _ ≤ ∫⁻ ζ in ball c (2 * R), ENNReal.ofReal (Real.log (2 * (2 * R) / dist c ζ)) ∂μ := by
-          refine (lintegral_mono_set (closedBall_subset_ball (by linarith))).trans
-            (lintegral_mono fun ζ ↦ ENNReal.ofReal_le_ofReal ?_)
-          rcases eq_or_ne (dist c ζ) 0 with h | h
-          · simp [h]
-          · have hd : 0 < dist c ζ := lt_of_le_of_ne dist_nonneg h.symm
-            exact Real.log_le_log (div_pos hR hd)
-              (div_le_div_of_nonneg_right (by linarith) dist_nonneg)
-      _ ≤ ENNReal.ofReal C5 * μ (ball c (2 * R)) := h5 μ hdm c (2 * R) (by linarith)
-      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hdm.measure_ball_lt_top c _)
-  /- the constants and the choice of `R` -/
-  set I₀ := ∫⁻ t in Ioc 0 t₀, μ (closedBall c t) / ENNReal.ofReal t with hI₀
-  set A := I₀.toReal with hA
-  set B := Real.log M + φ c - Real.log ‖f c‖ with hB
-  set m₀ := (μ (closedBall c t₀)).toReal with hm₀
-  have hm₀pos : 0 < m₀ := ENNReal.toReal_pos
-    (by rw [hdm.measure_closedBall_eq]; exact (hdm.measure_ball_pos c ht₀pos).ne')
-    (hdm.measure_closedBall_lt_top c t₀).ne
-  set D := (a - (2 * Real.pi)⁻¹) * m₀ with hD
-  have hDpos : 0 < D := mul_pos (sub_pos.2 ha) hm₀pos
-  set K := max 0 (((2 * Real.pi)⁻¹ * A + B) / D) with hK
-  have hK0 : 0 ≤ K := le_max_left _ _
-  have hKD : (2 * Real.pi)⁻¹ * A + B ≤ K * D := (div_le_iff₀ hDpos).1 (le_max_right _ _)
-  set R := t₀ * Real.exp (K + 1) with hRdef
-  have hRt₀ : t₀ < R := lt_mul_of_one_lt_right ht₀pos (Real.one_lt_exp_iff.2 (by linarith))
-  have hR : 0 < R := ht₀pos.trans hRt₀
-  have hlogR : Real.log (R / t₀) = K + 1 := by
-    rw [hRdef, mul_div_cancel_left₀ _ ht₀pos.ne', Real.log_exp]
-  /- the zeros of `f` in `D̄(c, R)` -/
-  have hfin := finite_inter_closedBall_of_eq_zero hf.1 hfc hfΛ c R
-  set Z := hfin.toFinset with hZ
-  have hZmem : ∀ u, u ∈ Z ↔ u ∈ Λ ∧ u ∈ closedBall c R := by
-    intro u; simp [Z]
-  have hZc : ∀ u ∈ Z, u ≠ c ∧ dist c u ≤ R := by
-    intro u hu
-    rw [hZmem] at hu
-    exact ⟨fun h ↦ hfc (h ▸ hfΛ u hu.1), by rw [dist_comm]; exact hu.2⟩
-  /- Jensen and Riesz–Jensen -/
-  have hJ := sum_log_le_of_norm_le_mul_exp hφc hf.1 hM hfc hR Z fun u hu ↦
-    ⟨hfΛ u ((hZmem u).1 hu).1, (hZc u hu).2⟩
-  have hRJ := circleAverage_sub_eq_integral_log hφ.weight hw c hR
+  calc _ ≤ ∫⁻ ζ in ball c (2 * R), ENNReal.ofReal (Real.log (2 * (2 * R) / dist c ζ)) ∂μ := by
+        refine (lintegral_mono_set (closedBall_subset_ball (by linarith))).trans
+          (lintegral_mono fun ζ ↦ ENNReal.ofReal_le_ofReal ?_)
+        rcases eq_or_ne (dist c ζ) 0 with h | h
+        · simp [h]
+        · have hd : 0 < dist c ζ := lt_of_le_of_ne dist_nonneg h.symm
+          exact Real.log_le_log (div_pos hR hd)
+            (div_le_div_of_nonneg_right (by linarith) dist_nonneg)
+    _ ≤ ENNReal.ofReal C5 * μ (ball c (2 * R)) := h5 μ hdm c (2 * R) (by linarith)
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hdm.measure_ball_lt_top c _)
+
+/-- The Riesz–Jensen integral as the layer-cake integral, for a measure without mass on
+`{c}` and on the circle `∂D(c, R)`. -/
+private theorem integral_ball_log_eq_toReal {μ : Measure ℂ} [SFinite μ] {c : ℂ} {R : ℝ}
+    (hc : μ {c} = 0) (hs : μ (sphere c R) = 0) :
+    ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂μ =
+      (∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t).toReal := by
   have hball : (ball c R : Set ℂ) =ᵐ[μ] closedBall c R :=
     ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 ball_subset_closedBall],
-      by rw [closedBall_sdiff_ball]; exact hdm.measure_sphere c R⟩
-  have hint : ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂μ =
-      (∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t).toReal := by
-    rw [← lintegral_log_eq_lintegral_measure (hdm.measure_singleton c) R,
-      setIntegral_congr_set hball, integral_eq_lintegral_of_nonneg_ae]
-    · filter_upwards [ae_restrict_mem measurableSet_closedBall] with ζ hζ
-      rw [mem_closedBall, dist_comm] at hζ
-      rcases eq_or_ne (dist c ζ) 0 with h | h
-      · simp [h]
-      · exact Real.log_nonneg ((one_le_div (lt_of_le_of_ne dist_nonneg h.symm)).2 hζ)
-    · exact (Real.measurable_log.comp (measurable_const.div
-        (measurable_const.dist measurable_id))).aestronglyMeasurable
-  set E := ∫⁻ t in Ioc t₀ R, μ (closedBall c t) / ENNReal.ofReal t with hE
-  have hsplit : ∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t = I₀ + E := by
-    rw [← Ioc_union_Ioc_eq_Ioc ht₀pos.le hRt₀.le, lintegral_union measurableSet_Ioc
-      (Ioc_disjoint_Ioc.2 ((min_le_left _ _).trans (le_max_right _ _)))]
-  have htop : I₀ + E < ∞ := by
-    rw [← hsplit, ← lintegral_log_eq_lintegral_measure (hdm.measure_singleton c) R]
-    exact hI R hR
-  have hI₀top : I₀ < ∞ := (ENNReal.add_lt_top.1 htop).1
-  have hEtop : E < ∞ := (ENNReal.add_lt_top.1 htop).2
-  /- lower bound for the sum over the zeros -/
+      by rw [closedBall_sdiff_ball]; exact hs⟩
+  rw [← lintegral_log_eq_lintegral_measure hc R,
+    setIntegral_congr_set hball, integral_eq_lintegral_of_nonneg_ae]
+  · filter_upwards [ae_restrict_mem measurableSet_closedBall] with ζ hζ
+    rw [mem_closedBall, dist_comm] at hζ
+    rcases eq_or_ne (dist c ζ) 0 with h | h
+    · simp [h]
+    · exact Real.log_nonneg ((one_le_div (lt_of_le_of_ne dist_nonneg h.symm)).2 hζ)
+  · exact (Real.measurable_log.comp (measurable_const.div
+      (measurable_const.dist measurable_id))).aestronglyMeasurable
+
+/-- Lower bound for the Jensen sum over the zeros `Z` of `f` in `D̄(c, R)`, from a lower bound
+`a` for the density of `Λ` beyond `t₀`. -/
+private theorem ofReal_mul_lintegral_le_sum_log {μ : Measure ℂ} {c : ℂ} {Λ : Set ℂ}
+    {a t₀ R : ℝ} (ht₀pos : 0 < t₀) (Z : Finset ℂ)
+    (hZmem : ∀ u, u ∈ Z ↔ u ∈ Λ ∧ u ∈ closedBall c R)
+    (hZc : ∀ u ∈ Z, u ≠ c ∧ dist c u ≤ R)
+    (hdens : ∀ t, t₀ ≤ t →
+      ENNReal.ofReal a * μ (closedBall c t) ≤ ((Λ ∩ closedBall c t).encard : ℝ≥0∞)) :
+    ENNReal.ofReal a * ∫⁻ t in Ioc t₀ R, μ (closedBall c t) / ENNReal.ofReal t ≤
+      ENNReal.ofReal (∑ u ∈ Z, Real.log (R / dist c u)) := by
   have hS0 : ∀ u ∈ Z, 0 ≤ Real.log (R / dist c u) := fun u hu ↦
     Real.log_nonneg ((one_le_div (dist_pos.2 (hZc u hu).1.symm)).2 (hZc u hu).2)
   set ν := Measure.count.restrict (Z : Set ℂ) with hν
@@ -612,13 +557,103 @@ theorem eq_zero_of_lowerDensity_gt {φ w : ℂ → ℝ} (hφ : IsDoublingWeight 
     constructor
     · rintro ⟨h1, h2, -⟩; exact ⟨h2, h1⟩
     · rintro ⟨h1, h2⟩; exact ⟨h2, h1, closedBall_subset_closedBall ht h2⟩
-  have hlow : ENNReal.ofReal a * E ≤ ENNReal.ofReal (∑ u ∈ Z, Real.log (R / dist c u)) := by
-    rw [hνS, lintegral_log_eq_lintegral_measure hνc R, hE,
-      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine (setLIntegral_mono' measurableSet_Ioc fun t ht ↦ ?_).trans
-      (lintegral_mono_set (Ioc_subset_Ioc_left ht₀pos.le))
-    rw [← mul_div_assoc, hνball t ht.2]
-    exact ENNReal.div_le_div_right (hdens t ht.1.le) _
+  rw [hνS, lintegral_log_eq_lintegral_measure hνc R,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine (setLIntegral_mono' measurableSet_Ioc fun t ht ↦ ?_).trans
+    (lintegral_mono_set (Ioc_subset_Ioc_left ht₀pos.le))
+  rw [← mul_div_assoc, hνball t ht.2]
+  exact ENNReal.div_le_div_right (hdens t ht.1.le) _
+
+/-- The zeros of `f` in `D̄(c, R)` form a finite set `Z`, not containing `c`, when `f(c) ≠ 0`
+and `f` vanishes on `Λ`. -/
+private theorem exists_zero_finset {f : ℂ → ℂ} (hf : Differentiable ℂ f) {c : ℂ}
+    (hfc : f c ≠ 0) {Λ : Set ℂ} (hfΛ : ∀ a ∈ Λ, f a = 0) (R : ℝ) :
+    ∃ Z : Finset ℂ, (∀ u, u ∈ Z ↔ u ∈ Λ ∧ u ∈ closedBall c R) ∧
+      ∀ u ∈ Z, u ≠ c ∧ dist c u ≤ R := by
+  have hfin := finite_inter_closedBall_of_eq_zero hf hfc hfΛ c R
+  refine ⟨hfin.toFinset, fun u ↦ by simp, fun u hu ↦ ?_⟩
+  have hu' : u ∈ Λ ∧ u ∈ closedBall c R := by simpa using hu
+  exact ⟨fun h ↦ hfc (h ▸ hfΛ u hu'.1), by rw [dist_comm]; exact hu'.2⟩
+
+/-- **Uniqueness** (paper, p. 903): if the Laplacian of `φ` has a continuous density and
+`D⁻_{Δφ}(Λ) > 1/2π`, then every `f ∈ F^∞_φ` vanishing on `Λ` is `0`. -/
+theorem eq_zero_of_lowerDensity_gt {φ w : ℂ → ℝ} (hφ : IsDoublingWeight φ (densityMeasure w))
+    (hw : Continuous w) {Λ : Set ℂ}
+    (hΛ : criticalDensity < lowerDensity (densityMeasure w) Λ) {f : ℂ → ℂ}
+    (hf : MemFock φ (densityMeasure w) ∞ f) (hfΛ : ∀ a ∈ Λ, f a = 0) : f = 0 := by
+  by_contra hne
+  obtain ⟨c, hfc⟩ := Function.ne_iff.1 hne
+  set μ := densityMeasure w
+  obtain ⟨Cd, hdm⟩ := hφ.exists_isDoublingMeasure
+  have : SigmaFinite μ := hdm.sigmaFinite
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  /- the bound `|f| ≤ M e^φ` -/
+  set M := (fockNorm φ μ ∞ f).toReal
+  have hM : ∀ z, ‖f z‖ ≤ M * Real.exp (φ z) := norm_le_fockNorm_top_mul_exp hf
+  /- the density at `c` -/
+  obtain ⟨a, ha0, hcrit, hlow⟩ := ENNReal.lt_iff_exists_real_btwn.1 hΛ
+  have ha : (2 * Real.pi)⁻¹ < a := by
+    rw [criticalDensity] at hcrit
+    have := (ENNReal.ofReal_lt_ofReal_iff'.1 hcrit).1
+    rwa [one_div] at this
+  obtain ⟨r₀, hr₀⟩ := eventually_atTop.1 (eventually_lt_of_lt_liminf hlow)
+  have hρ := hdm.massRadius_pos c
+  set t₀ := max r₀ 1 * massRadius μ c
+  have ht₀pos : 0 < t₀ := mul_pos (lt_max_of_lt_right one_pos) hρ
+  have hdens : ∀ t, t₀ ≤ t →
+      ENNReal.ofReal a * μ (closedBall c t) ≤ ((Λ ∩ closedBall c t).encard : ℝ≥0∞) := by
+    intro t ht
+    have hr : r₀ ≤ t / massRadius μ c := by
+      rw [le_div_iff₀ hρ]
+      exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le).trans ht
+    have h1 := (hr₀ _ hr).trans_le (iInf_le _ c)
+    rw [densityQuot, div_mul_cancel₀ _ hρ.ne'] at h1
+    have htpos : 0 < t := ht₀pos.trans_le ht
+    rw [hdm.measure_closedBall_eq]
+    exact ((ENNReal.lt_div_iff_mul_lt (Or.inl (hdm.measure_ball_pos c htpos).ne')
+      (Or.inl (hdm.measure_ball_lt_top c t).ne)).1 h1).le
+  /- finiteness of `∫_{D̄(c,R)} log(R/|c - ζ|) dμ` (Lemma 5(a)) -/
+  /- the constants and the choice of `R` -/
+  set I₀ := ∫⁻ t in Ioc 0 t₀, μ (closedBall c t) / ENNReal.ofReal t
+  set A := I₀.toReal
+  set B := Real.log M + φ c - Real.log ‖f c‖ with hB
+  set m₀ := (μ (closedBall c t₀)).toReal
+  have hm₀pos : 0 < m₀ := ENNReal.toReal_pos
+    (by rw [hdm.measure_closedBall_eq]; exact (hdm.measure_ball_pos c ht₀pos).ne')
+    (hdm.measure_closedBall_lt_top c t₀).ne
+  set D := (a - (2 * Real.pi)⁻¹) * m₀ with hD
+  have hDpos : 0 < D := mul_pos (sub_pos.2 ha) hm₀pos
+  set K := max 0 (((2 * Real.pi)⁻¹ * A + B) / D)
+  have hK0 : 0 ≤ K := le_max_left _ _
+  have hKD : (2 * Real.pi)⁻¹ * A + B ≤ K * D := (div_le_iff₀ hDpos).1 (le_max_right _ _)
+  set R := t₀ * Real.exp (K + 1) with hRdef
+  have hRt₀ : t₀ < R := lt_mul_of_one_lt_right ht₀pos (Real.one_lt_exp_iff.2 (by linarith))
+  have hR : 0 < R := ht₀pos.trans hRt₀
+  have hlogR : Real.log (R / t₀) = K + 1 := by
+    rw [hRdef, mul_div_cancel_left₀ _ ht₀pos.ne', Real.log_exp]
+  /- the zeros of `f` in `D̄(c, R)` -/
+  obtain ⟨Z, hZmem, hZc⟩ := exists_zero_finset hf.1 hfc hfΛ R
+  /- Jensen and Riesz–Jensen -/
+  have hJ := sum_log_le_of_norm_le_mul_exp hφc hf.1 hM hfc hR Z fun u hu ↦
+    ⟨hfΛ u ((hZmem u).1 hu).1, (hZc u hu).2⟩
+  have hRJ := circleAverage_sub_eq_integral_log hφ.weight hw c hR
+  have hint : ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂μ =
+      (∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t).toReal :=
+    integral_ball_log_eq_toReal (hdm.measure_singleton c) (hdm.measure_sphere c R)
+  set E := ∫⁻ t in Ioc t₀ R, μ (closedBall c t) / ENNReal.ofReal t with hE
+  have hsplit : ∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t = I₀ + E := by
+    rw [← Ioc_union_Ioc_eq_Ioc ht₀pos.le hRt₀.le, lintegral_union measurableSet_Ioc
+      (Ioc_disjoint_Ioc.2 ((min_le_left _ _).trans (le_max_right _ _)))]
+  have htop : I₀ + E < ∞ := by
+    rw [← hsplit, ← lintegral_log_eq_lintegral_measure (hdm.measure_singleton c) R]
+    exact lintegral_log_closedBall_lt_top hdm c hR
+  have hI₀top : I₀ < ∞ := (ENNReal.add_lt_top.1 htop).1
+  have hEtop : E < ∞ := (ENNReal.add_lt_top.1 htop).2
+  /- lower bound for the sum over the zeros -/
+  have hS0 : ∀ u ∈ Z, 0 ≤ Real.log (R / dist c u) := fun u hu ↦
+    Real.log_nonneg ((one_le_div (dist_pos.2 (hZc u hu).1.symm)).2 (hZc u hu).2)
+  have hlow : ENNReal.ofReal a * E ≤ ENNReal.ofReal (∑ u ∈ Z, Real.log (R / dist c u)) :=
+    ofReal_mul_lintegral_le_sum_log ht₀pos Z hZmem hZc hdens
   have hElow : μ (closedBall c t₀) * ENNReal.ofReal (Real.log (R / t₀)) ≤ E := by
     rw [← lintegral_Ioc_inv ht₀pos hRt₀.le,
       ← lintegral_const_mul' _ _ (hdm.measure_closedBall_lt_top c t₀).ne]

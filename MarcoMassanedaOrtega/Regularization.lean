@@ -1132,6 +1132,69 @@ theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight 
 
 /-! ## Theorem 14 and Remark 5 -/
 
+/-- The Lipschitz bound of the smoothed density at the scale `ρ_ν` (in `theorem14_regular`). -/
+private theorem theorem14_regular_lipschitz {μ : Measure ℂ} {Cd Cd' : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) (hνd : IsDoublingMeasure (densityMeasure (smoothedDens μ)) Cd')
+    {A η Cρ CD L K' : ℝ} (hA : 0 < A) (hη : 0 < η) (hCρ : 0 < Cρ) (hCD : 0 < CD)
+    (hwc : ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ))
+    (hD : ∀ y, ‖fderiv ℝ (smoothedDens μ) y‖ ≤ CD / massRadius μ y ^ 3)
+    {z ζ : ℂ} (hcomp : ∀ y, massRadius μ z ≤ A * massRadius μ y * (1 + qdist μ z y) ^ η)
+    (h1 : massRadius (densityMeasure (smoothedDens μ)) z ≤ Cρ * massRadius μ z)
+    (hLdef : L = A * (1 + Cρ) ^ η) (hK'2 : CD * L ^ 3 * Cρ ^ 3 ≤ K')
+    (hzζ : dist z ζ ≤ massRadius (densityMeasure (smoothedDens μ)) z) :
+    |smoothedDens μ z - smoothedDens μ ζ| ≤
+      K' * dist z ζ / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by
+  have hρμ := hμ.massRadius_pos z
+  have hρν := hνd.massRadius_pos z
+  have hL : 0 < L := by rw [hLdef]; positivity
+  set r := Cρ * massRadius μ z
+  have hζs : ζ ∈ closedBall z r := by
+    rw [mem_closedBall, dist_comm]
+    exact hzζ.trans h1
+  have hbound : ∀ y ∈ closedBall z r,
+      ‖fderiv ℝ (smoothedDens μ) y‖ ≤ CD * L ^ 3 / massRadius μ z ^ 3 := by
+    intro y hy
+    rw [mem_closedBall, dist_comm] at hy
+    have hρy := hμ.massRadius_pos y
+    have hq : qdist μ z y ≤ Cρ := by
+      unfold qdist
+      rw [div_le_iff₀ hρμ]
+      exact hy
+    have hq0 : 0 ≤ qdist μ z y := div_nonneg dist_nonneg hρμ.le
+    have h2 : (1 + qdist μ z y) ^ η ≤ (1 + Cρ) ^ η :=
+      Real.rpow_le_rpow (by linarith) (by linarith) hη.le
+    have h3 : massRadius μ z ≤ L * massRadius μ y := by
+      calc massRadius μ z ≤ A * massRadius μ y * (1 + qdist μ z y) ^ η := hcomp y
+        _ ≤ A * massRadius μ y * (1 + Cρ) ^ η := by gcongr
+        _ = L * massRadius μ y := by rw [hLdef]; ring
+    refine (hD y).trans ?_
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have h4 : massRadius μ z ^ 3 ≤ (L * massRadius μ y) ^ 3 := pow_le_pow_left₀ hρμ.le h3 3
+    rw [mul_pow] at h4
+    nlinarith
+  have hmv := Convex.norm_image_sub_le_of_norm_fderiv_le
+    (fun y _ ↦ hwc.differentiable (by simp) y) hbound (convex_closedBall z r)
+    (mem_closedBall_self (by positivity)) hζs
+  rw [← Real.norm_eq_abs, norm_sub_rev]
+  rw [← dist_eq_norm ζ z, dist_comm] at hmv
+  refine hmv.trans ?_
+  have h5 : massRadius (densityMeasure (smoothedDens μ)) z ^ 3 ≤ (Cρ * massRadius μ z) ^ 3 :=
+    pow_le_pow_left₀ hρν.le h1 3
+  rw [mul_pow] at h5
+  have h6 : CD * L ^ 3 / massRadius μ z ^ 3 ≤
+      K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    calc CD * L ^ 3 * massRadius (densityMeasure (smoothedDens μ)) z ^ 3
+        ≤ CD * L ^ 3 * (Cρ ^ 3 * massRadius μ z ^ 3) := by
+          have : 0 ≤ CD * L ^ 3 := by positivity
+          gcongr
+      _ = CD * L ^ 3 * Cρ ^ 3 * massRadius μ z ^ 3 := by ring
+      _ ≤ K' * massRadius μ z ^ 3 := by gcongr
+  calc CD * L ^ 3 / massRadius μ z ^ 3 * dist z ζ
+      ≤ K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 * dist z ζ := by
+        gcongr
+    _ = K' * dist z ζ / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by ring
+
 /-- **Theorem 14, uniform regular-class form**: `ψ = φ + V` is a regular weight whose constants
 `Cd', K` depend only on `Cd`; `(φ, μ)` and `(ψ, w dm)` are comparable with a constant `C(Cd)`;
 `w, ψ ∈ C^∞`, `|∇w| ≲ ρ_μ⁻³`; and `w dm` is asymptotically equal to `μ` on large discs. -/
@@ -1190,56 +1253,9 @@ theorem theorem14_regular (Cd : ℝ≥0) :
       _ ≤ K * Cρ ^ 2 / massRadius (densityMeasure (smoothedDens μ)) z ^ 2 := by gcongr
       _ ≤ K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 2 := by gcongr
   · -- Lipschitz bound at scale `ρ_ν`
-    have hρμ := hμ.massRadius_pos z
-    have hρν := hνd.massRadius_pos z
-    have h1 := (hρ μ hμ z).1
-    set r := Cρ * massRadius μ z
-    have hζs : ζ ∈ closedBall z r := by
-      rw [mem_closedBall, dist_comm]
-      exact hzζ.trans h1
-    have hbound : ∀ y ∈ closedBall z r,
-        ‖fderiv ℝ (smoothedDens μ) y‖ ≤ CD * L ^ 3 / massRadius μ z ^ 3 := by
-      intro y hy
-      rw [mem_closedBall, dist_comm] at hy
-      have hρy := hμ.massRadius_pos y
-      have hq : qdist μ z y ≤ Cρ := by
-        unfold qdist
-        rw [div_le_iff₀ hρμ]
-        exact hy
-      have hq0 : 0 ≤ qdist μ z y := div_nonneg dist_nonneg hρμ.le
-      have h2 : (1 + qdist μ z y) ^ η ≤ (1 + Cρ) ^ η :=
-        Real.rpow_le_rpow (by linarith) (by linarith) hη.le
-      have h3 : massRadius μ z ≤ L * massRadius μ y := by
-        calc massRadius μ z ≤ A * massRadius μ y * (1 + qdist μ z y) ^ η := (hcomp μ hμ z y).2
-          _ ≤ A * massRadius μ y * (1 + Cρ) ^ η := by gcongr
-          _ = L * massRadius μ y := by rw [hLdef]; ring
-      refine (hD μ hμ y).1.trans ?_
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      have h4 : massRadius μ z ^ 3 ≤ (L * massRadius μ y) ^ 3 := pow_le_pow_left₀ hρμ.le h3 3
-      rw [mul_pow] at h4
-      nlinarith
-    have hmv := Convex.norm_image_sub_le_of_norm_fderiv_le
-      (fun y _ ↦ hwc.differentiable (by simp) y) hbound (convex_closedBall z r)
-      (mem_closedBall_self (by positivity)) hζs
-    rw [← Real.norm_eq_abs, norm_sub_rev]
-    rw [← dist_eq_norm ζ z, dist_comm] at hmv
-    refine hmv.trans ?_
-    have h5 : massRadius (densityMeasure (smoothedDens μ)) z ^ 3 ≤ (Cρ * massRadius μ z) ^ 3 :=
-      pow_le_pow_left₀ hρν.le h1 3
-    rw [mul_pow] at h5
-    have h6 : CD * L ^ 3 / massRadius μ z ^ 3 ≤
-        K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      calc CD * L ^ 3 * massRadius (densityMeasure (smoothedDens μ)) z ^ 3
-          ≤ CD * L ^ 3 * (Cρ ^ 3 * massRadius μ z ^ 3) := by
-            have : 0 ≤ CD * L ^ 3 := by positivity
-            gcongr
-        _ = CD * L ^ 3 * Cρ ^ 3 * massRadius μ z ^ 3 := by ring
-        _ ≤ K' * massRadius μ z ^ 3 := by gcongr
-    calc CD * L ^ 3 / massRadius μ z ^ 3 * dist z ζ
-        ≤ K' / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 * dist z ζ := by
-          gcongr
-      _ = K' * dist z ζ / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by ring
+    exact theorem14_regular_lipschitz hμ hνd (by linarith) hη (by linarith) hCD hwc
+      (fun y ↦ (hD μ hμ y).1)
+      (fun y ↦ (hcomp μ hμ z y).2) (hρ μ hμ z).1 hLdef hK'2 hzζ
   · -- `|φ - ψ| = V ≤ C`
     have h0 := smoothingPot_nonneg hμ z
     rw [show φ z - (φ z + smoothingPot μ z) = -smoothingPot μ z by ring, abs_neg, abs_of_nonneg h0]

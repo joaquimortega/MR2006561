@@ -202,6 +202,104 @@ theorem lintegral_ball_zero_norm_rpow {γ : ℝ} (hγ : -2 < γ) {R : ℝ} (hR :
 
 /-! ## `μ(D(z, r)) ≃ V(z, r)` -/
 
+/-- For `2 r < |z|`, the disc `D(z, r)` misses `D(0, max(|z|, r)/4)`. -/
+private theorem ball_inter_small_eq_empty {z : ℂ} {r : ℝ} (hr : 0 < r) (h2r : 2 * r < ‖z‖) :
+    ball z r ∩ ball (0 : ℂ) (max ‖z‖ r / 4) = ∅ := by
+  have hMz : max ‖z‖ r = ‖z‖ := max_eq_left (by linarith)
+  refine eq_empty_of_forall_notMem fun ζ hζ ↦ ?_
+  have h1 := hζ.1
+  have h2 := hζ.2
+  rw [mem_ball, dist_eq_norm] at h1
+  rw [mem_ball, dist_zero_right, hMz] at h2
+  have := norm_le_norm_add_norm_sub' z ζ
+  rw [norm_sub_rev] at this
+  linarith
+
+/-- The volume of `D(z, r) ∩ D(0, max(|z|, r)/4)` is at most `π r² / 4`. -/
+private theorem volume_ball_inter_le {z : ℂ} {r : ℝ} (hr : 0 < r) :
+    volume (ball z r ∩ ball (0 : ℂ) (max ‖z‖ r / 4)) ≤ ENNReal.ofReal (Real.pi * r ^ 2 / 4) := by
+  have hM : 0 < max ‖z‖ r := lt_max_of_lt_right hr
+  rcases lt_or_ge (2 * r) ‖z‖ with h2r | h2r
+  · rw [ball_inter_small_eq_empty hr h2r, measure_empty]
+    positivity
+  · have hM2 : max ‖z‖ r ≤ 2 * r := max_le h2r (by linarith)
+    calc volume (ball z r ∩ ball (0 : ℂ) (max ‖z‖ r / 4))
+        ≤ volume (ball (0 : ℂ) (max ‖z‖ r / 4)) := measure_mono inter_subset_right
+      _ = ENNReal.ofReal (Real.pi * (max ‖z‖ r / 4) ^ 2) :=
+          OC.volume_ball_complex 0 (by positivity)
+      _ ≤ ENNReal.ofReal (Real.pi * r ^ 2 / 4) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          have : (max ‖z‖ r / 4) ^ 2 ≤ r ^ 2 / 4 := by nlinarith
+          nlinarith [Real.pi_pos]
+
+/-- The volume of `D(z, r) ∖ D(0, max(|z|, r)/4)` is at least `3π r² / 4`. -/
+private theorem volume_ball_sdiff_ge {z : ℂ} {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (3 / 4 * Real.pi * r ^ 2) ≤
+      volume (ball z r \ ball (0 : ℂ) (max ‖z‖ r / 4)) := by
+  have hvolball : volume (ball z r) = ENNReal.ofReal (Real.pi * r ^ 2) :=
+    OC.volume_ball_complex z hr.le
+  have hsplit := measure_inter_add_sdiff (μ := volume) (ball z r)
+    (measurableSet_ball (x := (0 : ℂ)) (ε := max ‖z‖ r / 4))
+  rw [hvolball] at hsplit
+  refine ENNReal.le_of_add_le_add_right (a := ENNReal.ofReal (Real.pi * r ^ 2 / 4))
+    ENNReal.ofReal_ne_top ?_
+  calc ENNReal.ofReal (3 / 4 * Real.pi * r ^ 2) + ENNReal.ofReal (Real.pi * r ^ 2 / 4)
+      = ENNReal.ofReal (Real.pi * r ^ 2) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+        ring_nf
+    _ = volume (ball z r ∩ ball (0 : ℂ) (max ‖z‖ r / 4)) +
+          volume (ball z r \ ball (0 : ℂ) (max ‖z‖ r / 4)) := hsplit.symm
+    _ ≤ ENNReal.ofReal (Real.pi * r ^ 2 / 4) +
+          volume (ball z r \ ball (0 : ℂ) (max ‖z‖ r / 4)) := by
+        gcongr
+        exact volume_ball_inter_le hr
+    _ = volume (ball z r \ ball (0 : ℂ) (max ‖z‖ r / 4)) +
+          ENNReal.ofReal (Real.pi * r ^ 2 / 4) := add_comm _ _
+
+/-- The contribution of the small disc `D(0, max(|z|, r)/4)` to `μ(D(z, r))` (upper bound). -/
+private theorem lintegral_inter_small_le {W : ℂ → ℝ} {γ C : ℝ} (hγ : -2 < γ) (hC : 0 < C)
+    (hWb : ∀ z : ℂ, z ≠ 0 → W z ≤ C * ‖z‖ ^ γ) {z : ℂ} {r : ℝ} (hr : 0 < r) :
+    ∫⁻ ζ in ball z r ∩ ball (0 : ℂ) (max ‖z‖ r / 4), ENNReal.ofReal (W ζ) ≤
+      ENNReal.ofReal (C * (4 : ℝ) ^ |γ| * (Real.pi / (2 * (γ + 2))) * rpowVol γ z r) := by
+  have hM : 0 < max ‖z‖ r := lt_max_of_lt_right hr
+  set M := max ‖z‖ r with hMdef
+  set B : Set ℂ := ball (0 : ℂ) (M / 4)
+  set b₄ : ℝ := (4 : ℝ) ^ |γ|
+  have hb₄0 : 0 < b₄ := by positivity
+  have hsmall : 2 * r < ‖z‖ → ball z r ∩ B = ∅ := ball_inter_small_eq_empty hr
+  have hγ2 : 0 < γ + 2 := by linarith
+  rcases lt_or_ge (2 * r) ‖z‖ with h2r | h2r
+  · rw [hsmall h2r, Measure.restrict_empty, lintegral_zero_measure]
+    positivity
+  have hM2 : M ≤ 2 * r := max_le h2r (by linarith)
+  have hne : ∀ᵐ ζ : ℂ ∂volume, ζ ≠ 0 := by
+    have : volume ({0} : Set ℂ) = 0 := measure_singleton 0
+    exact measure_eq_zero_iff_ae_notMem.1 this
+  have hpow : (M / 4) ^ (γ + 2) ≤ b₄ * M ^ γ * (r ^ 2 / 4) := by
+    rw [Real.rpow_add (by positivity), Real.rpow_two]
+    have h1 := (rpow_comparable hM (by linarith) (by linarith) γ (x := M / 4)).2
+    have h2 : (M / 4) ^ 2 ≤ r ^ 2 / 4 := by nlinarith
+    exact mul_le_mul h1 h2 (by positivity) (by positivity)
+  calc ∫⁻ ζ in ball z r ∩ ball (0 : ℂ) (max ‖z‖ r / 4), ENNReal.ofReal (W ζ)
+      ≤ ∫⁻ ζ in B, ENNReal.ofReal (W ζ) := lintegral_mono_set inter_subset_right
+    _ ≤ ∫⁻ ζ in B, ENNReal.ofReal C * ENNReal.ofReal (‖ζ‖ ^ γ) := by
+        refine setLIntegral_mono_ae (by fun_prop) ?_
+        filter_upwards [hne] with ζ hζ _
+        rw [← ENNReal.ofReal_mul hC.le]
+        exact ENNReal.ofReal_le_ofReal (hWb ζ hζ)
+    _ = ENNReal.ofReal C * ∫⁻ ζ in B, ENNReal.ofReal (‖ζ‖ ^ γ) :=
+        lintegral_const_mul _ (by fun_prop)
+    _ = ENNReal.ofReal C * ENNReal.ofReal (2 * Real.pi * ((M / 4) ^ (γ + 2) / (γ + 2))) := by
+        rw [lintegral_ball_zero_norm_rpow hγ (by positivity)]
+    _ ≤ ENNReal.ofReal C *
+          ENNReal.ofReal (2 * Real.pi * (b₄ * M ^ γ * (r ^ 2 / 4) / (γ + 2))) := by
+        gcongr
+    _ = ENNReal.ofReal (C * b₄ * (Real.pi / (2 * (γ + 2))) * rpowVol γ z r) := by
+        rw [← ENNReal.ofReal_mul hC.le, rpowVol, ← hMdef]
+        congr 1
+        field_simp
+        ring
+
 /-- **Key estimate** (blueprint §2.2): for a density `W` with `c|ζ|^γ ≤ W(ζ) ≤ C|ζ|^γ`
 (`ζ ≠ 0`, `γ > -2`), `μ(D(z, r)) ≃ r² max(|z|, r)^γ` for all `z` and `r > 0`. -/
 theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ) (hc : 0 < c)
@@ -220,7 +318,6 @@ theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ
   have hγ2 : 0 < γ + 2 := by linarith
   set a₄ : ℝ := (1 / 4) ^ |γ|
   set b₄ : ℝ := (4 : ℝ) ^ |γ|
-  have hb₄0 : 0 < b₄ := by positivity
   refine ⟨c * a₄ * (3 / 4 * Real.pi), C * b₄ * Real.pi + C * b₄ * (Real.pi / (2 * (γ + 2))),
     by positivity, by positivity, fun z r hr ↦ ?_⟩
   have hWm : Measurable fun z ↦ ENNReal.ofReal (W z) := ENNReal.measurable_ofReal.comp hW
@@ -256,41 +353,7 @@ theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ
   -- the volume of `D(z, r) ∩ B` and of `S`
   have hvolball : volume (ball z r) = ENNReal.ofReal (Real.pi * r ^ 2) :=
     OC.volume_ball_complex z hr.le
-  have hsmall : 2 * r < ‖z‖ → ball z r ∩ B = ∅ := by
-    intro h2r
-    have hMz : M = ‖z‖ := max_eq_left (by linarith)
-    refine eq_empty_of_forall_notMem fun ζ hζ ↦ ?_
-    have h1 := hζ.1
-    have h2 := hζ.2
-    rw [mem_ball, dist_eq_norm] at h1
-    rw [hB, mem_ball, dist_zero_right, hMz] at h2
-    have := norm_le_norm_add_norm_sub' z ζ
-    rw [norm_sub_rev] at this
-    linarith
-  have hvolB : volume (ball z r ∩ B) ≤ ENNReal.ofReal (Real.pi * r ^ 2 / 4) := by
-    rcases lt_or_ge (2 * r) ‖z‖ with h2r | h2r
-    · rw [hsmall h2r, measure_empty]
-      positivity
-    · have hM2 : M ≤ 2 * r := max_le h2r (by linarith)
-      calc volume (ball z r ∩ B) ≤ volume B := measure_mono inter_subset_right
-        _ = ENNReal.ofReal (Real.pi * (M / 4) ^ 2) := OC.volume_ball_complex 0 (by positivity)
-        _ ≤ ENNReal.ofReal (Real.pi * r ^ 2 / 4) := by
-            refine ENNReal.ofReal_le_ofReal ?_
-            have : (M / 4) ^ 2 ≤ r ^ 2 / 4 := by nlinarith
-            nlinarith [Real.pi_pos]
-  have hvolS : ENNReal.ofReal (3 / 4 * Real.pi * r ^ 2) ≤ volume S := by
-    have hsplit := measure_inter_add_sdiff (μ := volume) (ball z r)
-      (measurableSet_ball (x := (0 : ℂ)) (ε := M / 4))
-    rw [← hB, ← hS, hvolball] at hsplit
-    refine ENNReal.le_of_add_le_add_right (a := ENNReal.ofReal (Real.pi * r ^ 2 / 4))
-      ENNReal.ofReal_ne_top ?_
-    calc ENNReal.ofReal (3 / 4 * Real.pi * r ^ 2) + ENNReal.ofReal (Real.pi * r ^ 2 / 4)
-        = ENNReal.ofReal (Real.pi * r ^ 2) := by
-          rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
-          ring_nf
-      _ = volume (ball z r ∩ B) + volume S := hsplit.symm
-      _ ≤ ENNReal.ofReal (Real.pi * r ^ 2 / 4) + volume S := by gcongr
-      _ = volume S + ENNReal.ofReal (Real.pi * r ^ 2 / 4) := add_comm _ _
+  have hvolS : ENNReal.ofReal (3 / 4 * Real.pi * r ^ 2) ≤ volume S := volume_ball_sdiff_ge hr
   constructor
   · -- lower bound
     calc ENNReal.ofReal (c * a₄ * (3 / 4 * Real.pi) * rpowVol γ z r)
@@ -316,39 +379,7 @@ theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ
         _ = ENNReal.ofReal (C * b₄ * Real.pi * rpowVol γ z r) := by
             rw [hvolball, ← ENNReal.ofReal_mul (by positivity), rpowVol, ← hMdef]
             ring_nf
-    have hup2 : ∫⁻ ζ in ball z r ∩ B, ENNReal.ofReal (W ζ) ≤
-        ENNReal.ofReal (C * b₄ * (Real.pi / (2 * (γ + 2))) * rpowVol γ z r) := by
-      rcases lt_or_ge (2 * r) ‖z‖ with h2r | h2r
-      · rw [hsmall h2r, Measure.restrict_empty, lintegral_zero_measure]
-        positivity
-      have hM2 : M ≤ 2 * r := max_le h2r (by linarith)
-      have hne : ∀ᵐ ζ : ℂ ∂volume, ζ ≠ 0 := by
-        have : volume ({0} : Set ℂ) = 0 := measure_singleton 0
-        exact measure_eq_zero_iff_ae_notMem.1 this
-      have hpow : (M / 4) ^ (γ + 2) ≤ b₄ * M ^ γ * (r ^ 2 / 4) := by
-        rw [Real.rpow_add (by positivity), Real.rpow_two]
-        have h1 := (rpow_comparable hM (by linarith) (by linarith) γ (x := M / 4)).2
-        have h2 : (M / 4) ^ 2 ≤ r ^ 2 / 4 := by nlinarith
-        exact mul_le_mul h1 h2 (by positivity) (by positivity)
-      calc ∫⁻ ζ in ball z r ∩ B, ENNReal.ofReal (W ζ)
-          ≤ ∫⁻ ζ in B, ENNReal.ofReal (W ζ) := lintegral_mono_set inter_subset_right
-        _ ≤ ∫⁻ ζ in B, ENNReal.ofReal C * ENNReal.ofReal (‖ζ‖ ^ γ) := by
-            refine setLIntegral_mono_ae (by fun_prop) ?_
-            filter_upwards [hne] with ζ hζ _
-            rw [← ENNReal.ofReal_mul hC.le]
-            exact ENNReal.ofReal_le_ofReal (hWb ζ hζ).2
-        _ = ENNReal.ofReal C * ∫⁻ ζ in B, ENNReal.ofReal (‖ζ‖ ^ γ) :=
-            lintegral_const_mul _ (by fun_prop)
-        _ = ENNReal.ofReal C * ENNReal.ofReal (2 * Real.pi * ((M / 4) ^ (γ + 2) / (γ + 2))) := by
-            rw [lintegral_ball_zero_norm_rpow hγ (by positivity)]
-        _ ≤ ENNReal.ofReal C *
-              ENNReal.ofReal (2 * Real.pi * (b₄ * M ^ γ * (r ^ 2 / 4) / (γ + 2))) := by
-            gcongr
-        _ = ENNReal.ofReal (C * b₄ * (Real.pi / (2 * (γ + 2))) * rpowVol γ z r) := by
-            rw [← ENNReal.ofReal_mul hC.le, rpowVol, ← hMdef]
-            congr 1
-            field_simp
-            ring
+    have hup2 := lintegral_inter_small_le hγ hC (fun ζ hζ ↦ (hWb ζ hζ).2) (z := z) hr
     calc (∫⁻ ζ in ball z r ∩ B, ENNReal.ofReal (W ζ)) + ∫⁻ ζ in S, ENNReal.ofReal (W ζ)
         ≤ ENNReal.ofReal (C * b₄ * (Real.pi / (2 * (γ + 2))) * rpowVol γ z r) +
             ENNReal.ofReal (C * b₄ * Real.pi * rpowVol γ z r) := add_le_add hup2 hup1
@@ -653,26 +684,17 @@ theorem not_exists_ratio_le_rpow {μ : Measure ℂ} {A e : ℝ} (hA : 0 < A) (he
 
 /-! ## The space `𝓕_G` (blueprint §2.5) -/
 
-/-- `|z|^{-1/2}` and `(1 + |z|)^{-1/2}` are equivalent on entire functions:
-`∫ |f|² e^{-2φ} |z|^{-1/2} ≲ ∫ |f|² e^{-2φ} (1 + |z|)^{-1/2}` for continuous `φ` (the reverse
-inequality is pointwise off `0`).  Off `D(0,1)` the weights are comparable; on `D(0,1)` the
-sub-mean value property of `|f|²` on the discs `D(w,1) ⊆ D(0,2)` bounds `|f|²` by the integral. -/
-theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
-    ∃ K : ℝ, 1 ≤ K ∧ ∀ f : ℂ → ℂ, Differentiable ℂ f →
-      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ))) ≤
-        ENNReal.ofReal K *
-          ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
-  obtain ⟨m, hm⟩ := (isCompact_closedBall (0 : ℂ) 2).exists_bound_of_continuousOn hφ.continuousOn
-  set e : ℝ := -(1 / 2 : ℝ) with he
-  set K₁ : ℝ := 4 ^ |e|
+/-- Pointwise bound of `|f(w)|² e^{-2φ(w)}` on `D(0,1)` by the sub-mean value property on
+`D(w, 1) ⊆ D(0, 2)`. -/
+private theorem FG_ball_bound {φ : ℂ → ℝ} {m : ℝ} (hm : ∀ z ∈ closedBall (0 : ℂ) 2, ‖φ z‖ ≤ m)
+    {f : ℂ → ℂ} (hf : Differentiable ℂ f) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
+    ENNReal.ofReal (‖f w‖ ^ 2 * Real.exp (-2 * φ w)) ≤
+      ENNReal.ofReal (Real.exp (2 * m) / Real.pi * (Real.exp (2 * m) / (1 / 4) ^ |-(1 / 2 : ℝ)|)) *
+        ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
+  set e : ℝ := -(1 / 2 : ℝ)
   set a₀ : ℝ := (1 / 4) ^ |e|
-  have hK₁0 : 0 < K₁ := by positivity
   have ha₀0 : 0 < a₀ := by positivity
   set K₂ : ℝ := Real.exp (2 * m) / Real.pi * (Real.exp (2 * m) / a₀)
-  have hK₂0 : 0 < K₂ := by positivity
-  set V : ℝ := 2 * Real.pi * ((1 : ℝ) ^ (e + 2) / (e + 2)) with hV
-  have hV0 : 0 < V := by rw [hV, he]; positivity
-  refine ⟨K₂ * V + K₁ + 1, by linarith [mul_pos hK₂0 hV0], fun f hf ↦ ?_⟩
   set G : ℂ → ℝ := fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) with hG
   have hG0 : ∀ z, 0 ≤ G z := fun z ↦ by positivity
   set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e)
@@ -746,6 +768,58 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
           exact hmv.trans h1
       _ = ENNReal.ofReal K₂ * I := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  exact hball1 w hw
+
+/-- Outside `D(0,1)`, `|z|^{-1/2} ≲ (1 + |z|)^{-1/2}`. -/
+private theorem FG_outside_bound {G : ℂ → ℝ} (hG0 : ∀ z, 0 ≤ G z) :
+    ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ (-(1 / 2 : ℝ))) ≤
+      ENNReal.ofReal (4 ^ |-(1 / 2 : ℝ)|) *
+        ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
+  set e : ℝ := -(1 / 2 : ℝ)
+  set K₁ : ℝ := 4 ^ |e|
+  have hK₁0 : 0 < K₁ := by positivity
+  set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e)
+  calc ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e)
+      ≤ ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) := by
+        refine setLIntegral_mono' measurableSet_ball.compl fun z hz ↦ ?_
+        have hz1 : 1 ≤ ‖z‖ := by
+          rw [mem_compl_iff, mem_ball, dist_zero_right, not_lt] at hz
+          exact hz
+        have hcmp := (rpow_comparable (y := 1 + ‖z‖) (x := ‖z‖) (by positivity) (by linarith)
+          (by linarith) e).2
+        rw [← ENNReal.ofReal_mul hK₁0.le]
+        refine ENNReal.ofReal_le_ofReal ?_
+        calc G z * ‖z‖ ^ e ≤ G z * (K₁ * (1 + ‖z‖) ^ e) :=
+              mul_le_mul_of_nonneg_left hcmp (hG0 z)
+          _ = K₁ * (G z * (1 + ‖z‖) ^ e) := by ring
+    _ ≤ ∫⁻ z, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) :=
+        setLIntegral_le_lintegral _ _
+    _ = ENNReal.ofReal K₁ * I := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+
+/-- `|z|^{-1/2}` and `(1 + |z|)^{-1/2}` are equivalent on entire functions:
+`∫ |f|² e^{-2φ} |z|^{-1/2} ≲ ∫ |f|² e^{-2φ} (1 + |z|)^{-1/2}` for continuous `φ` (the reverse
+inequality is pointwise off `0`).  Off `D(0,1)` the weights are comparable; on `D(0,1)` the
+sub-mean value property of `|f|²` on the discs `D(w,1) ⊆ D(0,2)` bounds `|f|²` by the integral. -/
+theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
+    ∃ K : ℝ, 1 ≤ K ∧ ∀ f : ℂ → ℂ, Differentiable ℂ f →
+      ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ))) ≤
+        ENNReal.ofReal K *
+          ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
+  obtain ⟨m, hm⟩ := (isCompact_closedBall (0 : ℂ) 2).exists_bound_of_continuousOn hφ.continuousOn
+  set e : ℝ := -(1 / 2 : ℝ) with he
+  set K₁ : ℝ := 4 ^ |e|
+  set a₀ : ℝ := (1 / 4) ^ |e|
+  have hK₁0 : 0 < K₁ := by positivity
+  set K₂ : ℝ := Real.exp (2 * m) / Real.pi * (Real.exp (2 * m) / a₀)
+  have hK₂0 : 0 < K₂ := by positivity
+  set V : ℝ := 2 * Real.pi * ((1 : ℝ) ^ (e + 2) / (e + 2)) with hV
+  have hV0 : 0 < V := by rw [hV, he]; positivity
+  refine ⟨K₂ * V + K₁ + 1, by linarith [mul_pos hK₂0 hV0], fun f hf ↦ ?_⟩
+  set G : ℂ → ℝ := fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z)
+  have hG0 : ∀ z, 0 ≤ G z := fun z ↦ by positivity
+  set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e)
+  have hball1 : ∀ w ∈ ball (0 : ℂ) 1, ENNReal.ofReal (G w) ≤ ENNReal.ofReal K₂ * I :=
+    fun w hw ↦ FG_ball_bound hm hf hw
   -- split at the unit disc
   rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : ℂ)) (ε := 1))]
   have hin : ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤
@@ -764,23 +838,7 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
           rw [ENNReal.ofReal_mul hK₂0.le]
           ring
   have hout : ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤
-      ENNReal.ofReal K₁ * I := by
-    calc ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e)
-        ≤ ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) := by
-          refine setLIntegral_mono' measurableSet_ball.compl fun z hz ↦ ?_
-          have hz1 : 1 ≤ ‖z‖ := by
-            rw [mem_compl_iff, mem_ball, dist_zero_right, not_lt] at hz
-            exact hz
-          have hcmp := (rpow_comparable (y := 1 + ‖z‖) (x := ‖z‖) (by positivity) (by linarith)
-            (by linarith) e).2
-          rw [← ENNReal.ofReal_mul hK₁0.le]
-          refine ENNReal.ofReal_le_ofReal ?_
-          calc G z * ‖z‖ ^ e ≤ G z * (K₁ * (1 + ‖z‖) ^ e) :=
-                mul_le_mul_of_nonneg_left hcmp (hG0 z)
-            _ = K₁ * (G z * (1 + ‖z‖) ^ e) := by ring
-      _ ≤ ∫⁻ z, ENNReal.ofReal K₁ * ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) :=
-          setLIntegral_le_lintegral _ _
-      _ = ENNReal.ofReal K₁ * I := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      ENNReal.ofReal K₁ * I := FG_outside_bound hG0
   calc (∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e)) +
         ∫⁻ z in (ball (0 : ℂ) 1)ᶜ, ENNReal.ofReal (G z * ‖z‖ ^ e)
       ≤ ENNReal.ofReal (K₂ * V) * I + ENNReal.ofReal K₁ * I := add_le_add hin hout

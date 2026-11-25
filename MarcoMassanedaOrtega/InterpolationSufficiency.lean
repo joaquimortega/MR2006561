@@ -312,6 +312,252 @@ private theorem mem_rhoRect_add_of_dist_lt {μ : Measure ℂ} {z w w' : ℂ} {L 
   obtain ⟨⟨a1, a2⟩, ⟨a3, a4⟩⟩ := hw
   exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
 
+/-- The error function `E(s) = 2 E₁(s)` of Theorem 43 is sublinear. -/
+private lemma theorem43_E_tendsto {L K δ₂ : ℝ} (hL : 1 ≤ L) (hK : 0 ≤ K) (hδ₂ : 0 < δ₂)
+    (hδ₂1 : δ₂ ≤ 1) :
+    Tendsto (fun s : ℝ ↦ 2 * (2 * L * K * (1 + 4 * L * s) ^ (1 - δ₂)) / s) atTop (𝓝 0) := by
+  have h0 : Tendsto (fun s : ℝ ↦ 4 * L * K * (5 * L) ^ (1 - δ₂) * s ^ (-δ₂)) atTop (𝓝 0) := by
+    simpa using (tendsto_rpow_neg_atTop hδ₂).const_mul (4 * L * K * (5 * L) ^ (1 - δ₂))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h0 ?_ ?_
+  · filter_upwards [eventually_gt_atTop 0] with s hs
+    positivity
+  · filter_upwards [eventually_ge_atTop 1] with s hs
+    have hs0 : 0 < s := by linarith
+    have hLs : 1 ≤ L * s := by nlinarith
+    have h1 : (1 + 4 * L * s) ^ (1 - δ₂) ≤ (5 * L * s) ^ (1 - δ₂) :=
+      Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)
+    have h2 : (5 * L * s) ^ (1 - δ₂) = (5 * L) ^ (1 - δ₂) * s ^ (1 - δ₂) :=
+      Real.mul_rpow (by positivity) hs0.le
+    have h3 : s ^ (1 - δ₂) = s * s ^ (-δ₂) := by
+      rw [show (1 : ℝ) - δ₂ = 1 + -δ₂ by ring, Real.rpow_add hs0, Real.rpow_one]
+    rw [div_le_iff₀ hs0]
+    calc 2 * (2 * L * K * (1 + 4 * L * s) ^ (1 - δ₂))
+        ≤ 2 * (2 * L * K * (5 * L * s) ^ (1 - δ₂)) := by gcongr
+      _ = 4 * L * K * (5 * L) ^ (1 - δ₂) * s ^ (-δ₂) * s := by rw [h2, h3]; ring
+
+/-- Step 1 of Theorem 43: the radius function `τ = ρ_{e^{-r}μ} / r` is `1/r`-Lipschitz, and (17)
+gives `ν(D(z, τ(z))) ≤ (1 - ε) μ(D(z, τ(z)))` (★). -/
+private lemma theorem43_tau {Cd : ℝ≥0} {μ ν : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {ε r r₀ : ℝ} (hr0 : 0 < r)
+    (h16 : ∀ z, r₀ * r * massRadius μ z ≤ massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z)
+    (h17 : ∀ r' : ℝ, r₀ ≤ r' → ∀ z : ℂ,
+      ν (rhoBall μ z r') ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r')) :
+    ∃ τ : ℂ → ℝ, (∀ z, τ z = massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r) ∧
+      (∀ z, 0 < τ z) ∧ (∀ z ζ, |τ z - τ ζ| ≤ 1 / r * dist z ζ) ∧ Continuous τ ∧
+      ∀ z, ν (ball z (τ z)) ≤ ENNReal.ofReal (1 - ε) * μ (ball z (τ z)) := by
+  have hρ := hμ.massRadius_pos
+  have hc0 : ENNReal.ofReal (Real.exp (-r)) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+  have hμr := hμ.smul hc0 ENNReal.ofReal_ne_top
+  obtain ⟨τ, hτ⟩ : ∃ τ : ℂ → ℝ,
+      τ = fun z ↦ massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r := ⟨_, rfl⟩
+  have hτs : ∀ z, τ z = massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r :=
+    fun z ↦ by rw [hτ]
+  have hτpos : ∀ z, 0 < τ z := fun z ↦ by rw [hτs]; exact div_pos (hμr.massRadius_pos z) hr0
+  have hτlip : ∀ z ζ, |τ z - τ ζ| ≤ 1 / r * dist z ζ := by
+    intro z ζ
+    have h := hμr.lipschitzWith_massRadius.dist_le_mul z ζ
+    rw [NNReal.coe_one, one_mul, Real.dist_eq] at h
+    rw [hτs, hτs, ← sub_div, abs_div, abs_of_pos hr0, one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_right h hr0.le
+  refine ⟨τ, hτs, hτpos, hτlip, ?_, fun z ↦ ?_⟩
+  · exact (LipschitzWith.of_dist_le_mul (K := ⟨1 / r, (one_div_pos.2 hr0).le⟩) fun z w ↦ by
+      rw [Real.dist_eq]; exact hτlip z w).continuous
+  · have h1 := h16 z
+    have hq : r₀ ≤ τ z / massRadius μ z := by
+      rw [le_div_iff₀ (hρ z), hτs, le_div_iff₀ hr0]
+      linarith
+    have hb : ball z (τ z) = rhoBall μ z (τ z / massRadius μ z) := by
+      rw [rhoBall, div_mul_cancel₀ _ (hρ z).ne']
+    rw [hb]
+    exact h17 _ hq z
+
+/-- Steps 2–3 of Theorem 43 (inclusions): if `τ ≤ L⁻¹ (e/2) ρ(z₀)` on `R^{2s}_α(z₀)`, then the
+discs `D(ζ, τ)` through points of `R^s` stay in `R^{s+e}`, and those through points of `R^{s+e}`
+stay in `R^{s+2e}`. -/
+private lemma theorem43_incl {μ : Measure ℂ} {z₀ : ℂ} {L α s e η : ℝ} {τ : ℂ → ℝ} (hL : 1 ≤ L)
+    (hα1 : L⁻¹ ≤ α) (hα0 : 0 < α) (hη0 : 0 < η) (hη8 : η ≤ 1 / 8) (hτpos : ∀ z, 0 < τ z)
+    (hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hs0 : 0 < s) (hes : e ≤ s)
+    (hT : ∀ ζ ∈ rhoRect μ z₀ α (2 * s), τ ζ ≤ L⁻¹ * (e / 2 * massRadius μ z₀)) :
+    (∀ ζ ∈ rhoRect μ z₀ α s, {z | dist z ζ < τ z} ⊆ rhoRect μ z₀ α (s + e)) ∧
+      ∀ z ζ, z ∈ rhoRect μ z₀ α (s + e) → dist z ζ < τ z →
+        ζ ∈ rhoRect μ z₀ α (s + 2 * e) := by
+  have hsub2 : rhoRect μ z₀ α s ⊆ rhoRect μ z₀ α (2 * s) :=
+    rhoRect_mono_size hα0.le (by linarith)
+  have hRh2 : rhoRect μ z₀ α (s + e) ⊆ rhoRect μ z₀ α (2 * s) :=
+    rhoRect_mono_size hα0.le (by linarith)
+  refine ⟨fun ζ hζ z hz ↦ ?_, fun z ζ hz hzζ ↦ ?_⟩
+  · have h1 := setOf_dist_lt_subset_ball hτlip (by linarith : η < 1) ζ hz
+    rw [mem_ball] at h1
+    have h2 := hT ζ (hsub2 hζ)
+    have h3 : τ ζ / (1 - η) ≤ 2 * τ ζ := by
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith [hτpos ζ]
+    exact mem_rhoRect_add_of_dist_lt hL hα1 hζ (by linarith)
+  · have h2 := hT z (hRh2 hz)
+    have h := mem_rhoRect_add_of_dist_lt (w' := ζ) (e := e) hL hα1 hz
+      (by rw [dist_comm]; linarith [dist_nonneg (x := z) (y := ζ)])
+    rw [show s + 2 * e = s + e + e by ring]
+    exact h
+
+/-- The weight `(π τ²)⁻¹` of the Fubini argument in Theorem 43. -/
+private noncomputable def t43w (τ : ℂ → ℝ) (z : ℂ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹)
+
+/-- The set `{(z, ζ) : |z - ζ| < τ(z)}`. -/
+private def t43U (τ : ℂ → ℝ) : Set (ℂ × ℂ) := {p | dist p.1 p.2 < τ p.1}
+
+/-- The integrand `1_{Rh}(z) w(z) 1_{|z-ζ|<τ(z)}` of the Fubini argument in Theorem 43. -/
+private noncomputable def t43F (τ : ℂ → ℝ) (Rh : Set ℂ) (z ζ : ℂ) : ℝ≥0∞ :=
+  Rh.indicator (t43w τ) z * (t43U τ).indicator 1 (z, ζ)
+
+/-- Lemma 42 for the integrand `t43F`: lower bound on `R^s`, upper bound `1 + 16 η` on the
+quasi-square `Re` containing all the relevant `ζ`. -/
+private lemma theorem43_pt_bounds {τ : ℂ → ℝ} {η : ℝ} (hη0 : 0 < η) (hη2 : η ≤ 1 / 2)
+    (hτpos : ∀ z, 0 < τ z) (hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hτc : Continuous τ)
+    {Rs Rh Re : Set ℂ} (hincl1 : ∀ ζ ∈ Rs, {z | dist z ζ < τ z} ⊆ Rh)
+    (hincl2 : ∀ z ζ, z ∈ Rh → dist z ζ < τ z → ζ ∈ Re) :
+    (∀ ζ ∈ Rs, ENNReal.ofReal (1 - 4 * η) ≤ ∫⁻ z, t43F τ Rh z ζ) ∧
+      ∀ ζ, ∫⁻ z, t43F τ Rh z ζ ≤
+        Re.indicator (fun _ ↦ ENNReal.ofReal (1 + 16 * η)) ζ := by
+  have hΩm : ∀ ζ, MeasurableSet {z | dist z ζ < τ z} := fun ζ ↦
+    (isOpen_lt (continuous_id.dist continuous_const) hτc).measurableSet
+  have hI := fun ζ ↦ lemma42_lipschitz hη0.le hη2 hτpos hτlip ζ
+  refine ⟨fun ζ hζ ↦ ?_, fun ζ ↦ ?_⟩
+  · have hpt : ∀ z, t43F τ Rh z ζ = {z | dist z ζ < τ z}.indicator (t43w τ) z := by
+      intro z
+      by_cases hz : dist z ζ < τ z
+      · have hzU : (z, ζ) ∈ t43U τ := hz
+        rw [Set.indicator_of_mem (show z ∈ {z | dist z ζ < τ z} from hz)]
+        simp only [t43F]
+        rw [Set.indicator_of_mem (hincl1 ζ hζ hz), Set.indicator_of_mem hzU, Pi.one_apply,
+          mul_one]
+      · have hzU : (z, ζ) ∉ t43U τ := hz
+        rw [Set.indicator_of_notMem (show z ∉ {z | dist z ζ < τ z} from hz)]
+        simp only [t43F]
+        rw [Set.indicator_of_notMem hzU, mul_zero]
+    rw [lintegral_congr hpt, lintegral_indicator (hΩm ζ)]
+    exact (hI ζ).1
+  · by_cases hζ : ζ ∈ Re
+    · rw [Set.indicator_of_mem hζ]
+      calc ∫⁻ z, t43F τ Rh z ζ ≤ ∫⁻ z, {z | dist z ζ < τ z}.indicator (t43w τ) z := by
+            refine lintegral_mono fun z ↦ ?_
+            simp only [t43F]
+            by_cases hz : dist z ζ < τ z
+            · rw [Set.indicator_of_mem (show z ∈ {z | dist z ζ < τ z} from hz),
+                Set.indicator_of_mem (show (z, ζ) ∈ t43U τ from hz), Pi.one_apply, mul_one]
+              exact Set.indicator_le_self _ _ z
+            · rw [Set.indicator_of_notMem (show (z, ζ) ∉ t43U τ from hz), mul_zero]
+              exact zero_le
+        _ = ∫⁻ z in {z | dist z ζ < τ z}, t43w τ z := lintegral_indicator (hΩm ζ) _
+        _ ≤ _ := (hI ζ).2
+    · rw [Set.indicator_of_notMem hζ]
+      have h0 : ∀ z, t43F τ Rh z ζ = 0 := by
+        intro z
+        simp only [t43F]
+        by_cases hz : z ∈ Rh
+        · by_cases hzU : (z, ζ) ∈ t43U τ
+          · exact absurd (hincl2 z ζ hz hzU) hζ
+          · rw [Set.indicator_of_notMem hzU, mul_zero]
+        · rw [Set.indicator_of_notMem hz, zero_mul]
+      simp [h0]
+
+/-- The Fubini argument of Theorem 43: `(★)` for the discs `D(z, τ(z))` transfers to the
+quasi-squares. -/
+private lemma theorem43_fubini {μ ν : Measure ℂ} [IsLocallyFiniteMeasure ν] [SigmaFinite μ]
+    {τ : ℂ → ℝ} {η ε : ℝ} (hη0 : 0 < η) (hη2 : η ≤ 1 / 2) (hτpos : ∀ z, 0 < τ z)
+    (hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hτc : Continuous τ)
+    (hstar : ∀ z, ν (ball z (τ z)) ≤ ENNReal.ofReal (1 - ε) * μ (ball z (τ z)))
+    {Rs Rh Re : Set ℂ} (hRsm : MeasurableSet Rs) (hRhm : MeasurableSet Rh)
+    (hRem : MeasurableSet Re) (hincl1 : ∀ ζ ∈ Rs, {z | dist z ζ < τ z} ⊆ Rh)
+    (hincl2 : ∀ z ζ, z ∈ Rh → dist z ζ < τ z → ζ ∈ Re) :
+    ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
+      ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * μ Re) := by
+  obtain ⟨hlow, hup⟩ := theorem43_pt_bounds hη0 hη2 hτpos hτlip hτc hincl1 hincl2
+  have hwm : Measurable (t43w τ) :=
+    ((measurable_const.mul (hτc.measurable.pow_const 2)).inv).ennreal_ofReal
+  have hUm : MeasurableSet (t43U τ) :=
+    (isOpen_lt (continuous_fst.dist continuous_snd) (hτc.comp continuous_fst)).measurableSet
+  have hFm : Measurable (Function.uncurry (t43F τ Rh)) :=
+    ((hwm.indicator hRhm).comp measurable_fst).mul (measurable_one.indicator hUm)
+  have hin : ∀ (m : Measure ℂ) (z : ℂ),
+      ∫⁻ ζ, t43F τ Rh z ζ ∂m = Rh.indicator (t43w τ) z * m (ball z (τ z)) := by
+    intro m z
+    have hind : ∀ ζ, (t43U τ).indicator (1 : ℂ × ℂ → ℝ≥0∞) (z, ζ) =
+        (ball z (τ z)).indicator 1 ζ := by
+      intro ζ
+      have hiff : (z, ζ) ∈ t43U τ ↔ ζ ∈ ball z (τ z) := by
+        rw [mem_ball, dist_comm]
+        exact Iff.rfl
+      by_cases h : ζ ∈ ball z (τ z)
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hiff.2 h)]
+        rfl
+      · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (mt hiff.1 h)]
+    have hne : Rh.indicator (t43w τ) z ≠ ∞ := by
+      by_cases hz : z ∈ Rh
+      · rw [Set.indicator_of_mem hz]; exact ENNReal.ofReal_ne_top
+      · rw [Set.indicator_of_notMem hz]; exact ENNReal.zero_ne_top
+    simp only [t43F]
+    rw [lintegral_const_mul' _ _ hne, lintegral_congr hind,
+      lintegral_indicator_one measurableSet_ball]
+  calc ENNReal.ofReal (1 - 4 * η) * ν Rs
+      = ∫⁻ _ in Rs, ENNReal.ofReal (1 - 4 * η) ∂ν := (setLIntegral_const _ _).symm
+    _ ≤ ∫⁻ ζ in Rs, (∫⁻ z, t43F τ Rh z ζ) ∂ν := setLIntegral_mono' hRsm hlow
+    _ ≤ ∫⁻ ζ, (∫⁻ z, t43F τ Rh z ζ) ∂ν := setLIntegral_le_lintegral _ _
+    _ = ∫⁻ z, ∫⁻ ζ, t43F τ Rh z ζ ∂ν :=
+        (lintegral_lintegral_swap (μ := volume) (ν := ν) hFm.aemeasurable).symm
+    _ = ∫⁻ z, Rh.indicator (t43w τ) z * ν (ball z (τ z)) := lintegral_congr (hin ν)
+    _ ≤ ∫⁻ z, ENNReal.ofReal (1 - ε) * (Rh.indicator (t43w τ) z * μ (ball z (τ z))) := by
+        refine lintegral_mono fun z ↦ ?_
+        rw [mul_left_comm]
+        exact mul_le_mul_right (hstar z) _
+    _ = ENNReal.ofReal (1 - ε) * ∫⁻ z, ∫⁻ ζ, t43F τ Rh z ζ ∂μ := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_congr (hin μ)]
+    _ = ENNReal.ofReal (1 - ε) * ∫⁻ ζ, (∫⁻ z, t43F τ Rh z ζ) ∂μ := by
+        rw [lintegral_lintegral_swap (μ := volume) (ν := μ) hFm.aemeasurable]
+    _ ≤ ENNReal.ofReal (1 - ε) * ∫⁻ ζ, Re.indicator
+          (fun _ ↦ ENNReal.ofReal (1 + 16 * η)) ζ ∂μ :=
+        mul_le_mul_right (lintegral_mono fun ζ ↦ hup ζ) _
+    _ = _ := by rw [lintegral_indicator_const hRem]
+
+/-- The numerics at the end of Theorem 43. -/
+private lemma theorem43_conclude {μ ν : Measure ℂ} {ε η : ℝ} {Rs Re : Set ℂ} (hε : 0 < ε)
+    (hη0 : 0 < η) (hη8 : η ≤ 1 / 8) (hηε : η ≤ ε / 200)
+    (hmain : ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
+      ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * μ Re))
+    (hR4s : μ Re ≤ ENNReal.ofReal (1 + ε / 8) * μ Rs) :
+    ν Rs ≤ ENNReal.ofReal (1 - ε / 2) * μ Rs := by
+  have hnum : ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * ENNReal.ofReal (1 + ε / 8)) ≤
+      ENNReal.ofReal (1 - 4 * η) * ENNReal.ofReal (1 - ε / 2) := by
+    rcases lt_or_ge ε 1 with hε1 | hε1
+    · rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by linarith),
+        ← ENNReal.ofReal_mul (by linarith)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hP1 : (1 - ε) * (1 + ε / 8) ≤ 1 - 7 * ε / 8 := by nlinarith [sq_nonneg ε]
+      have hP2 : η * ((1 - ε) * (1 + ε / 8)) ≤ η :=
+        mul_le_of_le_one_right hη0.le (by linarith)
+      have hεη : 0 ≤ ε * η := by positivity
+      have hLHS : (1 - ε) * ((1 + 16 * η) * (1 + ε / 8)) =
+          (1 - ε) * (1 + ε / 8) + 16 * (η * ((1 - ε) * (1 + ε / 8))) := by ring
+      have hRHS : (1 - 4 * η) * (1 - ε / 2) = 1 - ε / 2 - 4 * η + 2 * (ε * η) := by ring
+      rw [hLHS, hRHS]
+      linarith
+    · rw [ENNReal.ofReal_of_nonpos (by linarith), zero_mul]
+      exact zero_le
+  have hfinal : ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
+      ENNReal.ofReal (1 - 4 * η) * (ENNReal.ofReal (1 - ε / 2) * μ Rs) := by
+    calc ENNReal.ofReal (1 - 4 * η) * ν Rs
+        ≤ ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * μ Re) := hmain
+      _ ≤ ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) *
+            (ENNReal.ofReal (1 + ε / 8) * μ Rs)) := mul_le_mul_right (mul_le_mul_right hR4s _) _
+      _ = (ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) *
+            ENNReal.ofReal (1 + ε / 8))) * μ Rs := by ring
+      _ ≤ (ENNReal.ofReal (1 - 4 * η) * ENNReal.ofReal (1 - ε / 2)) * μ Rs :=
+          mul_le_mul_left hnum _
+      _ = _ := by ring
+  exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.2 (by linarith)).ne'
+    ENNReal.ofReal_ne_top).1 hfinal
+
+
 /-- **Theorem 43** (p. 906).  Let `μ` be doubling and `ν` a positive measure with
 `ν(D^r(z)) ≤ (1-ε) μ(D^r(z))` for all `r ≥ r₀` and all `z` (17).  There is `s₀` such that
 `ν(R^s_α(z)) ≤ (1 - ε/2) μ(R^s_α(z))` for all `s ≥ s₀`, all ratios `α ∈ [L⁻¹, L]` and all `z`.
@@ -345,25 +591,11 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
   obtain ⟨E, hE⟩ : ∃ E : ℝ → ℝ, E = fun s ↦ 2 * E₁ s := ⟨_, rfl⟩
   have hEs : ∀ s, E s = 2 * E₁ s := fun s ↦ by rw [hE]
   have hElim : Tendsto (fun s ↦ E s / s) atTop (𝓝 0) := by
-    have h0 : Tendsto (fun s : ℝ ↦ 4 * L * K * (5 * L) ^ (1 - δ₂) * s ^ (-δ₂)) atTop (𝓝 0) := by
-      simpa using (tendsto_rpow_neg_atTop hδ₂).const_mul (4 * L * K * (5 * L) ^ (1 - δ₂))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h0 ?_ ?_
-    · filter_upwards [eventually_gt_atTop 0] with s hs
-      have : 0 ≤ E s := by rw [hEs, hE₁s]; positivity
-      positivity
-    · filter_upwards [eventually_ge_atTop 1] with s hs
-      have hs0 : 0 < s := by linarith
-      have hLs : 1 ≤ L * s := by nlinarith
-      have h1 : (1 + 4 * L * s) ^ (1 - δ₂) ≤ (5 * L * s) ^ (1 - δ₂) :=
-        Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)
-      have h2 : (5 * L * s) ^ (1 - δ₂) = (5 * L) ^ (1 - δ₂) * s ^ (1 - δ₂) :=
-        Real.mul_rpow (by positivity) hs0.le
-      have h3 : s ^ (1 - δ₂) = s * s ^ (-δ₂) := by
-        rw [show (1 : ℝ) - δ₂ = 1 + -δ₂ by ring, Real.rpow_add hs0, Real.rpow_one]
-      rw [div_le_iff₀ hs0, hEs, hE₁s]
-      calc 2 * (2 * L * K * (1 + 4 * L * s) ^ (1 - δ₂))
-          ≤ 2 * (2 * L * K * (5 * L * s) ^ (1 - δ₂)) := by gcongr
-        _ = 4 * L * K * (5 * L) ^ (1 - δ₂) * s ^ (-δ₂) * s := by rw [h2, h3]; ring
+    have hK0 : 0 ≤ K := by rw [hK_def]; positivity
+    have := theorem43_E_tendsto hL hK0 hδ₂ hδ₂1.le
+    rw [hE]
+    simp only [hE₁]
+    exact this
   obtain ⟨s₁, -, hR4⟩ := remark4 Cd L hL E hElim (ε / 8) (by positivity)
   obtain ⟨s₂, hs₂⟩ := eventually_atTop.1 (hElim.eventually (gt_mem_nhds one_pos))
   refine ⟨max (max 1 s₁) s₂,
@@ -372,7 +604,6 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
   have hs1 : 1 ≤ s := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hs
   have hss₁ : s₁ ≤ s := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hs
   have hs0 : 0 < s := by linarith
-  have hE₁0 : 0 ≤ E₁ s := by rw [hE₁s]; positivity
   have hE₁le : E₁ s ≤ s := by
     have h := (div_lt_one hs0).1 (hs₂ s (le_trans (le_max_right _ _) hs))
     rw [hEs] at h
@@ -382,32 +613,8 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
   set ρ₀ := massRadius μ z₀
   have hρ₀0 : 0 < ρ₀ := hρ z₀
   /- Step 1: the radius function `τ = ρ_r / r` and (★). -/
-  have hc0 : ENNReal.ofReal (Real.exp (-r)) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
-  have hμr := hμ.smul hc0 ENNReal.ofReal_ne_top
-  obtain ⟨τ, hτ⟩ : ∃ τ : ℂ → ℝ,
-      τ = fun z ↦ massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r := ⟨_, rfl⟩
-  have hτs : ∀ z, τ z = massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r :=
-    fun z ↦ by rw [hτ]
-  have hτpos : ∀ z, 0 < τ z := fun z ↦ by rw [hτs]; exact div_pos (hμr.massRadius_pos z) hr0
-  have hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ := by
-    intro z ζ
-    have h := hμr.lipschitzWith_massRadius.dist_le_mul z ζ
-    rw [NNReal.coe_one, one_mul, Real.dist_eq] at h
-    rw [hτs, hτs, hη_def, ← sub_div, abs_div, abs_of_pos hr0, one_div_mul_eq_div]
-    exact div_le_div_of_nonneg_right h hr0.le
-  have hτc : Continuous τ :=
-    (LipschitzWith.of_dist_le_mul (K := ⟨η, hη0.le⟩) fun z w ↦ by
-      rw [Real.dist_eq]; exact hτlip z w).continuous
-  have hstar : ∀ z, ν (ball z (τ z)) ≤ ENNReal.ofReal (1 - ε) * μ (ball z (τ z)) := by
-    intro z
-    have h1 := h16 μ hμ r hrr₁ z
-    have hq : r₀ ≤ τ z / massRadius μ z := by
-      rw [le_div_iff₀ (hρ z), hτs, le_div_iff₀ hr0]
-      linarith
-    have hb : ball z (τ z) = rhoBall μ z (τ z / massRadius μ z) := by
-      rw [rhoBall, div_mul_cancel₀ _ (hρ z).ne']
-    rw [hb]
-    exact h17 _ hq z
+  obtain ⟨τ, hτs, hτpos, hτlip, hτc, hstar⟩ :=
+    theorem43_tau hμ hr0 (fun z ↦ h16 μ hμ r hrr₁ z) h17
   /- Step 2: size of `τ` on `R(2s)`. -/
   have hT : ∀ ζ ∈ rhoRect μ z₀ α (2 * s), τ ζ ≤ L⁻¹ * (E₁ s / 2 * ρ₀) := by
     intro ζ hζ
@@ -430,164 +637,19 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
       _ ≤ Br * (A₂ * ρ₀ * (1 + qdist μ z₀ ζ) ^ (1 - δ₂)) := by gcongr
       _ ≤ Br * (A₂ * ρ₀ * (1 + 4 * L * s) ^ (1 - δ₂)) := by gcongr
       _ = Br * A₂ * (1 + 4 * L * s) ^ (1 - δ₂) * ρ₀ := by ring
-  /- Step 3: inclusions. -/
-  set Rh := rhoRect μ z₀ α (s + E₁ s)
-  have hsub2 : rhoRect μ z₀ α s ⊆ rhoRect μ z₀ α (2 * s) :=
-    rhoRect_mono_size hα0.le (by linarith)
-  have hRh2 : Rh ⊆ rhoRect μ z₀ α (2 * s) := rhoRect_mono_size hα0.le (by linarith)
-  have hTnn : 0 ≤ L⁻¹ * (E₁ s / 2 * ρ₀) := by positivity
-  have hincl1 : ∀ ζ ∈ rhoRect μ z₀ α s, {z | dist z ζ < τ z} ⊆ Rh := by
-    intro ζ hζ z hz
-    have h1 := setOf_dist_lt_subset_ball hτlip (by linarith : η < 1) ζ hz
-    rw [mem_ball] at h1
-    have h2 := hT ζ (hsub2 hζ)
-    have h3 : τ ζ / (1 - η) ≤ 2 * τ ζ := by
-      rw [div_le_iff₀ (by linarith)]
-      nlinarith [hτpos ζ]
-    exact mem_rhoRect_add_of_dist_lt hL hα1 hζ (by linarith)
-  have hincl2 : ∀ z ζ, z ∈ Rh → dist z ζ < τ z → ζ ∈ rhoRect μ z₀ α (s + E s) := by
-    intro z ζ hz hzζ
-    have h2 := hT z (hRh2 hz)
-    have h := mem_rhoRect_add_of_dist_lt (w' := ζ) (e := E₁ s) hL hα1 hz
-      (by rw [dist_comm]; linarith)
-    rw [hEs, show s + 2 * E₁ s = s + E₁ s + E₁ s by ring]
-    exact h
-  /- Step 4: Fubini. -/
-  have hRhm : MeasurableSet Rh := measurableSet_rhoRect _ _ _ _
-  set w : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹)
-  have hwm : Measurable w :=
-    ((measurable_const.mul (hτc.measurable.pow_const 2)).inv).ennreal_ofReal
-  set U : Set (ℂ × ℂ) := {p | dist p.1 p.2 < τ p.1}
-  have hUm : MeasurableSet U :=
-    (isOpen_lt (continuous_fst.dist continuous_snd) (hτc.comp continuous_fst)).measurableSet
-  set F : ℂ → ℂ → ℝ≥0∞ := fun z ζ ↦ Rh.indicator w z * U.indicator 1 (z, ζ) with hF
-  have hFm : Measurable (Function.uncurry F) :=
-    ((hwm.indicator hRhm).comp measurable_fst).mul (measurable_one.indicator hUm)
-  have hΩm : ∀ ζ, MeasurableSet {z | dist z ζ < τ z} := fun ζ ↦
-    (isOpen_lt (continuous_id.dist continuous_const) hτc).measurableSet
-  have hin : ∀ (m : Measure ℂ) (z : ℂ), ∫⁻ ζ, F z ζ ∂m = Rh.indicator w z * m (ball z (τ z)) := by
-    intro m z
-    have hind : ∀ ζ, U.indicator (1 : ℂ × ℂ → ℝ≥0∞) (z, ζ) = (ball z (τ z)).indicator 1 ζ := by
-      intro ζ
-      have hiff : (z, ζ) ∈ U ↔ ζ ∈ ball z (τ z) := by
-        rw [mem_ball, dist_comm]
-        exact Iff.rfl
-      by_cases h : ζ ∈ ball z (τ z)
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hiff.2 h)]
-        rfl
-      · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (mt hiff.1 h)]
-    have hne : Rh.indicator w z ≠ ∞ := by
-      by_cases hz : z ∈ Rh
-      · rw [Set.indicator_of_mem hz]; exact ENNReal.ofReal_ne_top
-      · rw [Set.indicator_of_notMem hz]; exact ENNReal.zero_ne_top
-    simp only [hF]
-    rw [lintegral_const_mul' _ _ hne, lintegral_congr hind,
-      lintegral_indicator_one measurableSet_ball]
-  have hI := fun ζ ↦ lemma42_lipschitz hη0.le (by linarith : η ≤ 1 / 2) hτpos hτlip ζ
-  have hlow : ∀ ζ ∈ rhoRect μ z₀ α s, ENNReal.ofReal (1 - 4 * η) ≤ ∫⁻ z, F z ζ := by
-    intro ζ hζ
-    have hpt : ∀ z, F z ζ = {z | dist z ζ < τ z}.indicator w z := by
-      intro z
-      by_cases hz : dist z ζ < τ z
-      · have hzU : (z, ζ) ∈ U := hz
-        rw [Set.indicator_of_mem (show z ∈ {z | dist z ζ < τ z} from hz)]
-        simp only [hF]
-        rw [Set.indicator_of_mem (hincl1 ζ hζ hz), Set.indicator_of_mem hzU, Pi.one_apply,
-          mul_one]
-      · have hzU : (z, ζ) ∉ U := hz
-        rw [Set.indicator_of_notMem (show z ∉ {z | dist z ζ < τ z} from hz)]
-        simp only [hF]
-        rw [Set.indicator_of_notMem hzU, mul_zero]
-    rw [lintegral_congr hpt, lintegral_indicator (hΩm ζ)]
-    exact (hI ζ).1
-  have hup : ∀ ζ, ∫⁻ z, F z ζ ≤
-      (rhoRect μ z₀ α (s + E s)).indicator (fun _ ↦ ENNReal.ofReal (1 + 16 * η)) ζ := by
-    intro ζ
-    by_cases hζ : ζ ∈ rhoRect μ z₀ α (s + E s)
-    · rw [Set.indicator_of_mem hζ]
-      calc ∫⁻ z, F z ζ ≤ ∫⁻ z, {z | dist z ζ < τ z}.indicator w z := by
-            refine lintegral_mono fun z ↦ ?_
-            simp only [hF]
-            by_cases hz : dist z ζ < τ z
-            · rw [Set.indicator_of_mem (show z ∈ {z | dist z ζ < τ z} from hz),
-                Set.indicator_of_mem (show (z, ζ) ∈ U from hz), Pi.one_apply, mul_one]
-              exact Set.indicator_le_self _ _ z
-            · rw [Set.indicator_of_notMem (show (z, ζ) ∉ U from hz), mul_zero]
-              exact zero_le
-        _ = ∫⁻ z in {z | dist z ζ < τ z}, w z := lintegral_indicator (hΩm ζ) _
-        _ ≤ _ := (hI ζ).2
-    · rw [Set.indicator_of_notMem hζ]
-      have h0 : ∀ z, F z ζ = 0 := by
-        intro z
-        simp only [hF]
-        by_cases hz : z ∈ Rh
-        · by_cases hzU : (z, ζ) ∈ U
-          · exact absurd (hincl2 z ζ hz hzU) hζ
-          · rw [Set.indicator_of_notMem hzU, mul_zero]
-        · rw [Set.indicator_of_notMem hz, zero_mul]
-      simp [h0]
+  /- Steps 3–4: inclusions and Fubini. -/
+  obtain ⟨hincl1, hincl2⟩ := theorem43_incl hL hα1 hα0 hη0 hη8 hτpos hτlip hs0 hE₁le hT
   have : IsLocallyFiniteMeasure ν := ⟨fun x ↦ ⟨rhoBall μ x (max r₀ 1),
     ball_mem_nhds x (mul_pos (lt_max_of_lt_right one_pos) (hρ x)),
     (h17 _ (le_max_left _ _) x).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hμ.measure_ball_lt_top _ _))⟩⟩
   have : SigmaFinite μ := hμ.sigmaFinite
-  set Rs := rhoRect μ z₀ α s
-  have hRsm : MeasurableSet Rs := measurableSet_rhoRect _ _ _ _
-  have hRem : MeasurableSet (rhoRect μ z₀ α (s + E s)) := measurableSet_rhoRect _ _ _ _
-  have hmain : ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
-      ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * μ (rhoRect μ z₀ α (s + E s))) := by
-    calc ENNReal.ofReal (1 - 4 * η) * ν Rs
-        = ∫⁻ _ in Rs, ENNReal.ofReal (1 - 4 * η) ∂ν := (setLIntegral_const _ _).symm
-      _ ≤ ∫⁻ ζ in Rs, (∫⁻ z, F z ζ) ∂ν := setLIntegral_mono' hRsm hlow
-      _ ≤ ∫⁻ ζ, (∫⁻ z, F z ζ) ∂ν := setLIntegral_le_lintegral _ _
-      _ = ∫⁻ z, ∫⁻ ζ, F z ζ ∂ν :=
-          (lintegral_lintegral_swap (μ := volume) (ν := ν) hFm.aemeasurable).symm
-      _ = ∫⁻ z, Rh.indicator w z * ν (ball z (τ z)) := lintegral_congr (hin ν)
-      _ ≤ ∫⁻ z, ENNReal.ofReal (1 - ε) * (Rh.indicator w z * μ (ball z (τ z))) := by
-          refine lintegral_mono fun z ↦ ?_
-          rw [mul_left_comm]
-          exact mul_le_mul_right (hstar z) _
-      _ = ENNReal.ofReal (1 - ε) * ∫⁻ z, ∫⁻ ζ, F z ζ ∂μ := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_congr (hin μ)]
-      _ = ENNReal.ofReal (1 - ε) * ∫⁻ ζ, (∫⁻ z, F z ζ) ∂μ := by
-          rw [lintegral_lintegral_swap (μ := volume) (ν := μ) hFm.aemeasurable]
-      _ ≤ ENNReal.ofReal (1 - ε) * ∫⁻ ζ, (rhoRect μ z₀ α (s + E s)).indicator
-            (fun _ ↦ ENNReal.ofReal (1 + 16 * η)) ζ ∂μ :=
-          mul_le_mul_right (lintegral_mono fun ζ ↦ hup ζ) _
-      _ = _ := by rw [lintegral_indicator_const hRem]
+  have hmain := theorem43_fubini (μ := μ) (ν := ν) (Re := rhoRect μ z₀ α (s + E s)) hη0
+    (by linarith) hτpos hτlip hτc hstar (measurableSet_rhoRect _ _ _ _)
+    (measurableSet_rhoRect _ _ _ _) (measurableSet_rhoRect _ _ _ _) hincl1
+    (fun z ζ hz hd ↦ by rw [hEs]; exact hincl2 z ζ hz hd)
   /- Steps 5–6: Remark 4 and the numerics. -/
-  have hR4s := (hR4 μ hμ z₀ α s hα1 hα2 hss₁).1
-  have hnum : ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * ENNReal.ofReal (1 + ε / 8)) ≤
-      ENNReal.ofReal (1 - 4 * η) * ENNReal.ofReal (1 - ε / 2) := by
-    rcases lt_or_ge ε 1 with hε1 | hε1
-    · rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by linarith),
-        ← ENNReal.ofReal_mul (by linarith)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have hP1 : (1 - ε) * (1 + ε / 8) ≤ 1 - 7 * ε / 8 := by nlinarith [sq_nonneg ε]
-      have hP2 : η * ((1 - ε) * (1 + ε / 8)) ≤ η :=
-        mul_le_of_le_one_right hη0.le (by linarith)
-      have hεη : 0 ≤ ε * η := by positivity
-      have hLHS : (1 - ε) * ((1 + 16 * η) * (1 + ε / 8)) =
-          (1 - ε) * (1 + ε / 8) + 16 * (η * ((1 - ε) * (1 + ε / 8))) := by ring
-      have hRHS : (1 - 4 * η) * (1 - ε / 2) = 1 - ε / 2 - 4 * η + 2 * (ε * η) := by ring
-      rw [hLHS, hRHS]
-      linarith
-    · rw [ENNReal.ofReal_of_nonpos (by linarith), zero_mul]
-      exact zero_le
-  have hfinal : ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
-      ENNReal.ofReal (1 - 4 * η) * (ENNReal.ofReal (1 - ε / 2) * μ Rs) := by
-    calc ENNReal.ofReal (1 - 4 * η) * ν Rs
-        ≤ ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) *
-            μ (rhoRect μ z₀ α (s + E s))) := hmain
-      _ ≤ ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) *
-            (ENNReal.ofReal (1 + ε / 8) * μ Rs)) := mul_le_mul_right (mul_le_mul_right hR4s _) _
-      _ = (ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) *
-            ENNReal.ofReal (1 + ε / 8))) * μ Rs := by ring
-      _ ≤ (ENNReal.ofReal (1 - 4 * η) * ENNReal.ofReal (1 - ε / 2)) * μ Rs :=
-          mul_le_mul_left hnum _
-      _ = _ := by ring
-  exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.2 (by linarith)).ne'
-    ENNReal.ofReal_ne_top).1 hfinal
+  exact theorem43_conclude hε hη0 hη8 hηε hmain (hR4 μ hμ z₀ α s hα1 hα2 hss₁).1
 
 /-- **The upper density in quasi-squares** (Theorem 43 for the counting measure of `Λ`): if
 `D⁺_μ(Λ) < θ`, then `#(Λ ∩ R^s_α(z)) ≤ θ μ(R^s_α(z))` for all large `s`, all `α ∈ [L⁻¹, L]`
@@ -683,6 +745,285 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
 
 /-! ## Theorem 41 -/
 
+/-- Step 1 of Theorem 41: the parameter `ε` with `D⁺(Λ) < (1 - ε)` for the measure
+`((1 - ε)/2π) μ`. -/
+private lemma theorem41_eps {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {Λ : Set ℂ} (hD : upperDensity μ Λ < criticalDensity) :
+    ∃ ε : ℝ, 0 < ε ∧ ε < 1 ∧
+      upperDensity (ENNReal.ofReal (1 / (2 * Real.pi)) • ENNReal.ofReal (1 - ε) • μ) Λ <
+        ENNReal.ofReal (1 - ε) := by
+  obtain ⟨x, hx0, hdx, hx1⟩ := ENNReal.lt_iff_exists_real_btwn.1 hD
+  have hx1' : ENNReal.ofReal x < ENNReal.ofReal (1 / (2 * Real.pi)) := hx1
+  rw [ENNReal.ofReal_lt_ofReal_iff (by positivity), lt_div_iff₀ (by positivity)] at hx1'
+  set y := 2 * Real.pi * x with hy_def
+  have hy0 : 0 ≤ y := by positivity
+  set ε := (1 - y) / 3 with hε_def
+  have hε : 0 < ε := div_pos (by linarith) (by norm_num)
+  have hε1 : ε < 1 := by rw [hε_def, div_lt_one (by norm_num)]; linarith
+  have h1ε : 0 < 1 - ε := by linarith
+  have hyε : y < (1 - ε) ^ 2 := by
+    rw [hε_def]
+    nlinarith [mul_pos (by linarith : (0 : ℝ) < 1 - y) (by linarith : (0 : ℝ) < 4 - y)]
+  have hcp : 0 < (1 - ε) / (2 * Real.pi) := by positivity
+  refine ⟨ε, hε, hε1, ?_⟩
+  have hμp_eq : ENNReal.ofReal (1 / (2 * Real.pi)) • ENNReal.ofReal (1 - ε) • μ =
+      ENNReal.ofReal ((1 - ε) / (2 * Real.pi)) • μ := by
+    rw [smul_smul, ← ENNReal.ofReal_mul (by positivity)]
+    congr 2
+    ring
+  rw [hμp_eq, upperDensity_smul hμ hcp Λ]
+  calc (ENNReal.ofReal ((1 - ε) / (2 * Real.pi)))⁻¹ * upperDensity μ Λ
+      ≤ (ENNReal.ofReal ((1 - ε) / (2 * Real.pi)))⁻¹ * ENNReal.ofReal x :=
+        mul_le_mul_right hdx.le _
+    _ = ENNReal.ofReal (y / (1 - ε)) := by
+        rw [← ENNReal.ofReal_inv_of_pos hcp, ← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        rw [hy_def]
+        field_simp
+    _ < ENNReal.ofReal (1 - ε) := by
+        rw [ENNReal.ofReal_lt_ofReal_iff h1ε, div_lt_iff₀ h1ε]
+        nlinarith
+
+/-- Steps 5–6 of Theorem 41: every cell of the partition is a large quasi-square, so it
+contains at most `(1 - ε) N` points of `Λ`. -/
+private lemma theorem41_cell_bound {Cd : ℝ≥0} {μp : Measure ℂ} (hμp : IsDoublingMeasure μp Cd)
+    {Λ : Set ℂ} {ε a A c₁ γ₁ s₀ L : ℝ} {N : ℕ} {R : ℕ → Box}
+    (hR : IsQuasiSquarePartition μp (ENNReal.ofReal (N : ℝ)⁻¹ • μp) (N : ℝ) L a A R)
+    (hcnt : ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
+      ((Λ ∩ rhoRect μp z α s).encard : ℝ≥0∞) ≤ ENNReal.ofReal (1 - ε) * μp (rhoRect μp z α s))
+    (hgrow : ∀ z, c₁ * (N : ℝ) ^ γ₁ * massRadius μp z ≤
+      massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • μp) z)
+    (ha : 0 < a) (hNs₀ : s₀ ≤ a * c₁ * (N : ℝ) ^ γ₁) (h1ε : 0 < 1 - ε) (k : ℕ) :
+    ((Λ ∩ (R k).toSet).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((1 - ε) * N) := by
+  have hrect := Box.toSet_eq_rhoRect hμp (R k)
+  obtain ⟨hα1, hα2⟩ := (hR.ratio k).height_div_width_mem
+  obtain ⟨hx12, -, -, -⟩ := hR.ratio k
+  have hw : 0 < (R k).width := sub_pos.2 hx12
+  have hρp := hμp.massRadius_pos (R k).centre
+  have hhalf : a * massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • μp) (R k).centre ≤ (R k).width / 2 := by
+    by_contra hlt
+    push Not at hlt
+    have hpball : (R k).centre + (((R k).width / 2 : ℝ) : ℂ) ∈
+        ball (R k).centre (a * massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • μp) (R k).centre) := by
+      rw [mem_ball, dist_self_add_left, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos (by positivity)]
+      exact hlt
+    have hpR := hR.ball_subset k hpball
+    have hre := (OC.rect_mem_iff.1 hpR).1.2
+    have hre' : ((R k).centre + (((R k).width / 2 : ℝ) : ℂ)).re = (R k).x₂ := by
+      rw [add_re, ofReal_re]
+      simp only [Box.centre, Box.width]
+      ring
+    linarith
+  have hgr := hgrow (R k).centre
+  have ht : s₀ ≤ (R k).width / (2 * massRadius μp (R k).centre) := by
+    rw [le_div_iff₀ (by positivity)]
+    calc s₀ * (2 * massRadius μp (R k).centre)
+        ≤ a * c₁ * (N : ℝ) ^ γ₁ * (2 * massRadius μp (R k).centre) := by gcongr
+      _ = 2 * (a * (c₁ * (N : ℝ) ^ γ₁ * massRadius μp (R k).centre)) := by ring
+      _ ≤ 2 * (a * massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • μp) (R k).centre) := by gcongr
+      _ ≤ (R k).width := by linarith
+  have h := hcnt _ ht _ hα1 hα2 (R k).centre
+  rw [← hrect, hR.measure_eq k, ← ENNReal.ofReal_mul h1ε.le] at h
+  exact h
+
+/-- The finite sets of atoms `Λ ∩ S k`. -/
+private lemma theorem41_atoms {Λ : Set ℂ} {S : ℕ → Set ℂ} {x : ℝ} (hx : 0 ≤ x)
+    (hcell : ∀ k, ((Λ ∩ S k).encard : ℝ≥0∞) ≤ ENNReal.ofReal x) :
+    ∃ Λ' : ℕ → Finset ℂ, (∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ S k) ∧ ∀ k, ((Λ' k).card : ℝ) ≤ x := by
+  have hfin : ∀ k, (Λ ∩ S k).Finite := fun k ↦
+    Set.encard_lt_top_iff.1 (ENat.toENNReal_lt_top.1 ((hcell k).trans_lt ENNReal.ofReal_lt_top))
+  refine ⟨fun k ↦ (hfin k).toFinset, fun k w ↦ by
+    simp only [Set.Finite.mem_toFinset, mem_inter_iff], fun k ↦ ?_⟩
+  have h := hcell k
+  rw [(hfin k).encard_eq_coe_toFinset_card, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
+    ENNReal.ofReal_le_ofReal_iff hx] at h
+  exact h
+
+/-- The numbers `N_k = N - #Λ'_k` of new points per cell. -/
+private lemma theorem41_counts {ε : ℝ} {N N₀ : ℕ} {Λ' : ℕ → Finset ℂ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hNN₀ : (N₀ : ℝ) ≤ ε * N) (hΛ'card : ∀ k, ((Λ' k).card : ℝ) ≤ (1 - ε) * N) :
+    ∃ Nk : ℕ → ℕ, (∀ k, N₀ ≤ Nk k ∧ Nk k ≤ N) ∧ (∀ k, Nk k + (Λ' k).card = N) ∧
+      ∀ k, ((Λ' k).card : ℝ) ≤ (1 - ε) / ε * Nk k := by
+  have hΛ'leN : ∀ k, (Λ' k).card ≤ N := fun k ↦ by
+    have h1 := hΛ'card k
+    have h2 : ((Λ' k).card : ℝ) ≤ N := by nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+    exact_mod_cast h2
+  have hNk_ge : ∀ k, ε * N ≤ ((N - (Λ' k).card : ℕ) : ℝ) := fun k ↦ by
+    rw [Nat.cast_sub (hΛ'leN k)]
+    linarith [hΛ'card k]
+  refine ⟨fun k ↦ N - (Λ' k).card, fun k ↦ ⟨?_, Nat.sub_le _ _⟩,
+    fun k ↦ Nat.sub_add_cancel (hΛ'leN k), fun k ↦ ?_⟩
+  · exact_mod_cast hNN₀.trans (hNk_ge k)
+  · calc ((Λ' k).card : ℝ) ≤ (1 - ε) * N := hΛ'card k
+      _ = (1 - ε) / ε * (ε * N) := by field_simp
+      _ ≤ (1 - ε) / ε * ((N - (Λ' k).card : ℕ) : ℝ) :=
+          mul_le_mul_of_nonneg_left (hNk_ge k) (div_nonneg (by linarith) hε.le)
+
+/-- The Laplacian identity for `μ₁` in terms of the cells of the partition of `μp`. -/
+private lemma theorem41_hlap {μ₁ μp ν : Measure ℂ} [IsLocallyFiniteMeasure μp] {s L a A : ℝ}
+    {R : ℕ → Box} (hR : IsQuasiSquarePartition μp ν s L a A R)
+    (hμp_def : μp = ENNReal.ofReal (1 / (2 * Real.pi)) • μ₁) (h2π : 0 < 1 / (2 * Real.pi)) :
+    ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      ∫ ζ, χ ζ ∂μ₁ = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂((fun k ↦ μp.restrict (R k).toSet) k) -
+        ∫ ζ, χ ζ ∂((0 : ℕ → Measure ℂ) k)) := by
+  intro χ hχ hχc
+  have hint : Integrable χ (Measure.sum fun k ↦ μp.restrict (R k).toSet) := by
+    rw [hR.sum_restrict]
+    exact hχ.continuous.integrable_of_hasCompactSupport hχc
+  simp only [Pi.zero_apply, integral_zero_measure, sub_zero]
+  rw [← integral_sum_measure hint, hR.sum_restrict, hμp_def,
+    integral_smul_measure χ (ENNReal.ofReal (1 / (2 * Real.pi))),
+    ENNReal.toReal_ofReal h2π.le, smul_eq_mul]
+  field_simp
+
+/-- The atoms `Λ'_k ∪ Z_k` lie in `Λ ∪ ⋃ Z_k` and exhaust `Λ`. -/
+private lemma theorem41_atom_sets {Λ : Set ℂ} {R : ℕ → Box} {Λ' Z : ℕ → Finset ℂ}
+    (hΛ'mem : ∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ (R k).toSet) (hcover : ⋃ k, (R k).toSet = univ) :
+    atomSet (fun k ↦ Λ' k ∪ Z k) ⊆ Λ ∪ ⋃ k, (Z k : Set ℂ) ∧
+      Λ ⊆ atomSet (fun k ↦ Λ' k ∪ Z k) := by
+  refine ⟨fun w hw ↦ ?_, fun w hw ↦ ?_⟩
+  · rw [atomSet, mem_iUnion] at hw
+    obtain ⟨k, hk⟩ := hw
+    rcases Finset.mem_union.1 (Finset.mem_coe.1 hk) with h | h
+    · exact Or.inl ((hΛ'mem k w).1 h).1
+    · exact Or.inr (mem_iUnion.2 ⟨k, h⟩)
+  · obtain ⟨k, hk⟩ := mem_iUnion.1 (hcover.symm ▸ mem_univ w : w ∈ ⋃ k, (R k).toSet)
+    rw [atomSet, mem_iUnion]
+    exact ⟨k, Finset.mem_coe.2 (Finset.mem_union_left _ ((hΛ'mem k w).2 ⟨hw, hk⟩))⟩
+
+/-- Step 10 of Theorem 41: from the scale `ρ_ν` back to the scale `ρ_{μ₁}`. -/
+private lemma theorem41_rescale {Cd : ℝ≥0} {μ₁ ν : Measure ℂ} (hμ₁ : IsDoublingMeasure μ₁ Cd)
+    {A₀ Cg Rg : ℝ} {S : Set ℂ} {g : ℂ → ℂ} {P : ℂ → ℝ} (hA₀0 : 0 < A₀) (hCg : 0 < Cg)
+    (hP : ∀ z, 0 < P z)
+    (hρν : ∀ z, A₀⁻¹ * massRadius μ₁ z ≤ massRadius ν z ∧ massRadius ν z ≤ A₀ * massRadius μ₁ z)
+    (hν0 : ∀ z, 0 < massRadius ν z) (hZset : {w | g w = 0} = S)
+    (hgdense : ∀ z, ∃ w ∈ S, dist z w ≤ Rg * massRadius ν z)
+    (hgb : ∀ z, Cg⁻¹ * (P z * (infDist z S / massRadius ν z)) ≤ ‖g z‖ ∧
+      ‖g z‖ ≤ Cg * (P z * (infDist z S / massRadius ν z))) :
+    (∀ z, ∃ w, g w = 0 ∧ dist z w ≤ (max Rg 0 * A₀ + 1) * massRadius μ₁ z) ∧
+      ∀ z, (Cg * A₀)⁻¹ * (P z * (infDist z {w | g w = 0} / massRadius μ₁ z)) ≤ ‖g z‖ ∧
+        ‖g z‖ ≤ Cg * A₀ * (P z * (infDist z {w | g w = 0} / massRadius μ₁ z)) := by
+  have hρ₁ := hμ₁.massRadius_pos
+  refine ⟨fun z ↦ ?_, fun z ↦ ?_⟩
+  · obtain ⟨w, hw, hwz⟩ := hgdense z
+    refine ⟨w, show w ∈ {w | g w = 0} by rw [hZset]; exact hw, hwz.trans ?_⟩
+    calc Rg * massRadius ν z ≤ max Rg 0 * massRadius ν z :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) (hν0 z).le
+      _ ≤ max Rg 0 * (A₀ * massRadius μ₁ z) :=
+          mul_le_mul_of_nonneg_left (hρν z).2 (le_max_right _ _)
+      _ ≤ (max Rg 0 * A₀ + 1) * massRadius μ₁ z := by nlinarith [hρ₁ z]
+  · rw [hZset]
+    have h1 := (hgb z).1
+    have h2 := (hgb z).2
+    have hν0z := hν0 z
+    have hρ₁z := hρ₁ z
+    constructor
+    · calc (Cg * A₀)⁻¹ * (P z * (infDist z S / massRadius μ₁ z))
+          = Cg⁻¹ * (P z * (infDist z S / (A₀ * massRadius μ₁ z))) := by
+            rw [mul_inv]
+            field_simp
+        _ ≤ Cg⁻¹ * (P z * (infDist z S / massRadius ν z)) :=
+            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+              (div_le_div_of_nonneg_left infDist_nonneg hν0z (hρν z).2) (hP z).le)
+              (inv_nonneg.2 hCg.le)
+        _ ≤ ‖g z‖ := h1
+    · calc ‖g z‖
+          ≤ Cg * (P z * (infDist z S / massRadius ν z)) := h2
+        _ ≤ Cg * (P z * (infDist z S / (A₀⁻¹ * massRadius μ₁ z))) := by
+            refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (hP z).le) hCg.le
+            exact div_le_div_of_nonneg_left infDist_nonneg (mul_pos (inv_pos.2 hA₀0) hρ₁z)
+              (hρν z).1
+        _ = Cg * A₀ * (P z * (infDist z S / massRadius μ₁ z)) := by
+            field_simp
+
+/-- Step 8 of Theorem 41: the atoms `Λ'_k ∪ Z_k` of the cells are disjoint, carry the moments of
+`μp|R_k`, and lie in `D̄(c_k, B' ρ_ν(c_k))`. -/
+private lemma theorem41_cell_facts {μp ν : Measure ℂ} {Λ : Set ℂ} {s L a A B B' : ℝ} {m : ℕ}
+    {R : ℕ → Box} {Λ' Z : ℕ → Finset ℂ} (hR : IsQuasiSquarePartition μp ν s L a A R)
+    (hΛ'mem : ∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ (R k).toSet) (hZΛ : ∀ k, Disjoint (Z k : Set ℂ) Λ)
+    (hZdisj : Pairwise (Function.onFun Disjoint Z))
+    (hZmom : ∀ k, ∀ j < m, ∑ w ∈ Z k, w ^ j =
+      ∫ ζ, ζ ^ j ∂(μp.restrict (R k).toSet) - ∑ w ∈ Λ' k, w ^ j)
+    (hZdist : ∀ k, ∀ w ∈ Z k, dist w (R k).centre ≤ B * massRadius ν (R k).centre)
+    (hAB : A ≤ B') (hBB : B ≤ B') :
+    Pairwise (Function.onFun Disjoint fun k ↦ Λ' k ∪ Z k) ∧
+      (∀ k, ∀ j < m, ∫ ζ in (R k).toSet, ζ ^ j ∂μp = ∑ w ∈ Λ' k ∪ Z k, w ^ j) ∧
+      ∀ k, ∀ w ∈ Λ' k ∪ Z k, dist w (R k).centre ≤ B' * massRadius ν (R k).centre := by
+  have hΛ'Λ : ∀ k, (Λ' k : Set ℂ) ⊆ Λ := fun k w hw ↦ ((hΛ'mem k w).1 hw).1
+  have hΛ'Z : ∀ k l, Disjoint (Λ' k) (Z l) := fun k l ↦ by
+    rw [← Finset.disjoint_coe]
+    exact Disjoint.mono_left (hΛ'Λ k) (hZΛ l).symm
+  refine ⟨fun k l hkl ↦ ?_, fun k j hj ↦ ?_, fun k w hw ↦ ?_⟩
+  · simp only [Function.onFun]
+    rw [Finset.disjoint_union_left, Finset.disjoint_union_right, Finset.disjoint_union_right]
+    refine ⟨⟨?_, hΛ'Z k l⟩, ⟨(hΛ'Z l k).symm, hZdisj hkl⟩⟩
+    rw [← Finset.disjoint_coe]
+    exact Disjoint.mono (fun w hw ↦ ((hΛ'mem k w).1 hw).2) (fun w hw ↦ ((hΛ'mem l w).1 hw).2)
+      (hR.pairwise_disjoint hkl)
+  · rw [Finset.sum_union (hΛ'Z k k), hZmom k j hj]
+    ring
+  · rcases Finset.mem_union.1 hw with h | h
+    · exact (mem_closedBall.1 (hR.subset_closedBall k ((hΛ'mem k w).1 h).2)).trans
+        (mul_le_mul_of_nonneg_right hAB (massRadius_nonneg ν _))
+    · exact (hZdist k w h).trans (mul_le_mul_of_nonneg_right hBB (massRadius_nonneg ν _))
+
+/-- The mass radius of `ofReal N⁻¹ • μp` and the partition cells (the cells are dense). -/
+private lemma theorem41_dense {μp ν : Measure ℂ} {s L a A : ℝ} {R : ℕ → Box}
+    (hR : IsQuasiSquarePartition μp ν s L a A R) :
+    ∀ z, ∃ k, dist z (R k).centre ≤ A * massRadius ν (R k).centre := fun z ↦ by
+  obtain ⟨k, hk⟩ := mem_iUnion.1 (hR.iUnion_eq.symm ▸ mem_univ z : z ∈ ⋃ k, (R k).toSet)
+  exact ⟨k, hR.subset_closedBall k hk⟩
+
+/-- A large `N` for Theorem 41. -/
+private lemma theorem41_exists_N {ε a c₁ γ₁ s₀ : ℝ} {N₀ : ℕ} (hε : 0 < ε) (ha : 0 < a)
+    (hc₁ : 0 < c₁) (hγ₁ : 0 < γ₁) :
+    ∃ N : ℕ, 1 ≤ N ∧ (N₀ : ℝ) ≤ ε * N ∧ s₀ ≤ a * c₁ * (N : ℝ) ^ γ₁ := by
+  have hev1 : ∀ᶠ n : ℕ in atTop, s₀ ≤ a * c₁ * (n : ℝ) ^ γ₁ :=
+    (((tendsto_rpow_atTop hγ₁).comp tendsto_natCast_atTop_atTop).const_mul_atTop
+      (by positivity : 0 < a * c₁)).eventually_ge_atTop s₀
+  have hev2 : ∀ᶠ n : ℕ in atTop, (N₀ : ℝ) ≤ ε * n :=
+    (tendsto_natCast_atTop_atTop.const_mul_atTop hε).eventually_ge_atTop _
+  obtain ⟨n, h1, h2, h3⟩ := ((eventually_ge_atTop 1).and (hev2.and hev1)).exists
+  exact ⟨n, h1, h2, h3⟩
+
+/-- The comparison of the scales of `μ₁ = (1-ε) μ`, `μp = μ₁/2π` and `ν = μp/N`. -/
+private lemma theorem41_scales (Cd : ℝ≥0) {ε : ℝ} (h1ε : 0 < 1 - ε) {N : ℕ} (hN : (0 : ℝ) < N) :
+    ∃ A₀ A₃ : ℝ, 0 < A₀ ∧ 0 < A₃ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      (∀ z, A₀⁻¹ * massRadius (ENNReal.ofReal (1 - ε) • μ) z ≤
+          massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z ∧
+        massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z ≤ A₀ * massRadius (ENNReal.ofReal (1 - ε) • μ) z) ∧
+      (∀ z, massRadius (ENNReal.ofReal (1 - ε) • μ) z ≤ A₀ * massRadius
+          (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z) ∧
+      ∀ z, massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z ≤ A₀ * A₃ * massRadius μ z := by
+  have hc₂ : 0 < (N : ℝ)⁻¹ * (1 / (2 * Real.pi)) := by positivity
+  obtain ⟨A₀, hA₀, hcmp⟩ := massRadius_smul_comparison Cd _ hc₂
+  obtain ⟨A₃, hA₃, hcmp₃⟩ := massRadius_smul_comparison Cd (1 - ε) h1ε
+  have hA₀0 : 0 < A₀ := by linarith
+  refine ⟨A₀, A₃, hA₀0, by linarith, fun μ hμ ↦ ?_⟩
+  have hμ₁ : IsDoublingMeasure (ENNReal.ofReal (1 - ε) • μ) Cd :=
+    hμ.smul (ENNReal.ofReal_pos.2 h1ε).ne' ENNReal.ofReal_ne_top
+  generalize hνdef : ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+    ENNReal.ofReal (1 - ε) • μ = ν
+  have hν_eq : ν = ENNReal.ofReal ((N : ℝ)⁻¹ * (1 / (2 * Real.pi))) •
+      ENNReal.ofReal (1 - ε) • μ := by
+    rw [← hνdef, smul_smul, ← ENNReal.ofReal_mul (inv_pos.2 hN).le]
+  have hρν : ∀ z, A₀⁻¹ * massRadius (ENNReal.ofReal (1 - ε) • μ) z ≤ massRadius ν z ∧
+      massRadius ν z ≤ A₀ * massRadius (ENNReal.ofReal (1 - ε) • μ) z := fun z ↦ by
+    rw [hν_eq]
+    exact hcmp _ hμ₁ z
+  refine ⟨hρν, fun z ↦ ?_, fun z ↦ ?_⟩
+  · have h := (hρν z).1
+    rw [inv_mul_le_iff₀ hA₀0] at h
+    exact h
+  · calc _ ≤ A₀ * massRadius (ENNReal.ofReal (1 - ε) • μ) z := (hρν z).2
+      _ ≤ A₀ * (A₃ * massRadius μ z) := mul_le_mul_of_nonneg_left (hcmp₃ μ hμ z).2 hA₀0.le
+      _ = A₀ * A₃ * massRadius μ z := by ring
+
 /-- **Theorem 41** (p. 905).  If `Λ` is `ρ`-separated and `D⁺_{Δφ}(Λ) < 1/2π`, there are `ε > 0`
 and a sequence `Σ` such that `Λ ∪ Σ` is a `ρ`-separated net associated to `(1-ε)φ`: here
 `Λ ∪ Σ` is the zero set of an entire `g` which is a multiplier for the weight `(1-ε)φ`, whose
@@ -700,75 +1041,32 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   obtain ⟨δΛ, hδΛ, hΛsep⟩ := (isRhoSeparated_iff μ Λ).1 hsep
   /- Step 1: the parameters `ε` (weight `(1-ε)φ`) and the density level `1 - ε`. -/
-  obtain ⟨x, hx0, hdx, hx1⟩ := ENNReal.lt_iff_exists_real_btwn.1 hD
-  have hx1' : ENNReal.ofReal x < ENNReal.ofReal (1 / (2 * Real.pi)) := hx1
-  rw [ENNReal.ofReal_lt_ofReal_iff (by positivity), lt_div_iff₀ (by positivity)] at hx1'
-  set y := 2 * Real.pi * x with hy_def
-  have hy0 : 0 ≤ y := by positivity
-  have hy1 : y < 1 := by rw [hy_def]; linarith
-  set ε := (1 - y) / 3 with hε_def
-  have hε : 0 < ε := div_pos (by linarith) (by norm_num)
-  have hε1 : ε < 1 := by rw [hε_def, div_lt_one (by norm_num)]; linarith
+  obtain ⟨ε, hε, hε1, hDp'⟩ := theorem41_eps hμ hD
   have h1ε : 0 < 1 - ε := by linarith
-  have hyε : y < (1 - ε) ^ 2 := by
-    rw [hε_def]
-    nlinarith [mul_pos (by linarith : (0 : ℝ) < 1 - y) (by linarith : (0 : ℝ) < 4 - y)]
   /- Step 2: the measures `μ₁ = (1-ε)μ` (Laplacian of `(1-ε)φ`), `μp = μ₁/2π`, `ν = μp/N`. -/
-  set μ₁ := ENNReal.ofReal (1 - ε) • μ with hμ₁_def
-  have hφ₁ : IsDoublingWeight (fun z ↦ (1 - ε) * φ z) μ₁ := hφ.const_mul h1ε
+  set μ₁ := ENNReal.ofReal (1 - ε) • μ
   have hμ₁ : IsDoublingMeasure μ₁ Cd :=
     hμ.smul (ENNReal.ofReal_pos.2 h1ε).ne' ENNReal.ofReal_ne_top
   have h2π : (0 : ℝ) < 1 / (2 * Real.pi) := by positivity
   set μp := ENNReal.ofReal (1 / (2 * Real.pi)) • μ₁ with hμp_def
   have hμp : IsDoublingMeasure μp Cd :=
     hμ₁.smul (ENNReal.ofReal_pos.2 h2π).ne' ENNReal.ofReal_ne_top
-  have hcp : 0 < (1 - ε) / (2 * Real.pi) := by positivity
-  have hμp_eq : μp = ENNReal.ofReal ((1 - ε) / (2 * Real.pi)) • μ := by
-    rw [hμp_def, hμ₁_def, smul_smul, ← ENNReal.ofReal_mul h2π.le]
-    congr 2
-    ring
-  have hDp : upperDensity μp Λ < ENNReal.ofReal (1 - ε) := by
-    rw [hμp_eq, upperDensity_smul hμ hcp Λ]
-    calc (ENNReal.ofReal ((1 - ε) / (2 * Real.pi)))⁻¹ * upperDensity μ Λ
-        ≤ (ENNReal.ofReal ((1 - ε) / (2 * Real.pi)))⁻¹ * ENNReal.ofReal x :=
-          mul_le_mul_right hdx.le _
-      _ = ENNReal.ofReal (y / (1 - ε)) := by
-          rw [← ENNReal.ofReal_inv_of_pos hcp, ← ENNReal.ofReal_mul (by positivity)]
-          congr 1
-          rw [hy_def]
-          field_simp
-      _ < ENNReal.ofReal (1 - ε) := by
-          rw [ENNReal.ofReal_lt_ofReal_iff h1ε, div_lt_iff₀ h1ε]
-          nlinarith
   /- Step 3: constants, in this order (`m` before `N`). -/
   obtain ⟨L, a, A, hL, ha, -, hpart⟩ := remark3 Cd
-  obtain ⟨s₀, -, hcnt⟩ := encard_inter_rhoRect_le hμp hDp hL
+  obtain ⟨s₀, -, hcnt⟩ := encard_inter_rhoRect_le hμp hDp' hL
   obtain ⟨m₀, hm₀⟩ := multiplier_of_balancedCells Cd a ha
   set m := max m₀ 1
   obtain ⟨N₀, hN₀1, hl15⟩ := lemma15 Cd m
-  set K := (1 - ε) / ε with hK_def
+  set K := (1 - ε) / ε
   obtain ⟨B, -, hl15B⟩ := hl15 A K
   set B' := max A B
   obtain ⟨c₁, γ₁, hc₁, hγ₁, hgrow⟩ := massRadius_inv_smul_ge Cd
-  obtain ⟨N, hN1, hNN₀, hNs₀⟩ : ∃ N : ℕ, 1 ≤ N ∧ (N₀ : ℝ) ≤ ε * N ∧
-      s₀ ≤ a * c₁ * (N : ℝ) ^ γ₁ := by
-    have hev1 : ∀ᶠ n : ℕ in atTop, s₀ ≤ a * c₁ * (n : ℝ) ^ γ₁ :=
-      (((tendsto_rpow_atTop hγ₁).comp tendsto_natCast_atTop_atTop).const_mul_atTop
-        (by positivity : 0 < a * c₁)).eventually_ge_atTop s₀
-    have hev2 : ∀ᶠ n : ℕ in atTop, (N₀ : ℝ) ≤ ε * n :=
-      (tendsto_natCast_atTop_atTop.const_mul_atTop hε).eventually_ge_atTop _
-    obtain ⟨n, h1, h2, h3⟩ := ((eventually_ge_atTop 1).and (hev2.and hev1)).exists
-    exact ⟨n, h1, h2, h3⟩
+  obtain ⟨N, hN1, hNN₀, hNs₀⟩ := theorem41_exists_N (N₀ := N₀) (s₀ := s₀) hε ha hc₁ hγ₁
   have hN : (0 : ℝ) < N := by exact_mod_cast hN1
-  set c₂ : ℝ := (N : ℝ)⁻¹ * (1 / (2 * Real.pi))
-  have hc₂ : 0 < c₂ := by positivity
-  obtain ⟨A₀, hA₀, hcmp⟩ := massRadius_smul_comparison Cd c₂ hc₂
-  have hA₀0 : 0 < A₀ := by linarith
-  obtain ⟨A₃, hA₃, hcmp₃⟩ := massRadius_smul_comparison Cd (1 - ε) h1ε
-  have hA₃0 : 0 < A₃ := by linarith
+  obtain ⟨A₀, A₃, hA₀0, hA₃0, hsc⟩ := theorem41_scales Cd h1ε hN
+  obtain ⟨hρν, hρ₁ν, hρνμ⟩ := hsc μ hμ
   set δ := min a (δΛ / (A₀ * A₃))
-  have hδ : 0 < δ := lt_min ha (div_pos hδΛ (mul_pos hA₀0 hA₃0))
-  obtain ⟨c₀, hc₀, hl15c⟩ := hl15B δ N hδ
+  obtain ⟨c₀, hc₀, hl15c⟩ := hl15B δ N (lt_min ha (div_pos hδΛ (mul_pos hA₀0 hA₃0)))
   obtain ⟨E, hE⟩ := isBalancedCells_of_partition Cd N
   obtain ⟨Cg, Rg, hCg, hmult⟩ := hm₀ m (le_max_left _ _) B' (max (N : ℝ) 0) E c₀ A hc₀
   /- Step 4: the partition of `μp` into cells of mass `N`. -/
@@ -776,84 +1074,14 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   set ν := ENNReal.ofReal (N : ℝ)⁻¹ • μp with hν_def
   have hν : IsDoublingMeasure ν Cd :=
     hμp.smul (ENNReal.ofReal_pos.2 (inv_pos.2 hN)).ne' ENNReal.ofReal_ne_top
-  have hν_eq : ν = ENNReal.ofReal c₂ • μ₁ := by
-    rw [hν_def, hμp_def, smul_smul, ← ENNReal.ofReal_mul (inv_pos.2 hN).le]
-  have hρν : ∀ z, A₀⁻¹ * massRadius μ₁ z ≤ massRadius ν z ∧
-      massRadius ν z ≤ A₀ * massRadius μ₁ z := fun z ↦ by
-    rw [hν_eq]
-    exact hcmp μ₁ hμ₁ z
-  have hρ₁ν : ∀ z, massRadius μ₁ z ≤ A₀ * massRadius ν z := fun z ↦ by
-    have h := (hρν z).1
-    rw [inv_mul_le_iff₀ hA₀0] at h
-    exact h
-  have hρνμ : ∀ z, massRadius ν z ≤ A₀ * A₃ * massRadius μ z := fun z ↦ by
-    calc massRadius ν z ≤ A₀ * massRadius μ₁ z := (hρν z).2
-      _ ≤ A₀ * (A₃ * massRadius μ z) := mul_le_mul_of_nonneg_left (hcmp₃ μ hμ z).2 hA₀0.le
-      _ = A₀ * A₃ * massRadius μ z := by ring
-  have hρ₁ := hμ₁.massRadius_pos
   set c : ℕ → ℂ := fun k ↦ (R k).centre
   /- Steps 5–6: every cell is a large quasi-square, so it contains at most `(1-ε)N` points of
   `Λ`. -/
-  have hcell : ∀ k, ((Λ ∩ (R k).toSet).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((1 - ε) * N) := by
-    intro k
-    have hrect := Box.toSet_eq_rhoRect hμp (R k)
-    obtain ⟨hα1, hα2⟩ := (hR.ratio k).height_div_width_mem
-    obtain ⟨hx12, -, -, -⟩ := hR.ratio k
-    have hw : 0 < (R k).width := sub_pos.2 hx12
-    have hρp := hμp.massRadius_pos (R k).centre
-    have hhalf : a * massRadius ν (R k).centre ≤ (R k).width / 2 := by
-      by_contra hlt
-      push Not at hlt
-      have hpball : (R k).centre + (((R k).width / 2 : ℝ) : ℂ) ∈
-          ball (R k).centre (a * massRadius ν (R k).centre) := by
-        rw [mem_ball, dist_self_add_left, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_pos (by positivity)]
-        exact hlt
-      have hpR := hR.ball_subset k hpball
-      have hre := (OC.rect_mem_iff.1 hpR).1.2
-      have hre' : ((R k).centre + (((R k).width / 2 : ℝ) : ℂ)).re = (R k).x₂ := by
-        rw [add_re, ofReal_re]
-        simp only [Box.centre, Box.width]
-        ring
-      linarith
-    have hgr := hgrow μp hμp N (by exact_mod_cast hN1) (R k).centre
-    have ht : s₀ ≤ (R k).width / (2 * massRadius μp (R k).centre) := by
-      rw [le_div_iff₀ (by positivity)]
-      calc s₀ * (2 * massRadius μp (R k).centre)
-          ≤ a * c₁ * (N : ℝ) ^ γ₁ * (2 * massRadius μp (R k).centre) := by gcongr
-        _ = 2 * (a * (c₁ * (N : ℝ) ^ γ₁ * massRadius μp (R k).centre)) := by ring
-        _ ≤ 2 * (a * massRadius ν (R k).centre) := by gcongr
-        _ ≤ (R k).width := by linarith
-    have h := hcnt _ ht _ hα1 hα2 (R k).centre
-    rw [← hrect, hR.measure_eq k, ← ENNReal.ofReal_mul h1ε.le] at h
-    exact h
-  have hfin : ∀ k, (Λ ∩ (R k).toSet).Finite := fun k ↦
-    Set.encard_lt_top_iff.1 (ENat.toENNReal_lt_top.1 ((hcell k).trans_lt ENNReal.ofReal_lt_top))
-  set Λ' : ℕ → Finset ℂ := fun k ↦ (hfin k).toFinset with hΛ'_def
-  have hΛ'mem : ∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ (R k).toSet := fun k w ↦ by
-    simp only [hΛ'_def, Set.Finite.mem_toFinset, mem_inter_iff]
-  have hΛ'card : ∀ k, ((Λ' k).card : ℝ) ≤ (1 - ε) * N := by
-    intro k
-    have h := hcell k
-    rw [(hfin k).encard_eq_coe_toFinset_card, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
-      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-    exact h
-  have hΛ'leN : ∀ k, (Λ' k).card ≤ N := fun k ↦ by
-    have h1 := hΛ'card k
-    have h2 : ((Λ' k).card : ℝ) ≤ N := by nlinarith
-    exact_mod_cast h2
-  set Nk : ℕ → ℕ := fun k ↦ N - (Λ' k).card with hNk_def
-  have hNk_cast : ∀ k, (Nk k : ℝ) = N - (Λ' k).card := fun k ↦ by
-    simp only [hNk_def, Nat.cast_sub (hΛ'leN k)]
-  have hNk_ge : ∀ k, ε * N ≤ Nk k := fun k ↦ by
-    rw [hNk_cast]
-    linarith [hΛ'card k]
-  have hNk_N₀ : ∀ k, N₀ ≤ Nk k := fun k ↦ by exact_mod_cast hNN₀.trans (hNk_ge k)
-  have hNk_add : ∀ k, Nk k + (Λ' k).card = N := fun k ↦ Nat.sub_add_cancel (hΛ'leN k)
-  have hcardK : ∀ k, ((Λ' k).card : ℝ) ≤ K * Nk k := fun k ↦ by
-    calc ((Λ' k).card : ℝ) ≤ (1 - ε) * N := hΛ'card k
-      _ = K * (ε * N) := by rw [hK_def]; field_simp
-      _ ≤ K * Nk k := mul_le_mul_of_nonneg_left (hNk_ge k) (by positivity)
+  have hcell : ∀ k, ((Λ ∩ (R k).toSet).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((1 - ε) * N) :=
+    theorem41_cell_bound hμp hR hcnt (fun z ↦ hgrow μp hμp N (by exact_mod_cast hN1) z) ha hNs₀
+      h1ε
+  obtain ⟨Λ', hΛ'mem, hΛ'card⟩ := theorem41_atoms (by positivity) hcell
+  obtain ⟨Nk, hNk_bd, hNk_add, hcardK⟩ := theorem41_counts hε hε1 hNN₀ hΛ'card
   /- Step 7: the new nodes (Lemma 15, with prescribed atoms `Λ ∩ R_k`, avoiding `Λ`). -/
   have hΛν : IsRhoSeparatedWith ν δ Λ :=
     (isRhoSeparatedWith_of_massRadius_le (mul_pos hA₀0 hA₃0) hρνμ hΛsep).mono
@@ -867,122 +1095,39 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
         exact measure_mono_null (fun x hx ↦ hx.1 (hR.subset_closedBall k hx.2)) measure_empty)
       (fun k ↦ by
         rw [Measure.restrict_apply_univ, hR.measure_eq k, hNk_add k, ENNReal.ofReal_natCast])
-      (fun k ↦ ⟨hNk_N₀ k, Nat.sub_le _ _⟩) hcardK
+      hNk_bd hcardK
       (fun k w hw ↦ mem_closedBall.1 (hR.subset_closedBall k ((hΛ'mem k w).1 hw).2)) hΛν
   /- Step 8: balanced cells with atoms `(Λ ∩ R_k) ∪ Z_k`. -/
-  set Λat : ℕ → Finset ℂ := fun k ↦ Λ' k ∪ Z k with hΛat_def
-  have hΛ'Λ : ∀ k, (Λ' k : Set ℂ) ⊆ Λ := fun k w hw ↦ ((hΛ'mem k w).1 hw).1
-  have hΛ'Z : ∀ k l, Disjoint (Λ' k) (Z l) := fun k l ↦ by
-    rw [← Finset.disjoint_coe]
-    exact Disjoint.mono_left (hΛ'Λ k) (hZΛ l).symm
-  have hdisj : Pairwise (Function.onFun Disjoint Λat) := by
-    intro k l hkl
-    simp only [Function.onFun, hΛat_def]
-    rw [Finset.disjoint_union_left, Finset.disjoint_union_right, Finset.disjoint_union_right]
-    refine ⟨⟨?_, hΛ'Z k l⟩, ⟨(hΛ'Z l k).symm, hZdisj hkl⟩⟩
-    rw [← Finset.disjoint_coe]
-    exact Disjoint.mono (fun w hw ↦ ((hΛ'mem k w).1 hw).2) (fun w hw ↦ ((hΛ'mem l w).1 hw).2)
-      (hR.pairwise_disjoint hkl)
-  have hmom : ∀ k, ∀ j < m, ∫ ζ in (R k).toSet, ζ ^ j ∂μp = ∑ w ∈ Λat k, w ^ j := by
-    intro k j hj
-    simp only [hΛat_def]
-    rw [Finset.sum_union (hΛ'Z k k), hZmom k j hj]
-    ring
-  have hΛatB' : ∀ k, ∀ w ∈ Λat k, dist w (R k).centre ≤ B' * massRadius ν (R k).centre := by
-    intro k w hw
-    rcases Finset.mem_union.1 hw with h | h
-    · exact (mem_closedBall.1 (hR.subset_closedBall k ((hΛ'mem k w).1 h).2)).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg ν _))
-    · exact (hZdist k w h).trans
-        (mul_le_mul_of_nonneg_right (le_max_right _ _) (massRadius_nonneg ν _))
-  have hμpν : μp ≤ ENNReal.ofReal N • ν := by
-    refine le_of_eq ?_
-    rw [hν_def, smul_smul, ← ENNReal.ofReal_mul hN.le, mul_inv_cancel₀ hN.ne', ENNReal.ofReal_one,
-      one_smul]
+  obtain ⟨hdisj, hmom, hΛatB'⟩ := theorem41_cell_facts hR hΛ'mem hZΛ hZdisj hZmom hZdist
+    (le_max_left _ _) (le_max_right _ _)
+  set Λat : ℕ → Finset ℂ := fun k ↦ Λ' k ∪ Z k
+  have hμpν : μp ≤ ENNReal.ofReal N • ν := le_of_eq (by
+    rw [hν_def, smul_smul, ← ENNReal.ofReal_mul hN.le, mul_inv_cancel₀ hN.ne',
+      ENNReal.ofReal_one, one_smul])
   have hcells := hE μp ν hν hμpν N L a A B' R hR (le_max_left _ _) m Λat (le_max_right _ _)
     hΛatB' hdisj hmom
   /- Step 9: the multiplier for the weight `((1-ε)φ, μ₁)`. -/
   have := hμp.isLocallyFiniteMeasure
-  have hlap : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
-      ∫ ζ, χ ζ ∂μ₁ = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂((fun k ↦ μp.restrict (R k).toSet) k) -
-        ∫ ζ, χ ζ ∂((0 : ℕ → Measure ℂ) k)) := by
-    intro χ hχ hχc
-    have hint : Integrable χ (Measure.sum fun k ↦ μp.restrict (R k).toSet) := by
-      rw [hR.sum_restrict]
-      exact hχ.continuous.integrable_of_hasCompactSupport hχc
-    simp only [Pi.zero_apply, integral_zero_measure, sub_zero]
-    rw [← integral_sum_measure hint, hR.sum_restrict, hμp_def,
-      integral_smul_measure χ (ENNReal.ofReal (1 / (2 * Real.pi))),
-      ENNReal.toReal_ofReal h2π.le, smul_eq_mul]
-    field_simp
-  have hatom : atomSet Λat ⊆ Λ ∪ ⋃ k, (Z k : Set ℂ) := by
-    intro w hw
-    rw [atomSet, mem_iUnion] at hw
-    obtain ⟨k, hk⟩ := hw
-    rcases Finset.mem_union.1 (Finset.mem_coe.1 hk) with h | h
-    · exact Or.inl ((hΛ'mem k w).1 h).1
-    · exact Or.inr (mem_iUnion.2 ⟨k, h⟩)
-  have hΛatom : Λ ⊆ atomSet Λat := by
-    intro w hw
-    obtain ⟨k, hk⟩ := mem_iUnion.1 (hR.iUnion_eq.symm ▸ mem_univ w : w ∈ ⋃ k, (R k).toSet)
-    rw [atomSet, mem_iUnion]
-    exact ⟨k, Finset.mem_coe.2 (Finset.mem_union_left _ ((hΛ'mem k w).2 ⟨hw, hk⟩))⟩
-  obtain ⟨g, hgd, hgZ, hgdense, hgb⟩ := hmult ν hν (fun z ↦ (1 - ε) * φ z) μ₁ hφ₁.weight c _ 0
-    Λat hcells
-    (fun z ↦ by
-      obtain ⟨k, hk⟩ := mem_iUnion.1 (hR.iUnion_eq.symm ▸ mem_univ z :
-        z ∈ ⋃ k, (R k).toSet)
-      exact ⟨k, hR.subset_closedBall k hk⟩)
+  obtain ⟨hatom, hΛatom⟩ := theorem41_atom_sets hΛ'mem hR.iUnion_eq
+  obtain ⟨g, hgd, hgZ, hgdense, hgb⟩ := hmult ν hν (fun z ↦ (1 - ε) * φ z) μ₁
+    (hφ.const_mul h1ε).weight c _ 0 Λat hcells
+    (theorem41_dense hR)
     (fun k ↦ (Finset.card_pos.1 (by
       rw [hZcard k]
-      have := hNk_N₀ k
+      have := (hNk_bd k).1
       omega)).mono Finset.subset_union_right)
-    (hZsep.mono le_rfl hatom) hlap
+    (hZsep.mono le_rfl hatom) (theorem41_hlap hR hμp_def h2π)
   /- Step 10: back to the scale `ρ₁ = ρ_{μ₁}`. -/
-  have hZset : {w | g w = 0} = atomSet Λat := hgZ
   have hsepμ₁ : IsRhoSeparatedWith μ₁ (c₀ / A₀) (atomSet Λat) :=
     isRhoSeparatedWith_of_massRadius_le hA₀0 hρ₁ν (hZsep.mono le_rfl hatom)
-  refine ⟨ε, g, max Rg 0 * A₀ + 1, Cg * A₀, hε, hε1, hgd, ?_, by positivity, ?_, ?_, ?_⟩
-  · rw [hZset]
+  obtain ⟨hdense₁, hbd₁⟩ := theorem41_rescale hμ₁ hA₀0 hCg
+    (P := fun z ↦ Real.exp ((1 - ε) * φ z)) (fun z ↦ Real.exp_pos _) hρν hν.massRadius_pos hgZ
+    hgdense hgb
+  refine ⟨ε, g, max Rg 0 * A₀ + 1, Cg * A₀, hε, hε1, hgd, ?_, by positivity, ?_, hdense₁, hbd₁⟩
+  · rw [hgZ]
     exact hΛatom
-  · rw [hZset]
+  · rw [hgZ]
     exact (isRhoSeparated_iff _ _).2 ⟨c₀ / A₀, div_pos hc₀ hA₀0, hsepμ₁⟩
-  · intro z
-    obtain ⟨w, hw, hwz⟩ := hgdense z
-    refine ⟨w, show w ∈ {w | g w = 0} by rw [hZset]; exact hw, hwz.trans ?_⟩
-    calc Rg * massRadius ν z ≤ max Rg 0 * massRadius ν z :=
-          mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg ν z)
-      _ ≤ max Rg 0 * (A₀ * massRadius μ₁ z) :=
-          mul_le_mul_of_nonneg_left (hρν z).2 (le_max_right _ _)
-      _ ≤ (max Rg 0 * A₀ + 1) * massRadius μ₁ z := by nlinarith [hρ₁ z]
-  · intro z
-    rw [hZset]
-    have h1 := (hgb z).1
-    have h2 := (hgb z).2
-    have hν0 := hν.massRadius_pos z
-    have hρ₁z := hρ₁ z
-    constructor
-    · calc (Cg * A₀)⁻¹ * (Real.exp ((1 - ε) * φ z) * (infDist z (atomSet Λat) / massRadius μ₁ z))
-          = Cg⁻¹ * (Real.exp ((1 - ε) * φ z) *
-              (infDist z (atomSet Λat) / (A₀ * massRadius μ₁ z))) := by
-            rw [mul_inv]
-            field_simp
-        _ ≤ Cg⁻¹ * (Real.exp ((1 - ε) * φ z) * (infDist z (atomSet Λat) / massRadius ν z)) := by
-            gcongr
-            · exact infDist_nonneg
-            · exact (hρν z).2
-        _ ≤ ‖g z‖ := h1
-    · calc ‖g z‖
-          ≤ Cg * (Real.exp ((1 - ε) * φ z) * (infDist z (atomSet Λat) / massRadius ν z)) := h2
-        _ ≤ Cg * (Real.exp ((1 - ε) * φ z) *
-              (infDist z (atomSet Λat) / (A₀⁻¹ * massRadius μ₁ z))) := by
-            refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
-              hCg.le
-            exact div_le_div_of_nonneg_left infDist_nonneg (mul_pos (inv_pos.2 hA₀0) hρ₁z)
-              (hρν z).1
-        _ = Cg * A₀ * (Real.exp ((1 - ε) * φ z) *
-              (infDist z (atomSet Λat) / massRadius μ₁ z)) := by
-            field_simp
 
 /-! ## Sufficiency in Theorem B -/
 

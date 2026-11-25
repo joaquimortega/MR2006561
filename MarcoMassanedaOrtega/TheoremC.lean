@@ -527,6 +527,62 @@ private theorem kernel_enorm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hρ : ∀
         rw [Real.exp_sub, Real.exp_neg]
         field_simp
 
+/-- Local integrability of `f` from the finiteness of `∫⁻_K ‖f e^{-φ} ρ‖ₑ` on compact sets. -/
+private theorem kernel_operator_core_locInt {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc : Continuous φ)
+    (hρ : ∀ z, 0 < massRadius μ z) {f : ℂ → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hFl : ∀ K : Set ℂ, IsCompact K →
+      ∫⁻ z in K, ‖f z * (Real.exp (-φ z) * massRadius μ z : ℝ)‖ₑ < ∞) :
+    LocallyIntegrableOn f univ := by
+  have hρc : Continuous (massRadius μ) := continuous_massRadius_any μ
+  have hFnorm : ∀ ζ, ‖f ζ * (Real.exp (-φ ζ) * massRadius μ ζ : ℝ)‖ =
+      ‖f ζ‖ * (Real.exp (-φ ζ) * massRadius μ ζ) := by
+    intro ζ
+    rw [norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg (mul_pos (Real.exp_pos _) (hρ ζ)).le]
+  rw [locallyIntegrableOn_iff isOpen_univ.isLocallyClosed]
+  intro K _ hK
+  refine ⟨hf.restrict, ?_⟩
+  rw [hasFiniteIntegral_iff_eNorm]
+  have hgc : Continuous fun z ↦ Real.exp (φ z) / massRadius μ z :=
+    (Real.continuous_exp.comp hφc).div hρc fun z ↦ (hρ z).ne'
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hgc.continuousOn
+  calc ∫⁻ z in K, ‖f z‖ₑ
+      ≤ ∫⁻ z in K, ENNReal.ofReal C * ‖f z * (Real.exp (-φ z) * massRadius μ z : ℝ)‖ₑ := by
+        refine setLIntegral_mono' hK.measurableSet fun z hzK ↦ ?_
+        have hCz := hC z hzK
+        have hρz := hρ z
+        rw [Real.norm_of_nonneg (by positivity)] at hCz
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul ((by positivity : (0 : ℝ) ≤
+          Real.exp (φ z) / massRadius μ z).trans hCz), hFnorm z]
+        apply ENNReal.ofReal_le_ofReal
+        calc ‖f z‖ = Real.exp (φ z) / massRadius μ z *
+              (‖f z‖ * (Real.exp (-φ z) * massRadius μ z)) := by
+              rw [Real.exp_neg]; field_simp
+          _ ≤ C * (‖f z‖ * (Real.exp (-φ z) * massRadius μ z)) := by gcongr
+    _ = ENNReal.ofReal C * ∫⁻ z in K, ‖f z * (Real.exp (-φ z) * massRadius μ z : ℝ)‖ₑ :=
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hFl K hK)
+
+/-- Integrability of the kernel integral over compact sets, from that of `TF`. -/
+private theorem kernel_operator_core_loc {φ : ℂ → ℝ} (hφc : Continuous φ) {A : ℝ}
+    (hAπ : 0 ≤ A / Real.pi) {H : ℂ → ℂ → ℂ} {f : ℂ → ℂ} {TF : ℂ → ℝ≥0∞}
+    (hKP : ∀ z, ∫⁻ ζ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ ≤
+      ENNReal.ofReal (A / Real.pi * Real.exp (φ z)) * TF z)
+    (hTF : ∀ K : Set ℂ, IsCompact K → ∫⁻ z in K, TF z < ∞) :
+    ∀ K ⊆ (univ : Set ℂ), IsCompact K →
+      ∫⁻ z in K, ∫⁻ ζ in univ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ < ∞ := by
+  intro K _ hK
+  simp only [Measure.restrict_univ]
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hφc.continuousOn
+  calc ∫⁻ z in K, ∫⁻ ζ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ
+      ≤ ∫⁻ z in K, ENNReal.ofReal (A / Real.pi * Real.exp C) * TF z := by
+        refine setLIntegral_mono' hK.measurableSet fun z hzK ↦ (hKP z).trans ?_
+        gcongr
+        exact (le_abs_self _).trans (hC z hzK)
+    _ = ENNReal.ofReal (A / Real.pi * Real.exp C) * ∫⁻ z in K, TF z :=
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hTF K hK)
+
 /-- **The core of the kernel operator**, for a measure `ν ≪ dm` on which the positive operator
 `G ↦ ∫ k(·, ζ) G(ζ) dm(ζ)` is bounded on every `L^p(ν)` (`hT`) and `L^p(ν) ⊂ L¹_loc(dm)` (`hL`). -/
 private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc : Continuous φ)
@@ -548,7 +604,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
           ENNReal.ofReal (A / Real.pi * B) *
             eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p ν := by
   set u : ℂ → ℂ := fun z ↦ ∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ
-  set F : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ) with hFdef
+  set F : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)
   obtain ⟨p₀, hp₀, hFfin⟩ := hadm
   have hA : 1 ≤ A := by
     have := hHb 0 0
@@ -560,10 +616,6 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
   have hWc : Continuous fun z : ℂ ↦ ((Real.exp (-φ z) * massRadius μ z : ℝ) : ℂ) := by fun_prop
   have hF : AEStronglyMeasurable F volume := hf.mul hWc.aestronglyMeasurable
   have hFe : AEMeasurable (fun z ↦ ‖F z‖ₑ) volume := hF.eNorm
-  have hFnorm : ∀ ζ, ‖F ζ‖ = ‖f ζ‖ * (Real.exp (-φ ζ) * massRadius μ ζ) := by
-    intro ζ
-    rw [hFdef, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (mul_pos (Real.exp_pos _) (hρ ζ)).le]
   set TF : ℂ → ℝ≥0∞ := fun z ↦ ∫⁻ ζ, rhoKernel μ M z ζ * ‖F ζ‖ₑ with hTF
   have hTFm : AEStronglyMeasurable TF volume := by
     have : AEMeasurable (fun q : ℂ × ℂ ↦ rhoKernel μ M q.1 q.2 * ‖F q.2‖ₑ)
@@ -579,46 +631,14 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
     intro z
     rw [hTF, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact lintegral_mono fun ζ ↦ kernel_enorm_le hρ hHb (by linarith) f z ζ
-  have hfl : LocallyIntegrableOn f univ := by
-    rw [locallyIntegrableOn_iff isOpen_univ.isLocallyClosed]
-    intro K _ hK
-    refine ⟨hf.restrict, ?_⟩
-    rw [hasFiniteIntegral_iff_eNorm]
-    have hgc : Continuous fun z ↦ Real.exp (φ z) / massRadius μ z :=
-      (Real.continuous_exp.comp hφc).div hρc fun z ↦ (hρ z).ne'
-    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hgc.continuousOn
-    calc ∫⁻ z in K, ‖f z‖ₑ ≤ ∫⁻ z in K, ENNReal.ofReal C * ‖F z‖ₑ := by
-          refine setLIntegral_mono' hK.measurableSet fun z hzK ↦ ?_
-          have hCz := hC z hzK
-          have hρz := hρ z
-          rw [Real.norm_of_nonneg (by positivity)] at hCz
-          rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul ((by positivity : (0 : ℝ) ≤
-            Real.exp (φ z) / massRadius μ z).trans hCz), hFnorm z]
-          apply ENNReal.ofReal_le_ofReal
-          calc ‖f z‖ = Real.exp (φ z) / massRadius μ z *
-                (‖f z‖ * (Real.exp (-φ z) * massRadius μ z)) := by
-                rw [Real.exp_neg]; field_simp
-            _ ≤ C * (‖f z‖ * (Real.exp (-φ z) * massRadius μ z)) := by gcongr
-      _ = ENNReal.ofReal C * ∫⁻ z in K, ‖F z‖ₑ :=
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-          (hL _ hFe.aestronglyMeasurable p₀ hp₀
-            (by rwa [eLpNorm_eNorm _ (hF.mono_ac hν)]) K hK)
+  have hfl : LocallyIntegrableOn f univ :=
+    kernel_operator_core_locInt hφc hρ hf fun K hK ↦
+      hL _ hFe.aestronglyMeasurable p₀ hp₀ (by rwa [eLpNorm_eNorm _ (hF.mono_ac hν)]) K hK
   have hloc : ∀ K ⊆ (univ : Set ℂ), IsCompact K →
-      ∫⁻ z in K, ∫⁻ ζ in univ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ < ∞ := by
-    intro K _ hK
-    simp only [Measure.restrict_univ]
-    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hφc.continuousOn
-    calc ∫⁻ z in K, ∫⁻ ζ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ
-        ≤ ∫⁻ z in K, ENNReal.ofReal (A / Real.pi * Real.exp C) * TF z := by
-          refine setLIntegral_mono' hK.measurableSet fun z hzK ↦ (hKP z).trans ?_
-          gcongr
-          exact (le_abs_self _).trans (hC z hzK)
-      _ = ENNReal.ofReal (A / Real.pi * Real.exp C) * ∫⁻ z in K, TF z :=
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-          (hL TF hTFm p₀ hp₀ ((hTFb p₀ hp₀).trans_lt
-            (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hFfin)) K hK)
+      ∫⁻ z in K, ∫⁻ ζ in univ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ < ∞ :=
+    kernel_operator_core_loc hφc hAπ hKP fun K hK ↦
+      hL TF hTFm p₀ hp₀ ((hTFb p₀ hp₀).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hFfin)) K hK
   have hfu : AEStronglyMeasurable f (volume.restrict univ) := by
     rw [Measure.restrict_univ]; exact hf
   have hsol := OC.isWeakDbarSol_kernel isOpen_univ hHm (fun ζ _ ↦ (hHd ζ).differentiableOn)

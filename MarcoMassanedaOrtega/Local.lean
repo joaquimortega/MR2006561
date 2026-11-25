@@ -185,6 +185,187 @@ theorem abs_exp_sub_one_le_exp_abs_mul (x : ℝ) : |Real.exp x - 1| ≤ Real.exp
     have h2 : 1 ≤ Real.exp (-x) := Real.one_le_exp (by linarith)
     nlinarith
 
+/-- Cauchy estimate and mean value theorem for a function holomorphic on `D(z, rρ)` and bounded
+by `M` on `D̄(z, (r/2)ρ)`: `‖G w - G z‖ ≤ M / ((r/4)ρ) · |w - z|` when `|w - z| ≤ τ₀ ρ`,
+`τ₀ ≤ r/4`. -/
+private theorem oscillation_mvt {G : ℂ → ℂ} {z w : ℂ} {r ρ τ₀ M : ℝ} (hr : 0 < r) (hρ : 0 < ρ)
+    (hτ₀0 : 0 < τ₀) (hτ1 : τ₀ ≤ r / 4) (hGd : DifferentiableOn ℂ G (ball z (r * ρ)))
+    (hGbd : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ M) (hτ : dist w z ≤ τ₀ * ρ) :
+    ‖G w - G z‖ ≤ M / (r / 4 * ρ) * dist w z := by
+  have hτρ1 : τ₀ * ρ ≤ r / 4 * ρ := mul_le_mul_of_nonneg_right hτ1 hρ.le
+  have hderiv : ∀ ζ ∈ closedBall z (τ₀ * ρ), ‖deriv G ζ‖ ≤ M / (r / 4 * ρ) := by
+    intro ζ hζ
+    rw [mem_closedBall] at hζ
+    have hsub : closedBall ζ (r / 4 * ρ) ⊆ ball z (r * ρ) := by
+      intro u hu
+      rw [mem_closedBall] at hu
+      change dist u z < r * ρ
+      nlinarith [dist_triangle u ζ z]
+    refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
+      (hGd.diffContOnCl_ball hsub) fun u hu ↦ hGbd u ?_
+    rw [mem_sphere] at hu
+    nlinarith [dist_triangle u ζ z]
+  have hmvt := (convex_closedBall z (τ₀ * ρ)).norm_image_sub_le_of_norm_deriv_le
+    (fun ζ hζ ↦ hGd.differentiableAt (isOpen_ball.mem_nhds (by
+      rw [mem_closedBall] at hζ; change dist ζ z < r * ρ; nlinarith))) hderiv
+    (mem_closedBall_self (by positivity)) (by rw [mem_closedBall]; exact hτ)
+  rw [dist_eq_norm]
+  exact hmvt
+
+/-- Near case of the oscillation estimate: the real-variable computation. -/
+private theorem oscillation_near {G : ℂ → ℂ} {z w : ℂ} {r ρ τ₀ V Cb n C₂ mr t φz κ vw : ℝ}
+    (hr : 0 < r) (hρ : 0 < ρ) (hτ₀0 : 0 < τ₀) (hτ1 : τ₀ ≤ r / 4) (hτ2 : τ₀ ≤ 1 / 4)
+    (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hCb : 0 < Cb)
+    (hGd : DifferentiableOn ℂ G (ball z (r * ρ)))
+    (hGbd : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ Real.exp φz * (Real.exp V * (Cb * n)))
+    (hb : ‖G z‖ * Real.exp (-φz) ≤ Cb * n) (hb0 : 0 ≤ ‖G z‖ * Real.exp (-φz))
+    (ht : dist w z = t) (hτ : t ≤ τ₀ * ρ)
+    (hvw : |vw| ≤ C₂ * (1 + mr) * (t / ρ) ^ κ) (hvwV : |vw| ≤ V) (hn : 0 ≤ n) :
+    |‖G w‖ * Real.exp (-φz) * Real.exp (-vw) - ‖G z‖ * Real.exp (-φz)| ≤
+      (4 * Real.exp (2 * V) * Cb / r + Cb * Real.exp V * (C₂ * (1 + mr))) * (t / ρ) ^ κ * n := by
+  have ht0 : 0 ≤ t := ht ▸ dist_nonneg
+  have hτρ2 : τ₀ * ρ ≤ 1 / 4 * ρ := mul_le_mul_of_nonneg_right hτ2 hρ.le
+  have hsρ : t / ρ ≤ 1 := by rw [div_le_one hρ]; linarith
+  have hsκ : t / ρ ≤ (t / ρ) ^ κ := by
+    calc t / ρ = (t / ρ) ^ (1 : ℝ) := (Real.rpow_one _).symm
+      _ ≤ (t / ρ) ^ κ := Real.rpow_le_rpow_of_exponent_ge' (by positivity) hsρ hκ.le hκ1
+  have hmvt' : ‖G w - G z‖ ≤ Real.exp φz * (Real.exp V * (Cb * n)) / (r / 4 * ρ) * t := by
+    have := oscillation_mvt hr hρ hτ₀0 hτ1 hGd hGbd (ht ▸ hτ)
+    rwa [ht] at this
+  have hab : |‖G w‖ * Real.exp (-φz) - ‖G z‖ * Real.exp (-φz)| ≤
+      4 * Real.exp V * Cb * n * (t / ρ) / r := by
+    rw [← sub_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+    calc |‖G w‖ - ‖G z‖| * Real.exp (-φz) ≤ ‖G w - G z‖ * Real.exp (-φz) := by
+          gcongr; exact abs_norm_sub_norm_le _ _
+      _ ≤ (Real.exp φz * (Real.exp V * (Cb * n)) / (r / 4 * ρ) * t) *
+            Real.exp (-φz) := by gcongr
+      _ = 4 * Real.exp V * Cb * n * (t / ρ) / r := by
+          rw [show Real.exp φz = (Real.exp (-φz))⁻¹ by rw [Real.exp_neg, inv_inv]]
+          field_simp
+  set a := ‖G w‖ * Real.exp (-φz)
+  set b := ‖G z‖ * Real.exp (-φz)
+  have hexp1 : |Real.exp (-vw) - 1| ≤ Real.exp V * |vw| := by
+    refine (abs_exp_sub_one_le_exp_abs_mul _).trans ?_
+    rw [abs_neg]
+    gcongr
+  have hexp2 : Real.exp (-vw) ≤ Real.exp V :=
+    Real.exp_le_exp.2 (by linarith [neg_abs_le vw])
+  calc |a * Real.exp (-vw) - b| = |(a - b) * Real.exp (-vw) + b * (Real.exp (-vw) - 1)| := by
+        ring_nf
+    _ ≤ |a - b| * Real.exp (-vw) + b * |Real.exp (-vw) - 1| := by
+        refine (abs_add_le _ _).trans ?_
+        rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg hb0]
+    _ ≤ (4 * Real.exp V * Cb * n * (t / ρ) / r) * Real.exp V +
+          (Cb * n) * (Real.exp V * (C₂ * (1 + mr) * (t / ρ) ^ κ)) := by
+        gcongr
+        · exact hexp1.trans (by gcongr)
+    _ = (4 * Real.exp (2 * V) * Cb / r) * (t / ρ) * n +
+          Cb * Real.exp V * (C₂ * (1 + mr)) * (t / ρ) ^ κ * n := by
+        rw [show 2 * V = V + V by ring, Real.exp_add]; ring
+    _ ≤ (4 * Real.exp (2 * V) * Cb / r) * (t / ρ) ^ κ * n +
+          Cb * Real.exp V * (C₂ * (1 + mr)) * (t / ρ) ^ κ * n := by gcongr
+    _ = _ := by ring
+
+
+/-- The norm of `G = f e^{-H}` in terms of that of `f e^{-φ}` and the potential `v`. -/
+private theorem oscillation_Gnorm {f H : ℂ → ℂ} {φ v : ℂ → ℝ} {z : ℂ} {D : Set ℂ}
+    (hdec : ∀ ζ ∈ D, φ ζ = φ z + (H ζ).re + v ζ) {ζ : ℂ} (hζ : ζ ∈ D) :
+    ‖f ζ * Complex.exp (-H ζ)‖ * Real.exp (-φ z) =
+      ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (v ζ) := by
+  have h := hdec ζ hζ
+  simp only [norm_mul, Complex.norm_exp, Complex.neg_re]
+  rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+  congr 2
+  linarith
+
+/-- The sup bound for `G = f e^{-H}` near the centre. -/
+private theorem oscillation_Gbd {G f : ℂ → ℂ} {φ v : ℂ → ℝ} {z : ℂ} {D : Set ℂ}
+    {V Cb n ρ r : ℝ}
+    (hGnorm : ∀ ζ ∈ D, ‖G ζ‖ * Real.exp (-φ z) = ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (v ζ))
+    (hvV : ∀ ζ ∈ D, |v ζ| ≤ V)
+    (hsup : ∀ ξ, dist ξ z ≤ r / 2 * ρ → ‖f ξ‖ * Real.exp (-φ ξ) ≤ Cb * n)
+    (hD : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ζ ∈ D) :
+    ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ Real.exp (φ z) * (Real.exp V * (Cb * n)) := by
+  intro ζ hζ
+  have hζD : ζ ∈ D := hD ζ hζ
+  have h1 := hGnorm ζ hζD
+  have h2 : Real.exp (v ζ) ≤ Real.exp V := Real.exp_le_exp.2 ((le_abs_self _).trans (hvV ζ hζD))
+  have h3 : ‖G ζ‖ * Real.exp (-φ z) ≤ Real.exp V * (Cb * n) := by
+    rw [h1, mul_comm]
+    exact mul_le_mul h2 (hsup ζ hζ) (by positivity) (Real.exp_pos _).le
+  calc ‖G ζ‖ = (‖G ζ‖ * Real.exp (-φ z)) * Real.exp (φ z) := by
+        rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    _ ≤ (Real.exp V * (Cb * n)) * Real.exp (φ z) := by gcongr
+    _ = _ := by ring
+
+/-- Geometry for the oscillation estimate: `D^{r/(2+r)}(ξ) ⊆ D^r(z)` when
+`|ξ - z| ≤ (r/2) ρ(z)`. -/
+private theorem oscillation_rhoBall_sub (μ : Measure ℂ) {r : ℝ} (hr : 0 < r) (z ξ : ℂ)
+    (hρ : 0 < massRadius μ z)
+    (hξ : dist ξ z ≤ r / 2 * massRadius μ z) : rhoBall μ ξ (r / (2 + r)) ⊆ rhoBall μ z r := by
+  intro ζ hζ
+  have h1 : dist ζ ξ < r / (2 + r) * massRadius μ ξ := hζ
+  have h2 := massRadius_le_add_dist μ ξ z
+  have h3 : r / (2 + r) * massRadius μ ξ ≤
+      r / (2 + r) * (massRadius μ z + r / 2 * massRadius μ z) := by gcongr; linarith
+  have h4 : r / (2 + r) * (massRadius μ z + r / 2 * massRadius μ z) = r / 2 * massRadius μ z := by
+    field_simp
+  change dist ζ z < r * massRadius μ z
+  linarith [dist_triangle ζ ξ z]
+
+/-- Far case of the oscillation estimate: both terms are bounded by `Cb n`. -/
+private theorem oscillation_far {a b τ₀ κ C t ρ n Cb : ℝ} (hτ₀0 : 0 < τ₀) (hρ : 0 < ρ)
+    (hκ : 0 < κ) (hCb : 0 ≤ Cb) (hn : 0 ≤ n) (ha : 0 ≤ a) (haM : a ≤ Cb * n) (hb : 0 ≤ b)
+    (hbM : b ≤ Cb * n) (hτ : τ₀ * ρ < t) (hC : 2 * Cb * (τ₀ ^ κ)⁻¹ ≤ C) :
+    |a - b| ≤ C * (t / ρ) ^ κ * n := by
+  have hτρ : τ₀ ≤ t / ρ := by rw [le_div_iff₀ hρ]; linarith
+  have hτκ : τ₀ ^ κ ≤ (t / ρ) ^ κ := Real.rpow_le_rpow hτ₀0.le hτρ hκ.le
+  calc |a - b| ≤ 2 * Cb * n := by
+        rw [abs_le]; constructor <;> linarith
+    _ = 2 * Cb * (τ₀ ^ κ)⁻¹ * τ₀ ^ κ * n := by field_simp
+    _ ≤ 2 * Cb * (τ₀ ^ κ)⁻¹ * (t / ρ) ^ κ * n := by gcongr
+    _ ≤ C * (t / ρ) ^ κ * n := by
+        have := Real.rpow_nonneg (hτ₀0.le.trans hτρ) κ
+        gcongr
+
+/-- The case of an infinite norm in the oscillation estimate. -/
+private theorem oscillation_top {a b C κ t ρ : ℝ} (hC : 0 < C) (hρ : 0 < ρ) (ht0 : 0 ≤ t)
+    (h0 : t = 0 → a = b) :
+    ENNReal.ofReal |a - b| ≤ ENNReal.ofReal (C * (t / ρ) ^ κ) * ∞ := by
+  rcases ht0.eq_or_lt with ht0' | ht0'
+  · rw [h0 ht0'.symm, sub_self, abs_zero, ENNReal.ofReal_zero]; exact zero_le
+  · rw [ENNReal.mul_top]
+    · exact le_top
+    · rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
+      exact mul_pos hC (Real.rpow_pos_of_pos (by positivity) _)
+
+/-- The local sup bound in the oscillation estimate (from Lemma 19(a) at the smaller radius). -/
+private theorem oscillation_hsup {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {f : ℂ → ℂ} {z : ℂ}
+    {r Cb : ℝ} (hr : 0 < r) (hρ : 0 < massRadius μ z) (hCb : 0 < Cb)
+    (hNt : eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
+      ((sigmaMeasure μ).restrict (rhoBall μ z r)) ≠ ∞)
+    (h19 : ∀ ξ : ℂ, DifferentiableOn ℂ f (rhoBall μ ξ (r / (2 + r))) →
+      ENNReal.ofReal (‖f ξ‖ * Real.exp (-φ ξ)) ≤ ENNReal.ofReal Cb *
+        eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
+          ((sigmaMeasure μ).restrict (rhoBall μ ξ (r / (2 + r)))))
+    (hf : DifferentiableOn ℂ f (rhoBall μ z r)) :
+    ∀ ξ, dist ξ z ≤ r / 2 * massRadius μ z → ‖f ξ‖ * Real.exp (-φ ξ) ≤
+      Cb * (eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
+        ((sigmaMeasure μ).restrict (rhoBall μ z r))).toReal := by
+  intro ξ hξ
+  have hsub : rhoBall μ ξ (r / (2 + r)) ⊆ rhoBall μ z r :=
+    oscillation_rhoBall_sub μ hr z ξ hρ hξ
+  have h1 := h19 ξ (hf.mono hsub)
+  have h2 : eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
+      ((sigmaMeasure μ).restrict (rhoBall μ ξ (r / (2 + r)))) ≤
+      eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
+        ((sigmaMeasure μ).restrict (rhoBall μ z r)) :=
+    eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)
+  have h3 := h1.trans (mul_le_mul_right h2 _)
+  rw [← ENNReal.ofReal_toReal hNt, ← ENNReal.ofReal_mul hCb.le,
+    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
+  exact h3
+
 /-- **Oscillation estimate** (replaces Lemma 19(b), README §2.9): for `|w - z| ≤ (r/2) ρ(z)`,
 `||f(w)| e^{-φ(w)} - |f(z)| e^{-φ(z)}| ≤ C (|w - z|/ρ(z))^κ ‖f e^{-φ}‖_{L^p(σ|D^r(z))}`,
 with `C, κ` depending only on `Cd` and `r`. -/
@@ -197,7 +378,7 @@ theorem oscillation (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
               eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
                 ((sigmaMeasure μ).restrict (rhoBall μ z r)) := by
   -- constants
-  set s'' := r / (2 + r) with hs''
+  set s'' := r / (2 + r)
   have hs''0 : 0 < s'' := by positivity
   obtain ⟨Cb, hCb, h19⟩ := lemma19a Cd s'' hs''0
   obtain ⟨C₁, hC₁, hP1⟩ := abs_localPotential_sub_le Cd
@@ -224,38 +405,16 @@ theorem oscillation (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
   have ht0 : 0 ≤ t := dist_nonneg
   -- the case `N = ∞`
   rcases eq_or_ne N ∞ with hNt | hNt
-  · rcases ht0.eq_or_lt with ht0' | ht0'
-    · have hwz : w = z := dist_eq_zero.1 ht0'.symm
-      rw [hwz, sub_self, abs_zero, ENNReal.ofReal_zero]; exact zero_le
-    · rw [hNt, ENNReal.mul_top]
-      · exact le_top
-      · rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
-        exact mul_pos (lt_of_lt_of_le hC'0 (le_max_left _ _))
-          (Real.rpow_pos_of_pos (by positivity) _)
+  · rw [hNt]
+    exact oscillation_top (lt_of_lt_of_le hC'0 (le_max_left _ _)) hρ ht0 fun h0 ↦ by
+      rw [dist_eq_zero.1 h0]
   set n := N.toReal
   -- local sup bound
-  have hsup : ∀ ξ, dist ξ z ≤ r / 2 * ρ → ‖f ξ‖ * Real.exp (-φ ξ) ≤ Cb * n := by
-    intro ξ hξ
-    have hsub : rhoBall μ ξ s'' ⊆ D := by
-      intro ζ hζ
-      have h1 : dist ζ ξ < s'' * massRadius μ ξ := hζ
-      have h2 := massRadius_le_add_dist μ ξ z
-      have h3 : s'' * massRadius μ ξ ≤ s'' * (ρ + r / 2 * ρ) := by gcongr; linarith
-      have h4 : s'' * (ρ + r / 2 * ρ) = r / 2 * ρ := by
-        rw [hs'']; field_simp
-      change dist ζ z < r * ρ
-      linarith [dist_triangle ζ ξ z]
-    have h1 := h19 φ μ hφ hd p hp f ξ (hf.mono hsub)
-    have h2 : eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
-        ((sigmaMeasure μ).restrict (rhoBall μ ξ s'')) ≤ N :=
-      eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)
-    have h3 := h1.trans (mul_le_mul_right h2 _)
-    rw [← ENNReal.ofReal_toReal hNt, ← ENNReal.ofReal_mul hCb.le,
-      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
-    exact h3
+  have hsup : ∀ ξ, dist ξ z ≤ r / 2 * ρ → ‖f ξ‖ * Real.exp (-φ ξ) ≤ Cb * n :=
+    oscillation_hsup hr hρ hCb hNt (fun ξ h ↦ h19 φ μ hφ hd p hp f ξ h) hf
   -- Lemma 13: `φ = φ(z) + Re H + v` on `D`
   obtain ⟨H, hH, hH0, hdec⟩ := lemma13_decomposition hφ r z
-  set v : ℂ → ℝ := fun ζ ↦ localPotential μ z (r * ρ) ζ - localPotential μ z (r * ρ) z with hv
+  set v : ℂ → ℝ := fun ζ ↦ localPotential μ z (r * ρ) ζ - localPotential μ z (r * ρ) z
   have hmeas : (μ (ball z (r * ρ))).toReal ≤ mr :=
     ENNReal.toReal_le_of_le_ofReal hmr0 (hbd μ hμ z r hr).2
   have hvV : ∀ ζ ∈ D, |v ζ| ≤ V := fun ζ hζ ↦ by
@@ -267,25 +426,11 @@ theorem oscillation (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
   -- the holomorphic factor
   set G : ℂ → ℂ := fun ζ ↦ f ζ * Complex.exp (-H ζ) with hGdef
   have hGd : DifferentiableOn ℂ G D := hf.mul hH.neg.cexp
-  have hGnorm : ∀ ζ ∈ D, ‖G ζ‖ * Real.exp (-φ z) = ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (v ζ) := by
-    intro ζ hζ
-    have h := hdec ζ hζ
-    simp only [hGdef, norm_mul, Complex.norm_exp, Complex.neg_re]
-    rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
-    congr 2
-    rw [hv]; simp only; linarith
-  have hGbd : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ Real.exp (φ z) * (Real.exp V * (Cb * n)) := by
-    intro ζ hζ
-    have hζD : ζ ∈ D := by change dist ζ z < r * ρ; linarith
-    have h1 := hGnorm ζ hζD
-    have h2 : Real.exp (v ζ) ≤ Real.exp V := Real.exp_le_exp.2 ((le_abs_self _).trans (hvV ζ hζD))
-    have h3 : ‖G ζ‖ * Real.exp (-φ z) ≤ Real.exp V * (Cb * n) := by
-      rw [h1, mul_comm]
-      exact mul_le_mul h2 (hsup ζ hζ) (by positivity) (Real.exp_pos _).le
-    calc ‖G ζ‖ = (‖G ζ‖ * Real.exp (-φ z)) * Real.exp (φ z) := by
-          rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-      _ ≤ (Real.exp V * (Cb * n)) * Real.exp (φ z) := by gcongr
-      _ = _ := by ring
+  have hGnorm : ∀ ζ ∈ D, ‖G ζ‖ * Real.exp (-φ z) = ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (v ζ) :=
+    fun ζ hζ ↦ oscillation_Gnorm hdec hζ
+  have hGbd : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ Real.exp (φ z) * (Real.exp V * (Cb * n)) :=
+    oscillation_Gbd (D := D) hGnorm hvV hsup fun ζ hζ ↦ by
+      change dist ζ z < r * ρ; linarith
   -- the quantity to estimate
   have hFw : ‖f w‖ * Real.exp (-φ w) = (‖G w‖ * Real.exp (-φ z)) * Real.exp (-v w) := by
     rw [hGnorm w hwD, mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
@@ -294,88 +439,31 @@ theorem oscillation (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) :
   have hzz : dist z z ≤ r / 2 * ρ := by rw [dist_self]; exact hr2'
   have hb : ‖G z‖ * Real.exp (-φ z) ≤ Cb * n := hFz ▸ hsup z hzz
   have hb0 : 0 ≤ ‖G z‖ * Real.exp (-φ z) := by positivity
+  have hn : 0 ≤ n := ENNReal.toReal_nonneg
   have hreal : |‖f w‖ * Real.exp (-φ w) - ‖f z‖ * Real.exp (-φ z)| ≤ C * (t / ρ) ^ κ * n := by
     by_cases hτ : t ≤ τ₀ * ρ
-    · -- Cauchy estimate and the mean value theorem for `G`
+    · -- near case: Cauchy estimate and the mean value theorem for `G`
       have hτ1 : τ₀ ≤ r / 4 := min_le_left _ _
       have hτ2 : τ₀ ≤ 1 / 4 := min_le_right _ _
-      have hτρ1 : τ₀ * ρ ≤ r / 4 * ρ := mul_le_mul_of_nonneg_right hτ1 hρ.le
       have hτρ2 : τ₀ * ρ ≤ 1 / 4 * ρ := mul_le_mul_of_nonneg_right hτ2 hρ.le
-      have hsρ : t / ρ ≤ 1 := by rw [div_le_one hρ]; linarith
-      have hsκ : t / ρ ≤ (t / ρ) ^ κ := by
-        calc t / ρ = (t / ρ) ^ (1 : ℝ) := (Real.rpow_one _).symm
-          _ ≤ (t / ρ) ^ κ := Real.rpow_le_rpow_of_exponent_ge' (by positivity) hsρ hκ.le hκ1
-      have hderiv : ∀ ζ ∈ closedBall z (τ₀ * ρ), ‖deriv G ζ‖ ≤
-          Real.exp (φ z) * (Real.exp V * (Cb * n)) / (r / 4 * ρ) := by
-        intro ζ hζ
-        rw [mem_closedBall] at hζ
-        have hsub : closedBall ζ (r / 4 * ρ) ⊆ D := by
-          intro u hu
-          rw [mem_closedBall] at hu
-          change dist u z < r * ρ
-          linarith [dist_triangle u ζ z]
-        refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
-          (hGd.diffContOnCl_ball hsub) fun u hu ↦ hGbd u ?_
-        rw [mem_sphere] at hu
-        linarith [dist_triangle u ζ z]
-      have hmvt := (convex_closedBall z (τ₀ * ρ)).norm_image_sub_le_of_norm_deriv_le
-        (fun ζ hζ ↦ hGd.differentiableAt (isOpen_ball.mem_nhds (by
-          rw [mem_closedBall] at hζ; change dist ζ z < r * ρ; linarith))) hderiv
-        (mem_closedBall_self (by positivity)) (by rw [mem_closedBall]; exact hτ)
-      have hmvt' : ‖G w - G z‖ ≤ Real.exp (φ z) * (Real.exp V * (Cb * n)) / (r / 4 * ρ) * t := by
-        rw [ht, dist_eq_norm]; exact hmvt
-      -- `|a - b|` with `a = |G(w)| e^{-φ(z)}`, `b = |G(z)| e^{-φ(z)}`
-      have hab : |‖G w‖ * Real.exp (-φ z) - ‖G z‖ * Real.exp (-φ z)| ≤
-          4 * Real.exp V * Cb * n * (t / ρ) / r := by
-        rw [← sub_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
-        calc |‖G w‖ - ‖G z‖| * Real.exp (-φ z) ≤ ‖G w - G z‖ * Real.exp (-φ z) := by
-              gcongr; exact abs_norm_sub_norm_le _ _
-          _ ≤ (Real.exp (φ z) * (Real.exp V * (Cb * n)) / (r / 4 * ρ) * t) *
-                Real.exp (-φ z) := by gcongr
-          _ = 4 * Real.exp V * Cb * n * (t / ρ) / r := by
-              rw [show Real.exp (φ z) = (Real.exp (-φ z))⁻¹ by rw [Real.exp_neg, inv_inv]]
-              field_simp
       have hvw : |v w| ≤ C₂ * (1 + mr) * (t / ρ) ^ κ := by
         have h1 := hP2 μ hμ z (r * ρ) z w (by linarith)
         refine h1.trans ?_
         gcongr
-      have hvwV : |v w| ≤ V := hvV w hwD
-      set a := ‖G w‖ * Real.exp (-φ z)
-      set b := ‖G z‖ * Real.exp (-φ z)
-      have hexp1 : |Real.exp (-v w) - 1| ≤ Real.exp V * |v w| := by
-        refine (abs_exp_sub_one_le_exp_abs_mul _).trans ?_
-        rw [abs_neg]
-        gcongr
-      have hexp2 : Real.exp (-v w) ≤ Real.exp V :=
-        Real.exp_le_exp.2 (by linarith [neg_abs_le (v w)])
+      have h := oscillation_near (G := G) (z := z) (w := w) (r := r) (ρ := ρ) (τ₀ := τ₀)
+        (V := V) (Cb := Cb) (n := n) (C₂ := C₂) (mr := mr) (t := t) (φz := φ z) (κ := κ)
+        (vw := v w) hr hρ hτ₀0 hτ1 hτ2 hκ hκ1 hCb hGd hGbd hb hb0 ht.symm hτ hvw
+        (hvV w hwD) hn
       rw [hFw, hFz]
-      calc |a * Real.exp (-v w) - b| = |(a - b) * Real.exp (-v w) + b * (Real.exp (-v w) - 1)| := by
-            ring_nf
-        _ ≤ |a - b| * Real.exp (-v w) + b * |Real.exp (-v w) - 1| := by
-            refine (abs_add_le _ _).trans ?_
-            rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg hb0]
-        _ ≤ (4 * Real.exp V * Cb * n * (t / ρ) / r) * Real.exp V +
-              (Cb * n) * (Real.exp V * (C₂ * (1 + mr) * (t / ρ) ^ κ)) := by
-            gcongr
-            · exact hexp1.trans (by gcongr)
-        _ = (4 * Real.exp (2 * V) * Cb / r) * (t / ρ) * n +
-              Cb * Real.exp V * (C₂ * (1 + mr)) * (t / ρ) ^ κ * n := by
-            rw [show 2 * V = V + V by ring, Real.exp_add]; ring
-        _ ≤ (4 * Real.exp (2 * V) * Cb / r) * (t / ρ) ^ κ * n +
-              Cb * Real.exp V * (C₂ * (1 + mr)) * (t / ρ) ^ κ * n := by gcongr
-        _ = C' * (t / ρ) ^ κ * n := by rw [hC']; ring
-        _ ≤ C * (t / ρ) ^ κ * n := by gcongr; exact le_max_left _ _
+      refine h.trans ?_
+      rw [← hC']
+      gcongr; exact le_max_left _ _
     · -- far case: both terms are bounded by `Cb n`
       push Not at hτ
-      have hτρ : τ₀ ≤ t / ρ := by rw [le_div_iff₀ hρ]; linarith
-      have hτκ : τ₀ ^ κ ≤ (t / ρ) ^ κ := Real.rpow_le_rpow hτ₀0.le hτρ hκ.le
       have h1 := hsup w hw
-      have h3 : 0 ≤ ‖f w‖ * Real.exp (-φ w) := by positivity
-      calc |‖f w‖ * Real.exp (-φ w) - ‖f z‖ * Real.exp (-φ z)| ≤ 2 * Cb * n := by
-            rw [abs_le]; constructor <;> linarith
-        _ = 2 * Cb * (τ₀ ^ κ)⁻¹ * τ₀ ^ κ * n := by field_simp
-        _ ≤ 2 * Cb * (τ₀ ^ κ)⁻¹ * (t / ρ) ^ κ * n := by gcongr
-        _ ≤ C * (t / ρ) ^ κ * n := by gcongr; exact le_max_right _ _
+      have h2 : 0 ≤ ‖f w‖ * Real.exp (-φ w) := by positivity
+      have h3 : ‖f z‖ * Real.exp (-φ z) ≤ Cb * n := hFz ▸ hb
+      exact oscillation_far hτ₀0 hρ hκ hCb.le hn h2 h1 (by positivity) h3 hτ (le_max_right _ _)
   rw [← ENNReal.ofReal_toReal hNt, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal hreal
 

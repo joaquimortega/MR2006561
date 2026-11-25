@@ -357,6 +357,35 @@ theorem continuousAt_kappa_far (q : ℕ) {z₀ ζ : ℂ} (hζ1 : 1 ≤ ‖ζ‖)
   · exact (Complex.continuous_re.comp ((continuous_logTaylor _).comp
       (continuous_id.div_const ζ).neg)).continuousAt
 
+/-- A smooth cut-off equal to `1` on `D̄(0, R)` and supported in `D(0, 2R)`, `0 ≤ χ ≤ 1`. -/
+private theorem exists_cutoff_two_mul {R : ℝ} (hR : 0 < R) :
+    ∃ χ : ℂ → ℝ, Continuous χ ∧ (∀ ζ, ‖ζ‖ ≤ R → χ ζ = 1) ∧ (∀ ζ, 0 ≤ χ ζ) ∧
+      (∀ ζ, χ ζ ≤ 1) ∧ HasCompactSupport χ ∧ ∀ ζ, ¬ ‖ζ‖ ≤ 2 * R → χ ζ = 0 := by
+  let c : ContDiffBump (0 : ℂ) := ⟨R, 2 * R, hR, by linarith⟩
+  refine ⟨⇑c, c.continuous, fun ζ h ↦ c.one_of_mem_closedBall (by simpa using h),
+    fun ζ ↦ c.nonneg, fun ζ ↦ c.le_one, c.hasCompactSupport, fun ζ h ↦ ?_⟩
+  have : ζ ∉ Function.support (⇑c) := by
+    rw [c.support_eq]
+    simp only [mem_ball, dist_zero_right, not_lt]
+    exact (not_le.1 h).le
+  simpa using this
+
+/-- Bound for the far part of the kernel integral in `continuous_potK`. -/
+private theorem abs_kappa_cut_le {q : ℕ} {f : ℂ → ℝ} {a B R₀ R : ℝ} {χ : ℂ → ℝ}
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hR₀ : 0 ≤ R₀) (hR1 : 1 ≤ R) (hR2 : 2 * R₀ ≤ R)
+    (hχ1 : ∀ ζ, ‖ζ‖ ≤ R → χ ζ = 1) (hχ0 : ∀ ζ, 0 ≤ χ ζ) (hχle : ∀ ζ, χ ζ ≤ 1) {z : ℂ}
+    (hz : ‖z‖ ≤ R₀) (ζ : ℂ) :
+    |kappa q z ζ * ((1 - χ ζ) * f ζ)| ≤
+      (2 * R₀) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) := by
+  by_cases hζ : ‖ζ‖ ≤ R
+  · rw [hχ1 ζ hζ, sub_self, zero_mul, mul_zero, abs_zero]
+    positivity [nonneg_of_growth hfB]
+  · rw [mul_left_comm, abs_mul, abs_of_nonneg (by linarith [hχle ζ])]
+    calc (1 - χ ζ) * |kappa q z ζ * f ζ| ≤ 1 * |kappa q z ζ * f ζ| :=
+          mul_le_mul_of_nonneg_right (by linarith [hχ0 ζ]) (abs_nonneg _)
+      _ ≤ (2 * R₀) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) := by
+          rw [one_mul]; exact abs_kappa_mul_le_far q hR₀ hfB hz (by linarith) (by linarith)
+
 theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) : Continuous (potK q f) := by
   rw [continuous_iff_continuousAt]
@@ -367,19 +396,7 @@ theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous
   have hR1 : 1 ≤ R := le_max_left _ _
   have hR2 : 2 * R₀ ≤ R := le_max_right _ _
   -- a smooth cut-off `χ = 1` on `D̄(0, R)`, supported in `D(0, 2R)`
-  let c : ContDiffBump (0 : ℂ) := ⟨R, 2 * R, by linarith, by linarith⟩
-  set χ : ℂ → ℝ := ⇑c with hχ
-  have hχc : Continuous χ := c.continuous
-  have hχ1 : ∀ ζ, ‖ζ‖ ≤ R → χ ζ = 1 := fun ζ h ↦ c.one_of_mem_closedBall (by simpa using h)
-  have hχ0 : ∀ ζ, 0 ≤ χ ζ := fun ζ ↦ c.nonneg
-  have hχle : ∀ ζ, χ ζ ≤ 1 := fun ζ ↦ c.le_one
-  have hχs : HasCompactSupport χ := c.hasCompactSupport
-  have hχsupp : ∀ ζ, ¬ ‖ζ‖ ≤ 2 * R → χ ζ = 0 := fun ζ h ↦ by
-    have : ζ ∉ Function.support χ := by
-      rw [hχ, c.support_eq]
-      simp only [mem_ball, dist_zero_right, not_lt]
-      exact (not_le.1 h).le
-    simpa using this
+  obtain ⟨χ, hχc, hχ1, hχ0, hχle, hχs, hχsupp⟩ := exists_cutoff_two_mul (by linarith : 0 < R)
   set g : ℂ → ℝ := fun ζ ↦ χ ζ * f ζ with hg
   have hgc : Continuous g := hχc.mul hf
   have hgs : HasCompactSupport g := hχs.mul_right
@@ -395,16 +412,8 @@ theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous
     by_cases hζ : ‖ζ‖ ≤ 2 * R
     · exact mul_le_mul_of_nonneg_right (abs_kappaReg_le q hz hζ) (abs_nonneg _)
     · simp [hg, hχsupp ζ hζ]
-  have hbd3 : ∀ z, ‖z‖ ≤ R₀ → ∀ ζ, |kappa q z ζ * ((1 - χ ζ) * f ζ)| ≤ G ζ := fun z hz ζ ↦ by
-    by_cases hζ : ‖ζ‖ ≤ R
-    · rw [hχ1 ζ hζ, sub_self, zero_mul, mul_zero, abs_zero]
-      positivity [nonneg_of_growth hfB]
-    · have _ := (not_le.1 hζ).le
-      rw [mul_left_comm, abs_mul, abs_of_nonneg (by linarith [hχle ζ])]
-      calc (1 - χ ζ) * |kappa q z ζ * f ζ| ≤ 1 * |kappa q z ζ * f ζ| :=
-            mul_le_mul_of_nonneg_right (by linarith [hχ0 ζ]) (abs_nonneg _)
-        _ ≤ G ζ := by
-            rw [one_mul]; exact abs_kappa_mul_le_far q hR₀ hfB hz (by linarith) (by linarith)
+  have hbd3 : ∀ z, ‖z‖ ≤ R₀ → ∀ ζ, |kappa q z ζ * ((1 - χ ζ) * f ζ)| ≤ G ζ := fun z hz ζ ↦
+    abs_kappa_cut_le hfB hR₀ hR1 hR2 hχ1 hχ0 hχle hz ζ
   have hm2 : ∀ z, AEStronglyMeasurable (fun ζ ↦ kappaReg q z ζ * g ζ) := fun z ↦
     ((measurable_kappaReg_left q z).mul hgc.measurable).aestronglyMeasurable
   have hm3 : ∀ z, AEStronglyMeasurable (fun ζ ↦ kappa q z ζ * ((1 - χ ζ) * f ζ)) := fun z ↦
@@ -433,8 +442,7 @@ theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous
     · by_cases hζ : ‖ζ‖ ≤ R
       · simp only [hχ1 ζ hζ, sub_self, zero_mul, mul_zero]
         exact continuousAt_const
-      · have _ := not_le.1 hζ
-        exact (continuousAt_kappa_far q (by linarith) (by linarith)).mul continuousAt_const
+      · exact (continuousAt_kappa_far q (by linarith) (by linarith)).mul continuousAt_const
   -- the decomposition near `z₀`
   have hdecomp : ∀ z, ‖z‖ ≤ R₀ → potK q f z = (2 * Real.pi)⁻¹ *
       (∫ ζ, g ζ * Real.log ‖z - ζ‖) + (∫ ζ, kappaReg q z ζ * g ζ) +
@@ -589,6 +597,20 @@ theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
   funext ζ
   ring
 
+/-- The tail integrals of an integrable function over `ℂ ∖ D̄(0, N)` tend to `0`. -/
+private theorem exists_closedBall_tail_lt {G : ℂ → ℝ} (hGi : Integrable G) (ε' : ℝ)
+    (hε' : 0 < ε') : ∃ N : ℕ, ∫ ζ in (closedBall (0 : ℂ) N)ᶜ, G ζ < ε' := by
+  have hmono : Monotone fun n : ℕ ↦ closedBall (0 : ℂ) n := fun m n hmn ↦
+    closedBall_subset_closedBall (Nat.cast_le.2 hmn)
+  have hlimG := tendsto_setIntegral_of_monotone (μ := volume) (f := G)
+    (fun n ↦ measurableSet_closedBall) hmono hGi.integrableOn
+  rw [iUnion_closedBall_nat, Measure.restrict_univ] at hlimG
+  obtain ⟨N, hN⟩ := (hlimG.eventually_const_lt
+    (sub_lt_self (∫ ζ, G ζ) hε')).exists
+  refine ⟨N, ?_⟩
+  have := integral_add_compl (measurableSet_closedBall (x := (0 : ℂ)) (ε := (N : ℝ))) hGi
+  linarith
+
 /-- **Continuity of `K`** (used in Lemma 24, M12): locally uniform convergence of the densities,
 with a uniform growth bound, gives locally uniform convergence of the potentials.  (The limit `f`
 is then continuous with the same growth bound, unless `l = ⊥`, where the claim is trivial.) -/
@@ -622,18 +644,7 @@ theorem tendstoLocallyUniformly_potK {ι : Type*} {l : Filter ι} {q : ℕ} {F :
   set Cf : ℝ := (2 * R₀) ^ (q + 1) * (2 * B) with hCf
   have hCf0 : 0 ≤ Cf := by positivity
   -- the tail of `G` outside a large disc
-  have htail : ∃ N : ℕ, ∫ ζ in (closedBall (0 : ℂ) N)ᶜ, G ζ < ε / (2 * (Cf + 1)) := by
-    have hmono : Monotone fun n : ℕ ↦ closedBall (0 : ℂ) n := fun m n hmn ↦
-      closedBall_subset_closedBall (Nat.cast_le.2 hmn)
-    have hlimG := tendsto_setIntegral_of_monotone (μ := volume) (f := G)
-      (fun n ↦ measurableSet_closedBall) hmono hGi.integrableOn
-    rw [iUnion_closedBall_nat, Measure.restrict_univ] at hlimG
-    obtain ⟨N, hN⟩ := (hlimG.eventually_const_lt
-      (sub_lt_self (∫ ζ, G ζ) (by positivity : 0 < ε / (2 * (Cf + 1))))).exists
-    refine ⟨N, ?_⟩
-    have := integral_add_compl (measurableSet_closedBall (x := (0 : ℂ)) (ε := (N : ℝ))) hGi
-    linarith
-  obtain ⟨N, hN⟩ := htail
+  obtain ⟨N, hN⟩ := exists_closedBall_tail_lt hGi (ε / (2 * (Cf + 1))) (by positivity)
   set R : ℝ := max N (max 1 (2 * R₀))
   have hR1 : 1 ≤ R := (le_max_left _ _).trans (le_max_right _ _)
   have hR2 : 2 * R₀ ≤ R := (le_max_right _ _).trans (le_max_right _ _)
