@@ -6,8 +6,9 @@
 literature/
 *.pdf
 
-# The corrected version of the paper is NOT committed (author's request).
-fixed/
+# Corrected paper: only its PDF is committed; sources, red-marked version and audits stay local.
+fixed/*
+!fixed/ph46_fixed.pdf
 
 # Scratch files
 scratch/

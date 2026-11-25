@@ -139,8 +139,9 @@ status:
         (ε(s) = c r s^{1−γ²}), Lemmas 45–46 (the printed uniformity in ε is false; repaired proof), the normalisation
         of the weighted spaces in the introduction, the Appendix (Lemma 47 with a decay factor; its bound of the peak
         functions misuses Lemma 2, NOTEBOOK N-168, with a Lean counterexample).
-      - 32,800 lines in MarcoMassanedaOrtega/ (56 files) plus 14,100 lines vendored from the companion projects
-        MR1949832 and MR1340337 (OrtegaCerdaMultipliers/); no sorry, no axiom, no native_decide; warning-free build.
+      - 34,900 lines in MarcoMassanedaOrtega/ (59 files) plus 14,200 lines vendored from the companion projects
+        MR1949832 and MR1340337 (OrtegaCerdaMultipliers/); no sorry, no axiom, no native_decide; warning-free build
+        with Lean/Mathlib v4.36.0 and the Mathlib standard linter set (final Tau Ceti quality pass, see README).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]

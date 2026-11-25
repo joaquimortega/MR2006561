@@ -94,3 +94,14 @@ Lake's "consider adding `module`" hint.  `@[expose]` keeps all definition bodies
 downstream, so the `rfl` bridge lemmas still hold; the remaining files are unchanged non-module
 files importing them.
 - `Doubling/Abstract.lean`: the file-level `set_option linter.unusedSectionVars false` was removed; the 27 theorems that do not use some of the section instances (`[MeasurableSpace X]`, `[OpensMeasurableSpace X]`) now carry explicit `omit … in` clauses.
+
+## Compatibility update for Lean/Mathlib v4.36.0 (2026-11-25)
+
+The files were brought to Lean/Mathlib v4.36.0 with the port made upstream: the changes of
+MR1949832 commit `be11cad` (the port, before that project's final quality pass) relative to
+`c8916e6` were applied to the copied files (by copying the ported file where the copy was
+identical to `c8916e6`, by a 3-way merge for `Doubling/Abstract.lean`, which carries the local
+changes listed above), and the port of `BerndtssonOrtegaCerda/Dbar/{Duality,Hormander}.lean` made
+in the companion project MR1655834 was merged into the two `Dbar/` files. The changes are
+mechanical (deprecation renames, elaboration-order and timeout fixes, the `apriori_identity'`
+helper split of `Dbar/Hormander.lean`); no statement changed.

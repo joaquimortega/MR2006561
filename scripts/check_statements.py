@@ -8,7 +8,8 @@ Usage: python3 scripts/check_statements.py [REF] [TARGET_DIR]
 For every `theorem`/`lemma`/`def`/`abbrev`/`structure`/`instance` in `MarcoMassanedaOrtega/**`
 present at REF, the statement (text from the keyword to the first top-level `:=`, `where` or
 `|`, whitespace-normalised, comments removed) must be identical in TARGET_DIR.  New declarations
-are allowed; removed or changed ones are reported.  Exit code 1 if anything changed.
+are allowed; a declaration moved to another file with the same statement is accepted; removed or
+changed ones are reported.  Exit code 1 if anything changed.
 """
 import pathlib, re, subprocess, sys
 
@@ -69,6 +70,13 @@ APPROVED = {
     "fockNorm_transl": "false without measurability of H; hypothesis `Measurable H` added (NOTEBOOK I-02)",
 }
 
+# Statements of the whole target tree, to recognise a declaration moved to another file (for
+# instance when a long file is split): it counts as unchanged if its statement is identical there.
+tree = {}
+for p in sorted((target / "MarcoMassanedaOrtega").rglob("*.lean")):
+    for name, st in statements(p.read_text()).items():
+        tree.setdefault(name, set()).add(st)
+
 bad = 0
 for path, old in files_at_ref():
     new_path = target / path
@@ -83,6 +91,8 @@ for path, old in files_at_ref():
                 print(f"approved change {path}: {name} ({APPROVED[name]})")
             continue
         if name not in news:
+            if st in tree.get(name, set()):
+                continue  # moved to another file, statement unchanged
             print(f"REMOVED {path}: {name}")
             bad += 1
         elif news[name] != st:

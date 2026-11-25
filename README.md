@@ -23,7 +23,8 @@ interpolating sequences of the generalized Fock spaces `F^p_φ` by Beurling-type
 - **Errata**: `NOTEBOOK.md` records 173 mistakes, gaps, clarifications and simplifications found in the source
   (among them: Lemma 4(b) is false as printed; the uniformity claimed in Lemma 45 is false; Lemma 9's ε(s); the
   normalisation of the weighted spaces in the introduction; the Appendix's bound of the peak functions misuses
-  Lemma 2, N-168, with a counterexample in Lean).
+  Lemma 2, N-168, with a counterexample in Lean). A corrected version of the paper, with these corrections
+  incorporated, is in [`fixed/ph46_fixed.pdf`](fixed/ph46_fixed.pdf).
 
 ## Layout
 
@@ -36,6 +37,7 @@ interpolating sequences of the generalized Fock spaces `F^p_φ` by Beurling-type
 | `reviews/` | independent referee reports on the blueprint (rv1–rv10) |
 | `comparator/` | main statements, comparator configuration and log |
 | `NOTEBOOK.md` | errata and simplifications found in the paper; implementation log |
+| `fixed/ph46_fixed.pdf` | the corrected paper (its TeX source, the version with the changes marked and the audits are kept locally) |
 | `formalization.yaml` | metadata ([formalization.yaml](https://github.com/mathlib-initiative/formalization.yaml) v0.4) |
 | `scripts/` | freeze check, challenge generator, blueprint sync, worktree helper, comparator sandbox wrapper, Appendix independence check |
 
@@ -53,14 +55,16 @@ Formalized with Claude (Anthropic) in Claude Code, directed by J. Ortega-Cerdà.
 
 ## Quality pass (Tau Ceti filters)
 
-Mechanical filters, all passing on the final tree: no `sorry`, `admit`, `axiom`, `native_decide`,
+Final pass (November 2026, after the port to Lean/Mathlib v4.36.0). Mechanical filters, all passing on the final tree: no `sorry`, `admit`, `axiom`, `native_decide`,
 `set_option`, `nolint` or `have _ := h` workarounds in `MarcoMassanedaOrtega/` (`grep`); axioms of
 all 13 main results: `propext`, `Classical.choice`, `Quot.sound`; `lake build` with the Mathlib
 standard linter set (`weak.linter.mathlibStandardSet`, `unusedVariables.analyzeTactics`,
-`longFile = 1500`): 0 warnings; every file has a Mathlib-style copyright header and a module
+`longFile = 1500`): 0 errors, 0 warnings, 0 infos (only the `sorry` warnings of `MMOChallenge.lean`); every file has a Mathlib-style copyright header and a module
 docstring; longest file 1435 lines; Mathlib environment linters (`#lint in MarcoMassanedaOrtega`):
-0 errors in 1427 declarations.
+0 errors in 1427 declarations; no file is longer than 1500 lines (`Local`, `NoSampInt` and
+`Translations` were split); `scripts/check_statements.py` and `scripts/check_appendix_independence.py` pass.
 
+```
 Quality pass:
 - Q1 Mathlib duplicates: checked — no project lemma restates a Mathlib lemma (the small wrappers around
   `TendstoLocallyUniformly`, `dslope`, `Real.smoothTransition` are not Mathlib statements).
@@ -76,6 +80,9 @@ Quality pass:
 - Q5 proofs: changed — every declaration over 100 lines was split into named helper lemmas (53 of them,
   up to 567 lines, e.g. `exists_approx_of_tendstoWeak_aux`, `IsMultiplierWith.norm_le_tsum`, `theorem41`);
   no declaration now exceeds 100 lines; about 180 declarations of 51–100 lines remain.
+```
 
 Not applied: Tau Ceti requires every file to be a `module`; here only `Defs.lean` is (it must be, for
-the comparator challenge).  The vendored library `OrtegaCerdaMultipliers/` was outside the pass.
+the comparator challenge). No hypothesis of a main theorem was dropped (the frozen statements are kept for
+fidelity). The vendored library `OrtegaCerdaMultipliers/` was outside the pass (a port-only copy of the
+upstream libraries, which had their own pass).
