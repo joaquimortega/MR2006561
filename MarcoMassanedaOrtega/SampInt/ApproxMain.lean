@@ -50,7 +50,7 @@ theorem approx_values_fin {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ
   set S' := seqNorm φ' p Λ' f with hS'def
   set g' : ℂ → ℝ := fun z ↦ (‖f z‖ * Real.exp (-φ' z)) ^ p.toReal with hg'
   set ũ : ℂ → ℂ := fun z ↦ f z * X z - G z with hũdef
-  set E := eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν) with hEdef
+  set E := eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν)
   have hGeq : ∀ z, G z = f z * (X z : ℂ) - ũ z := fun z ↦ by simp [hũdef]
   have hGin : ∀ z, ‖z‖ ≤ R₁ → G z = f z - ũ z := fun z hz ↦ by
     rw [hGeq, hX1 z hz]; push_cast; ring
@@ -65,12 +65,11 @@ theorem approx_values_fin {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ
       have h := (hcl z hz).1
       rw [← Real.exp_add]
       exact Real.exp_le_exp.2 (by linarith [abs_le.1 h])
-
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
   have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpt hp
-  set Sin := Λi ∩ closedBall (0 : ℂ) (R₁ / 2) with hSin
-  set Sann := Λi ∩ {a : ℂ | R₁ / 2 < ‖a‖ ∧ ‖a‖ < 6 * R₁} with hSann
-  set Sout := Λi ∩ {a : ℂ | 6 * R₁ ≤ ‖a‖} with hSout
+  set Sin := Λi ∩ closedBall (0 : ℂ) (R₁ / 2)
+  set Sann := Λi ∩ {a : ℂ | R₁ / 2 < ‖a‖ ∧ ‖a‖ < 6 * R₁}
+  set Sout := Λi ∩ {a : ℂ | 6 * R₁ ≤ ‖a‖}
   have hcover : Λi ⊆ Sin ∪ (Sann ∪ Sout) := by
     intro a ha
     by_cases h1 : ‖a‖ ≤ R₁ / 2
@@ -78,8 +77,8 @@ theorem approx_values_fin {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ
     · by_cases h2 : ‖a‖ < 6 * R₁
       · exact Or.inr (Or.inl ⟨ha, not_le.1 h1, h2⟩)
       · exact Or.inr (Or.inr ⟨ha, not_lt.1 h2⟩)
-  set Uhol := {z : ℂ | ‖z‖ < R₁ ∨ R₂ < ‖z‖} with hUhol
-  set Uann := {z : ℂ | R₁ / 8 < ‖z‖ ∧ ‖z‖ < 10 * R₁} with hUann
+  set Uhol := {z : ℂ | ‖z‖ < R₁ ∨ R₂ < ‖z‖}
+  set Uann := {z : ℂ | R₁ / 8 < ‖z‖ ∧ ‖z‖ < 10 * R₁}
   have hdisc : ∀ a w, w ∈ rhoBall ν a (δ' / 2) →
       ‖a‖ - (b₀ + ‖a‖) / 2 < ‖w‖ ∧ ‖w‖ < ‖a‖ + (b₀ + ‖a‖) / 2 := by
     intro a w hw
@@ -267,7 +266,7 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
   have hρ := tendstoLocallyUniformly_massRadius hμ hμ' hlim.density
   have hsep' := isRhoSeparatedWith_of_tendstoWeak hreg hreg' hsep hlim
   have hfc : Continuous f := hf.1.continuous
-  set δ' := min δ 1 with hδ'def
+  set δ' := min δ 1
   have hδ' : 0 < δ' := lt_min hδ one_pos
   have hδ'1 : δ' ≤ 1 := min_le_right _ _
   have hsepi : ∀ i, IsRhoSeparatedWith (densityMeasure (ws i)) δ' (Λs i) := fun i ↦
@@ -321,7 +320,7 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
   have hexpθε : Real.exp θ ≤ 1 + ε := by linarith
   clear_value θ e₀ ε MR Sr Fr
   -- the radius `r₀`: tails (`p < ∞`) or a near-maximum point (`p = ∞`)
-  obtain ⟨r₀, hr₀, htail, hpeak⟩ : ∃ r₀ : ℝ, 0 < r₀ ∧
+  obtain ⟨r₀, -, htail, hpeak⟩ : ∃ r₀ : ℝ, 0 < r₀ ∧
       (p ≠ ∞ → ∀ r' : ℝ, r₀ ≤ r' → eLpNorm (fun z ↦ f z * (Real.exp (-φ' z) : ℂ)) p
         ((sigmaMeasure (densityMeasure w')).restrict (closedBall 0 r')ᶜ) ≤ ENNReal.ofReal ε) ∧
       (p = ∞ → ∃ z₀ : ℂ, ‖z₀‖ ≤ r₀ ∧
@@ -404,7 +403,6 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
       calc A₀ * R₁ ^ (-(1 - β)) ≤ (A₀ + 1) * (e₀ / (A₀ + 1)) := by
             gcongr; linarith
         _ = e₀ := by field_simp
-    have hrp : 0 ≤ R₁ ^ (-(1 - β)) := by positivity
     calc Ccor * lam * 2 * Fr ≤ Ccor * (C₀ * (2 * Bg + 1) * R₁ ^ (-(1 - β))) * 2 * (Fr + 1) := by
           gcongr; linarith
       _ = A₀ * R₁ ^ (-(1 - β)) := by rw [hA₀]; ring
@@ -449,14 +447,14 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
   have hE3 := hlim.sets.2 R₂ (min δu 1) (lt_min hδu one_pos)
   filter_upwards [hE1, hE2, hE3] with i hi hi2 hi3
   -- the weight `(ψ, ν) = (φ_i, μ_i)`
-  set ψ := φs i with hψdef
-  set ν := densityMeasure (ws i) with hνdef
+  set ψ := φs i
+  set ν := densityMeasure (ws i)
   have hψ : IsDoublingWeight ψ ν := (hreg i).doublingWeight
   have hd : IsDoublingWith ν Cd := (hreg i).doublingWith
   have hψc : Continuous ψ := hφc i
   obtain ⟨G, hG, hũc, hũd, hEst⟩ := hcor ψ ν hψ hd f hf.1 X hXs R₁ R₂ hX1 hX0
   set ũ : ℂ → ℂ := fun z ↦ f z * X z - G z with hũdef
-  set E := eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν) with hEdef
+  set E := eLpNorm (fun z ↦ ũ z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν)
   have hK : ∀ z : ℂ, ‖z‖ ≤ 10 * R₁ → z ∈ closedBall (0 : ℂ) (10 * R₁) := fun z hz ↦ by
     rwa [mem_closedBall, dist_zero_right]
   have hρ0 : massRadius ν 0 ≤ b₀ := by
@@ -611,8 +609,6 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
   have hεSr0 := mul_nonneg hε.le hSr0
   have hεC0 := mul_nonneg hε.le hCBL.le
   have hεexp : 2 * (ε * Fr) + 5 * ε + ε * Sr + 5 * (ε * CBL) ≤ η := by
-    have e : ε * (2 * Fr + 5 + Sr + 5 * CBL) = 2 * (ε * Fr) + 5 * ε + ε * Sr + 5 * (ε * CBL) := by
-      ring
     linarith
   have hεFr : ε * Fr + ε ≤ η := by linarith
   refine ⟨G, hGmem, ?_, ?_, ?_, ?_⟩
@@ -649,7 +645,7 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
                 (by positivity)]
           _ ≤ ENNReal.ofReal (1 + ε) * (Gn + E) := by
               gcongr
-      · set B₀ := closedBall (0 : ℂ) (R₁ / 8) with hB₀def
+      · set B₀ := closedBall (0 : ℂ) (R₁ / 8)
         have hB₀ : MeasurableSet B₀ := isClosed_closedBall.measurableSet
         have hB₀R : ∀ z ∈ B₀, ‖z‖ ≤ R₁ := fun z hz ↦ by
           have := mem_closedBall.1 hz; rw [dist_zero_right] at this; linarith
@@ -698,9 +694,8 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
       _ ≤ ENNReal.ofReal (Gr + η) := by
           refine ENNReal.ofReal_le_ofReal ?_
           have e1 : ε * Gr ≤ ε * (2 * Fr + 1) := mul_le_mul_of_nonneg_left hGr' hε.le
-          have e1' : ε * (2 * Fr + 1) = 2 * (ε * Fr) + ε := by ring
+          have _ : ε * (2 * Fr + 1) = 2 * (ε * Fr) + ε := by ring
           have e2 : ε * e₀ ≤ ε * 1 := mul_le_mul_of_nonneg_left (he₀ε.trans hε1) hε.le
-          have e3 : (1 + ε) * (Gr + e₀) + ε = Gr + e₀ + ε * Gr + ε * e₀ + ε := by ring
           linarith
       _ = Gn + ENNReal.ofReal η := by rw [ENNReal.ofReal_add hGr0 hη.le, ← hGnGr]
   · -- (a)

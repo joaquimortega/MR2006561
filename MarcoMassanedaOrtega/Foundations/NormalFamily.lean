@@ -61,11 +61,11 @@ theorem tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz {ι E : Type*} [Pseudo
   intro ε hε x hx
   obtain ⟨r₁, hr₁, L, hL⟩ := hlip x hx
   obtain ⟨r₂, hr₂, hr₂U⟩ := Metric.isOpen_iff.1 hU x hx
-  set r := min r₁ r₂ with hrdef
+  set r := min r₁ r₂
   have hr : 0 < r := lt_min hr₁ hr₂
   have hbr : ball x r ⊆ U := (ball_subset_ball (min_le_right _ _)).trans hr₂U
   have hbr₁ : ball x r ⊆ ball x r₁ := ball_subset_ball (min_le_left _ _)
-  set L' := max L 0 with hL'def
+  set L' := max L 0
   have hL'0 : 0 ≤ L' := le_max_right _ _
   -- uniform Lipschitz bounds on `ball x r`, for the `F i` and for the limit `H`
   have hlipF : ∀ i, ∀ y ∈ ball x r, ∀ y' ∈ ball x r, dist (F i y) (F i y') ≤ L' * dist y y' :=

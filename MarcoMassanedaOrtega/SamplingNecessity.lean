@@ -229,9 +229,7 @@ private theorem le_dist_div_of_far {z i s : ℂ} {ρz ρi t A₀ R e : ℝ} (hρ
   rw [le_div_iff₀ hρi]
   have htri := dist_triangle s i z
   rw [dist_comm s i] at htri
-  have h1 : A₀ * (R + 1) * e * ρz < dist i s := by nlinarith
   have h2 : R * ρi ≤ A₀ * (R + 1) * e * ρz := by
-    have h3 : 0 ≤ A₀ * ρz * e := hρi.le.trans hρ
     calc R * ρi ≤ R * (A₀ * ρz * e) := mul_le_mul_of_nonneg_left hρ hR
       _ ≤ (R + 1) * (A₀ * ρz * e) := by nlinarith
       _ = A₀ * (R + 1) * e * ρz := by ring
@@ -283,7 +281,7 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
   obtain ⟨B, hB⟩ := bessel_inequality (p := 2) h₂ (by norm_num) hIsep₂
   obtain ⟨L, -, hL⟩ := hS
   -- Step 8: radius comparison.
-  obtain ⟨A₁, δ₁, η₁, hA₁, hδ₁, hδ₁1, hη₁, hcmp⟩ := massRadius_comparison Cd
+  obtain ⟨A₁, δ₁, η₁, hA₁, hδ₁, hδ₁1, -, hcmp⟩ := massRadius_comparison Cd
   obtain ⟨Ac, hAc, hAcmp⟩ := massRadius_smul_comparison Cd c hc0
   have hq0 : ∀ a b, 0 ≤ qdist ν₁ a b := fun a b ↦ div_nonneg dist_nonneg (massRadius_nonneg _ _)
   -- Step 9: the constants.
@@ -292,11 +290,11 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
   have hR'0 : 0 ≤ R' := by positivity
   set C' : ℝ := C₃₄ * 2 ^ m * (1 + R')⁻¹ with hC'
   have hC'0 : 0 ≤ C' := by positivity
-  set K : ℂ → ℂ → ℝ := fun a z ↦ C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ)) with hK
+  set K : ℂ → ℂ → ℝ := fun a z ↦ C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ))
   have hKfar : ∀ a z, R' ≤ qdist ν₁ a z →
       K a z ≤ C' * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1)) := by
     intro a z haz
-    show C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ)) ≤
+    change C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ)) ≤
       C₃₄ * 2 ^ m * (1 + R')⁻¹ * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1))
     rw [mul_assoc (C₃₄ * 2 ^ m)]
     exact mul_le_mul_of_nonneg_left (rpow_neg_le_inv_mul hR'0 haz _) (by positivity)
@@ -317,7 +315,7 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
       _ ≤ C₃₄ * Real.exp (-(c * ψ₁ a)) * (2 ^ m * (1 + dist z a / massRadius ν₁ a) ^ (-(m : ℝ))) :=
           mul_le_mul_of_nonneg_left hE (by positivity)
       _ = Real.exp (-(c * ψ₁ a)) * K a z := by
-          show _ = Real.exp (-(c * ψ₁ a)) *
+          change _ = Real.exp (-(c * ψ₁ a)) *
             (C₃₄ * 2 ^ m * (1 + dist a z / massRadius ν₁ a) ^ (-(m : ℝ)))
           rw [dist_comm a z]; ring
   have hsmall : (B : ℝ) * L * (C' * C₆) < 1 := by
@@ -365,7 +363,7 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
         Ac * A₁ * massRadius ν z * (1 + dist z i / massRadius ν z) ^ (1 - δ₁)) →
       ∀ z t, 0 ≤ t → countRho ν I z t ≤
         countRho ν S z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) := by
-    intro ν hρ hcmpν z t ht
+    intro ν hρ hcmpν z t _
     by_cases hT : (S ∩ rhoClosedBall ν z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁))).Finite
     · rw [countRho, countRho, hT.encard_eq_coe_toFinset_card]
       refine encard_le_of_forall_finset fun u hu ↦
@@ -488,8 +486,8 @@ theorem density_le_of_countRho_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDou
       countRho μ I z t ≤ countRho μ S z (t + A * (1 + t) ^ (1 - δ))) :
     lowerDensity μ I ≤ lowerDensity μ S ∧ upperDensity μ I ≤ upperDensity μ S := by
   -- Step 0: reduction to `A ≥ 0`, `δ ≤ 1/2`, and a nondecreasing loss `E`.
-  set δ' : ℝ := min δ (1 / 2) with hδ'
-  set A' : ℝ := max A 0 with hA'
+  set δ' : ℝ := min δ (1 / 2)
+  set A' : ℝ := max A 0
   have hδ'0 : 0 < δ' := lt_min hδ (by norm_num)
   have hδ'1 : δ' ≤ 1 / 2 := min_le_right _ _
   have hA'0 : 0 ≤ A' := le_max_right _ _

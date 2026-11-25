@@ -102,8 +102,8 @@ theorem eLpNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : M
     eLpNorm (fun z ↦ f z * (Real.exp (-ψ z) : ℂ)) p (sigmaMeasure ν) ≤
       ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) *
         eLpNorm (fun z ↦ f z * (Real.exp (-φ z) : ℂ)) p (sigmaMeasure μ)) := by
-  set g : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ) with hg_def
-  set g' : ℂ → ℂ := fun z ↦ f z * (Real.exp (-ψ z) : ℂ) with hg'_def
+  set g : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ)
+  set g' : ℂ → ℂ := fun z ↦ f z * (Real.exp (-ψ z) : ℂ)
   by_cases hg : AEStronglyMeasurable g (sigmaMeasure μ)
   · have hg' : AEStronglyMeasurable g' (sigmaMeasure μ) := by
       have heq : g' = fun z ↦ g z * (Real.exp (φ z - ψ z) : ℂ) := by
@@ -359,7 +359,7 @@ theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0
     (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤ ENNReal.ofReal b • μ) :
     IsDoublingWith ν (Cd * Real.toNNReal (b / a)) := by
   intro z r hr
-  rcases le_or_gt b 0 with hb | hb
+  rcases le_or_gt b 0 with hb | -
   · have h0 : ν (ball z (2 * r)) = 0 := by
       have := Measure.le_iff'.mp h₂ (ball z (2 * r))
       rwa [smul_apply, ENNReal.ofReal_eq_zero.mpr hb, zero_smul,
@@ -488,7 +488,7 @@ theorem densityWith_eq_of_sandwich {μ ν : Measure ℂ} {Cd : ℝ≥0} (hμ : I
         lowerDensity μ Λ ≤ ENNReal.ofReal (1 + η) * lowerDensityWith ν (massRadius μ) Λ) := by
     intro η hη
     obtain ⟨R₀, hR₀, hR⟩ := lemma11 Cd ε hε η hη
-    set a := ENNReal.ofReal (1 + η) with ha_def
+    set a := ENNReal.ofReal (1 + η)
     have ha0 : a ≠ 0 := (ENNReal.ofReal_pos.mpr (by linarith)).ne'
     have hat : a ≠ ∞ := ENNReal.ofReal_ne_top
     -- pointwise comparison of the quotients for `s ≥ R₀`
@@ -558,7 +558,7 @@ theorem density_smul {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure 
     (hc : 0 < c) (Λ : Set ℂ) :
     upperDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * upperDensity μ Λ ∧
       lowerDensity (ENNReal.ofReal c • μ) Λ = (ENNReal.ofReal c)⁻¹ * lowerDensity μ Λ := by
-  set c' := ENNReal.ofReal c with hc'_def
+  set c' := ENNReal.ofReal c
   have hc0 : c' ≠ 0 := (ENNReal.ofReal_pos.mpr hc).ne'
   have hct : c' ≠ ∞ := ENNReal.ofReal_ne_top
   have hi0 : c'⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr hct

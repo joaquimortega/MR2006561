@@ -57,7 +57,7 @@ theorem exists_unit_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublin
       (⋃ i, OC.rect (q i).1 (q i).2.1 (q i).2.2.1 (q i).2.2.2) = univ ∧
       ∀ i, μ (OC.rect (q i).1 (q i).2.1 (q i).2.2.1 (q i).2.2.2) = 1 ∧
         OC.IsRectLE (unitRatioBound Cd) (q i).1 (q i).2.1 (q i).2.2.1 (q i).2.2.2 := by
-  set C₀ : ℕ := ⌈(Cd : ℝ) ^ 5⌉₊ with hC₀
+  set C₀ : ℕ := ⌈(Cd : ℝ) ^ 5⌉₊
   set C_E : ℝ := (Cd : ℝ) ^ 3 with hCE
   -- the threshold `C₀`: a ratio-`3` rectangle of mass `> C₀` has middle third of mass `> 1`
   have hC5 : (Cd : ℝ≥0∞) ^ 5 ≤ (C₀ : ℝ≥0∞) := by
@@ -107,7 +107,7 @@ theorem exists_unit_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublin
     exact ⟨q, h1, h2, fun i ↦ ⟨(h3 i).1, (h3 i).2.1⟩⟩
   choose q hqdisj hqunion hqprops using hblock
   set f : (Σ j : ℕ, Fin (n j)) → Set ℂ := fun p ↦
-    OC.rect (q p.1 p.2).1 (q p.1 p.2).2.1 (q p.1 p.2).2.2.1 (q p.1 p.2).2.2.2 with hf
+    OC.rect (q p.1 p.2).1 (q p.1 p.2).2.1 (q p.1 p.2).2.2.1 (q p.1 p.2).2.2.2
   obtain ⟨e, hedisj, heunion⟩ := sigma_partition hn1
     (fun j ↦ OC.rect (B j).1 (B j).2.1 (B j).2.2.1 (B j).2.2.2) hBdisj f
     (fun j ↦ hqdisj j) (fun j ↦ hqunion j)

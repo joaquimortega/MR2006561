@@ -134,11 +134,8 @@ theorem inner_outer {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure �
     ball b.centre (1 / (2 * L) * massRadius μ b.centre) ⊆ b.toSet ∧
       b.toSet ⊆ closedBall b.centre (2 * L * massRadius μ b.centre) := by
   obtain ⟨hx, hy, hW, hH⟩ := hb
-  have hw0 : 0 < b.x₂ - b.x₁ := sub_pos.2 hx
-  have hh0 : 0 < b.y₂ - b.y₁ := sub_pos.2 hy
   set m := min (b.x₂ - b.x₁) (b.y₂ - b.y₁) with hm
   set M := max (b.x₂ - b.x₁) (b.y₂ - b.y₁) with hM
-  have hm0 : 0 < m := lt_min hw0 hh0
   have hmw : m ≤ b.x₂ - b.x₁ := min_le_left _ _
   have hmh : m ≤ b.y₂ - b.y₁ := min_le_right _ _
   have hMw : b.x₂ - b.x₁ ≤ M := le_max_left _ _
@@ -211,7 +208,7 @@ theorem theorem8 (Cd : ℝ≥0) :
   refine ⟨Partition.unitRatioBound Cd, 1 / (2 * Partition.unitRatioBound Cd),
     2 * Partition.unitRatioBound Cd, hL, by positivity, by positivity, fun μ hμ ↦ ?_⟩
   obtain ⟨q, hdisj, hcov, hq⟩ := Partition.exists_unit_partition hμ
-  set R : ℕ → Box := fun i ↦ ⟨(q i).1, (q i).2.1, (q i).2.2.1, (q i).2.2.2⟩ with hR
+  set R : ℕ → Box := fun i ↦ ⟨(q i).1, (q i).2.1, (q i).2.2.1, (q i).2.2.2⟩
   have hR1 : ∀ k, μ (R k).toSet = 1 := fun k ↦ (hq k).1
   have hRL : ∀ k, (R k).IsRatioLE (Partition.unitRatioBound Cd) := fun k ↦ (hq k).2
   have hio := fun k ↦ Box.inner_outer hμ (hRL k) (hR1 k)
@@ -239,7 +236,6 @@ theorem remark3' (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :
       ∃ R : ℕ → Box, IsQuasiSquarePartition μ μ s L a A R := by
   obtain ⟨L, a, A, hL, ha, hA, h3⟩ := remark3 Cd
   obtain ⟨A', hA', hcmp⟩ := massRadius_smul_comparison Cd s⁻¹ (inv_pos.2 hs)
-  have hA'0 : 0 < A' := by linarith
   refine ⟨L, a / A', A * A', hL, by positivity, by positivity, fun μ hμ ↦ ?_⟩
   obtain ⟨R, hR⟩ := h3 μ hμ s hs
   refine ⟨R, ⟨hR.ratio, hR.pairwise_disjoint, hR.iUnion_eq, hR.measure_eq, fun k ↦ ?_,
@@ -265,8 +261,8 @@ theorem massRadius_inv_smul_ge (Cd : ℝ≥0) :
   have hc0 : ENNReal.ofReal t⁻¹ ≠ 0 := (ENNReal.ofReal_pos.2 (inv_pos.2 ht0)).ne'
   have hμt := hμ.smul hc0 ENNReal.ofReal_ne_top
   have hρ := hμ.massRadius_pos z
-  set R' := massRadius (ENNReal.ofReal t⁻¹ • μ) z with hR'
-  set ρ := massRadius μ z with hρdef
+  set R' := massRadius (ENNReal.ofReal t⁻¹ • μ) z
+  set ρ := massRadius μ z
   have h1 : μ (ball z R') = ENNReal.ofReal t := by
     have h := hμt.measure_ball_massRadius z
     rw [smul_apply, smul_eq_mul, mul_comm] at h
@@ -363,8 +359,7 @@ theorem corollary10 (Cd : ℝ≥0) (T : ℝ) :
           rhoBall μ z (s - A * (1 + s) ^ (1 - δ)) ⊆ ⋃ k ∈ {k | S k ⊆ rhoBall μ z s}, R k := by
   obtain ⟨A₉, δ₉, hA₉, hδ₉, hδ₉1, h9⟩ := lemma9 Cd
   obtain ⟨A₁, δ₁, η₁, hA₁, -, -, hη₁, hcmp⟩ := massRadius_comparison Cd
-  set T' := max T 0 with hT'
-  have hT'0 : 0 ≤ T' := le_max_right _ _
+  set T' := max T 0
   set r₀ := 2 * T' * (A₁ * (1 + T') ^ η₁) + 1 with hr₀
   have hr₀1 : 1 ≤ r₀ := by
     have : 0 ≤ 2 * T' * (A₁ * (1 + T') ^ η₁) := by positivity

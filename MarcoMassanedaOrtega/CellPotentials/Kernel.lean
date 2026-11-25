@@ -29,7 +29,7 @@ theorem norm_pow_sub_pow_le' {a b : ℂ} (hab : ‖b‖ ≤ ‖a‖) (k : ℕ) :
   have h : ‖∑ i ∈ Finset.range k, a ^ i * b ^ (k - 1 - i)‖ ≤ k * ‖a‖ ^ (k - 1) := by
     refine (norm_sum_le _ _).trans ?_
     calc ∑ i ∈ Finset.range k, ‖a ^ i * b ^ (k - 1 - i)‖
-        ≤ ∑ i ∈ Finset.range k, ‖a‖ ^ (k - 1) := by
+        ≤ ∑ _ ∈ Finset.range k, ‖a‖ ^ (k - 1) := by
           refine Finset.sum_le_sum fun i hi ↦ ?_
           have hi' : i ≤ k - 1 := by have := Finset.mem_range.1 hi; omega
           rw [norm_mul, norm_pow, norm_pow]

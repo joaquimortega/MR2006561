@@ -196,7 +196,7 @@ theorem reverse_doubling (h : IsDoublingMeasure μ Cd) (z : ℂ) (t : ℝ) :
   rcases le_or_gt t 0 with ht | ht
   · rw [ball_eq_empty.2 ht, measure_empty, mul_zero]
     exact zero_le
-  set y : ℂ := z + ((3 * t / 2 : ℝ) : ℂ) with hy
+  set y : ℂ := z + ((3 * t / 2 : ℝ) : ℂ)
   have hzy : dist z y = 3 * t / 2 := dist_add_ofReal z (by positivity)
   have h4 : μ (ball z t) ≤ (Cd : ℝ≥0∞) ^ 3 * μ (ball y (t / 2)) := by
     have hsub : ball z t ⊆ ball y (2 ^ 3 * (t / 2)) := by
@@ -298,7 +298,7 @@ theorem strictMonoOn_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
     StrictMonoOn (fun r : ℝ ↦ μ (ball z r)) (Ioi 0) := by
   intro r hr r' _ hrr'
   rw [mem_Ioi] at hr
-  set y : ℂ := z + (((r + r') / 2 : ℝ) : ℂ) with hy
+  set y : ℂ := z + (((r + r') / 2 : ℝ) : ℂ)
   have hzy : dist z y = (r + r') / 2 := dist_add_ofReal z (by linarith)
   have hsub : ball y ((r' - r) / 2) ⊆ ball z r' := by
     intro w hw
@@ -322,7 +322,7 @@ theorem strictMonoOn_measure_ball (h : IsDoublingMeasure μ Cd) (z : ℂ) :
 /-- `μ(ℂ) = ∞`; more precisely `μ(D(z, r)) → ∞` as `r → ∞`. -/
 theorem tendsto_measure_ball_atTop (h : IsDoublingMeasure μ Cd) (z : ℂ) :
     Tendsto (fun r : ℝ ↦ μ (ball z r)) atTop (𝓝 ∞) := by
-  set q : ℝ≥0∞ := 1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹ with hq
+  set q : ℝ≥0∞ := 1 + ((Cd : ℝ≥0∞) ^ 3)⁻¹
   have hq1 : 1 < q := ENNReal.lt_add_right ENNReal.one_ne_top
     (ENNReal.inv_ne_zero.2 (ENNReal.pow_ne_top ENNReal.coe_ne_top))
   have ha0 : μ (ball z 1) ≠ 0 := (h.measure_ball_pos z one_pos).ne'
@@ -436,7 +436,7 @@ theorem measure_ball_le_rpow (Cd : ℝ≥0) :
     ∃ A s : ℝ, 1 ≤ A ∧ 0 < s ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z z' : ℂ) (r R : ℝ), 0 < r → r ≤ R → dist z z' ≤ R →
         μ (ball z' R) ≤ ENNReal.ofReal (A * (R / r) ^ s) * μ (ball z r) := by
-  set D : ℝ≥0 := max Cd 2 with hDdef
+  set D : ℝ≥0 := max Cd 2
   have hD2 : (2 : ℝ) ≤ D := by exact_mod_cast le_max_right Cd 2
   have hDpos : (0 : ℝ) < D := by linarith
   refine ⟨(D : ℝ) ^ 2, Real.logb 2 D, by nlinarith, Real.logb_pos (by norm_num) (by linarith),
@@ -445,9 +445,9 @@ theorem measure_ball_le_rpow (Cd : ℝ≥0) :
   have hμD := hμ.mono (le_max_left Cd 2 : Cd ≤ D)
   have hq1 : 1 ≤ R / r := (one_le_div hr).2 hrR
   have hqpos : 0 < R / r := by linarith
-  set L := Real.logb 2 (R / r) with hL
+  set L := Real.logb 2 (R / r)
   have hL0 : 0 ≤ L := Real.logb_nonneg (by norm_num) hq1
-  set k := ⌈L⌉₊ with hkdef
+  set k := ⌈L⌉₊
   have hk : R ≤ 2 ^ k * r := by
     have : R / r ≤ 2 ^ k := by
       calc R / r = 2 ^ L := (Real.rpow_logb (by norm_num) (by norm_num) hqpos).symm
@@ -484,7 +484,7 @@ theorem rpow_le_measure_ball (Cd : ℝ≥0) :
     ∃ A δ : ℝ, 1 ≤ A ∧ 0 < δ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
       ∀ (z z' : ℂ) (r R : ℝ), 0 < r → ball z r ⊆ ball z' R →
         ENNReal.ofReal ((R / r) ^ δ) * μ (ball z r) ≤ ENNReal.ofReal A * μ (ball z' R) := by
-  set D : ℝ≥0 := max Cd 2 with hDdef
+  set D : ℝ≥0 := max Cd 2
   have hD2 : (2 : ℝ) ≤ D := by exact_mod_cast le_max_right Cd 2
   have hDpos : (0 : ℝ) < D := by linarith
   set a : ℝ := 1 + ((D : ℝ) ^ 3)⁻¹ with ha
@@ -513,9 +513,9 @@ theorem rpow_le_measure_ball (Cd : ℝ≥0) :
       _ ≤ _ := by gcongr
   · have hq1 : 1 ≤ R / r := (one_le_div hr).2 hrR
     have hqpos : 0 < R / r := by linarith
-    set L := Real.logb 2 (R / r) with hL
+    set L := Real.logb 2 (R / r)
     have hL0 : 0 ≤ L := Real.logb_nonneg (by norm_num) hq1
-    set k := ⌊L⌋₊ with hkdef
+    set k := ⌊L⌋₊
     have hk : 2 ^ k * r ≤ R := by
       have : (2 : ℝ) ^ k ≤ R / r := by
         calc (2 : ℝ) ^ k = 2 ^ (k : ℝ) := (Real.rpow_natCast 2 k).symm
@@ -571,7 +571,6 @@ private theorem rpow_le_measure_ball_real (Cd : ℝ≥0) :
   obtain ⟨A, δ, hA, hδ, h⟩ := rpow_le_measure_ball Cd
   refine ⟨A, δ, hA, hδ, fun μ hμ z z' r R hr hsub ↦ ?_⟩
   have hR : 0 < R := by have := mem_ball.1 (hsub (mem_ball_self hr)); exact (dist_nonneg).trans_lt this
-  have hq : 0 ≤ R / r := div_nonneg hR.le hr.le
   have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (hμ.measure_ball_lt_top z' R).ne) (h μ hμ z z' r R hr hsub)
   rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
@@ -587,7 +586,7 @@ theorem lemma1 (Cd : ℝ≥0) :
           r / r' ≤ A * ((μ (ball z r)).toReal / (μ (ball z' r')).toReal) ^ (1 / γ) := by
   obtain ⟨Au, s, hAu, hs, hup⟩ := measure_ball_le_rpow_real Cd
   obtain ⟨Al, δ, hAl, hδ, hlow⟩ := rpow_le_measure_ball_real Cd
-  set γ : ℝ := min 1 (min (1 / s) δ) with hγdef
+  set γ : ℝ := min 1 (min (1 / s) δ)
   have hγ : 0 < γ := lt_min one_pos (lt_min (by positivity) hδ)
   have hγ1 : γ ≤ 1 := min_le_left _ _
   have hγs : γ ≤ 1 / s := (min_le_right _ _).trans (min_le_left _ _)
@@ -606,8 +605,8 @@ theorem lemma1 (Cd : ℝ≥0) :
     have := dist_triangle z' w₀ z
     rw [dist_comm z' w₀] at this
     linarith
-  set a := (μ (ball z r)).toReal with ha
-  set a' := (μ (ball z' r')).toReal with ha'
+  set a := (μ (ball z r)).toReal
+  set a' := (μ (ball z' r')).toReal
   have ha0 : 0 < a := hμ.toReal_measure_ball_pos z hr
   have ha'0 : 0 < a' := hμ.toReal_measure_ball_pos z' hr'
   set Q := a / a' with hQ
@@ -680,8 +679,8 @@ theorem measure_rhoBall_bounds (Cd : ℝ≥0) :
         ENNReal.ofReal (A⁻¹ * min (r ^ γ) (r ^ (1 / γ))) ≤ μ (rhoBall μ z r) ∧
           μ (rhoBall μ z r) ≤ ENNReal.ofReal (A * max (r ^ γ) (r ^ (1 / γ))) := by
   obtain ⟨Au, s, hAu, hs, hup⟩ := measure_ball_le_rpow_real Cd
-  obtain ⟨Al, δ, hAl, hδ, hlow⟩ := rpow_le_measure_ball_real Cd
-  set γ : ℝ := min 1 (min (1 / s) δ) with hγdef
+  obtain ⟨Al, δ, -, hδ, hlow⟩ := rpow_le_measure_ball_real Cd
+  set γ : ℝ := min 1 (min (1 / s) δ)
   have hγ : 0 < γ := lt_min one_pos (lt_min (by positivity) hδ)
   have hγ1 : γ ≤ 1 := min_le_left _ _
   have hγs : γ ≤ 1 / s := (min_le_right _ _).trans (min_le_left _ _)
@@ -689,7 +688,7 @@ theorem measure_rhoBall_bounds (Cd : ℝ≥0) :
   have hsγ : s ≤ 1 / γ := by
     rw [le_one_div hs hγ]
     exact hγs
-  set A := max Au Al with hA
+  set A := max Au Al
   have hA1 : 1 ≤ A := hAu.trans (le_max_left _ _)
   refine ⟨γ, A, hγ, hγ1, by linarith, ?_⟩
   intro μ hμ z r hr
@@ -697,7 +696,7 @@ theorem measure_rhoBall_bounds (Cd : ℝ≥0) :
   have hρ1 := hμ.toReal_measure_ball_massRadius z
   have hfin := (hμ.measure_ball_lt_top z (r * massRadius μ z)).ne
   rw [rhoBall]
-  set m := (μ (ball z (r * massRadius μ z))).toReal with hm
+  set m := (μ (ball z (r * massRadius μ z))).toReal
   have hm0 : 0 < m := hμ.toReal_measure_ball_pos z (by positivity)
   -- it suffices to prove the bounds for `m`
   suffices H : A⁻¹ * min (r ^ γ) (r ^ (1 / γ)) ≤ m ∧ m ≤ A * max (r ^ γ) (r ^ (1 / γ)) by
@@ -769,14 +768,14 @@ private theorem massRadius_le_core (Cd : ℝ≥0) :
   obtain ⟨Al, δ₀, hAl, hδ₀, hlow⟩ := rpow_le_measure_ball_real Cd
   set K : ℝ := Al * Au with hK
   have hK1 : 1 ≤ K := one_le_mul_of_one_le_of_one_le hAl hAu
-  set δ : ℝ := min (δ₀ / s) (1 / 2) with hδdef
+  set δ : ℝ := min (δ₀ / s) (1 / 2)
   have hδ : 0 < δ := lt_min (by positivity) (by norm_num)
   have hδ2 : δ ≤ 1 / 2 := min_le_right _ _
   have hδs : δ ≤ δ₀ / s := min_le_left _ _
   have hK1s : 1 ≤ K ^ (1 / s) := Real.one_le_rpow hK1 (by positivity)
   refine ⟨2 * K ^ (1 / s), δ, by linarith, hδ, hδ2, ?_⟩
   intro μ hμ z ζ hd
-  set d := dist z ζ with hddef
+  set d := dist z ζ
   set ρz := massRadius μ z
   set ρζ := massRadius μ ζ
   have hρζ : 0 < ρζ := hμ.massRadius_pos ζ
@@ -879,7 +878,7 @@ theorem massRadius_comparison (Cd : ℝ≥0) :
     calc A₂ = A₂ ^ (1 : ℝ) := (Real.rpow_one A₂).symm
       _ ≤ A₂ ^ (1 / δ) :=
           Real.rpow_le_rpow_of_exponent_le hA₂ (by rw [le_div_iff₀ hδ]; linarith)
-  set A : ℝ := max 2 (A₂ ^ (1 / δ)) with hAdef
+  set A : ℝ := max 2 (A₂ ^ (1 / δ))
   have h2A : 2 ≤ A := le_max_left _ _
   have hA₂A : A₂ ^ (1 / δ) ≤ A := le_max_right _ _
   refine ⟨A, δ, η, by linarith, hδ, hδ1, hη, ?_⟩
@@ -889,7 +888,7 @@ theorem massRadius_comparison (Cd : ℝ≥0) :
   set ρζ := massRadius μ ζ
   have hρz : 0 < ρz := hμ.massRadius_pos z
   have hρζ : 0 < ρζ := hμ.massRadius_pos ζ
-  set t := qdist μ z ζ with htdef
+  set t := qdist μ z ζ
   have ht : t = d / ρz := rfl
   have ht0 : 0 ≤ t := div_nonneg dist_nonneg hρz.le
   have hp1 : 1 ≤ (1 + t) ^ (1 - δ) := Real.one_le_rpow (by linarith) (by linarith)
@@ -956,7 +955,7 @@ theorem corollary3 (Cd : ℝ≥0) :
         A⁻¹ * r ^ (-γ) ≤ massRadius μ z / massRadius μ ζ ∧
           massRadius μ z / massRadius μ ζ ≤ A * r ^ γ := by
   obtain ⟨A, δ, η, hA, hδ, hδ1, hη, hcomp⟩ := massRadius_comparison Cd
-  set γ : ℝ := max η (1 - δ) with hγdef
+  set γ : ℝ := max η (1 - δ)
   have hγ : 0 < γ := hη.trans_le (le_max_left _ _)
   have h2γ : 1 ≤ (2 : ℝ) ^ γ := Real.one_le_rpow (by norm_num) hγ.le
   refine ⟨A * 2 ^ γ, γ, one_le_mul_of_one_le_of_one_le hA h2γ, hγ, ?_⟩
@@ -977,7 +976,6 @@ theorem corollary3 (Cd : ℝ≥0) :
   have hb2 : (1 + qdist μ z ζ) ^ η ≤ (2 * r) ^ γ :=
     calc (1 + qdist μ z ζ) ^ η ≤ (2 * r) ^ η := Real.rpow_le_rpow (by linarith) h1t hη.le
       _ ≤ (2 * r) ^ γ := Real.rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)
-  have hrγ : 0 < r ^ γ := Real.rpow_pos_of_pos (by linarith) _
   constructor
   · -- `ρ(ζ) ≤ A 2^γ r^γ ρ(z)`
     have h1 : massRadius μ ζ ≤ A * 2 ^ γ * r ^ γ * massRadius μ z := by
@@ -985,7 +983,6 @@ theorem corollary3 (Cd : ℝ≥0) :
         _ ≤ A * massRadius μ z * (2 * r) ^ γ := by gcongr
         _ = A * 2 ^ γ * r ^ γ * massRadius μ z := by rw [h2r]; ring
     rw [le_div_iff₀ hρζ, Real.rpow_neg (by linarith)]
-    have hpos : 0 < A * 2 ^ γ := by positivity
     calc (A * 2 ^ γ)⁻¹ * (r ^ γ)⁻¹ * massRadius μ ζ
         ≤ (A * 2 ^ γ)⁻¹ * (r ^ γ)⁻¹ * (A * 2 ^ γ * r ^ γ * massRadius μ z) := by gcongr
       _ = massRadius μ z := by field_simp
@@ -1000,7 +997,7 @@ theorem corollary3 (Cd : ℝ≥0) :
 theorem qdist_triangle (Cd : ℝ≥0) :
     ∃ A : ℝ, 1 ≤ A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z w ζ : ℂ,
       1 + qdist μ z ζ ≤ A * (1 + qdist μ z w) * (1 + qdist μ w ζ) := by
-  obtain ⟨A, δ, η, hA, hδ, hδ1, hη, hcomp⟩ := massRadius_comparison Cd
+  obtain ⟨A, δ, η, hA, hδ, hδ1, -, hcomp⟩ := massRadius_comparison Cd
   refine ⟨A, hA, fun μ hμ z w ζ ↦ ?_⟩
   have hρz : 0 < massRadius μ z := hμ.massRadius_pos z
   have hρw : 0 < massRadius μ w := hμ.massRadius_pos w
@@ -1035,13 +1032,13 @@ theorem remark1_five {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingMeasure μ
     ∃ C₀ η β : ℝ, 0 < C₀ ∧ 0 < η ∧ 0 < β ∧ β < 1 ∧ ∀ z : ℂ, 1 < ‖z‖ →
       C₀⁻¹ * ‖z‖ ^ (-η) ≤ massRadius μ z ∧ massRadius μ z ≤ C₀ * ‖z‖ ^ β := by
   obtain ⟨A, δ, η, hA, hδ, hδ1, hη, hcomp⟩ := massRadius_comparison Cd
-  set ρ0 := massRadius μ 0 with hρ0def
+  set ρ0 := massRadius μ 0
   have hρ0 : 0 < ρ0 := h.massRadius_pos 0
   set B : ℝ := 1 + 1 / ρ0 with hB
   have hB1 : 1 ≤ B := by
     have : 0 < 1 / ρ0 := by positivity
     linarith
-  set C₀ : ℝ := max (A * ρ0 * B ^ (1 - δ)) (A * B ^ η / ρ0) with hC₀
+  set C₀ : ℝ := max (A * ρ0 * B ^ (1 - δ)) (A * B ^ η / ρ0)
   have hC₀pos : 0 < C₀ := lt_max_of_lt_left (by positivity)
   refine ⟨C₀, η, 1 - δ, hC₀pos, hη, by linarith, by linarith, fun z hz ↦ ?_⟩
   have hz0 : 0 < ‖z‖ := by linarith
@@ -1060,7 +1057,6 @@ theorem remark1_five {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoublingMeasure μ
             mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) h1t hη.le)
               (mul_nonneg (by linarith) (massRadius_nonneg μ z))
         _ = _ := by rw [hBz]
-    have hzη : 0 < ‖z‖ ^ η := Real.rpow_pos_of_pos hz0 _
     have hC₀ge : A * B ^ η / ρ0 ≤ C₀ := le_max_right _ _
     rw [Real.rpow_neg hz0.le]
     calc C₀⁻¹ * (‖z‖ ^ η)⁻¹ ≤ (A * B ^ η / ρ0)⁻¹ * (‖z‖ ^ η)⁻¹ := by
@@ -1087,7 +1083,7 @@ theorem massRadius_smul_comparison (Cd : ℝ≥0) (c : ℝ) (hc : 0 < c) :
       A⁻¹ * massRadius μ z ≤ massRadius (ENNReal.ofReal c • μ) z ∧
         massRadius (ENNReal.ofReal c • μ) z ≤ A * massRadius μ z := by
   obtain ⟨Al, δ, hAl, hδ, hlow⟩ := rpow_le_measure_ball_real Cd
-  set M : ℝ := max c c⁻¹ with hM
+  set M : ℝ := max c c⁻¹
   have hM1 : 1 ≤ M := by
     rcases le_or_gt 1 c with h1 | h1
     · exact h1.trans (le_max_left _ _)

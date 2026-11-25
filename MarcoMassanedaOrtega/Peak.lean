@@ -78,12 +78,11 @@ private theorem peak_geom (Cd : ℝ≥0) (R δ r : ℝ) (m : ℕ) (hR : 0 < R) (
       ∀ S : Finset ℂ, S.card = m → (∀ σ ∈ S, σ ∈ Z ∧ dist σ η ≤ r * massRadius ν η) →
       ∀ z, infDist z Z * massRadius ν η ^ m * (1 + dist z η / massRadius ν η) ^ m ≤
         K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖ := by
-  obtain ⟨A₃, γ, hA₃, hγ, hc3⟩ := corollary3 Cd
-  set B := 2 * r + 1 with hB_def
-  set Λr := A₃ * max r 1 ^ γ with hΛr_def
-  set ΛB := A₃ * max B 1 ^ γ with hΛB_def
+  obtain ⟨A₃, γ, hA₃, -, hc3⟩ := corollary3 Cd
+  set B := 2 * r + 1
+  set Λr := A₃ * max r 1 ^ γ
+  set ΛB := A₃ * max B 1 ^ γ
   have hΛr : 0 < Λr := by positivity
-  have hΛB : 0 < ΛB := by positivity
   set τ := δ / (2 * Λr) with hτ_def
   have hτ : 0 < τ := by positivity
   set K := R * 4 ^ m + ΛB * (1 + B) ^ m / τ ^ (m - 1) with hK_def
@@ -92,16 +91,14 @@ private theorem peak_geom (Cd : ℝ≥0) (R δ r : ℝ) (m : ℕ) (hR : 0 < R) (
   refine ⟨K, by positivity, ?_⟩
   intro ν hν Z η hsep hdense S hS hSZ z
   have hρ := hν.massRadius_pos
-  set s := massRadius ν η with hs_def
+  set s := massRadius ν η
   have hs := hρ η
   have hρz := hρ z
-  have hd0 : 0 ≤ infDist z Z := infDist_nonneg
   have hdR : infDist z Z ≤ R * massRadius ν z := by
     obtain ⟨w, hw, hwd⟩ := hdense z
     exact (infDist_le_dist_of_mem hw).trans hwd
   have hPi0 : 0 ≤ ∏ σ ∈ S, ‖z - σ‖ := Finset.prod_nonneg fun _ _ ↦ norm_nonneg _
-  set q := dist z η / s with hq_def
-  have hq0 : 0 ≤ q := div_nonneg dist_nonneg hs.le
+  set q := dist z η / s
   have hsq : s * q = dist z η := mul_div_cancel₀ _ hs.ne'
   have hs' : s ≠ 0 := hs.ne'
   by_cases hfar : B ≤ q
@@ -193,10 +190,10 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
     by positivity, by positivity, ?_⟩
   intro ψ ν hν hψ h hh η hη hsep S hS hSZ
   have hρ := hν.massRadius_pos
-  set s := massRadius ν η with hs_def
+  set s := massRadius ν η
   have hs : 0 < s := hρ η
   have hs' : s ≠ 0 := hs.ne'
-  set Z := {w | h w = 0} with hZ_def
+  set Z := {w | h w = 0}
   have hZη : ∀ σ ∈ Z, δ * s ≤ dist σ η := fun σ hσ ↦ by
     have hne : σ ≠ η := fun e ↦ hη (e ▸ hσ)
     exact (mul_le_mul_of_nonneg_left (le_max_right _ _) hδ.le).trans
@@ -226,7 +223,6 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
     exact (infDist_le_dist_of_mem (show w ∈ Z from hw)).trans hwd
   have hQη : Q η ≠ 0 := fun h0 ↦ hη (by rw [hQ η, h0, mul_zero])
   have hQη0 : 0 < ‖Q η‖ := norm_pos_iff.2 hQη
-  have heη := Real.exp_pos (ψ η)
   have hQη_ge : C⁻¹ * Real.exp (ψ η) * δ / (r * s) ^ m ≤ ‖Q η‖ := by
     have h1 := hh.le_norm η
     rw [hnormh η] at h1
@@ -255,7 +251,6 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
       have hPiz : 0 < ∏ σ ∈ S, ‖z - σ‖ := Finset.prod_pos fun σ hσ ↦
         norm_pos_iff.2 (sub_ne_zero.2 fun e ↦ hz (e ▸ hσ))
       have hρz := hρ z
-      have hez := Real.exp_pos (ψ z)
       have hQz : ‖Q z‖ * (1 + dist z η / s) ^ m * s ^ m ≤ C * Real.exp (ψ z) * K := by
         have h2 := hh.norm_le z
         rw [hnormh z] at h2
@@ -309,11 +304,6 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
       have h2 := (hSZ σ hσ).2
       rw [dist_comm η σ] at h1
       linarith
-    have hPiz : 0 < ∏ σ ∈ S, ‖z - σ‖ := Finset.prod_pos fun σ hσ ↦ by
-      have := hzZ σ (hSZ σ hσ).1
-      rw [← dist_eq_norm]
-      have : 0 < δ / 2 * s := by positivity
-      linarith
     have hhz : C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2)) ≤ ‖h z‖ := by
       calc C⁻¹ * Real.exp (ψ z) * ((δ / 2) / (1 + δ / 2))
           = C⁻¹ * (Real.exp (ψ z) * (δ / 2 * s / ((1 + δ / 2) * s))) := by
@@ -329,7 +319,7 @@ private theorem peak_of_multiplier (Cd : ℝ≥0) (C R δ r : ℝ) (m : ℕ) (hC
         _ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖ := hnormh z
         _ ≤ ((δ / 2 + r) * s) ^ m * ‖Q z‖ := mul_le_mul_of_nonneg_right hPiz_le (norm_nonneg _)
         _ = ‖Q z‖ * ((δ / 2 + r) * s) ^ m := mul_comm _ _
-    show _ ≤ ‖Q z / Q η‖
+    change _ ≤ ‖Q z / Q η‖
     rw [norm_div, le_div_iff₀ hQη0, Real.exp_sub]
     calc C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
           (Real.exp (ψ z) / Real.exp (ψ η)) * ‖Q η‖
@@ -359,7 +349,6 @@ theorem theorem18_strong (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
   obtain ⟨Ch, Rh, δh, C₁, κ, hCh, hRh, hδh, -, -, hκ1, H⟩ := theorem17_strong Cd 1 one_pos
   obtain ⟨rm, hrm, hcnt⟩ := exists_countRho_ge Cd C₁ κ hκ1 m
   obtain ⟨K₁, K₂, hK₁, hK₂, hpeak⟩ := peak_of_multiplier Cd Ch Rh δh rm m hCh hRh hδh hrm
-  have hAε0 : 0 < Aε := by linarith
   refine ⟨K₁ * Aε ^ m, K₂, δh / (2 * Aε), by positivity, hK₂, by positivity, ?_⟩
   intro φ μ hφ hd η
   have hμ := hφ.isDoublingMeasure hd
@@ -429,7 +418,7 @@ theorem theorem18 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
   refine ⟨2 * C, fun η ↦ ?_⟩
   obtain ⟨P, hPd, hPη, hP, -⟩ := H φ μ hφ hd η
   refine ⟨P, hPd, hPη, fun z ↦ (hP z).trans ?_⟩
-  set q := dist z η / massRadius μ η with hq_def
+  set q := dist z η / massRadius μ η
   have hq : 0 ≤ q := div_nonneg dist_nonneg (massRadius_nonneg μ η)
   have hm : 1 + q ^ m ≤ 2 * (1 + q) ^ m := by
     rcases Nat.eq_zero_or_pos m with rfl | hm
@@ -438,7 +427,6 @@ theorem theorem18 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
       rw [one_pow] at h1
       have h2 : 1 ≤ (1 + q) ^ m := one_le_pow₀ (by linarith)
       linarith
-  have he := Real.exp_pos (ε * (φ z - φ η))
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   calc C * Real.exp (ε * (φ z - φ η)) * (1 + q ^ m)
       ≤ C * Real.exp (ε * (φ z - φ η)) * (2 * (1 + q) ^ m) := by gcongr
@@ -453,11 +441,11 @@ theorem remark6_uniform (Cd : ℝ≥0) :
           ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal C * fockNorm φ μ p f) ∧
         ∃ f : ℂ → ℂ, MemFock φ μ p f ∧ fockNorm φ μ p f ≤ 1 ∧ C⁻¹ * Real.exp (φ z) ≤ ‖f z‖ := by
   obtain ⟨m₀, -, hσ⟩ := lemma5b_sigma Cd
-  set M := ⌈m₀⌉₊ with hM_def
+  set M := ⌈m₀⌉₊
   obtain ⟨Cσ, -, hσM⟩ := hσ (M : ℝ) (Nat.le_ceil m₀)
   obtain ⟨CP, cP, rP, hCP, -, -, HP⟩ := theorem18_strong Cd 1 one_pos M
   obtain ⟨C₀, hC₀, H₀⟩ := norm_le_fockNorm Cd
-  set Cσ' := max 1 Cσ with hCσ'_def
+  set Cσ' := max 1 Cσ
   have hCσ' : 1 ≤ Cσ' := le_max_left _ _
   set c₀ := (CP * Cσ')⁻¹ with hc₀_def
   have hc₀ : 0 < c₀ := by positivity

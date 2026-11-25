@@ -29,7 +29,7 @@ theorem tsum_rpow_add_le {α : Type*} (f g : α → ℝ≥0∞) {p : ℝ} (hp : 
     (∑' i, (f i + g i) ^ p) ^ (1 / p) ≤
       (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p) := by
   have hp0 : 0 < p := by linarith
-  set A := (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p) with hA
+  set A := (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p)
   have h : ∑' i, (f i + g i) ^ p ≤ A ^ p := by
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun s ↦ ?_
@@ -78,7 +78,6 @@ theorem sq_le_of_abs_sub_le {r s c θ : ℝ} (hc : 0 < c) (hcr : c ≤ r) (hθ :
   have hcθ : c * θ ≤ r * θ := by nlinarith
   have hs1 : r * (1 - θ / 4) ≤ s := by nlinarith
   have hs2 : s ≤ r * (1 + θ / 4) := by nlinarith
-  have hr0 : 0 < r := by linarith
   have hs0 : 0 ≤ r * (1 - θ / 4) := by nlinarith
   constructor
   · have e1 : (r * (1 - θ / 4)) ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ hs0 hs1 2
@@ -175,7 +174,6 @@ theorem exists_massRadius_le_rpow {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDou
     ∃ B β : ℝ, 0 < B ∧ 0 < β ∧ β < 1 ∧ ∀ R : ℝ, 1 ≤ R → ∀ z : ℂ, ‖z‖ ≤ R →
       massRadius μ z ≤ B * R ^ β := by
   obtain ⟨C₀, η, β, hC₀, -, hβ, hβ1, h⟩ := remark1_five hμ
-  have hρ0 := hμ.massRadius_pos 0
   refine ⟨max C₀ (massRadius μ 0 + 1), β, by positivity, hβ, hβ1, fun R hR z hz ↦ ?_⟩
   have hRβ : 1 ≤ R ^ β := Real.one_le_rpow hR hβ.le
   rcases le_or_gt ‖z‖ 1 with hz1 | hz1
@@ -207,7 +205,7 @@ theorem exists_tail_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (h
   have hνfin : ν univ ≠ ∞ := by
     rw [hν, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
     exact hfin.ne
-  set s : ℕ → Set ℂ := fun n ↦ (closedBall (0 : ℂ) n)ᶜ with hs
+  set s : ℕ → Set ℂ := fun n ↦ (closedBall (0 : ℂ) n)ᶜ
   have hanti : Antitone s := fun m n hmn ↦
     compl_subset_compl.2 (closedBall_subset_closedBall (by exact_mod_cast hmn))
   have hinter : ⋂ n, s n = ∅ := by

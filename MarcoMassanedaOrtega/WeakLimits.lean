@@ -129,7 +129,7 @@ theorem definition6_iff (Λs : ι → Set ℂ) (l : Filter ι) (Λ' : Set ℂ) :
       · exact ⟨y, hyΛ, by linarith⟩
       · rw [frontier_closedBall', mem_sphere] at hy
         linarith
-    · set R' := max R 0 with hR'
+    · set R' := max R 0
       have hT := (Metric.tendsto_nhds.1 (h _ (isCompact_closedBall (0 : ℂ) (R' + 1))))
         (min ε 1) (lt_min hε one_pos)
       filter_upwards [hT] with i hi a ha haR
@@ -228,7 +228,6 @@ theorem exists_subseq_tendstoCompactwise (Λs : ℕ → Set ℂ) :
     choose a ha haR hfar using hP
     obtain ⟨b, -, χ, hχ, hab⟩ := (isCompact_closedBall (0 : ℂ) R).tendsto_subseq
       (x := a) fun j ↦ mem_closedBall_zero_iff.2 (haR j)
-    have hmono : StrictMono (ns ∘ ψ ∘ χ) := hns.comp (hψ.comp hχ)
     have t1 : Tendsto (fun j ↦ d (ns (ψ (χ j))) b) atTop (𝓝 (D b)) :=
       TendstoLocallyUniformly.tendsto_apply
         (TendstoLocallyUniformly.reindex hT (hψ.comp hχ).tendsto_atTop) b
@@ -553,7 +552,7 @@ private theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ �
     (z : ℂ) :
     Tendsto (fun i ↦ massRadius (densityMeasure (ws i)) z) l
       (𝓝 (massRadius (densityMeasure w') z)) := by
-  set ρ' := massRadius (densityMeasure w') z with hρ'def
+  set ρ' := massRadius (densityMeasure w') z
   have hρ' : 0 < ρ' := hd'.massRadius_pos z
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -597,8 +596,7 @@ private theorem tendsto_integral_mul_of_tendstoLocallyUniformly {F : ι → ℂ 
     Tendsto (fun i ↦ ∫ z, F i z * g z) l (𝓝 (∫ z, f z * g z)) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
-  set I := ∫ z, |g z| with hI
-  have hI0 : 0 ≤ I := integral_nonneg fun z ↦ abs_nonneg _
+  set I := ∫ z, |g z|
   set θ := ε / (I + 1) with hθ
   have hθ0 : 0 < θ := by positivity
   have hU := Metric.tendstoUniformlyOn_iff.1
@@ -646,7 +644,6 @@ theorem isRegularWeight_of_tendsto {φs ws : ι → ℂ → ℝ} {φ' w' : ℂ �
     IsRegularWeight φ' w' Cd K := by
   obtain ⟨i₀⟩ := nonempty_of_neBot l
   have hK1 : 1 ≤ K := (hreg i₀).one_le
-  have hK : 0 < K := by linarith
   have hd : ∀ i, IsDoublingMeasure (densityMeasure (ws i)) Cd := fun i ↦
     (hreg i).doublingWeight.isDoublingMeasure (hreg i).doublingWith
   have hwc : Continuous w' := hw.continuous (Frequently.of_forall fun i ↦ (hreg i).continuous)
@@ -710,7 +707,7 @@ theorem isRegularWeight_of_tendsto {φs ws : ι → ℂ → ℝ} {φ' w' : ℂ �
   · have hρz := hd'.massRadius_pos z
     exact le_of_tendsto_of_tendsto' (hpt z)
       (tendsto_const_nhds.div ((hρ z).pow 2) (by positivity)) fun i ↦ (hreg i).density_le z
-  · set ρ' := massRadius (densityMeasure w') z with hρ'
+  · set ρ' := massRadius (densityMeasure w') z
     have hρz : 0 < ρ' := hd'.massRadius_pos z
     have hclosed : IsClosed {ζ | |w' z - w' ζ| ≤ K * dist z ζ / ρ' ^ 3} :=
       isClosed_le (continuous_const.sub hwc).abs
@@ -738,7 +735,7 @@ theorem isRhoSeparatedWith_of_tendstoWeak {Λs : ι → Set ℂ} {φs ws : ι �
     (h : TendstoWeak Λs φs ws l Λ' φ' w') :
     IsRhoSeparatedWith (densityMeasure w') δ Λ' := by
   intro z hz z' hz' hzz'
-  set ρ' := massRadius (densityMeasure w') with hρ'
+  set ρ' := massRadius (densityMeasure w')
   have hmax0 : 0 ≤ max (ρ' z) (ρ' z') := (massRadius_nonneg _ _).trans (le_max_left _ _)
   rcases le_or_gt δ 0 with hδ | hδ
   · exact (mul_nonpos_of_nonpos_of_nonneg hδ hmax0).trans dist_nonneg
@@ -748,7 +745,7 @@ theorem isRhoSeparatedWith_of_tendstoWeak {Λs : ι → Set ℂ} {φs ws : ι �
   have hρ := tendstoLocallyUniformly_iff_forall_isCompact.1
     (tendstoLocallyUniformly_massRadius hd hd' h.density)
   have hlip := hd'.lipschitzWith_massRadius
-  set D := dist z z' with hDdef
+  set D := dist z z'
   have hD : 0 < D := dist_pos.2 hzz'
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   set θ := min (min 1 (D / 4)) (ε / (2 + 2 * δ)) with hθdef
@@ -783,7 +780,6 @@ theorem isRhoSeparatedWith_of_tendstoWeak {Λs : ι → Set ℂ} {φs ws : ι �
     rw [Real.dist_eq] at e1
     linarith [abs_lt.1 e1, abs_le.1 e2]
   set m := max (massRadius (densityMeasure (ws i)) a) (massRadius (densityMeasure (ws i)) a')
-    with hm
   have hm1 : massRadius (densityMeasure (ws i)) a ≤ m := le_max_left _ _
   have hm2 : massRadius (densityMeasure (ws i)) a' ≤ m := le_max_right _ _
   have h3 : max (ρ' z) (ρ' z') ≤ m + 2 * θ := max_le (by linarith) (by linarith)
@@ -840,10 +836,10 @@ theorem exists_subseq_tendsto_of_isRegularWeight (Cd : ℝ≥0) (K a b : ℝ) (h
             (mul_nonneg (by linarith) (massRadius_nonneg _ _))
       _ = massRadius (densityMeasure (ws n)) z * (A * (1 + R / a) ^ η) := by ring
   -- 3. Arzelà–Ascoli for the densities (locally equi-Lipschitz, at scale `ρ`)
-  obtain ⟨ns, hns, w', hw'c, hwT⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitz
+  obtain ⟨ns, hns, w', -, hwT⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitz
     (F := ws) (fun z ↦ ⟨B * (1 + ‖z‖) ^ ag, fun n ↦ by rw [Real.norm_eq_abs]; exact hbound n z⟩)
     (fun x ↦ by
-      set c := a / (A * (1 + (‖x‖ + 1) / a) ^ η) with hc
+      set c := a / (A * (1 + (‖x‖ + 1) / a) ^ η)
       have hc0 : 0 < c := by positivity
       refine ⟨min (c / 2) 1, lt_min (half_pos hc0) one_pos, K / c ^ 3, fun n y hy y' hy' ↦ ?_⟩
       rw [mem_ball] at hy hy'
@@ -863,13 +859,9 @@ theorem exists_subseq_tendsto_of_isRegularWeight (Cd : ℝ≥0) (K a b : ℝ) (h
               (mul_nonneg (zero_le_one.trans (hreg n).one_le) dist_nonneg) (by positivity)
               (pow_le_pow_left₀ hc0.le hρy 3)
         _ = K / c ^ 3 * dist y y' := by ring)
-  have hw'pt := TendstoLocallyUniformly.tendsto_apply hwT
-  have hw'0 : ∀ z, 0 ≤ w' z := fun z ↦ ge_of_tendsto' (hw'pt z) fun k ↦ hwpos _ z
-  have hw'B : ∀ z, |w' z| ≤ B * (1 + ‖z‖) ^ ag := fun z ↦
-    le_of_tendsto' (hw'pt z).abs fun k ↦ hbound _ z
   -- 4. potentials
   obtain ⟨q, hq⟩ := exists_nat_gt (ag + 1)
-  set ψ : ℕ → ℂ → ℝ := fun k ↦ potK q (ws (ns k)) with hψdef
+  set ψ : ℕ → ℂ → ℝ := fun k ↦ potK q (ws (ns k))
   have hψ : ∀ k, IsSubharmonicWeight univ (ψ k) (densityMeasure (ws (ns k))) := fun k ↦
     isSubharmonicWeight_potK (hreg _).continuous (hbound _) hq (hwpos _)
   have hψT : TendstoLocallyUniformly ψ (potK q w') atTop :=
@@ -1006,17 +998,17 @@ private theorem encard_inter_closedBall_le_of_tendsto {Λs : ι → Set ℂ} {ws
     (hS : ∀ i, densityQuot (densityMeasure (ws i)) (Λs i) (r + 1) z ≤ S) :
     ((Λ' ∩ closedBall z (r * massRadius (densityMeasure w') z)).encard : ℝ≥0∞) ≤
       S * densityMeasure w' (ball z ((r + 2) * massRadius (densityMeasure w') z)) := by
-  set μ' := densityMeasure w' with hμ'
-  set ρ' := massRadius μ' with hρ'
+  set μ' := densityMeasure w'
+  set ρ' := massRadius μ'
   have hρz : 0 < ρ' z := hd'.massRadius_pos z
-  set Z := Λ' ∩ closedBall z (r * ρ' z) with hZ
+  set Z := Λ' ∩ closedBall z (r * ρ' z)
   have hZfin : Z.Finite := finite_inter_closedBall_of_isRhoSeparatedWith hδ hd' hsep' z r
   -- a positive lower bound for `ρ'` on the disc
   obtain ⟨y₀, -, hy₀⟩ := (isCompact_closedBall z (r * ρ' z)).exists_isMinOn
     (nonempty_closedBall.2 (by positivity)) hd'.continuous_massRadius.continuousOn
-  set m := ρ' y₀ with hm
+  set m := ρ' y₀
   have hm0 : 0 < m := hd'.massRadius_pos y₀
-  set θ := min (δ * m / 3) (ρ' z / 2) with hθ
+  set θ := min (δ * m / 3) (ρ' z / 2)
   have hθ0 : 0 < θ := lt_min (by positivity) (by positivity)
   have hθm : θ ≤ δ * m / 3 := min_le_left _ _
   have hθρ : θ ≤ ρ' z / 2 := min_le_right _ _
@@ -1079,16 +1071,16 @@ private theorem le_encard_inter_closedBall_of_tendsto {Λs : ι → Set ℂ} {ws
     (hI : ∀ i, I ≤ densityQuot (densityMeasure (ws i)) (Λs i) (r - 1) z) :
     I * densityMeasure w' (ball z ((r - 2) * massRadius (densityMeasure w') z)) ≤
       ((Λ' ∩ closedBall z (r * massRadius (densityMeasure w') z)).encard : ℝ≥0∞) := by
-  set μ' := densityMeasure w' with hμ'
-  set ρ' := massRadius μ' with hρ'
+  set μ' := densityMeasure w'
+  set ρ' := massRadius μ'
   have hρz : 0 < ρ' z := hd'.massRadius_pos z
-  set Z := Λ' ∩ closedBall z (r * ρ' z) with hZ
-  set R₀ := ‖z‖ + r * ρ' z + 1 with hR₀
+  set Z := Λ' ∩ closedBall z (r * ρ' z)
+  set R₀ := ‖z‖ + r * ρ' z + 1
   obtain ⟨y₀, -, hy₀⟩ := (isCompact_closedBall (0 : ℂ) R₀).exists_isMinOn
     (nonempty_closedBall.2 (by positivity)) hd'.continuous_massRadius.continuousOn
-  set m := ρ' y₀ with hm
+  set m := ρ' y₀
   have hm0 : 0 < m := hd'.massRadius_pos y₀
-  set θ := min (δ * m / 6) (ρ' z / 2) with hθ
+  set θ := min (δ * m / 6) (ρ' z / 2)
   have hθ0 : 0 < θ := lt_min (by positivity) (by positivity)
   have hθm : θ ≤ δ * m / 6 := min_le_left _ _
   have hθρ : θ ≤ ρ' z / 2 := min_le_right _ _
@@ -1177,7 +1169,7 @@ theorem lemma26_upperDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {
       (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n)))) Cd := fun n ↦
     (hφ.transl (x n) (hH n)).doublingWeight.isDoublingMeasure
       (hφ.transl (x n) (hH n)).doublingWith
-  set S : ℝ → ℝ≥0∞ := fun t ↦ ⨆ ζ, densityQuot (densityMeasure w) Λ t ζ with hSdef
+  set S : ℝ → ℝ≥0∞ := fun t ↦ ⨆ ζ, densityQuot (densityMeasure w) Λ t ζ
   have hS : ∀ t n z, densityQuot
       (densityMeasure (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n))))
       (tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ) t z ≤ S t := fun t n z ↦ by
@@ -1239,7 +1231,7 @@ theorem lemma26_lowerDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {
       (densityMeasure (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n)))) δ
       (tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ) := fun n ↦
     (isRhoSeparatedWith_transl_iff hφ (x n) δ Λ).2 hsep
-  set I : ℝ → ℝ≥0∞ := fun t ↦ ⨅ ζ, densityQuot (densityMeasure w) Λ t ζ with hIdef
+  set I : ℝ → ℝ≥0∞ := fun t ↦ ⨅ ζ, densityQuot (densityMeasure w) Λ t ζ
   have hI : ∀ t n z, I t ≤ densityQuot
       (densityMeasure (pullbackDensity w (x n) (massRadius (densityMeasure w) (x n))))
       (tau (x n) (massRadius (densityMeasure w) (x n)) ⁻¹' Λ) t z := fun t n z ↦ by
@@ -1250,7 +1242,7 @@ theorem lemma26_lowerDensity_le {φ w φ' w' : ℂ → ℝ} {Λ Λ' : Set ℂ} {
     intro η hη
     obtain ⟨R₀, -, hL11⟩ := lemma11 Cd (fun _ ↦ 2)
       ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop tendsto_id) η hη
-    set c := ENNReal.ofReal (1 + η) with hc
+    set c := ENNReal.ofReal (1 + η)
     have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
     have hT : ∀ r, max R₀ 3 ≤ r →
         c⁻¹ * I (r - 1) ≤ ⨅ z, densityQuot (densityMeasure w') Λ' r z := by

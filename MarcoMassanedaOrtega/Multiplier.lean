@@ -141,7 +141,7 @@ theorem IsMultiplierWith.norm_deriv_bounds {φ : ℂ → ℝ} {μ : Measure ℂ}
   have hq : Continuous fun z ↦ Real.exp (φ z) / massRadius μ z :=
     (Real.continuous_exp.comp hφc).div hμ.continuous_massRadius fun z ↦ (hρ z).ne'
   have hds := M09.differentiable_dslope hg.differentiable a
-  set s := massRadius μ a with hs_def
+  set s := massRadius μ a
   have hs := hρ a
   -- near `a`, the distance to the zero set is `|z - a|`
   have hnear : ∀ z, dist z a < δ / 2 * s → infDist z {w | g w = 0} = dist z a := by
@@ -195,8 +195,8 @@ theorem exists_countRho_ge (Cd : ℝ≥0) (C₁ κ : ℝ) (hκ : κ < 1) (M : �
           μ (rhoBall μ z (t - C₁ * (1 + t) ^ κ)) ≤ (countRho μ Z z t : ℝ≥0∞)) →
         (M : ℕ∞) ≤ countRho μ Z z r := by
   obtain ⟨γ, A, hγ, hγ1, hA, hb⟩ := measure_rhoBall_bounds Cd
-  set s₀ : ℝ := max 1 ((2 * Real.pi * M * A) ^ (1 / γ)) with hs₀_def
-  set r : ℝ := max (2 * s₀ + 1) ((2 * |C₁|) ^ (1 / (1 - κ))) with hr_def
+  set s₀ : ℝ := max 1 ((2 * Real.pi * M * A) ^ (1 / γ))
+  set r : ℝ := max (2 * s₀ + 1) ((2 * |C₁|) ^ (1 / (1 - κ)))
   have hs₀ : 1 ≤ s₀ := le_max_left _ _
   have hr1 : 2 * s₀ + 1 ≤ r := le_max_left _ _
   have hr0 : 0 < r := by linarith
@@ -279,25 +279,25 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
   /- Constants, in the order of their dependencies. -/
   obtain ⟨L, a, A, -, ha, hA, hpart⟩ := remark3 Cd
   obtain ⟨m₀, hm₀⟩ := multiplier_of_balancedCells Cd a ha
-  set m := max m₀ 1 with hm_def
+  set m := max m₀ 1
   obtain ⟨N, hN1, hl15⟩ := lemma15 Cd m
-  obtain ⟨B, hB, hl15B⟩ := hl15 A 1
-  set B' := max A B with hB'_def
+  obtain ⟨B, -, hl15B⟩ := hl15 A 1
+  set B' := max A B
   have hB' : 0 < B' := lt_max_of_lt_left hA
   have hN : (0 : ℝ) < N := by exact_mod_cast hN1
-  set c₂ : ℝ := (N : ℝ)⁻¹ * (1 / (2 * Real.pi)) with hc₂_def
+  set c₂ : ℝ := (N : ℝ)⁻¹ * (1 / (2 * Real.pi))
   have hc₂ : 0 < c₂ := by positivity
   obtain ⟨A₀, hA₀, hcmp⟩ := massRadius_smul_comparison Cd c₂ hc₂
   have hA₀0 : 0 < A₀ := by linarith
-  set δ := min a (δ₀ / A₀) with hδ_def
+  set δ := min a (δ₀ / A₀)
   have hδ : 0 < δ := lt_min ha (div_pos hδ₀ hA₀0)
   obtain ⟨c₀, hc₀, hl15c⟩ := hl15B δ N hδ
   obtain ⟨E, hE⟩ := isBalancedCells_of_partition Cd N
   obtain ⟨Cg, Rg, hCg, hmult⟩ := hm₀ m (le_max_left _ _) B' (max (N : ℝ) 0) E c₀ A hc₀
   obtain ⟨A₁, δ₁, hA₁, hδ₁, hδ₁1, hcor⟩ := corollary10 Cd (B' * A₀)
-  set κ := 1 - δ₁ with hκ_def
+  set κ := 1 - δ₁
   have hκ0 : 0 < κ := by linarith
-  set C₁ := 1 + 2 ^ κ * A₁ with hC₁_def
+  set C₁ := 1 + 2 ^ κ * A₁
   have h2κ : 1 ≤ (2 : ℝ) ^ κ := Real.one_le_rpow (by norm_num) hκ0.le
   have hC₁A₁ : A₁ ≤ C₁ := by nlinarith
   refine ⟨Cg * A₀, max Rg 0 * A₀ + 1, c₀ / A₀, C₁, κ, by positivity, by positivity,
@@ -324,7 +324,7 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
     have h := (hρν z).1
     rw [inv_mul_le_iff₀ hA₀0] at h
     exact h
-  set c : ℕ → ℂ := fun k ↦ (R k).centre with hc_def
+  set c : ℕ → ℂ := fun k ↦ (R k).centre
   /- Lemma 15 for the cells `μ'|R_k`, avoiding `Λ₀`. -/
   have hΛ₀ν : IsRhoSeparatedWith ν δ Λ₀ :=
     (IsRhoSeparatedWith.of_massRadius_le hΛ₀ hδ₀.le hA₀0 fun z ↦ (hρν z).2).mono
@@ -404,7 +404,6 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
   · intro z
     have h2 := (hgb z).2
     rw [hZset]
-    have hν0 := hν.massRadius_pos z
     calc ‖g z‖ ≤ Cg * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius ν z)) := h2
       _ ≤ Cg * (Real.exp (φ z) * (infDist z (atomSet Z) / (A₀⁻¹ * massRadius μ z))) := by
           refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
@@ -435,7 +434,7 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
         (isClosed_eq hgd.continuous continuous_const).measurableSet.inter measurableSet_closedBall
       rw [Measure.count_apply hm]
       rfl
-    set S : ℕ → Set ℂ := fun k ↦ closedBall (c k) (B' * massRadius ν (c k)) with hS_def
+    set S : ℕ → Set ℂ := fun k ↦ closedBall (c k) (B' * massRadius ν (c k))
     have hRS : ∀ k, (R k).toSet ⊆ S k := fun k ↦ (hR.subset_closedBall k).trans
       (closedBall_subset_closedBall (mul_le_mul_of_nonneg_right (le_max_left _ _)
         (massRadius_nonneg ν _)))
@@ -483,7 +482,7 @@ theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
             refine mem_biUnion (show k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty} from
               ⟨w, hZS k hk, ?_⟩) hk
             have hwz' : dist w z ≤ t * massRadius μ z := hwz
-            show dist w z < (t + 1) * massRadius μ z
+            change dist w z < (t + 1) * massRadius μ z
             nlinarith
         _ = μ' (⋃ k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty}, (R k).toSet) := hkey _
         _ ≤ μ' (⋃ k ∈ {k | (S k ∩ rhoBall μ z (t + 1)).Nonempty}, S k) :=
@@ -506,7 +505,7 @@ theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
   obtain ⟨g, hg, -, -, hcount⟩ := H φ μ hφ hd ∅ (fun a ha ↦ ha.elim)
   refine ⟨g, C, R, δ, hC, hδ, hg, fun θ hθ ↦ ?_⟩
   have hκ' : 0 < 1 - κ := by linarith
-  set t₀ : ℝ := max 1 ((2 ^ κ * C₁ / θ) ^ (1 / (1 - κ))) with ht₀_def
+  set t₀ : ℝ := max 1 ((2 ^ κ * C₁ / θ) ^ (1 / (1 - κ)))
   refine ⟨t₀, lt_of_lt_of_le one_pos (le_max_left _ _), fun t ht z ↦ ?_⟩
   have ht1 : 1 ≤ t := (le_max_left _ _).trans ht
   have ht0 : 0 < t := by linarith
@@ -547,13 +546,12 @@ private theorem infDist_replace_point_bounds {μ : Measure ℂ} {Z : Set ℂ} {a
     dist z w * infDist z Z ≤ G₀ * dist z a * infDist z (insert w (Z \ {a})) ∧
       dist z a * infDist z (insert w (Z \ {a})) ≤ G₀ * dist z w * infDist z Z := by
   set s := massRadius μ a
-  set D := dist z a with hD_def
+  set D := dist z a
   set Dw := dist z w with hDw_def
   set Z' := insert w (Z \ {a}) with hZ'_def
   have hD0 : 0 ≤ D := dist_nonneg
   have hDw0 : 0 ≤ Dw := dist_nonneg
   have hs0 : 0 ≤ s := massRadius_nonneg μ a
-  have hG0 : 0 < G₀ := by linarith
   have hd_le : infDist z Z ≤ D := infDist_le_dist_of_mem ha
   have hd0 : 0 ≤ infDist z Z := infDist_nonneg
   have hd'_le : infDist z Z' ≤ Dw := infDist_le_dist_of_mem (mem_insert w _)
@@ -686,12 +684,12 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
       ∀ a w : ℂ, g a = 0 → dist w a ≤ K * massRadius μ a → (g w = 0 → w = a) →
         IsRhoSeparatedWith μ δ' (insert w ({z | g z = 0} \ {a})) →
         IsMultiplierWith φ μ C' R' δ' (fun z ↦ (z - w) * dslope g a z) := by
-  obtain ⟨A₃, γ, hA₃, hγ, hc3⟩ := corollary3 Cd
-  set Kp := max K 0 with hKp
-  set Rp := max R 0 with hRp
-  set Λ := A₃ * max K 1 ^ γ with hΛ_def
+  obtain ⟨A₃, γ, hA₃, -, hc3⟩ := corollary3 Cd
+  set Kp := max K 0
+  set Rp := max R 0
+  set Λ := A₃ * max K 1 ^ γ
   have hΛ : 0 < Λ := by positivity
-  set G₀ := max 2 (max (6 * Kp / δ) (4 * Kp * Λ / δ')) with hG₀_def
+  set G₀ := max 2 (max (6 * Kp / δ) (4 * Kp * Λ / δ'))
   have hG2 : 2 ≤ G₀ := le_max_left _ _
   have hGδ : 6 * Kp ≤ G₀ * δ := by
     have : 6 * Kp / δ ≤ G₀ := (le_max_left _ _).trans (le_max_right _ _)
@@ -719,8 +717,8 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
       exact hwa.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hs.le)
     have h := (hc3 μ hμ a w (max K 1) (le_max_right _ _) hdist).2
     rwa [div_le_iff₀ (hρ w)] at h
-  set Z := {z | g z = 0} with hZ_def
-  set Z' := insert w (Z \ {a}) with hZ'_def
+  set Z := {z | g z = 0}
+  set Z' := insert w (Z \ {a})
   have hds := M09.differentiable_dslope hg.differentiable a
   have hderiv : deriv g a ≠ 0 := by
     have h := (hg.norm_deriv_bounds hφ hδ ha).1
@@ -737,7 +735,7 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
         · rw [hxa, dslope_same] at h
           exact absurd h hderiv
         · refine ⟨?_, hxa⟩
-          show g x = 0
+          change g x = 0
           rw [M09.eq_sub_mul_dslope ha x, h, mul_zero]
     · rintro (h | ⟨h1, h2⟩)
       · exact Or.inl h
@@ -757,7 +755,7 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
     ((continuous_id.sub continuous_const).mul hds.continuous).norm
   -- off `a`: `‖g̃ z‖ * |z - a| = |z - w| * ‖g z‖`
   have hoff : ∀ z, z ≠ a → ‖(z - w) * dslope g a z‖ * dist z a = dist z w * ‖g z‖ := by
-    intro z hz
+    intro z _
     rw [M09.eq_sub_mul_dslope ha z, norm_mul, norm_mul, dist_eq_norm, dist_eq_norm]
     ring
   have hCG : C * G₀ ≤ max C 1 * G₀ := mul_le_mul_of_nonneg_right (le_max_left _ _) hG0.le
@@ -846,9 +844,9 @@ theorem IsMultiplierWith.replace_zero (Cd : ℝ≥0) (C R δ K δ' : ℝ) (hδ :
 theorem theorem17_uniform (Cd : ℝ≥0) :
     ∃ C R δ : ℝ, 0 < C ∧ 0 < R ∧ 0 < δ ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ →
       IsDoublingWith μ Cd → ∀ z₀ : ℂ, ∃ g : ℂ → ℂ, IsMultiplierWith φ μ C R δ g ∧ g z₀ = 0 := by
-  obtain ⟨C, R, δ, C₁, κ, hC, hR, hδ, -, -, -, H⟩ := theorem17_strong Cd 1 one_pos
-  obtain ⟨A₃, γ, hA₃, hγ, hc3⟩ := corollary3 Cd
-  set K := R * (A₃ * max R 1 ^ γ) with hK_def
+  obtain ⟨C, R, δ, C₁, κ, -, hR, hδ, -, -, -, H⟩ := theorem17_strong Cd 1 one_pos
+  obtain ⟨A₃, γ, -, -, hc3⟩ := corollary3 Cd
+  set K := R * (A₃ * max R 1 ^ γ)
   set δ' := δ / (2 + δ) with hδ'_def
   have hδ' : 0 < δ' := by positivity
   obtain ⟨C', R', hC', hR', H'⟩ := IsMultiplierWith.replace_zero Cd C R δ K δ' hδ hδ'
@@ -856,7 +854,7 @@ theorem theorem17_uniform (Cd : ℝ≥0) :
   have hμ := hφ.isDoublingMeasure hd
   have hρ := hμ.massRadius_pos
   obtain ⟨g₀, hg₀, -, -, -⟩ := H φ μ hφ hd ∅ (fun a ha ↦ ha.elim)
-  set Z := {w | g₀ w = 0} with hZ_def
+  set Z := {w | g₀ w = 0}
   have hZc : IsClosed Z := isClosed_eq hg₀.differentiable.continuous continuous_const
   obtain ⟨b, hb, hbz⟩ := hg₀.dense z₀
   obtain ⟨a, ha, haz⟩ := hZc.exists_infDist_eq_dist ⟨b, hb⟩ z₀

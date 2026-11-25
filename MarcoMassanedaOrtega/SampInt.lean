@@ -55,7 +55,7 @@ measure `σ` vanishes and `∅` is sampling for every `p < ∞`.) -/
 theorem IsSampling.isUniquenessSet {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
     (hφ : IsDoublingWeight φ μ) (h : IsSampling φ μ p Λ) : IsUniquenessSet φ μ p Λ := by
   intro f hf hzero
-  obtain ⟨C, hC, hS⟩ := h
+  obtain ⟨C, -, hS⟩ := h
   rcases eq_or_ne p 0 with rfl | hp0
   · -- for `p = 0` there is no sampling sequence: `seqNorm = 1`, `fockNorm = 0`
     have h1 := (hS f hf).1 (by simp)
@@ -81,7 +81,7 @@ theorem lemma27a_uniform (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) (M : ℝ
     ∃ δ : ℝ, 0 < δ ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ Λ : Set ℂ, IsInterpolatingWith φ μ p Λ M → IsRhoSeparatedWith μ δ Λ := by
   obtain ⟨C₁, hC₁, h19⟩ := lemma19c Cd (1 / 2) 1 one_pos (by norm_num)
-  set B : ℝ := max 1 (C₁ * M) with hB
+  set B : ℝ := max 1 (C₁ * M)
   have hB1 : 1 ≤ B := le_max_left _ _
   have hCB : C₁ * M ≤ B := le_max_right _ _
   refine ⟨1 / (4 * B), by positivity, fun φ μ hφ hd Λ hI ↦ ?_⟩
@@ -115,7 +115,7 @@ theorem lemma27a_uniform (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) (M : ℝ
     have hlhs : ‖dslope f b a‖ * Real.exp (-φ a) = 1 / dist a b := by
       rw [hga, hfa, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
         ← dist_eq_norm, div_mul_eq_mul_div, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    set ann := rhoBall μ a 1 \ rhoBall μ a (1 / 2) with hann_def
+    set ann := rhoBall μ a 1 \ rhoBall μ a (1 / 2)
     have hann : ∀ z ∈ ann, ‖dslope f b z * (Real.exp (-φ z) : ℂ)‖ ≤
         4 / massRadius μ a * ‖f z * (Real.exp (-φ z) : ℂ)‖ := by
       intro z hz
@@ -190,8 +190,8 @@ theorem isSampling_of_isInterpolating_of_isUniquenessSet {φ : ℂ → ℝ} {μ 
   obtain ⟨δ, hδ, hsep⟩ := lemma27a hφ hp hI
   obtain ⟨M, hM⟩ := IsInterpolating.exists_isInterpolatingWith hφ hp hI
   obtain ⟨Cd, hd⟩ := hφ.doubling
-  obtain ⟨CB, hCB, hbes⟩ := bessel Cd δ hδ
-  set C : ℝ≥0 := max (max M CB.toNNReal) 1 with hC
+  obtain ⟨CB, -, hbes⟩ := bessel Cd δ hδ
+  set C : ℝ≥0 := max (max M CB.toNNReal) 1
   have hC1 : 1 ≤ C := le_max_right _ _
   have hC0 : 0 < C := lt_of_lt_of_le one_pos hC1
   have hMC : (M : ℝ≥0∞) ≤ C := by exact_mod_cast le_trans (le_max_left _ _) (le_max_left _ _)
@@ -286,7 +286,7 @@ theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
     intro a b hab
     have hρa := hμ.massRadius_pos a
     have hlip := massRadius_le_add_dist μ b a
-    show dist b a < r * massRadius μ a
+    change dist b a < r * massRadius μ a
     rw [dist_comm]
     have h1 : δ' * (1 + r) = r := by rw [hδ']; field_simp
     rcases le_total (massRadius μ b) (massRadius μ a) with hba | hab'
@@ -298,14 +298,11 @@ theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
             nlinarith
     · rw [max_eq_right hab'] at hab
       rw [dist_comm] at hlip
-      have h2 : dist a b < δ' * (massRadius μ a + dist a b) :=
-        hab.trans_le (by gcongr)
       nlinarith
   -- iterated maximal separated subsets
   choose M hMsub hMsep hMmax using fun T : Set ℂ ↦
     SampIntAux.exists_maximal_rhoSeparated μ δ' T
   let R : ℕ → Set ℂ := fun k ↦ Nat.rec Λ (fun _ S ↦ S \ M S) k
-  have hR0 : R 0 = Λ := rfl
   have hRs : ∀ k, R (k + 1) = R k \ M (R k) := fun _ ↦ rfl
   have hRanti : ∀ j k, j ≤ k → R k ⊆ R j := by
     intro j k hjk
@@ -325,7 +322,7 @@ theorem lemma27c {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
       by_cases hi : i = 0
       · simp only [g, hi, ↓reduceIte]
         exact ⟨hRΛ N ha, by
-          show dist a a < r * massRadius μ a
+          change dist a a < r * massRadius μ a
           rw [dist_self]; exact mul_pos hr (hμ.massRadius_pos a)⟩
       · have hlt : i.val - 1 < N := by omega
         simp only [g, hi, ↓reduceIte]
@@ -394,15 +391,14 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
   obtain ⟨δ, hδ, hsepδ⟩ := hsep
   obtain ⟨Cs, hCs, hS⟩ := h
   have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
-  have hφc := SampIntAux.continuous_of_isDoublingWeight hφ
   -- every point is at `ρ`-distance `< s` from `Λ`
   have step1 : ∃ s : ℝ, 1 ≤ s ∧ ∀ z, ∃ a ∈ Λ, dist z a < s * massRadius μ z := by
     obtain ⟨m₀, hm₀⟩ := SampIntAux.fockNorm_le_of_le_decay Cd p hp
-    obtain ⟨m₇, hm₇, h7⟩ := corollary7 Cd δ hδ
-    set m : ℕ := max (max m₀ 1) ⌈m₇⌉₊ with hm
+    obtain ⟨m₇, -, h7⟩ := corollary7 Cd δ hδ
+    set m : ℕ := max (max m₀ 1) ⌈m₇⌉₊
     have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast le_trans (le_max_right _ _) (le_max_left _ _)
-    obtain ⟨C, c, r, hC, hc, hr, hpk⟩ := SampIntAux.exists_peak Cd m
-    obtain ⟨B, hB, hfock⟩ := hm₀ m (le_trans (le_max_left _ _) (le_max_left _ _)) C hC.le
+    obtain ⟨C, c, r, hC, -, -, hpk⟩ := SampIntAux.exists_peak Cd m
+    obtain ⟨B, -, hfock⟩ := hm₀ m (le_trans (le_max_left _ _) (le_max_left _ _)) C hC.le
     have hdecay : ∀ z ζ, 1 ≤ 1 + qdist μ z ζ := fun z ζ ↦ by
       have := qdist_nonneg μ z ζ; linarith
     rcases eq_or_ne p ∞ with rfl | hpt
@@ -454,7 +450,7 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
       have hm7 : m₇ ≤ m * p.toReal :=
         (Nat.le_ceil m₇).trans ((by exact_mod_cast le_max_right _ _ : (⌈m₇⌉₊ : ℝ) ≤ m).trans
           (le_mul_of_one_le_right (by positivity) hq1))
-      obtain ⟨R, hR, hRb⟩ := h7 (m * p.toReal) hm7 (κ ^ p.toReal / (2 * C ^ p.toReal))
+      obtain ⟨R, -, hRb⟩ := h7 (m * p.toReal) hm7 (κ ^ p.toReal / (2 * C ^ p.toReal))
         (by positivity)
       refine ⟨max R 1, le_max_right _ _, fun z ↦ ?_⟩
       obtain ⟨f, hf, hfz, hdec, -⟩ := hpk φ μ hφ hd z
@@ -522,14 +518,14 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
       have : 0 < κ ^ p.toReal := by positivity
       linarith
   obtain ⟨s, hs1, hcov⟩ := step1
-  obtain ⟨A, γ, hA, hγ, hc3⟩ := corollary3 Cd
+  obtain ⟨A, γ, hA, -, hc3⟩ := corollary3 Cd
   refine ⟨A * s ^ (1 + γ), by positivity, eq_univ_of_forall fun z ↦ ?_⟩
   obtain ⟨a, ha, hza⟩ := hcov z
   have h1 := (hc3 μ hμ z a s hs1 hza.le).2
   have hρa := hμ.massRadius_pos a
   rw [div_le_iff₀ hρa] at h1
   refine mem_iUnion₂.2 ⟨a, ha, ?_⟩
-  show dist z a < A * s ^ (1 + γ) * massRadius μ a
+  change dist z a < A * s ^ (1 + γ) * massRadius μ a
   calc dist z a < s * massRadius μ z := hza
     _ ≤ s * (A * s ^ γ * massRadius μ a) := by gcongr
     _ = A * s ^ (1 + γ) * massRadius μ a := by
@@ -584,8 +580,8 @@ theorem isSampling_of_tendstoWeak {ι : Type*} {l : Filter ι} [l.NeBot] {Λs : 
     (hlim : TendstoWeak Λs φs ws l Λ' φ' w') :
     IsSampling φ' (densityMeasure w') p Λ' := by
   have hsep' := isRhoSeparatedWith_of_tendstoWeak hreg hreg' hsep hlim
-  obtain ⟨CB, hCB, hbes⟩ := bessel Cd δ hδ
-  set C' : ℝ≥0 := max (max C CB.toNNReal) 1 with hC'
+  obtain ⟨CB, -, hbes⟩ := bessel Cd δ hδ
+  set C' : ℝ≥0 := max (max C CB.toNNReal) 1
   have hC'0 : 0 < C' := lt_of_lt_of_le one_pos (le_max_right _ _)
   have hCC' : (C : ℝ≥0∞) ≤ C' := by exact_mod_cast le_trans (le_max_left _ _) (le_max_left _ _)
   have hBC' : ENNReal.ofReal CB ≤ C' := by

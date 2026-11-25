@@ -128,7 +128,7 @@ private theorem sub_le_segLength {μ : Measure ℂ} (hρ : ∀ w, 0 < massRadius
     {g : ℝ → ℝ} (hg : Continuous g) (hg0 : ∀ u, 0 ≤ g u)
     (hgρ : ∀ w, g ‖w - z‖ ≤ (massRadius μ w)⁻¹) (a b : ℂ) :
     (∫ u in (0 : ℝ)..‖b - z‖, g u) - ∫ u in (0 : ℝ)..‖a - z‖, g u ≤ segLength μ a b := by
-  set G : ℝ → ℝ := fun s ↦ ∫ u in (0 : ℝ)..s, g u with hGdef
+  set G : ℝ → ℝ := fun s ↦ ∫ u in (0 : ℝ)..s, g u
   have hG : ∀ s, HasDerivAt G (g s) s := fun s ↦ (hg.integral_hasStrictDerivAt 0 s).hasDerivAt
   have hGc : Continuous G := continuous_iff_continuousAt.2 fun s ↦ (hG s).continuousAt
   set γ : ℝ → ℂ := fun t ↦ a + (t : ℂ) * (b - a) with hγdef
@@ -228,7 +228,7 @@ private theorem rhoDist_bounds {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
     qdist μ z ζ / (A * (1 + qdist μ z ζ) ^ (1 - δ)) ≤ rhoDist μ z ζ ∧
       rhoDist μ z ζ ≤ A * qdist μ z ζ * (1 + qdist μ z ζ) ^ η := by
   have hρ : ∀ w, 0 < massRadius μ w := hμ.massRadius_pos
-  set ρ₀ := massRadius μ z with hρ₀def
+  set ρ₀ := massRadius μ z
   have hρ₀ : 0 < ρ₀ := hρ z
   have hA0 : 0 < A := zero_lt_one.trans_le hA
   have hdist : ‖ζ - z‖ = dist z ζ := by rw [dist_comm, dist_eq_norm]
@@ -262,7 +262,6 @@ private theorem rhoDist_bounds {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
     field_simp
   · -- (U): the straight segment
     set q := qdist μ z ζ with hqdef
-    have hq0 : 0 ≤ q := div_nonneg dist_nonneg hρ₀.le
     have hpt : ∀ t ∈ Icc (0 : ℝ) 1, (massRadius μ (z + (t : ℂ) * (ζ - z)))⁻¹ ≤
         A * (1 + q) ^ η / ρ₀ := by
       intro t ht
@@ -303,15 +302,15 @@ theorem lemma4a (Cd : ℝ≥0) (r : ℝ) :
       dist z ζ ≤ r * massRadius μ z →
         C⁻¹ * qdist μ z ζ ≤ rhoDist μ z ζ ∧ rhoDist μ z ζ ≤ C * qdist μ z ζ := by
   obtain ⟨A, δ, η, hA, -, hδ1, hη, hcomp⟩ := massRadius_comparison Cd
-  set R := max r 1 with hRdef
-  set κ := max η (1 - δ) with hκdef
+  set R := max r 1
+  set κ := max η (1 - δ)
   have hR1 : 1 ≤ R := le_max_right _ _
   have h1R : 1 ≤ 1 + R := by linarith
   have hA0 : 0 < A := zero_lt_one.trans_le hA
   have hpos : 0 < A * (1 + R) ^ κ := mul_pos hA0 (Real.rpow_pos_of_pos (by linarith) _)
   refine ⟨A * (1 + R) ^ κ, hpos, fun μ hμ z ζ hzζ ↦ ?_⟩
   obtain ⟨hL, hU⟩ := rhoDist_bounds hμ hA hδ1 hη (hcomp μ hμ) z ζ
-  set q := qdist μ z ζ with hqdef
+  set q := qdist μ z ζ
   have hρ := hμ.massRadius_pos z
   have hq0 : 0 ≤ q := div_nonneg dist_nonneg hρ.le
   have hqR : q ≤ R := ((div_le_iff₀ hρ).2 hzζ).trans (le_max_left _ _)
@@ -349,14 +348,13 @@ theorem lemma4b (Cd : ℝ≥0) :
     have h := min_le_right δc (1 / (1 + η))
     rw [← hδdef, le_div_iff₀ (by linarith)] at h
     linarith
-  have h1δ : 1 ≤ 1 / δ := (one_le_div hδ).2 hδ1.le
   have hA0 : 0 < A := zero_lt_one.trans_le hA
   refine ⟨δ, hδ, hδ1, fun r hr ↦ ?_⟩
   have hK : 1 ≤ 1 + 1 / r := by have := one_div_pos.2 hr; linarith
   have hKpos : 0 < (1 + 1 / r) ^ (1 / δ) := Real.rpow_pos_of_pos (by linarith) _
   refine ⟨A * (1 + 1 / r) ^ (1 / δ), mul_pos hA0 hKpos, fun μ hμ z ζ hzζ ↦ ?_⟩
   obtain ⟨hL, hU⟩ := rhoDist_bounds hμ hA hδc1 hη (hcomp μ hμ) z ζ
-  set q := qdist μ z ζ with hqdef
+  set q := qdist μ z ζ
   have hρ := hμ.massRadius_pos z
   have hrq : r < q := (lt_div_iff₀ hρ).2 hzζ
   have hq : 0 < q := hr.trans hrq
@@ -422,7 +420,7 @@ theorem isRhoSeparated_iff_rhoDist {μ : Measure ℂ} {Cd : ℝ≥0} (h : IsDoub
       _ ≤ rhoDist μ a b := (hbC μ h a b hlt).1
   · rintro ⟨ε, hε, hsep⟩
     obtain ⟨C, hC, hC1⟩ := lemma4a Cd 1
-    set δ₀ := min 1 (ε / C) with hδ₀def
+    set δ₀ := min 1 (ε / C)
     have hδ₀ : 0 < δ₀ := lt_min one_pos (div_pos hε hC)
     have key : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ₀ * massRadius μ a ≤ dist a b := by
       intro a ha b hb hab

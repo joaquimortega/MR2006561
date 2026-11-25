@@ -111,11 +111,11 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   have : Countable Λ := (hΛ.countable hμ hδ).to_subtype
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hρ : ∀ z, 0 < massRadius μ z := hμ.massRadius_pos
-  set Cp := max C 0 with hCp
+  set Cp := max C 0
   have h1pos : ∀ x y : ℂ, 0 < 1 + dist x y / massRadius μ y := fun x y ↦ by
     have := div_nonneg (dist_nonneg (x := x) (y := y)) (hρ y).le; linarith
   -- the decay `b_a(z) = (1 + |z - a|/ρ(a))^{-m}`
-  set b : ℂ → ℂ → ℝ := fun a z ↦ (1 + dist z a / massRadius μ a) ^ (-(m : ℝ)) with hb
+  set b : ℂ → ℂ → ℝ := fun a z ↦ (1 + dist z a / massRadius μ a) ^ (-(m : ℝ))
   have hb0 : ∀ a z, 0 ≤ b a z := fun a z ↦
     Real.rpow_nonneg (by have := massRadius_nonneg μ a; positivity) _
   have hsumb : ∀ z, ∑' a : Λ, ENNReal.ofReal (b a z) ≤ ENNReal.ofReal C₆ := by
@@ -214,7 +214,6 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
       rwa [Real.rpow_natCast] at h5
     calc ‖v a * g a z‖ ≤ Cp * 2 ^ m * Real.exp (φ z) * (α a * b a z) := hterm' a z
       _ ≤ Cp * 2 ^ m * Real.exp K * (S.toReal * (2 ^ m * b a z₀)) := by
-          have hCp : 0 ≤ Cp := le_max_right _ _
           gcongr
           exact hαS a a.2
   have hFle : ∀ z, ‖∑' a : Λ, v a * g a z‖ * Real.exp (-φ z) ≤
@@ -242,7 +241,6 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
           ≤ ENNReal.ofReal (Cp * 2 ^ m * C₆ * S.toReal) := by
             refine ENNReal.ofReal_le_ofReal ((hFle z).trans ?_)
             have := hαbtsum z
-            have hCp : 0 ≤ Cp := le_max_right _ _
             calc Cp * 2 ^ m * ∑' a : Λ, α a * b a z ≤ Cp * 2 ^ m * (S.toReal * C₆) := by gcongr
               _ = Cp * 2 ^ m * C₆ * S.toReal := by ring
         _ = ENNReal.ofReal (Cp * 2 ^ m * C₆) * S := by
@@ -260,7 +258,6 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
         rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt hp
       have hbmeas : ∀ a : Λ, Measurable fun z ↦ ENNReal.ofReal (b a z) := by
         intro a
-        have hρa := hρ a
         exact (((continuous_const.add ((continuous_id.dist continuous_const).div_const _)).rpow_const
           fun z ↦ Or.inl (h1pos z a).ne').measurable).ennreal_ofReal
       have hG : ∀ z, ENNReal.ofReal (‖∑' a : Λ, v a * g a z‖ * Real.exp (-φ z)) ≤
@@ -471,14 +468,14 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
   have hA0 : 0 < A := by linarith
   obtain ⟨m₀, hm₀⟩ := synthesis hφ' hsep'
   obtain ⟨m₅, -, h5⟩ := lemma5b_sigma Cd
-  set k := ⌈m₅⌉₊ with hk
+  set k := ⌈m₅⌉₊
   obtain ⟨C₅, hC₅, h5m⟩ := h5 k (Nat.le_ceil _)
-  set m' := max m (max m₀ (k + 1)) with hm'
+  set m' := max m (max m₀ (k + 1))
   have hmm' : m ≤ m' := le_max_left _ _
   have hm₀' : m₀ ≤ m' := (le_max_left _ _).trans (le_max_right _ _)
   have hk' : k + 1 ≤ m' := (le_max_right _ _).trans (le_max_right _ _)
   obtain ⟨C₁, g, hC₁, hgd, hgδ, hgb⟩ := exists_peakFamily_of_dualFamily hφ hf hδ hM hε m'
-  set ν := ENNReal.ofReal (1 + ε) • μ with hνdef
+  set ν := ENNReal.ofReal (1 + ε) • μ
   set ψ : ℂ → ℝ := fun z ↦ (1 + ε) * φ z with hψ
   have hgb' : ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤ (C₁ * A ^ m') * Real.exp (ψ z - ψ a) /
       (1 + (dist z a / massRadius ν a) ^ m') := by
@@ -496,8 +493,8 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
           ring
   obtain ⟨Cs, hCs, hsyn⟩ := hm₀ m' hm₀' (C₁ * A ^ m') g hgd hgb' p hp
   obtain ⟨B, hB⟩ := bessel_inequality hφ' hp hsep'
-  obtain ⟨CR, hCR, hpt⟩ := norm_le_fockNorm Cd
-  set C := max (2 * C₁) (max Cs (max (B : ℝ) (max CR 1))) with hCdef
+  obtain ⟨CR, -, hpt⟩ := norm_le_fockNorm Cd
+  set C := max (2 * C₁) (max Cs (max (B : ℝ) (max CR 1)))
   have hC2 : 2 * C₁ ≤ C := le_max_left _ _
   have hCs' : Cs ≤ C := (le_max_left _ _).trans (le_max_right _ _)
   have hCB : (B : ℝ) ≤ C := ((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_right _ _)
@@ -585,8 +582,8 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
       _ = _ := one_mul _
   · -- (e)
     have hq : 1 ≤ p.toReal := by rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt' hp
-    set q := p.toReal with hqdef
-    set K₁ := C₁ * A ^ m' * 2 ^ m' with hK₁
+    set q := p.toReal
+    set K₁ := C₁ * A ^ m' * 2 ^ m'
     have hK₁0 : 0 < K₁ := by positivity
     set R := A * (K₁ ^ q * C₅) / η with hR
     have hR0 : 0 < R := by positivity
@@ -617,7 +614,7 @@ theorem lemma34 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ
         have hE := Incl.inv_one_add_pow_le hx0 m'
         have he : Real.exp ((1 + ε) * φ a) * Real.exp (ψ z - ψ a) *
             Real.exp (-((1 + ε) * φ z)) = 1 := by
-          show Real.exp ((1 + ε) * φ a) * Real.exp ((1 + ε) * φ z - (1 + ε) * φ a) *
+          change Real.exp ((1 + ε) * φ a) * Real.exp ((1 + ε) * φ z - (1 + ε) * φ a) *
             Real.exp (-((1 + ε) * φ z)) = 1
           rw [← Real.exp_add, ← Real.exp_add]; ring_nf; exact Real.exp_zero
         calc Real.exp ((1 + ε) * φ a) * (‖g a z‖ * Real.exp (-((1 + ε) * φ z)))
@@ -705,10 +702,10 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
   obtain ⟨δ, hδ, hΛ⟩ := (isRhoSeparated_iff μ Λ).1 hsep
   obtain ⟨m₆, -, h6⟩ := lemma6 Cd δ hδ
   obtain ⟨m₅, -, h5⟩ := lemma5b_sigma Cd
-  set m : ℕ := ⌈max m₆ m₅⌉₊ with hm
+  set m : ℕ := ⌈max m₆ m₅⌉₊
   have hmr : max m₆ m₅ ≤ (m : ℝ) := Nat.le_ceil _
   obtain ⟨C₆, hC₆, h6m⟩ := h6 m ((le_max_left _ _).trans hmr)
-  obtain ⟨C₅, hC₅, h5m⟩ := h5 m ((le_max_right _ _).trans hmr)
+  obtain ⟨C₅, -, h5m⟩ := h5 m ((le_max_right _ _).trans hmr)
   obtain ⟨C, hC⟩ := hdom m
   obtain ⟨B, hB⟩ := bessel_inequality hφ hp hsep
   have : Countable Λ := (hΛ.countable hμ hδ).to_subtype
@@ -750,7 +747,7 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
     have hρc : Continuous (massRadius μ) := hμ.continuous_massRadius
     exact (continuous_const.div (continuous_const.add (((continuous_const.dist
       continuous_id).div hρc fun z ↦ (hρ z).ne').pow m)) fun z ↦ (hpos a z).ne').measurable.ennreal_ofReal
-  set Cc := max C 1 with hCc
+  set Cc := max C 1
   have hdom' : ∀ f : ℂ → ℂ, MemFock φ μ ∞ f → ∀ z,
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal Cc *
         ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) * β a z := by
@@ -760,15 +757,14 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
     · exact le_max_left _ _
     · rw [hβ, ← ENNReal.ofReal_mul (by positivity), mul_one_div]
   set Cu := Cc * max (2 ^ m * C₆) 1 * max (2 ^ m * C₅) 1 with hCu
-  have hCu0 : 0 < Cu := by positivity
-  set L : ℝ≥0 := max (max B 1) Cu.toNNReal with hL
+  set L : ℝ≥0 := max (max B 1) Cu.toNNReal
   have hL1 : (1 : ℝ≥0) ≤ L := (le_max_right _ _).trans (le_max_left _ _)
   have hL0 : (L : ℝ≥0∞) ≠ 0 := by
     have : (0 : ℝ≥0) < L := lt_of_lt_of_le one_pos hL1
     exact_mod_cast this.ne'
   have hCuL : ENNReal.ofReal Cu ≤ L := by
     rw [ENNReal.ofReal]; exact_mod_cast le_max_right _ _
-  refine ⟨L, lt_of_lt_of_le one_pos hL1, fun f hf ↦ ⟨fun hpt ↦ ?_, ?_⟩⟩
+  refine ⟨L, lt_of_lt_of_le one_pos hL1, fun f hf ↦ ⟨fun _ ↦ ?_, ?_⟩⟩
   · -- lower inequality: Bessel
     calc (L : ℝ≥0∞)⁻¹ * seqNorm φ p Λ f ≤ (L : ℝ≥0∞)⁻¹ * (L * fockNorm φ μ p f) := by
           gcongr
@@ -847,8 +843,8 @@ theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p 
   intro f hf hf0
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   obtain ⟨m₅, -, h5⟩ := lemma5b_sigma Cd
-  set m : ℕ := ⌈m₅⌉₊ with hm
-  obtain ⟨C₅, hC₅, h5m⟩ := h5 m (Nat.le_ceil _)
+  set m : ℕ := ⌈m₅⌉₊
+  obtain ⟨C₅, -, h5m⟩ := h5 m (Nat.le_ceil _)
   have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   by_cases hfin : Λ.Finite
@@ -865,7 +861,7 @@ theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p 
   obtain ⟨t, ht, htcard⟩ := Set.Infinite.exists_subset_card_eq hfin m
   obtain ⟨Q, hQd, hfQ, hQ0⟩ := exists_eq_prod_mul hf.1 hf0 t ht
   -- `Q ∈ F^p_φ`
-  set H := (fockNorm φ μ ∞ f).toReal with hH
+  set H := (fockNorm φ μ ∞ f).toReal
   have hfH : ∀ z, ‖f z‖ ≤ H * Real.exp (φ z) := fun z ↦ by
     have h1 : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ fockNorm φ μ ∞ f := by
       rw [fockNorm_top]; exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ))) z
@@ -873,24 +869,22 @@ theorem IsSampling.isUniquenessSet_top {φ : ℂ → ℝ} {μ : Measure ℂ} {p 
     calc ‖f z‖ = ‖f z‖ * Real.exp (-φ z) * Real.exp (φ z) := by
           rw [mul_assoc, ← Real.exp_add]; simp
       _ ≤ H * Real.exp (φ z) := by gcongr
-  have hH0 : 0 ≤ H := ENNReal.toReal_nonneg
-  set R₀ := 1 + 2 * ∑ s ∈ t, ‖s‖ with hR₀
+  set R₀ := 1 + 2 * ∑ s ∈ t, ‖s‖
   have hR₀1 : 1 ≤ R₀ := by
     have : 0 ≤ ∑ s ∈ t, ‖s‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
     linarith
-  set ρ₀ := massRadius μ 0 with hρ₀
+  set ρ₀ := massRadius μ 0
   have hρ₀0 : 0 < ρ₀ := hμ.massRadius_pos 0
   have hQc : Continuous fun z ↦ ‖Q z‖ * Real.exp (-φ z) :=
     hQd.continuous.norm.mul (Real.continuous_exp.comp hφc.neg)
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R₀).exists_bound_of_continuousOn
     hQc.continuousOn
-  set Mp := max M 0 with hMp
+  set Mp := max M 0
   set K := Mp * (1 + R₀ / ρ₀) ^ (m : ℝ) + H * 2 ^ m * (1 + 1 / ρ₀) ^ (m : ℝ) with hK
   have hK0 : 0 ≤ K := by positivity
   have hstar : ∀ z, ‖Q z‖ * Real.exp (-φ z) ≤ K * (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
     intro z
     have hv : 0 < 1 + ‖z‖ / ρ₀ := by positivity
-    have hpow0 : 0 ≤ (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by positivity
     by_cases hz : ‖z‖ ≤ R₀
     · have h1 : ‖Q z‖ * Real.exp (-φ z) ≤ Mp := by
         have := hM z (by simpa using hz)
@@ -1001,8 +995,7 @@ theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight
   obtain ⟨L, -, hL⟩ := hΛ
   refine isSampling_of_forall_le_tsum hφ hsep (fun m ↦ ?_) hp
   obtain ⟨C₁₈, hP⟩ := theorem18 φ μ hφ ε hε m
-  set Cp := max C₁₈ 0 with hCp
-  have hCp0 : 0 ≤ Cp := le_max_right _ _
+  set Cp := max C₁₈ 0
   refine ⟨L * Cp, fun f hf z ↦ ?_⟩
   obtain ⟨P, hPd, hP1, hPb⟩ := hP z
   have hD : ∀ ζ, 1 ≤ 1 + (dist ζ z / massRadius μ z) ^ m := fun ζ ↦ by
@@ -1016,7 +1009,7 @@ theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight
       (zero_le_one.trans (hD ζ)))
   have hpt : ∀ ζ, ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ)) ≤ fockNorm φ μ ∞ f := fun ζ ↦ by
     rw [fockNorm_top]; exact le_iSup (fun ζ ↦ ENNReal.ofReal (‖f ζ‖ * Real.exp (-φ ζ))) ζ
-  set H := (fockNorm φ μ ∞ f).toReal with hH
+  set H := (fockNorm φ μ ∞ f).toReal
   have hfH : ∀ ζ, ‖f ζ‖ ≤ H * Real.exp (φ ζ) := fun ζ ↦ by
     have h1 := (ENNReal.ofReal_le_iff_le_toReal hf.2.ne).1 (hpt ζ)
     calc ‖f ζ‖ = ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (φ ζ) := by
@@ -1044,7 +1037,7 @@ theorem theorem36c {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight
   have hsamp := (hL _ hmem).2
   -- the sampling inequality at `z`
   set T := ∑' a : Λ, ENNReal.ofReal
-    (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) with hT
+    (‖f a‖ * Real.exp (-φ a) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m))
   have hseq : seqNorm (fun ζ ↦ (1 + ε) * φ ζ) ∞ Λ (fun ζ ↦ f ζ * P ζ) ≤
       ENNReal.ofReal (Cp * Real.exp (-(ε * φ z))) * T := by
     simp only [seqNorm, ↓reduceIte]
@@ -1169,7 +1162,7 @@ theorem theorem36 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
   have hν := hreg.doublingWeight.isDoublingMeasure hreg.doublingWith
   obtain ⟨Aμ, hAμ1, hAμ⟩ := massRadius_smul_comparison Cd (1 + ε) hc
   obtain ⟨Aν, hAν1, hAν⟩ := massRadius_smul_comparison Cd' (1 + ε) hc
-  set C' := max ((1 + ε) * C) (Aν * Aμ * C) with hC'def
+  set C' := max ((1 + ε) * C) (Aν * Aμ * C)
   have hC' : 0 < C' := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   have hAμ0 : 0 < Aμ := by linarith
   have hAν0 : 0 < Aν := by linarith

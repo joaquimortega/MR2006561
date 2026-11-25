@@ -78,12 +78,11 @@ theorem appendix_claim (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWe
   have hμ := hφ.isDoublingMeasure hd
   obtain ⟨Cd', K, Cc, ε, -, hreg⟩ := theorem14_regular Cd
   obtain ⟨hR, hcmp, -, hsm, -, -⟩ := hreg φ μ hφ hd
-  set ψ : ℂ → ℝ := fun z ↦ φ z + smoothingPot μ z with hψ
-  set ν := densityMeasure (smoothedDens μ) with hν
+  set ψ : ℂ → ℝ := fun z ↦ φ z + smoothingPot μ z
+  set ν := densityMeasure (smoothedDens μ)
   obtain ⟨A, -, hH⟩ := lemma13_holomorphic Cd' 2
   obtain ⟨C, hC, hcore⟩ := appendix_core Cd' K A M
   have hCc : 1 ≤ Cc := hcmp.one_le
-  have hCc0 : 0 < Cc := by linarith
   refine ⟨C * Real.exp (2 * Cc) * Cc ^ 3 * Cc ^ |M|, by positivity, fun η ↦ ?_⟩
   obtain ⟨H, hHd, hH0, hHb⟩ := hH ψ ν hR.doublingWeight hR.doublingWith η
   obtain ⟨f, hfd, hf0, hf1, hfb, -⟩ :=
@@ -94,10 +93,8 @@ theorem appendix_claim (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWe
   have hρνη : 0 < massRadius ν η := hν'.massRadius_pos η
   have hρz : 0 < massRadius μ z := hμ.massRadius_pos z
   have hρη : 0 < massRadius μ η := hμ.massRadius_pos η
-  set X := (1 + dist z η / massRadius ν η) ^ (-M) with hX
-  set Y := (1 + dist z η / massRadius μ η) ^ (-M) with hY
-  have hX0 : 0 ≤ X := Real.rpow_nonneg (by positivity) _
-  have hY0 : 0 ≤ Y := Real.rpow_nonneg (by positivity) _
+  set X := (1 + dist z η / massRadius ν η) ^ (-M)
+  set Y := (1 + dist z η / massRadius μ η) ^ (-M)
   -- the transfer of the four factors
   have hXY : X ≤ Cc ^ |M| * Y := by
     have hd0 : 0 ≤ dist z η := dist_nonneg
@@ -149,7 +146,7 @@ theorem appendix_peak (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
       ∀ z, ‖P z‖ ≤ C * Real.exp (φ z - φ η) * (1 + dist z η / massRadius μ η) ^ (-δ) := by
   obtain ⟨Cd, hd⟩ := hφ.doubling
   have hμ := hφ.isDoublingMeasure hd
-  set δ' := max δ 0 with hδ'def
+  set δ' := max δ 0
   have hδ' : 0 ≤ δ' := le_max_right _ _
   have hδδ' : δ ≤ δ' := le_max_left _ _
   obtain ⟨A', δ₀, γ, hA', -, -, -, hcomp⟩ := massRadius_comparison Cd
@@ -185,7 +182,6 @@ theorem appendix_peak (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
       rw [← div_eq_mul_inv, div_le_div_iff₀ hd hT0, hT, ht]
       have : ρη * (dist z η / ρη) = dist z η := by field_simp
       nlinarith
-    have hE : 0 ≤ Real.exp (φ z - φ η) := (Real.exp_pos _).le
     have hb := hfb z
     calc ‖dslope f η z‖ = ‖f z‖ / dist z η := hP
       _ ≤ C₀ * Real.exp (φ z - φ η) * (ρη ^ 2 / massRadius μ z) * T ^ (-(δ' + γ - 1)) /
@@ -205,7 +201,6 @@ theorem appendix_peak (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
   have hT : 0 < 1 + dist z η / ρη := by positivity
   have hdec : (1 + dist z η / ρη) ^ (-δ') ≤ (1 + dist z η / ρη) ^ (-δ) :=
     appendix_one_add_rpow_neg_le (div_nonneg dist_nonneg hρη.le) hδδ'
-  have hE : 0 ≤ Real.exp (φ z - φ η) := (Real.exp_pos _).le
   have hm1 : 1 ≤ max 1 Cm := le_max_left _ _
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hdec (by positivity))
   rcases le_or_gt ρη (dist z η) with hz | hz
@@ -233,7 +228,6 @@ theorem appendix_peak (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
       refine Real.rpow_le_rpow_of_nonpos hT ?_ (by linarith)
       have : dist z η / ρη ≤ 1 := (div_le_one hρη).2 hz.le
       linarith
-    have hez : 0 < Real.exp (-φ z) := Real.exp_pos _
     have h3 : ‖dslope f η z‖ ≤ Cm * B * Real.exp (φ z) := by
       have e : ‖dslope f η z‖ = ‖dslope f η z‖ * Real.exp (-φ z) * Real.exp (φ z) := by
         rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]

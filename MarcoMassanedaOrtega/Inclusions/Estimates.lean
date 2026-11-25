@@ -152,7 +152,6 @@ theorem lintegral_tsum_rpow_le {ι : Type*} [Countable ι] {ν : Measure ℂ} {q
   have hk₂1 : 1 ≤ k₂ := by
     rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (le_max_right _ _)
   have hk₁t : k₁ ≠ ∞ := ENNReal.ofReal_ne_top
-  have hk₂t : k₂ ≠ ∞ := ENNReal.ofReal_ne_top
   have hpt : ∀ z, G z ^ q ≤ k₀ ^ q * (k₁ ^ (q - 1) * ∑' i, A i ^ q * β i z) := by
     intro z
     calc G z ^ q ≤ (k₀ * ∑' i, A i * β i z) ^ q := ENNReal.rpow_le_rpow (hG z) hq0.le

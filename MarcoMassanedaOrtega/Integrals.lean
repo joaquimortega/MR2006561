@@ -972,7 +972,7 @@ theorem encard_setOf_mem_rhoBall_le (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) (r 
       have := le_max_right 1 ((A * (1 + max r 0)) ^ η⁻¹)
       linarith
     rw [qdist, div_le_iff₀ hρz] at h3
-    show dist a z ≤ R' * massRadius μ z
+    change dist a z ≤ R' * massRadius μ z
     rw [dist_comm]
     exact h3
   have h1 := hcnt μ hμ Λ hΛ z R' hR'1

@@ -33,7 +33,7 @@ theorem exists_normalized_of_not_isSamplingWith {ψ : ℂ → ℝ} {ν : Measure
   set N := fockNorm ψ ν ∞ f with hN
   have hNtop : N ≠ ∞ := hf.2.ne
   have hN0 : N ≠ 0 := (lt_of_le_of_lt bot_le hlt).ne'
-  set Nr := N.toReal with hNr
+  set Nr := N.toReal
   have hNNr : N = ENNReal.ofReal Nr := (ENNReal.ofReal_toReal hNtop).symm
   have hNr0 : 0 < Nr := ENNReal.toReal_pos hN0 hNtop
   have hhalf : N / 2 < N := ENNReal.half_lt_self hN0 hNtop
@@ -85,7 +85,7 @@ theorem exists_isWeakLimit_not_isUniquenessSet_aux {φ w : ℂ → ℝ} {Cd : �
     ∃ (φ' w' : ℂ → ℝ) (Λ' : Set ℂ), IsWeakLimit φ w Λ φ' w' Λ' ∧
       ¬ ∀ f : ℂ → ℂ, MemFock φ' (densityMeasure w') ∞ f → (∀ a ∈ Λ', f a = 0) → f = 0 := by
   choose F z hFd hFz hF2 hFΛ using fun n ↦ exists_normalized_of_not_isSamplingWith (hns n)
-  set ρ := massRadius (densityMeasure w) with hρ
+  set ρ := massRadius (densityMeasure w)
   obtain ⟨ns₁, H, φ', w', hns₁, hH, hreg', hφconv, hwconv, -⟩ := lemma24 hφ z
   set τ : ℕ → ℂ → ℂ := fun k ↦ tau (z (ns₁ k)) (ρ (z (ns₁ k))) with hτ
   set a : ℕ → ℝ := fun k ↦ 1 + ε (ns₁ k) with ha
@@ -103,7 +103,7 @@ theorem exists_isWeakLimit_not_isUniquenessSet_aux {φ w : ℂ → ℝ} {Cd : �
   have hφ'c : Continuous φ' := continuous_of_isDoublingWeight hreg'.doublingWeight
   have hgd : ∀ k, Differentiable ℂ (g k) := fun k ↦ by
     have hτd : Differentiable ℂ (τ k) := by
-      show Differentiable ℂ fun ζ ↦ z (ns₁ k) + (ρ (z (ns₁ k)) : ℂ) * ζ
+      change Differentiable ℂ fun ζ ↦ z (ns₁ k) + (ρ (z (ns₁ k)) : ℂ) * ζ
       fun_prop
     exact ((hFd (ns₁ k)).comp hτd).mul
       (((differentiable_const _).mul (hH k)).neg.cexp)
@@ -115,7 +115,7 @@ theorem exists_isWeakLimit_not_isUniquenessSet_aux {φ w : ℂ → ℝ} {Cd : �
   obtain ⟨ns₃, G, hns₃, hG, hGconv, hGb⟩ := exists_subseq_tendsto_of_norm_mul_exp_le hφ'c
     (tlu_reindex hψconv hns₂.tendsto_atTop) (f := g ∘ ns₂) (fun j ↦ hgd (ns₂ j))
     (C := 2) fun j ζ ↦ by
-      show ‖g (ns₂ j) ζ‖ * Real.exp (-ψ (ns₂ j) ζ) ≤ 2
+      change ‖g (ns₂ j) ζ‖ * Real.exp (-ψ (ns₂ j) ζ) ≤ 2
       rw [hident]; exact hF2 _ _
   have hm : Tendsto (ns₂ ∘ ns₃) atTop atTop := (hns₂.comp hns₃).tendsto_atTop
   refine ⟨φ', w', Λ', ⟨fun j ↦ z (ns₁ (ns₂ (ns₃ j))), fun j ↦ H (ns₂ (ns₃ j)),

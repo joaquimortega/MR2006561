@@ -110,7 +110,6 @@ theorem rpowVol_mul_ge (γ : ℝ) (z : ℂ) {r L : ℝ} (hr : 0 < r) (hL : 1 ≤
   have hqγ : L ^ min γ 0 ≤ q ^ γ :=
     (Real.rpow_le_rpow_of_nonpos (by linarith) hqL (min_le_right _ _)).trans
       (Real.rpow_le_rpow_of_exponent_le hq1 (min_le_left _ _))
-  have hM₁γ : 0 < M₁ ^ γ := Real.rpow_pos_of_pos hM₁0 γ
   unfold rpowVol
   rw [← hM₁, ← hM₂, hM₂q, Real.mul_rpow (by linarith) hM₁0.le, Real.rpow_add hL0,
     Real.rpow_two]
@@ -123,12 +122,12 @@ theorem rpowVol_mul_ge (γ : ℝ) (z : ℂ) {r L : ℝ} (hr : 0 < r) (hL : 1 ≤
 theorem rpowVol_scale_bounds {γ : ℝ} (hγ : -2 < γ) :
     ∃ k₁ k₂ : ℝ, 0 < k₁ ∧ 0 < k₂ ∧ ∀ z : ℂ,
       k₁ ≤ rpowVol γ z ((1 + ‖z‖) ^ (-γ / 2)) ∧ rpowVol γ z ((1 + ‖z‖) ^ (-γ / 2)) ≤ k₂ := by
-  set q₀ : ℝ := min (1 / 2) ((2 : ℝ) ^ (-γ / 2 - 1)) with hq₀
+  set q₀ : ℝ := min (1 / 2) ((2 : ℝ) ^ (-γ / 2 - 1))
   have hq₀0 : 0 < q₀ := lt_min (by norm_num) (Real.rpow_pos_of_pos (by norm_num) _)
   have hq₀1 : q₀ ≤ 1 := (min_le_left _ _).trans (by norm_num)
   refine ⟨q₀ ^ |γ|, q₀⁻¹ ^ |γ|, Real.rpow_pos_of_pos hq₀0 _,
     Real.rpow_pos_of_pos (inv_pos.2 hq₀0) _, fun z ↦ ?_⟩
-  set t := 1 + ‖z‖ with ht
+  set t := 1 + ‖z‖
   have ht1 : 1 ≤ t := by linarith [norm_nonneg z]
   have ht0 : 0 < t := by linarith
   set r₀ := t ^ (-γ / 2) with hr₀
@@ -214,9 +213,8 @@ theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ
     exact this.1.trans this.2
   have hC : 0 < C := hc.trans_le hcC
   have hγ2 : 0 < γ + 2 := by linarith
-  set a₄ : ℝ := (1 / 4) ^ |γ| with ha₄
-  set b₄ : ℝ := (4 : ℝ) ^ |γ| with hb₄
-  have ha₄0 : 0 < a₄ := by positivity
+  set a₄ : ℝ := (1 / 4) ^ |γ|
+  set b₄ : ℝ := (4 : ℝ) ^ |γ|
   have hb₄0 : 0 < b₄ := by positivity
   refine ⟨c * a₄ * (3 / 4 * Real.pi), C * b₄ * Real.pi + C * b₄ * (Real.pi / (2 * (γ + 2))),
     by positivity, by positivity, fun z r hr ↦ ?_⟩
@@ -224,10 +222,8 @@ theorem measure_ball_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ : -2 < γ
   rw [withDensity_apply _ measurableSet_ball]
   set M := max ‖z‖ r with hMdef
   have hM : 0 < M := lt_max_of_lt_right hr
-  have hMγ : 0 < M ^ γ := Real.rpow_pos_of_pos hM γ
   set B : Set ℂ := ball (0 : ℂ) (M / 4) with hB
   set S : Set ℂ := ball z r \ B with hS
-  have hSm : MeasurableSet S := measurableSet_ball.diff measurableSet_ball
   -- the density on `S`
   have hWS : ∀ ζ ∈ S, c * a₄ * M ^ γ ≤ W ζ ∧ W ζ ≤ C * b₄ * M ^ γ := by
     intro ζ hζ
@@ -371,14 +367,13 @@ theorem isDoublingMeasure_of_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ :
           A * (1 + ‖z‖) ^ (-γ / 2) := by
   obtain ⟨c₁, c₂, hc₁, hc₂, hb⟩ := measure_ball_rpow_bounds hγ hc hW hWb
   obtain ⟨k₁, k₂, hk₁, hk₂, hk⟩ := rpowVol_scale_bounds hγ
-  set μ := volume.withDensity fun z ↦ ENNReal.ofReal (W z) with hμdef
+  set μ := volume.withDensity fun z ↦ ENNReal.ofReal (W z)
   -- doubling
-  set Cd : ℝ≥0 := Real.toNNReal (c₂ * (4 * 4 ^ |γ|) / c₁) with hCd
+  set Cd : ℝ≥0 := Real.toNNReal (c₂ * (4 * 4 ^ |γ|) / c₁)
   have hCd' : (Cd : ℝ≥0∞) = ENNReal.ofReal (c₂ * (4 * 4 ^ |γ|) / c₁) := rfl
   have hdw : IsDoublingWith μ Cd := by
     intro z r hr
     have hV := rpowVol_two_mul_le γ z hr
-    have hV0 := rpowVol_pos γ z hr
     calc μ (ball z (2 * r)) ≤ ENNReal.ofReal (c₂ * rpowVol γ z (2 * r)) :=
           (hb z (2 * r) (by positivity)).2
       _ ≤ ENNReal.ofReal (c₂ * (4 * 4 ^ |γ|) / c₁ * (c₁ * rpowVol γ z r)) := by
@@ -409,7 +404,7 @@ theorem isDoublingMeasure_of_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ :
     rcases le_total γ 0 with h | h
     · rw [hm, min_eq_left h]; linarith
     · rw [hm, min_eq_right h]; norm_num
-  set N : ℝ := max 1 (max (1 / (c₁ * k₁)) (2 * c₂ * k₂)) with hN
+  set N : ℝ := max 1 (max (1 / (c₁ * k₁)) (2 * c₂ * k₂))
   have hN1 : 1 ≤ N := le_max_left _ _
   set L : ℝ := N ^ (1 / m) with hL
   have hL1 : 1 ≤ L := Real.one_le_rpow hN1 (by positivity)
@@ -417,7 +412,7 @@ theorem isDoublingMeasure_of_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ :
   have hLm : L ^ m = N := by
     rw [hL, ← Real.rpow_mul (by linarith), one_div_mul_cancel hm0.ne', Real.rpow_one]
   refine ⟨Cd, L, hμ, hL0, fun z ↦ ?_⟩
-  set r₀ := (1 + ‖z‖) ^ (-γ / 2) with hr₀
+  set r₀ := (1 + ‖z‖) ^ (-γ / 2)
   have hr₀0 : 0 < r₀ := Real.rpow_pos_of_pos (by positivity) _
   obtain ⟨hk1, hk2⟩ := hk z
   constructor
@@ -431,7 +426,6 @@ theorem isDoublingMeasure_of_rpow_bounds {W : ℂ → ℝ} {γ c C : ℝ} (hγ :
     have h2 : 2 * c₂ * k₂ ≤ L ^ m := by
       rw [hLm]; exact (le_max_right _ _).trans (le_max_right _ _)
     have h3 : L ^ m * rpowVol γ z (L⁻¹ * r₀) ≤ k₂ := hg.trans hk2
-    have h4 : 0 < L ^ m := Real.rpow_pos_of_pos hL0 m
     -- `c₂ V(r₀/L) ≤ c₂ k₂ / L^m ≤ 1/2`
     have h5 : 2 * c₂ * k₂ * rpowVol γ z (L⁻¹ * r₀) ≤ k₂ := by
       calc 2 * c₂ * k₂ * rpowVol γ z (L⁻¹ * r₀) ≤ L ^ m * rpowVol γ z (L⁻¹ * r₀) := by gcongr
@@ -495,7 +489,7 @@ theorem alpha_neg_two_le_aux (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoub
   obtain ⟨γ', A', -, -, hA', hbounds⟩ := measure_rhoBall_bounds Cd
   set R : ℝ := A * 2 ^ η with hR
   have hR0 : 0 < R := by positivity
-  set C₂ : ℝ := A' * max (R ^ γ') (R ^ (1 / γ')) with hC₂
+  set C₂ : ℝ := A' * max (R ^ γ') (R ^ (1 / γ'))
   have hC₂0 : 0 < C₂ := mul_pos hA' (lt_max_of_lt_left (Real.rpow_pos_of_pos hR0 _))
   -- the `μ`-mass of `{z : |z - ζ| < ρ(z)}`
   have hset : ∀ ζ : ℂ, μ {z | dist ζ z < massRadius μ z} ≤ ENNReal.ofReal C₂ := by
@@ -595,12 +589,12 @@ theorem not_exists_ratio_le_rpow {μ : Measure ℂ} {A e : ℝ} (hA : 0 < A) (he
     ¬ ∃ C δ : ℝ, 0 < δ ∧ ∀ z : ℂ, massRadius μ 0 ≤ ‖z‖ →
       massRadius μ 0 / massRadius μ z ≤ C * (‖z‖ / massRadius μ 0) ^ (1 - δ) := by
   rintro ⟨C, δ, hδ, h⟩
-  set ρ₀ := massRadius μ 0 with hρ₀
+  set ρ₀ := massRadius μ 0
   have hρ₀A : A⁻¹ ≤ ρ₀ := by
     have := (hρ 0).1
     rwa [norm_zero, add_zero, Real.one_rpow, mul_one] at this
   have hρ₀0 : 0 < ρ₀ := (inv_pos.2 hA).trans_le hρ₀A
-  set x : ℝ := max ρ₀ (|C| * A ^ 3) with hx
+  set x : ℝ := max ρ₀ (|C| * A ^ 3)
   have hxρ : ρ₀ ≤ x := le_max_left _ _
   have hxC : |C| * A ^ 3 ≤ x := le_max_right _ _
   have hx0 : 0 < x := hρ₀0.trans_le hxρ
@@ -664,11 +658,11 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
           ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ))) := by
   obtain ⟨m, hm⟩ := (isCompact_closedBall (0 : ℂ) 2).exists_bound_of_continuousOn hφ.continuousOn
   set e : ℝ := -(1 / 2 : ℝ) with he
-  set K₁ : ℝ := 4 ^ |e| with hK₁
-  set a₀ : ℝ := (1 / 4) ^ |e| with ha₀
+  set K₁ : ℝ := 4 ^ |e|
+  set a₀ : ℝ := (1 / 4) ^ |e|
   have hK₁0 : 0 < K₁ := by positivity
   have ha₀0 : 0 < a₀ := by positivity
-  set K₂ : ℝ := Real.exp (2 * m) / Real.pi * (Real.exp (2 * m) / a₀) with hK₂
+  set K₂ : ℝ := Real.exp (2 * m) / Real.pi * (Real.exp (2 * m) / a₀)
   have hK₂0 : 0 < K₂ := by positivity
   set V : ℝ := 2 * Real.pi * ((1 : ℝ) ^ (e + 2) / (e + 2)) with hV
   have hV0 : 0 < V := by rw [hV, he]; positivity
@@ -676,9 +670,7 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
   have hfc : Continuous f := hf.continuous
   set G : ℂ → ℝ := fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) with hG
   have hG0 : ∀ z, 0 ≤ G z := fun z ↦ by positivity
-  have hGc : Continuous G :=
-    (hfc.norm.pow 2).mul (Real.continuous_exp.comp (continuous_const.mul hφ))
-  set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e) with hI
+  set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e)
   -- `|f(ζ)|² ≲ G(ζ)(1 + |ζ|)^{-1/2}` on `D(0,2)`
   have hball2 : ∀ ζ ∈ ball (0 : ℂ) 2,
       ‖f ζ‖ ^ 2 ≤ Real.exp (2 * m) / a₀ * (G ζ * (1 + ‖ζ‖) ^ e) := by
@@ -750,8 +742,6 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
       _ = ENNReal.ofReal K₂ * I := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
   -- split at the unit disc
-  have hvm : Measurable fun z : ℂ ↦ ENNReal.ofReal (G z * ‖z‖ ^ e) :=
-    ENNReal.measurable_ofReal.comp (hGc.measurable.mul (measurable_norm.pow_const e))
   rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : ℂ)) (ε := 1))]
   have hin : ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (G z * ‖z‖ ^ e) ≤
       ENNReal.ofReal (K₂ * V) * I := by
@@ -866,14 +856,12 @@ theorem fockNorm_two_equiv_FG {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDou
   set I := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ)))
     with hI
   set FG := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ)))
-    with hFG
+
   have hFI : F ≤ ENNReal.ofReal D * I := by
-    rw [hF, hI, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_mono fun z ↦ ?_
     rw [← ENNReal.ofReal_mul hD0.le]
     refine ENNReal.ofReal_le_ofReal ?_
     have hf2 : 0 ≤ ‖f z‖ ^ 2 := by positivity
-    have he : 0 < Real.exp (-2 * φ z) := Real.exp_pos _
     calc ‖f z‖ ^ 2 * Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹
         = ‖f z‖ ^ 2 * (Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹) := by ring
       _ ≤ ‖f z‖ ^ 2 * (C₀ * (Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ))) :=
@@ -888,8 +876,6 @@ theorem fockNorm_two_equiv_FG {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDou
     refine lintegral_mono fun z ↦ ?_
     rw [← ENNReal.ofReal_mul hD0.le]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hf2 : 0 ≤ ‖f z‖ ^ 2 := by positivity
-    have he : 0 < Real.exp (-2 * φ z) := Real.exp_pos _
     have h1 : C₀⁻¹ * (Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ)) ≤
         Real.exp (-2 * ψ z) * (massRadius ν z ^ 2)⁻¹ := (hpt z).1
     have h2 : Real.exp (-2 * φ z) * massRadius μ z ^ (-1 : ℝ) ≤

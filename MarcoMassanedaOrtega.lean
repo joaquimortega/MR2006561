@@ -16,6 +16,7 @@ import MarcoMassanedaOrtega.Main
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Regularization
 import MarcoMassanedaOrtega.Regularization.Kernel
+import MarcoMassanedaOrtega.TranslationsPullback
 import MarcoMassanedaOrtega.Translations
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Corona
@@ -30,6 +31,7 @@ import MarcoMassanedaOrtega.Discretization.OneCell
 import MarcoMassanedaOrtega.Discretization
 import MarcoMassanedaOrtega.Local.MeanValue
 import MarcoMassanedaOrtega.Local.LogEstimates
+import MarcoMassanedaOrtega.LocalPotential
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Multiplier
 import MarcoMassanedaOrtega.Peak
@@ -44,6 +46,7 @@ import MarcoMassanedaOrtega.SampInt.Lemma29
 import MarcoMassanedaOrtega.SampInt.Approx
 import MarcoMassanedaOrtega.SampInt.ApproxMain
 import MarcoMassanedaOrtega.SampInt
+import MarcoMassanedaOrtega.NoSampIntTheorem31
 import MarcoMassanedaOrtega.NoSampInt
 import MarcoMassanedaOrtega.Examples.CalculusCutoff
 import MarcoMassanedaOrtega.Examples.CalculusLaplacian

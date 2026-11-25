@@ -49,7 +49,7 @@ theorem enorm_mul_volume_le_lintegral_annulus {G : ℂ → ℂ} {c : ℂ} {r' s 
     (hG : DifferentiableOn ℂ G (ball c s)) :
     ‖G c‖ₑ * volume (ball c s \ ball c r') ≤ ∫⁻ z in ball c s \ ball c r', ‖G z‖ₑ := by
   classical
-  set A := ball c s \ ball c r' with hA
+  set A := ball c s \ ball c r'
   have hAm : MeasurableSet A := measurableSet_ball.diff measurableSet_ball
   have hAs : A ⊆ ball c s := sdiff_subset
   set f : ℂ → ℝ≥0∞ := A.indicator fun z ↦ ‖G z‖ₑ with hf_def
@@ -121,7 +121,7 @@ theorem enorm_mul_volume_rpow_le_eLpNorm_annulus {G : ℂ → ℂ} {c : ℂ} {r'
     (hrs : r' < s) (hG : DifferentiableOn ℂ G (ball c s)) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ‖G c‖ₑ * volume (ball c s \ ball c r') ^ (1 / p.toReal) ≤
       eLpNorm G p (volume.restrict (ball c s \ ball c r')) := by
-  set A := ball c s \ ball c r' with hA
+  set A := ball c s \ ball c r'
   have hAm : MeasurableSet A := measurableSet_ball.diff measurableSet_ball
   have hV : volume A = ENNReal.ofReal (Real.pi * (s ^ 2 - r' ^ 2)) := volume_annulus c hr' hrs.le
   have hV0 : volume A ≠ 0 := by

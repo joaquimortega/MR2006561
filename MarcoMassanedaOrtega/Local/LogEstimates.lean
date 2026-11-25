@@ -32,7 +32,6 @@ theorem abs_log_sub_log_le_of_two_mul_le {a b t : ℝ} (hb : 0 < b) (hab : |a - 
     (htb : 2 * t ≤ b) : |Real.log a - Real.log b| ≤ 2 * t / b := by
   have ht : 0 ≤ t := (abs_nonneg _).trans hab
   rw [abs_le] at hab
-  have ha : b / 2 ≤ a := by linarith
   have ha0 : 0 < a := by linarith
   rw [abs_le]
   constructor

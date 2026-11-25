@@ -39,7 +39,7 @@ theorem isInterpolatingWith_of_tendstoWeak_aux {Λs : ℕ → Set ℂ} {φs ws :
   have hρ := tendstoLocallyUniformly_massRadius hμ hμ' hlim.density
   have hφ'c : Continuous φ' := continuous_of_isDoublingWeight hreg'.doublingWeight
   intro v hv
-  set V := seqNorm φ' p Λ' v with hVdef
+  set V := seqNorm φ' p Λ' v
   -- lower bounds for `ρ` on the discs `D̄(0, k + 1)`
   have hc : ∀ k : ℕ, ∃ c : ℝ, 0 < c ∧
       (∀ z ∈ closedBall (0 : ℂ) (k + 1), c ≤ massRadius (densityMeasure w') z) ∧
@@ -50,18 +50,18 @@ theorem isInterpolatingWith_of_tendstoWeak_aux {Λs : ℕ → Set ℂ} {φs ws :
   choose c hcpos hc' hcn using hc
   set s : ℕ → ℝ := fun k ↦ δ * c k / 2 with hs
   have hspos : ∀ k, 0 < s k := fun k ↦ by have := hcpos k; positivity
-  set θ : ℕ → ℝ := fun k ↦ min (s k / 3) (1 / ((k : ℝ) + 1)) with hθ
+  set θ : ℕ → ℝ := fun k ↦ min (s k / 3) (1 / ((k : ℝ) + 1))
   have hθpos : ∀ k, 0 < θ k := fun k ↦ by have := hspos k; positivity
   have hθs : ∀ k, θ k ≤ s k / 3 := fun k ↦ min_le_left _ _
   have hθ1 : ∀ k, θ k ≤ 1 / ((k : ℝ) + 1) := fun k ↦ min_le_right _ _
   have hθle1 : ∀ k, θ k ≤ 1 := fun k ↦ (hθ1 k).trans (by
     rw [div_le_one (by positivity)]; linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
-  set Z : ℕ → Set ℂ := fun k ↦ Λ' ∩ closedBall 0 k with hZ
+  set Z : ℕ → Set ℂ := fun k ↦ Λ' ∩ closedBall 0 k
   have hZfin : ∀ k, (Z k).Finite := fun k ↦ finite_inter_closedBall_zero hδ hμ' hsep' k
   -- `Λ'` is `2 s_k`-separated on `D̄(0, k + 1)`
   have hsepZ : ∀ k : ℕ, ∀ z ∈ Λ', ∀ z' ∈ Λ', ‖z‖ ≤ k + 1 → ‖z'‖ ≤ k + 1 → z ≠ z' →
       2 * s k ≤ dist z z' := by
-    intro k z hz z' hz' hzk hz'k hne
+    intro k z hz z' hz' hzk _ hne
     have h1 := hsep' z hz z' hz' hne
     have h2 := hc' k z (by rwa [mem_closedBall, dist_zero_right])
     have h3 : c k ≤ max (massRadius (densityMeasure w') z) (massRadius (densityMeasure w') z') :=
@@ -76,7 +76,7 @@ theorem isInterpolatingWith_of_tendstoWeak_aux {Λs : ℕ → Set ℂ} {φs ws :
     refine Eventually.and ?_ ?_
     · refine ((hZfin k).eventually_all).2 fun z hz ↦ ?_
       exact hlim.sets.1 z hz.1 (θ k) (hθpos k)
-    · filter_upwards [hcn k] with n hn a ha b hb hak hbk hab
+    · filter_upwards [hcn k] with n hn a ha b hb hak _ hab
       have h1 := hsep n a ha b hb hab
       have h2 := hn a (by rwa [mem_closedBall, dist_zero_right])
       have h3 : c k / 2 ≤ max (massRadius (densityMeasure (ws n)) a)
@@ -86,7 +86,7 @@ theorem isInterpolatingWith_of_tendstoWeak_aux {Λs : ℕ → Set ℂ} {φs ws :
         _ ≤ dist a b := h1
   obtain ⟨ns, hns, hP⟩ := Filter.extraction_forall_of_eventually hev
   -- the transported data
-  set C : ℕ → ℂ → Prop := fun k a ↦ ∃ z ∈ Z k, dist a z < θ k with hC
+  set C : ℕ → ℂ → Prop := fun k a ↦ ∃ z ∈ Z k, dist a z < θ k
   set zf : ℕ → ℂ → ℂ := fun k a ↦ if h : C k a then h.choose else 0 with hzf
   have hzf_spec : ∀ k a, C k a → zf k a ∈ Z k ∧ dist a (zf k a) < θ k := by
     intro k a h
@@ -104,7 +104,7 @@ theorem isInterpolatingWith_of_tendstoWeak_aux {Λs : ℕ → Set ℂ} {φs ws :
     ring
   have hvk_le : ∀ k, seqNorm (φs (ns k)) p (Λs (ns k)) (vk k) ≤ V := by
     intro k
-    refine seqNorm_le_of_injOn hp0 (zf k) (fun a ha hva ↦ ?_) (fun a ha b hb hva hvb hab ↦ ?_)
+    refine seqNorm_le_of_injOn hp0 (zf k) (fun a _ hva ↦ ?_) (fun a ha b hb hva hvb hab ↦ ?_)
     · have hCa : C k a := by
         by_contra hn
         exact hva (by simp only [hvk, hn, ↓reduceIte])

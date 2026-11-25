@@ -78,7 +78,7 @@ theorem integrable_log_div_of_logEnergy_le {γ : Measure ℂ} [IsFiniteMeasure �
       ∫ ζ, |Real.log (‖z - ζ‖ / ρ)| ∂γ ≤ γ.real univ * max (Real.log B) 0 + max E 0 := by
   set f : ℂ → ℝ := fun ζ ↦ Real.log (‖z - ζ‖ / ρ) with hf
   have hfm : Measurable f := by fun_prop
-  set b := max (Real.log B) 0 with hb
+  set b := max (Real.log B) 0
   have hb0 : 0 ≤ b := le_max_right _ _
   have hpt : ∀ᵐ ζ ∂γ, ENNReal.ofReal |f ζ| ≤
       ENNReal.ofReal b + ENNReal.ofReal (Real.log (ρ / ‖z - ζ‖)) := by
@@ -288,7 +288,7 @@ theorem continuous_logPot_trunc {α : Measure ℂ} [IsFiniteMeasure α] {c : ℂ
     (hsupp : α (closedBall c r)ᶜ = 0) {t : ℝ} (ht : 0 < t) :
     Continuous fun z ↦ ∫ ζ, Real.log (max ‖z - ζ‖ t) ∂α := by
   refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
-  set S := ‖z₀‖ + 1 + ‖c‖ + |r| + t with hS
+  set S := ‖z₀‖ + 1 + ‖c‖ + |r| + t
   have hS0 : t ≤ S := by
     have := abs_nonneg r; have := norm_nonneg z₀; have := norm_nonneg c; linarith
   refine continuousAt_of_dominated (bound := fun _ ↦ |Real.log t| + |Real.log S|) ?_ ?_

@@ -114,7 +114,7 @@ theorem contDiffAt_laplacian_of_chart {g : ℝ → ℝ} (hg : ContDiff ℝ 2 g) 
     (hφ : φ =ᶠ[𝓝 z] fun w ↦ Real.exp (F w).re * g (F w).im) :
     ContDiffAt ℝ 2 φ z ∧ Laplacian.laplacian φ z =
       Real.exp (F z).re * (g (F z).im + deriv (deriv g) (F z).im) * ‖deriv F z‖ ^ 2 := by
-  set u : ℂ → ℝ := fun v ↦ Real.exp v.re * g v.im with hu
+  set u : ℂ → ℝ := fun v ↦ Real.exp v.re * g v.im
   have hu2 : ContDiff ℝ 2 u := contDiff_exp_re_mul hg
   have hφ' : φ =ᶠ[𝓝 z] u ∘ F := hφ
   refine ⟨(hu2.contDiffAt.comp z hF2).congr_of_eventuallyEq hφ', ?_⟩
@@ -210,7 +210,7 @@ theorem continuous_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k)
       have h : Continuous fun w : ℂ ↦ C * ‖w‖ := continuous_const.mul continuous_norm
       have := h.tendsto (0 : ℂ)
       rwa [norm_zero, mul_zero] at this
-    show Tendsto _ _ _
+    change Tendsto _ _ _
     simpa using squeeze_zero_norm hb ht
   · exact (contDiffAt_laplacian_homogeneous hk hper hz).1.continuousAt
 

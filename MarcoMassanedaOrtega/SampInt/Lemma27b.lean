@@ -169,7 +169,7 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
   set ε₀ : ℝ := 1 / (2 * Cs * (N'' + 1)) with hε₀
   have hCs' : (0 : ℝ) < Cs := hCs
   have hε₀0 : 0 < ε₀ := by positivity
-  set θ : ℝ := min (min (1 / 4) (r / 4)) ((ε₀ / Co) ^ (1 / κ) / 2) with hθ
+  set θ : ℝ := min (min (1 / 4) (r / 4)) ((ε₀ / Co) ^ (1 / κ) / 2)
   have hθ0 : 0 < θ := by positivity
   have hθ4 : θ ≤ 1 / 4 := (min_le_left _ _).trans (min_le_left _ _)
   have hθr : θ ≤ r / 4 := (min_le_left _ _).trans (min_le_right _ _)
@@ -275,8 +275,8 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
     obtain ⟨hΛU, hcount', hNs⟩ := hΛs hpt
     have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
     have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpt hp
-    set q := p.toReal with hqdef
-    set Fe : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) with hFe
+    set q := p.toReal
+    set Fe : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))
     set X := fockNorm φ μ p f ^ q with hX
     have e1 : (Cs : ℝ≥0∞) ^ q = ENNReal.ofReal ((Cs : ℝ) ^ q) := by
       rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_nonneg Cs.coe_nonneg hq.le]
@@ -285,7 +285,7 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
     have e3 : ENNReal.ofReal c₀ ^ q = ENNReal.ofReal (c₀ ^ q) :=
       ENNReal.ofReal_rpow_of_nonneg hc₀0 hq.le
     have e4 : (N'' : ℝ≥0∞) = ENNReal.ofReal N'' := (ENNReal.ofReal_natCast _).symm
-    set g : ℂ → ℝ≥0∞ := fun ζ ↦ ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ q with hg
+    set g : ℂ → ℝ≥0∞ := fun ζ ↦ ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ₑ ^ q
     have hgm : Measurable g :=
       ((hf.1.continuous.mul hexp).measurable.eNorm).pow_const q
     have hXg : X = ∫⁻ ζ, g ζ ∂(sigmaMeasure μ) := by
@@ -310,7 +310,7 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
       rw [seqNorm_rpow hp0 hpt]
       refine tsum_comp_le_of_mem_rhoBall (hcnt hpt) b (fun a ha ↦ ⟨hbΛ' a ha, ?_⟩)
         (fun z ↦ Fe z ^ q)
-      show dist a (b a) < r * massRadius μ (b a)
+      change dist a (b a) < r * massRadius μ (b a)
       have hρb := hμ.massRadius_pos (b a)
       have := hb2 a ha
       nlinarith

@@ -20,9 +20,8 @@ theorem exists_far_threshold (Cd : ℝ≥0) (T : ℝ) :
     ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z c : ℂ,
       L₀ * massRadius μ z ≤ dist z c → T * massRadius μ c ≤ dist z c := by
   obtain ⟨A₁, δ₁, η₁, hA₁, hδ₁, hδ₁1, -, hcomp⟩ := massRadius_comparison Cd
-  set T' := max T 0 with hT'
-  have hT'0 : 0 ≤ T' := le_max_right _ _
-  set L₀ := max 1 ((2 * T' * A₁) ^ (1 / δ₁)) with hL₀
+  set T' := max T 0
+  set L₀ := max 1 ((2 * T' * A₁) ^ (1 / δ₁))
   refine ⟨L₀, le_max_left _ _, fun μ hμ z c h ↦ ?_⟩
   have hρz := hμ.massRadius_pos z
   have hρc := hμ.massRadius_pos c
@@ -96,7 +95,7 @@ theorem exists_card_le_of_separated (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
 theorem finite_inter_closedBall_of_separated {Cd : ℝ≥0} {μ : Measure ℂ} {δ : ℝ}
     (hμ : IsDoublingMeasure μ Cd) (hδ : 0 < δ) {Λ : Set ℂ} (hΛ : IsRhoSeparatedWith μ δ Λ)
     (z : ℂ) (R : ℝ) : (Λ ∩ closedBall z R).Finite := by
-  obtain ⟨C, s, hC, hs, h⟩ := countRho_le Cd δ hδ
+  obtain ⟨C, s, -, -, h⟩ := countRho_le Cd δ hδ
   set r := max 1 (R / massRadius μ z)
   have h1 := h μ hμ Λ hΛ z r (le_max_left _ _)
   have hfin : (Λ ∩ rhoClosedBall μ z r).Finite := by
@@ -160,7 +159,7 @@ theorem exists_series_bound (Cd : ℝ≥0) (hδ : 0 < δ) :
   have hinj := injective_of_separated hμ.massRadius_pos hδ hsep
   have h1 := (hC' μ hμ (range c) (isRhoSeparatedWith_range hsep) z).2
   rw [tsum_range (fun a ↦ ENNReal.ofReal ((1 + qdist μ a z) ^ (-(m : ℝ)))) hinj] at h1
-  set f : ℕ → ℝ := fun k ↦ ((1 + qdist μ (c k) z) ^ m)⁻¹ with hf
+  set f : ℕ → ℝ := fun k ↦ ((1 + qdist μ (c k) z) ^ m)⁻¹
   have hq : ∀ k, 0 ≤ qdist μ (c k) z := fun k ↦ div_nonneg dist_nonneg (massRadius_nonneg _ _)
   have hf0 : ∀ k, 0 ≤ f k := fun k ↦ by have := hq k; positivity
   have hfe : ∀ k, (1 + qdist μ (c k) z) ^ (-(m : ℝ)) = f k := fun k ↦ by

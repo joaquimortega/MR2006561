@@ -148,7 +148,7 @@ theorem lap_log_norm_sub_div {η z : ℂ} (hz : z ≠ η) {c : ℝ} (hc : c ≠ 
 theorem lap_log_one_add_normSq_div {c : ℝ} (hc : c ≠ 0) (v : ℂ) :
     OC.lap (fun w : ℂ ↦ Real.log (1 + ‖w‖ ^ 2 / c ^ 2)) v = c ^ 2 / (c ^ 2 + ‖v‖ ^ 2) ^ 2 := by
   have hc2 : 0 < c ^ 2 := by positivity
-  set F : ℝ → ℝ := fun t ↦ Real.log (1 + t / c ^ 2) with hFdef
+  set F : ℝ → ℝ := fun t ↦ Real.log (1 + t / c ^ 2)
   have hpos : ∀ t : ℝ, -c ^ 2 < t → 0 < 1 + t / c ^ 2 := by
     intro t ht
     have : -1 < t / c ^ 2 := by rw [lt_div_iff₀ hc2]; linarith
@@ -190,7 +190,6 @@ theorem lap_log_one_add_sq_norm_sub_div {c : ℝ} (hc : c ≠ 0) (η z : ℂ) :
     rw [div_pow]
   rw [he, OC.lap_comp_sub (fun v : ℂ ↦ Real.log (1 + ‖v‖ ^ 2 / c ^ 2)) η z,
     lap_log_one_add_normSq_div hc]
-  have hc2 : 0 < c ^ 2 := by positivity
   have : c ^ 2 + ‖z - η‖ ^ 2 ≠ 0 := by positivity
   field_simp
 
@@ -215,7 +214,6 @@ theorem four_mul_sq_le_of_le_rpow {A δ K N R ρ r s : ℝ} (hA : 0 ≤ A) (hδ 
       nlinarith
   have h1 : 1 + R * s ≤ 2 * m * R := by nlinarith
   set P : ℝ := R ^ (1 - δ) with hPdef
-  have hP0 : 0 ≤ P := by positivity
   have h2 : (1 + R * s) ^ (1 - δ) ≤ 2 * m * P := by
     calc (1 + R * s) ^ (1 - δ) ≤ (2 * m * R) ^ (1 - δ) :=
           Real.rpow_le_rpow (by positivity) h1 (by linarith)

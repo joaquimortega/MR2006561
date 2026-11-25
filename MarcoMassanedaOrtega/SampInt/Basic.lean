@@ -225,7 +225,7 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
   have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
   set E := lp (fun _ : Λ ↦ ℂ) p
   set A : ℕ → Set E := fun n ↦ {u : E | ∃ f, MemFock φ μ p f ∧
-      (∀ a ∈ Λ, f a = lpData φ Λ u a) ∧ fockNorm φ μ p f ≤ n} with hA
+      (∀ a ∈ Λ, f a = lpData φ Λ u a) ∧ fockNorm φ μ p f ≤ n}
   have hcov : ⋃ n, A n = univ := by
     refine eq_univ_of_forall fun u ↦ mem_iUnion.2 ?_
     obtain ⟨f, hf, hfi⟩ := h (lpData φ Λ u) (by rw [seqNorm_lpData]; exact ENNReal.ofReal_lt_top)
@@ -284,7 +284,7 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
   refine ⟨fun z ↦ ((c : ℂ)⁻¹) * f' z, ⟨(differentiable_const _).mul hf'.1, ?_⟩, fun a ha ↦ ?_, ?_⟩
   · rw [fockNorm_const_mul]
     exact ENNReal.mul_lt_top (by simp) hf'.2
-  · show (c : ℂ)⁻¹ * f' a = v a
+  · change (c : ℂ)⁻¹ * f' a = v a
     rw [hi' a ha, lp.coeFn_smul, lpData_smul, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hcpos.ne'),
       one_mul, hu a ha]
   · rw [fockNorm_const_mul, hsu]
@@ -379,11 +379,11 @@ theorem fockNorm_le_of_le_decay (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) :
         ∀ (z : ℂ) (f : ℂ → ℂ), Continuous f →
           (∀ ζ, ‖f ζ‖ * Real.exp (-φ ζ) ≤ C * (1 + qdist μ z ζ) ^ (-(m : ℝ))) →
           fockNorm φ μ p f ≤ ENNReal.ofReal B := by
-  obtain ⟨m₁, hm₁, h5⟩ := lemma5b_sigma Cd
+  obtain ⟨m₁, -, h5⟩ := lemma5b_sigma Cd
   refine ⟨⌈m₁⌉₊, fun m hm C hC ↦ ?_⟩
   have hmm : m₁ ≤ m := (Nat.le_ceil m₁).trans (by exact_mod_cast hm)
   rcases eq_or_ne p ∞ with rfl | hpt
-  · refine ⟨C + 1, by positivity, fun φ μ hφ hd z f hf hdec ↦ ?_⟩
+  · refine ⟨C + 1, by positivity, fun φ μ _ _ z f _ hdec ↦ ?_⟩
     rw [fockNorm_top]
     refine iSup_le fun ζ ↦ ENNReal.ofReal_le_ofReal ((hdec ζ).trans ?_)
     have hq : 1 ≤ 1 + qdist μ z ζ := by have := qdist_nonneg μ z ζ; linarith
@@ -454,7 +454,7 @@ theorem exists_maximal_rhoSeparated (μ : Measure ℂ) (θ : ℝ) (T : Set ℂ) 
     ∃ S ⊆ T, IsRhoSeparatedWith μ θ S ∧ ∀ a ∈ T, a ∉ S → ∃ b ∈ S,
       dist a b < θ * max (massRadius μ a) (massRadius μ b) := by
   obtain ⟨S, -, hS⟩ := zorn_subset_nonempty {S : Set ℂ | S ⊆ T ∧ IsRhoSeparatedWith μ θ S}
-    (fun c hc hch hne ↦ by
+    (fun c hc hch _ ↦ by
       refine ⟨⋃₀ c, ⟨sUnion_subset fun s hs ↦ (hc hs).1, ?_⟩, fun s hs ↦ subset_sUnion_of_mem hs⟩
       intro a ha b hb hab
       obtain ⟨s, hs, has⟩ := mem_sUnion.1 ha

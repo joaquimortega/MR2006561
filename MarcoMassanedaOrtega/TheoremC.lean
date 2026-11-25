@@ -75,7 +75,7 @@ theorem exists_dbar_kernel (Cd : ℝ≥0) (M : ℕ) :
   have hcov : ∀ ζ, ∃ n, ζ ∈ rhoBall μ (c n) r₂ := fun ζ ↦ by
     have : ζ ∈ ⋃ n, rhoBall μ (c n) r₂ := hc ▸ mem_univ ζ
     exact mem_iUnion.1 this
-  choose P hPd hP1 hPub hPlb using hP φ μ hφ hd
+  choose P hPd _ hPub hPlb using hP φ μ hφ hd
   have hmem : ∀ ζ, ζ ∈ rhoBall μ (c (Nat.find (hcov ζ))) r₂ := fun ζ ↦ Nat.find_spec (hcov ζ)
   have hlow : ∀ ζ, cP * Real.exp (φ ζ - φ (c (Nat.find (hcov ζ)))) ≤
       ‖P (c (Nat.find (hcov ζ))) ζ‖ := by
@@ -99,7 +99,7 @@ theorem exists_dbar_kernel (Cd : ℝ≥0) (M : ℕ) :
   · intro ζ
     exact div_self (hne ζ)
   · intro z ζ
-    set l := c (Nat.find (hcov ζ)) with hl_def
+    set l := c (Nat.find (hcov ζ))
     have hl : dist ζ l < r₂ * massRadius μ l := hmem ζ
     have hρl := hμ.massRadius_pos l
     have hρζ := hμ.massRadius_pos ζ
@@ -242,8 +242,8 @@ private theorem rhoKernel_le_row {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius
   · rw [rhoKernel_self]; exact zero_le
   have hr := hρ z
   have hs := hρ ζ
-  set r := massRadius μ z with hr_def
-  set s := massRadius μ ζ with hs_def
+  set r := massRadius μ z
+  set s := massRadius μ ζ
   set t := dist z ζ with ht
   have htpos : 0 < t := dist_pos.2 hne.symm
   have hq : 0 ≤ t / s := div_nonneg htpos.le hs.le
@@ -273,7 +273,7 @@ private theorem rhoKernel_le_row {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius
       linarith
     have hqd : qdist μ ζ z = t / s := by rw [qdist, dist_comm]
     rw [hqd, Real.rpow_neg (by positivity), Real.rpow_natCast]
-    set X := (1 + t / s) ^ M with hX
+    set X := (1 + t / s) ^ M
     have hXpos : 0 < X := by positivity
     rw [show 3 * ((s ^ 2)⁻¹ * X⁻¹) = 3 / (s ^ 2 * X) by field_simp, inv_eq_one_div,
       div_le_div_iff₀ (by positivity) (by positivity)]
@@ -286,7 +286,7 @@ private theorem lintegral_rhoKernel_row {μ : Measure ℂ} (hρ : ∀ z, 0 < mas
       ENNReal.ofReal 3 *
         ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ ζ z) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) := by
   have hr := hρ z
-  set r := massRadius μ z with hr_def
+  set r := massRadius μ z
   have hm : Measurable ((closedBall z (r / 2)).indicator
       (fun ζ : ℂ ↦ ENNReal.ofReal (2 / r) * ENNReal.ofReal ‖ζ - z‖⁻¹)) :=
     Measurable.indicator (by fun_prop) measurableSet_closedBall
@@ -369,20 +369,15 @@ private theorem rhoKernel_sigma_le_col {μ : Measure ℂ} (hρ : ∀ z, 0 < mass
   apply ENNReal.ofReal_le_ofReal
   set r := massRadius μ z
   set s := massRadius μ ζ
-  set t := ‖z - ζ‖ with ht
+  set t := ‖z - ζ‖
   have htpos : 0 < t := norm_pos_iff.2 (sub_ne_zero.2 hne)
-  set X := 1 + t / s with hX
+  set X := 1 + t / s
   have hX1 : 1 ≤ X := by have : 0 ≤ t / s := by positivity
                          linarith
   have hX0 : 0 < X := by linarith
   have hc := hcomp ζ z
   have hqd : qdist μ ζ z = t / s := by rw [qdist, dist_comm, dist_eq_norm]
   rw [hqd] at hc
-  have hAc : 0 ≤ Ac := by
-    by_contra h
-    have : Ac * r * X ^ η < 0 :=
-      mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (not_le.1 h) hr) (Real.rpow_pos_of_pos hX0 _)
-    linarith
   have key : s ^ 2 / r ^ 2 ≤ Ac ^ 2 * X ^ (2 * η) := by
     rw [div_le_iff₀ (by positivity), mul_comm 2 η, Real.rpow_mul hX0.le, Real.rpow_two]
     calc s ^ 2 ≤ (Ac * r * X ^ η) ^ 2 := by gcongr
@@ -413,7 +408,6 @@ theorem lintegral_rhoKernel_sigma_le (Cd : ℝ≥0) :
     have h2 := Nat.lt_floor_add_one (2 * η)
     push_cast at h1
     linarith
-  have hpi := Real.pi_pos
   refine ⟨max B₁ (2 * Real.pi * Ac ^ 2 / ((M : ℝ) - 2 * η - 1)), lt_max_of_lt_left hB₁,
     fun μ hμ ↦ ⟨fun z ↦ ?_, fun ζ ↦ ?_⟩⟩
   · rw [lintegral_sigmaMeasure]
@@ -548,7 +542,7 @@ private theorem kernel_operator_core {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc
             (Real.exp (-φ z) : ℝ)) p ν ≤
           ENNReal.ofReal (A / Real.pi * B) *
             eLpNorm (fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ)) p ν := by
-  set u : ℂ → ℂ := fun z ↦ ∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ with hu
+  set u : ℂ → ℂ := fun z ↦ ∫ ζ, H z ζ / ((Real.pi : ℂ) * (z - ζ)) * f ζ
   set F : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) * massRadius μ z : ℝ) with hFdef
   obtain ⟨p₀, hp₀, hFfin⟩ := hadm
   have hA : 1 ≤ A := by

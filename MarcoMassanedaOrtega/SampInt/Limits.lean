@@ -39,7 +39,7 @@ theorem tlu_mul_of_tendsto_one {F : ι → ℂ → ℝ} {f : ℂ → ℝ} {l : F
   rw [Metric.tendstoUniformlyOn_iff] at hFK ⊢
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
   intro ε hε
-  set B' := |B| + 1 with hB'
+  set B' := |B| + 1
   have hB'0 : 0 < B' := by positivity
   have ha1 : ∀ᶠ i in l, |a i - 1| < min 1 (ε / (3 * B')) := by
     have := (Metric.tendsto_nhds.1 ha) (min 1 (ε / (3 * B'))) (by positivity)
@@ -80,7 +80,7 @@ theorem exists_pos_eventually_le {F : ι → ℂ → ℝ} {f : ℂ → ℝ} {l :
   obtain ⟨c, hc, hcK⟩ : ∃ c : ℝ, 0 < c ∧ ∀ z ∈ K, c ≤ f z := by
     rcases K.eq_empty_or_nonempty with rfl | hne
     · exact ⟨1, one_pos, fun z hz ↦ absurd hz (notMem_empty z)⟩
-    · obtain ⟨z₀, hz₀, hmin⟩ := hK.exists_isMinOn hne hf.continuousOn
+    · obtain ⟨z₀, -, hmin⟩ := hK.exists_isMinOn hne hf.continuousOn
       exact ⟨f z₀, hpos z₀, fun z hz ↦ hmin hz⟩
   refine ⟨c, hc, hcK, ?_⟩
   have hFK := (tendstoLocallyUniformly_iff_forall_isCompact.1 hF) K hK
@@ -141,7 +141,7 @@ theorem seqNorm_le_of_injOn {p : ℝ≥0∞} (hp : p ≠ 0) {φ₁ φ₂ : ℂ �
     calc ∑' a : S, G a
         ≤ ∑' a : S, ENNReal.ofReal (‖v₂ (e a)‖ * Real.exp (-φ₂ (e a))) ^ p.toReal :=
           tsum_le_tsum fun a ↦ by
-            show ENNReal.ofReal (‖v₁ a‖ * Real.exp (-φ₁ a)) ^ p.toReal ≤ _
+            change ENNReal.ofReal (‖v₁ a‖ * Real.exp (-φ₁ a)) ^ p.toReal ≤ _
             exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hmap a a.2.1 a.2.2).2) hq.le
       _ ≤ ∑' b : Λ₂, ENNReal.ofReal (‖v₂ b‖ * Real.exp (-φ₂ b)) ^ p.toReal :=
           tsum_comp_le_tsum_of_injective he

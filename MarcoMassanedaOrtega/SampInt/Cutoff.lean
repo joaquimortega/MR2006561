@@ -71,24 +71,24 @@ theorem exists_cutoff_aux : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 
   refine ⟨2 * M + 1, by positivity, fun R₁ R₂ hR₁ hR₁₂ ↦ ?_⟩
   set D : ℝ := R₂ ^ 2 - R₁ ^ 2 with hD
   have hD0 : 0 < D := by rw [hD]; nlinarith
-  set h : ℂ → ℝ := fun z ↦ D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2) with hh
-  set X : ℂ → ℝ := fun z ↦ Real.smoothTransition (h z) with hX
+  set h : ℂ → ℝ := fun z ↦ D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2)
+  set X : ℂ → ℝ := fun z ↦ Real.smoothTransition (h z)
   have hhd : ContDiff ℝ (⊤ : ℕ∞) h :=
     contDiff_const.mul (contDiff_const.sub (contDiff_norm_sq ℝ))
   refine ⟨X, (Real.smoothTransition.contDiff (n := ⊤)).comp hhd, fun z ↦
     ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩, fun z hz ↦ ?_,
     fun z hz ↦ ?_, fun z ↦ ?_⟩
   · refine Real.smoothTransition.one_of_one_le ?_
-    show 1 ≤ D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2)
+    change 1 ≤ D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2)
     rw [inv_mul_eq_div, le_div_iff₀ hD0, one_mul, hD]
     nlinarith [norm_nonneg z]
   · refine Real.smoothTransition.zero_of_nonpos ?_
-    show D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2) ≤ 0
+    change D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2) ≤ 0
     rw [inv_mul_eq_div]
     refine div_nonpos_of_nonpos_of_nonneg ?_ hD0.le
     nlinarith
   -- the derivative
-  set A : ℂ →L[ℝ] ℝ := (innerSL ℝ z).comp (ContinuousLinearMap.id ℝ ℂ) with hA
+  set A : ℂ →L[ℝ] ℝ := (innerSL ℝ z).comp (ContinuousLinearMap.id ℝ ℂ)
   have hhz : HasFDerivAt h (D⁻¹ • -((2 : ℕ) • A)) z :=
     (((hasFDerivAt_id z).norm_sq).const_sub (R₂ ^ 2)).const_mul D⁻¹
   have hnorm_h' : ‖D⁻¹ • -((2 : ℕ) • A)‖ ≤ D⁻¹ * (2 * ‖z‖) := by
@@ -133,7 +133,7 @@ theorem exists_cutoff_aux : ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ R₁ R₂ : ℝ, 0 
           div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h3 (by positivity)) hR.le
       _ ≤ (2 * M + 1) / (R₂ - R₁) := div_le_div_of_nonneg_right (by linarith) hR.le
   · have hneg' : h z < 0 := by
-      show D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2) < 0
+      change D⁻¹ * (R₂ ^ 2 - ‖z‖ ^ 2) < 0
       rw [inv_mul_eq_div]
       refine div_neg_of_neg_of_pos ?_ hD0
       nlinarith

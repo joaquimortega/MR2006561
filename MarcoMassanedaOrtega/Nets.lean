@@ -164,11 +164,11 @@ private theorem dual_props {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} 
       rw [dslope_same, div_self (hne z ha), norm_one, sub_self, Real.exp_zero, mul_one]
       exact hM1
     · rw [hform a ha z hza, norm_div, norm_mul]
-      set d := dist z a with hd
+      set d := dist z a
       have hd0 : 0 < d := dist_pos.2 hza
       have hdn : ‖z - a‖ = d := (dist_eq_norm z a).symm
       rw [hdn]
-      set I := infDist z {w | g w = 0} with hI
+      set I := infDist z {w | g w = 0}
       have hI0 : 0 ≤ I := infDist_nonneg
       have hρz := hρ z
       have hρa := hρ a
@@ -236,29 +236,27 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   have hρ : ∀ z, 0 < massRadius μ z := hμ.massRadius_pos
   obtain ⟨hne, hinv, hfd, hform, hfδ, hfM⟩ := dual_props hg hφ hC hδ
-  set M := 1 + 2 * C ^ 2 * max 1 R with hMdef
-  have hM0 : 0 < M := by positivity
-  set Z := {w | g w = 0} with hZ
+  set M := 1 + 2 * C ^ 2 * max 1 R
+  set Z := {w | g w = 0}
   set f : ℂ → ℂ → ℂ := fun a z ↦ dslope g a z / deriv g a with hf
   have hZne : Z.Nonempty := by obtain ⟨w, hw, -⟩ := hg.dense 0; exact ⟨w, hw⟩
   obtain ⟨m₆, -, h6⟩ := lemma6 Cd δ hδ
-  set k := ⌈m₆⌉₊ with hk
+  set k := ⌈m₆⌉₊
   obtain ⟨C₆, hC₆, h6m⟩ := h6 k (Nat.le_ceil _)
-  set m' := max m (k + 1) with hm'
+  set m' := max m (k + 1)
   have hmm' : m ≤ m' := le_max_left _ _
   have hkm' : k + 1 ≤ m' := le_max_right _ _
   obtain ⟨C₁₈, hP⟩ := theorem18 φ μ hφ ε hε m'
-  set Cp := max C₁₈ 0 with hCp
-  have hCp0 : 0 ≤ Cp := le_max_right _ _
+  set Cp := max C₁₈ 0
   set c₀ := δ / (2 + δ) with hc₀
   have hc₀0 : 0 < c₀ := by positivity
   have hc₀δ : c₀ * (2 + δ) = δ := by rw [hc₀]; field_simp
   refine ⟨2 * Cp * M + 1, by positivity, fun h hh z ↦ ?_⟩
   obtain ⟨P, hPd, hP1, hPb⟩ := hP z
-  set ρz := massRadius μ z with hρz
+  set ρz := massRadius μ z
   have hρz0 : 0 < ρz := hρ z
   -- the decay `b(ζ) = 1/(1 + (|ζ - z|/ρ(z))^{m'})`
-  set x : ℂ → ℝ := fun ζ ↦ dist ζ z / ρz with hx
+  set x : ℂ → ℝ := fun ζ ↦ dist ζ z / ρz
   have hx0 : ∀ ζ, 0 ≤ x ζ := fun ζ ↦ div_nonneg dist_nonneg hρz0.le
   set bz : ℂ → ℝ := fun ζ ↦ 1 / (1 + x ζ ^ m') with hbz
   have hbz0 : ∀ ζ, 0 ≤ bz ζ := fun ζ ↦ by have := hx0 ζ; positivity
@@ -266,7 +264,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
     rw [hbz, div_le_one (by have := hx0 ζ; positivity)]
     have := pow_nonneg (hx0 ζ) m'; linarith
   -- sums over `Z` (Lemma 6)
-  set wz : ℂ → ℝ := fun a ↦ (1 + qdist μ z a) ^ (-(k : ℝ)) with hwz
+  set wz : ℂ → ℝ := fun a ↦ (1 + qdist μ z a) ^ (-(k : ℝ))
   have hwz0 : ∀ a, 0 ≤ wz a := fun a ↦
     Real.rpow_nonneg (by have := qdist_nonneg μ z a; linarith) _
   have hwsumE := (h6m μ hμ Z hg.separated z).1
@@ -288,7 +286,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
       _ = 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) := by
           rw [Real.rpow_add (by linarith)]
       _ ≤ 2 ^ m' * wz a := by
-          show 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) ≤ 2 ^ m' * (1 + qdist μ z a) ^ (-(k : ℝ))
+          change 2 ^ m' * (1 + x a) ^ (1 + -(m' : ℝ)) ≤ 2 ^ m' * (1 + qdist μ z a) ^ (-(k : ℝ))
           rw [hxq]
           gcongr
           have : ((k + 1 : ℕ) : ℝ) ≤ m' := by exact_mod_cast hkm'
@@ -308,8 +306,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
     (hxbsum.tsum_le_tsum (fun a : Z ↦ hB2 a) (hwsum.mul_left _)).trans
       (by rw [tsum_mul_left, hC₆']; exact mul_le_mul_of_nonneg_left hwtsum (by positivity))
   -- the bound on `h`
-  set H := (fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h).toReal with hH
-  have hH0 : 0 ≤ H := ENNReal.toReal_nonneg
+  set H := (fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h).toReal
   have hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ) := fun ζ ↦ by
     have h1 : ENNReal.ofReal (‖h ζ‖ * Real.exp (-((1 - ε) * φ ζ))) ≤
         fockNorm (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h := by
@@ -360,7 +357,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
       fun a ζ hζ ↦ (hT2 a a.2 ζ).trans ?_⟩
     have : φ ζ ≤ Kb := (le_abs_self _).trans
       (by simpa [Real.norm_eq_abs] using hKb ζ (ball_subset_closedBall hζ))
-    show K₀ * M * Real.exp (φ ζ) * bz a ≤ K₀ * M * Real.exp Kb * bz a
+    change K₀ * M * Real.exp (φ ζ) * bz a ≤ K₀ * M * Real.exp Kb * bz a
     have := hbz0 a
     gcongr
   have hLZ : ∀ b ∈ Z, L b = u b := by
@@ -378,7 +375,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   obtain ⟨Q, hQd, hΦQ⟩ := exists_differentiable_eq_mul_of_simple_zeros hΦd
     hg.differentiable hne hΦZ
   -- the set `F` of points at distance `≥ c₀ ρ` from `Z`
-  set F := {ζ : ℂ | c₀ * massRadius μ ζ ≤ infDist ζ Z} with hFdef
+  set F := {ζ : ℂ | c₀ * massRadius μ ζ ≤ infDist ζ Z}
   have hFZ : ∀ ζ ∈ F, ∀ a ∈ Z, c₀ * massRadius μ ζ ≤ dist ζ a := fun ζ hζ a ha ↦
     le_trans hζ (infDist_le_dist_of_mem ha)
   have hFpos : ∀ ζ ∈ F, ∀ a ∈ Z, 0 < dist ζ a := fun ζ hζ a ha ↦
@@ -409,9 +406,8 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   have hG2 : ∀ ζ ∈ F, 0 < dist ζ z → ∀ a ∈ Z,
       massRadius μ a / dist ζ a ≤ 2 * K₁ * (1 + x a) * (ρz / dist ζ z) := by
     intro ζ hζ hD a ha
-    have hd := hFpos ζ hζ a ha
     have hxa : x a * ρz = dist a z := by
-      show dist a z / ρz * ρz = dist a z
+      change dist a z / ρz * ρz = dist a z
       exact div_mul_cancel₀ _ hρz0.ne'
     have h1 : massRadius μ a ≤ ρz * (1 + x a) := by
       calc massRadius μ a ≤ ρz + dist a z := massRadius_le_add_dist μ a z
@@ -455,7 +451,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
             (Real.exp (φ a) * Real.exp (-φ a)) := by ring
       _ = ‖g ζ‖ * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) := by
           rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
-  set S : ℂ → ℝ := fun ζ ↦ ∑' a : Z, bz a * (massRadius μ a / dist ζ a) with hS
+  set S : ℂ → ℝ := fun ζ ↦ ∑' a : Z, bz a * (massRadius μ a / dist ζ a)
   have hSsum : ∀ ζ ∈ F, Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a) :=
     fun ζ hζ ↦ Summable.of_nonneg_of_le
       (fun a ↦ mul_nonneg (hbz0 _) (div_nonneg (hρ a).le dist_nonneg))
@@ -502,7 +498,6 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
             gcongr
         _ = K₀ * C * (bz ζ / c₀ + S ζ) * ‖g ζ‖ := by ring
     exact le_of_mul_le_mul_right h1 hg0
-  have hK₀C : 0 ≤ K₀ * C := mul_nonneg hK₀0 hC.le
   set MQ := K₀ * C * (1 / c₀ + K₁ * C₆') with hMQ
   have hQbF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ MQ := fun ζ hζ ↦ (hQF ζ hζ).trans (by
     have h1 : bz ζ / c₀ ≤ 1 / c₀ := div_le_div_of_nonneg_right (hbz1 ζ) hc₀0.le
@@ -516,7 +511,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
     have hxζ : 0 < x ζ := div_pos hD hρz0
     have hb : bz ζ ≤ ρz / dist ζ z := by
       calc bz ζ ≤ 1 / x ζ := Incl.inv_one_add_pow_le_inv hxζ hm'1
-        _ = ρz / dist ζ z := by show 1 / (dist ζ z / ρz) = ρz / dist ζ z; rw [one_div_div]
+        _ = ρz / dist ζ z := by change 1 / (dist ζ z / ρz) = ρz / dist ζ z; rw [one_div_div]
     calc ‖Q ζ‖ ≤ K₀ * C * (bz ζ / c₀ + S ζ) := hQF ζ hζ
       _ ≤ K₀ * C * ((ρz / dist ζ z) / c₀ + 2 * K₁ * C₆' * (ρz / dist ζ z)) := by
           have h1 := hSdec ζ hζ hD
@@ -554,7 +549,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
         linarith
     have h5 : massRadius μ w ≤ massRadius μ a + δ * massRadius μ a / 2 := by
       have := massRadius_le_add_dist μ w a; rwa [hw] at this
-    show c₀ * massRadius μ w ≤ infDist w Z
+    change c₀ * massRadius μ w ≤ infDist w Z
     calc c₀ * massRadius μ w ≤ c₀ * (massRadius μ a + δ * massRadius μ a / 2) := by gcongr
       _ = δ * massRadius μ a / 2 := by rw [hc₀]; field_simp
       _ ≤ infDist w Z := h1
@@ -598,7 +593,6 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   have hQz : Q z = 0 := by
     by_contra hq
     have hq0 : 0 < ‖Q z‖ := norm_pos_iff.2 hq
-    have hK₂0 : 0 ≤ K₂ := by rw [hK₂]; positivity
     obtain ⟨ζ, hζ, hD⟩ := hfar ((K₂ * ρz + 1) / ‖Q z‖) (by positivity)
     have hD0 : 0 < dist ζ z := lt_trans (by positivity) hD
     have h1 := hQdec ζ hζ hD0
@@ -660,8 +654,6 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
         rw [← ENNReal.ofReal_mul (by positivity)]
         apply ENNReal.ofReal_le_ofReal
         have hE := Incl.inv_one_add_pow_le_of_le (hx0 a) hmm'
-        have hα0 : 0 ≤ ‖h a‖ * Real.exp (-((1 - ε) * φ a)) := by positivity
-        have hxm : 0 ≤ 1 / (1 + x a ^ m) := by have := hx0 a; positivity
         calc Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)
             ≤ Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * (2 / (1 + x a ^ m))) := by
               gcongr
@@ -719,7 +711,6 @@ theorem IsMultiplierWith.isSampling {φ : ℂ → ℝ} {μ : Measure ℂ} {C R �
   apply ENNReal.ofReal_le_ofReal
   have h1 := Incl.inv_one_add_div_pow_le hA1 (hμ.massRadius_pos z) (hA μ hμ z).1
     (dist_nonneg (x := (a : ℂ)) (y := z)) m
-  have h2 : 0 ≤ ‖h a‖ * Real.exp (-((1 - ε) * φ a)) := by positivity
   calc ‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)
       = ‖h a‖ * Real.exp (-((1 - ε) * φ a)) *
           (1 / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) := by rw [mul_one_div]
@@ -749,7 +740,7 @@ theorem exists_net {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegula
       ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ p : ℝ≥0∞, 1 ≤ p →
         IsSampling (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • densityMeasure w) p S := by
   obtain ⟨S, hS⟩ := exists_isNet hφ.doublingWeight
-  obtain ⟨g, C, R, δ, hC, hδ, hg, hgS⟩ := hS.exists_multiplier
+  obtain ⟨g, C, R, δ, -, hδ, hg, hgS⟩ := hS.exists_multiplier
   have h37 := lemma37 hφ.doublingWeight hS
   exact ⟨S, hgS ▸ hg.isRhoSeparated hδ, h37.1, h37.2,
     fun ε hε hε1 p hp ↦ (lemma38 hφ.doublingWeight hS hε hp).2 hε1⟩

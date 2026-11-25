@@ -322,25 +322,25 @@ theorem exists_step {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure �
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hQ
   have hfin := measure_rect_lt_top hμ
   rcases mod_four n with h | h | h | h
-  · obtain ⟨r1, r2⟩ := h7 (by omega)
+  · obtain ⟨_, r2⟩ := h7 (by omega)
     simp only [side_of_even (show n % 2 = 0 by omega), strip_of_mod0 h]
     exact exists_strip_top hμ.measure_im_eq hfin (by linarith)
       (measure_rect_pos hμ (by linarith) (by linarith))
       (one_le_measure_rect hgood h5 (by linarith) (by linarith)
         (abs_le.2 ⟨by linarith, by linarith⟩) (abs_le.2 ⟨by linarith, by linarith⟩))
-  · obtain ⟨r1, r2⟩ := h8 (by omega)
+  · obtain ⟨r1, _⟩ := h8 (by omega)
     simp only [side_of_odd (show n % 2 = 1 by omega), strip_of_mod1 h]
     exact exists_strip_right hμ.measure_re_eq hfin (by linarith)
       (measure_rect_pos hμ (by linarith) (by linarith))
       (one_le_measure_rect hgood h6 (by linarith) (by linarith)
         (abs_le.2 ⟨by linarith, by linarith⟩) (abs_le.2 ⟨by linarith, by linarith⟩))
-  · obtain ⟨r1, r2⟩ := h7 (by omega)
+  · obtain ⟨_, r2⟩ := h7 (by omega)
     simp only [side_of_even (show n % 2 = 0 by omega), strip_of_mod2 h]
     exact exists_strip_bottom hμ.measure_im_eq hfin (by linarith)
       (measure_rect_pos hμ (by linarith) (by linarith))
       (one_le_measure_rect hgood h5 (by linarith) (by linarith)
         (abs_le.2 ⟨by linarith, by linarith⟩) (abs_le.2 ⟨by linarith, by linarith⟩))
-  · obtain ⟨r1, r2⟩ := h8 (by omega)
+  · obtain ⟨r1, _⟩ := h8 (by omega)
     simp only [side_of_odd (show n % 2 = 1 by omega), strip_of_mod3 h]
     exact exists_strip_left hμ.measure_re_eq hfin (by linarith)
       (measure_rect_pos hμ (by linarith) (by linarith))
@@ -365,7 +365,7 @@ theorem exists_coarse_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoubl
     (measure_rect_pos hμ (by linarith) (by linarith))
     (one_le_measure_rect hgood (ℓ := S) le_rfl (by linarith) (by linarith)
       (abs_le.2 ⟨by linarith, by linarith⟩) (abs_le.2 ⟨by linarith, by linarith⟩))
-  set Q₀ : CRect := ⟨-S, -S + t₀, -S, S⟩ with hQ₀def
+  set Q₀ : CRect := ⟨-S, -S + t₀, -S, S⟩
   have hQ₀ : CRect.Inv S 0 Q₀ :=
     ⟨by dsimp only [Q₀]; linarith, by dsimp only [Q₀]; linarith, by dsimp only [Q₀]; linarith,
       by dsimp only [Q₀]; linarith, by dsimp only [Q₀]; linarith, by dsimp only [Q₀]; linarith,
@@ -443,7 +443,6 @@ theorem exists_coarse_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoubl
       obtain ⟨i1, i2, i3, i4⟩ := ih
       obtain ⟨t1, -, -⟩ := hTn m
       have hs := hside m
-      have ht := ht0 m
       rw [hQs]
       rcases CRect.mod_four m with h | h | h | h
       · rw [CRect.grow_of_mod0 h]

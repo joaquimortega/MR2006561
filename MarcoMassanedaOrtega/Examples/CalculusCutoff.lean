@@ -149,7 +149,7 @@ theorem tsupport_mul_scaledBump_subset (χ : ℂ → ℝ) {a : ℂ} {ε : ℝ} (
   rw [mem_closedBall]
   by_contra h
   exact hz (by
-    show χ z * scaledBump a ε z = 0
+    change χ z * scaledBump a ε z = 0
     rw [scaledBump_eq_zero hε (not_le.1 h).le, mul_zero])
 
 theorem tsupport_mul_one_sub_scaledBump_subset (χ : ℂ → ℝ) {a : ℂ} {ε : ℝ} (hε : 0 < ε) :
@@ -158,7 +158,7 @@ theorem tsupport_mul_one_sub_scaledBump_subset (χ : ℂ → ℝ) {a : ℂ} {ε 
     refine closure_minimal (fun z hz ↦ ?_) isOpen_ball.isClosed_compl
     intro hzb
     exact hz (by
-      show χ z * (1 - scaledBump a ε z) = 0
+      change χ z * (1 - scaledBump a ε z) = 0
       rw [scaledBump_eq_one hε (mem_ball.1 hzb).le, sub_self, mul_zero])
   intro z hz hza
   rw [mem_singleton_iff] at hza
@@ -280,8 +280,7 @@ theorem integral_mul_laplacian_of_contDiffOn_compl {φ : ℂ → ℝ} {a : ℂ} 
         ring
     rw [Metric.tendsto_atTop]
     intro η' hη'
-    set K' := 4 * Real.pi * K with hK'
-    have hK'0 : 0 ≤ K' := by positivity
+    set K' := 4 * Real.pi * K
     set η := η' / (K' + 1) with hηdef
     have hη : 0 < η := by positivity
     obtain ⟨δ, hδ, hδb⟩ := Metric.continuousAt_iff.1 hφ.continuousAt η hη

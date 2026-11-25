@@ -40,7 +40,6 @@ theorem rhoBall_subset_rhoRect {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL :
     rhoBall μ z (L⁻¹ * s) ⊆ rhoRect μ z α s := by
   intro w hw
   rw [rhoBall, mem_ball, dist_eq_norm] at hw
-  have hρ := massRadius_nonneg μ z
   have hLi0 : 0 < L⁻¹ := inv_pos.2 (by linarith)
   have hLi : L⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hL
   have hsρ : 0 < s * massRadius μ z := by
@@ -63,10 +62,8 @@ theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL :
   intro w hw
   rw [mem_rhoRect] at hw
   obtain ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩ := hw
-  set ρ := massRadius μ z with hρdef
+  set ρ := massRadius μ z
   have hsρ : 0 < s * ρ := by linarith
-  have hαsρ : 0 < α * (s * ρ) := by rw [← mul_assoc]; linarith
-  have hα0 : 0 < α := pos_of_mul_pos_left hαsρ hsρ.le
   have hre : (w - z).re ^ 2 ≤ (s * ρ) ^ 2 := by
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (abs_le.2 ⟨h1, h2.le⟩) 2
@@ -83,7 +80,6 @@ theorem rhoRect_subset_rhoBall {μ : Measure ℂ} {z : ℂ} {L α s : ℝ} (hL :
     have hL2 : 1 ≤ L ^ 2 := by nlinarith
     have : (2 * L * s * ρ) ^ 2 = 4 * L ^ 2 * (s * ρ) ^ 2 := by ring
     rw [this]
-    have h5 : (L * (s * ρ)) ^ 2 = L ^ 2 * (s * ρ) ^ 2 := by ring
     nlinarith
   rw [rhoBall, mem_ball, dist_eq_norm]
   have hpos : 0 ≤ 2 * L * s * ρ := by
@@ -101,8 +97,7 @@ theorem ball_subset_setOf_dist_lt {τ : ℂ → ℝ} {η : ℝ}
   intro z hz
   rw [mem_ball, lt_div_iff₀ (by linarith)] at hz
   have h1 := (abs_le.1 (hlip z ζ)).1
-  have h2 : 0 ≤ η * dist z ζ := mul_nonneg hη dist_nonneg
-  show dist z ζ < τ z
+  change dist z ζ < τ z
   nlinarith
 
 /-- **Lemma 42, geometry (outer disc).**  If `τ` is `η`-Lipschitz with `η < 1`, then
@@ -199,7 +194,6 @@ theorem lemma42_lipschitz {τ : ℂ → ℝ} {η : ℝ} (hη : 0 ≤ η) (hη2 :
           rw [volume_ball_eq_ofReal _ (div_nonneg ht0.le (by linarith)),
             ← ENNReal.ofReal_mul (by positivity)]
           refine ENNReal.ofReal_le_ofReal ?_
-          have h1η : 0 < 1 - η := by linarith
           have h4 : (1 + η) ^ 2 / (Real.pi * τ ζ ^ 2) * (Real.pi * (τ ζ / (1 - η)) ^ 2) =
               (1 + η) ^ 2 / (1 - η) ^ 2 := by
             field_simp
@@ -221,7 +215,7 @@ theorem lemma42 {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd
   have hr0 : 0 < r := by linarith
   have hc0 : ENNReal.ofReal (Real.exp (-r)) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
   have hμr := hμ.smul hc0 ENNReal.ofReal_ne_top
-  set ρr := massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) with hρr
+  set ρr := massRadius (ENNReal.ofReal (Real.exp (-r)) • μ)
   have hlip : ∀ z ζ, |ρr z / r - ρr ζ / r| ≤ 1 / r * dist z ζ := by
     intro z ζ
     have h := hμr.lipschitzWith_massRadius.dist_le_mul z ζ
@@ -242,7 +236,6 @@ theorem lemma42 {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd
   have hI : I ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hhi
   have h1 : I.toReal ≤ 1 + 16 * (1 / r) := ENNReal.toReal_le_of_le_ofReal (by positivity) hhi
   have h2 : 1 - 4 * (1 / r) ≤ I.toReal := (ENNReal.ofReal_le_iff_le_toReal hI).1 hlo
-  have h3 : 0 ≤ 1 / r := by positivity
   rw [abs_sub_le_iff, show (16 : ℝ) / r = 16 * (1 / r) by ring]
   constructor <;> [linarith; linarith]
 
@@ -327,7 +320,7 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
   /- Constants, in the order of the blueprint (§4.4). -/
   obtain ⟨A₂, δ₂, η₂, hA₂, hδ₂, hδ₂1, -, hcmp⟩ := massRadius_comparison Cd
   obtain ⟨r₁, -, h16⟩ := eq16 Cd r₀
-  set r := max (max 8 (200 / ε)) r₁ with hr_def
+  set r := max (max 8 (200 / ε)) r₁
   have hr8 : 8 ≤ r := le_trans (le_max_left _ _) (le_max_left _ _)
   have hrε : 200 / ε ≤ r := le_trans (le_max_right _ _) (le_max_left _ _)
   have hrr₁ : r₁ ≤ r := le_max_right _ _
@@ -341,10 +334,6 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
     linarith
   obtain ⟨Br, hBr, hcmpr⟩ := massRadius_smul_comparison Cd (Real.exp (-r)) (Real.exp_pos _)
   set K := Br * A₂ / r with hK_def
-  have hK : 0 < K := by
-    have : 0 < Br := by linarith
-    have : 0 < A₂ := by linarith
-    positivity
   obtain ⟨E₁, hE₁⟩ : ∃ E₁ : ℝ → ℝ, E₁ = fun s ↦ 2 * L * K * (1 + 4 * L * s) ^ (1 - δ₂) :=
     ⟨_, rfl⟩
   have hE₁s : ∀ s, E₁ s = 2 * L * K * (1 + 4 * L * s) ^ (1 - δ₂) := fun s ↦ by rw [hE₁]
@@ -385,7 +374,7 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
     linarith
   have hα0 : 0 < α := lt_of_lt_of_le (inv_pos.2 hL0) hα1
   have hρ := hμ.massRadius_pos
-  set ρ₀ := massRadius μ z₀ with hρ₀
+  set ρ₀ := massRadius μ z₀
   have hρ₀0 : 0 < ρ₀ := hρ z₀
   /- Step 1: the radius function `τ = ρ_r / r` and (★). -/
   have hc0 : ENNReal.ofReal (Real.exp (-r)) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
@@ -429,8 +418,6 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
     have h2 := (hcmpr μ hμ ζ).2
     have h3 : (1 + qdist μ z₀ ζ) ^ (1 - δ₂) ≤ (1 + 4 * L * s) ^ (1 - δ₂) :=
       Real.rpow_le_rpow (by linarith) (by linarith) (by linarith)
-    have hBr0 : 0 ≤ Br := by linarith
-    have hA₂0 : 0 ≤ A₂ := by linarith
     have h4 : L⁻¹ * (E₁ s / 2 * ρ₀) = Br * A₂ * (1 + 4 * L * s) ^ (1 - δ₂) * ρ₀ / r := by
       rw [hE₁s, hK_def]; field_simp
     rw [h4, hτs, div_le_div_iff_of_pos_right hr0]
@@ -439,12 +426,11 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
       _ ≤ Br * (A₂ * ρ₀ * (1 + 4 * L * s) ^ (1 - δ₂)) := by gcongr
       _ = Br * A₂ * (1 + 4 * L * s) ^ (1 - δ₂) * ρ₀ := by ring
   /- Step 3: inclusions. -/
-  set Rh := rhoRect μ z₀ α (s + E₁ s) with hRh
+  set Rh := rhoRect μ z₀ α (s + E₁ s)
   have hsub2 : rhoRect μ z₀ α s ⊆ rhoRect μ z₀ α (2 * s) :=
     rhoRect_mono_size hα0.le (by linarith)
   have hRh2 : Rh ⊆ rhoRect μ z₀ α (2 * s) := rhoRect_mono_size hα0.le (by linarith)
   have hTnn : 0 ≤ L⁻¹ * (E₁ s / 2 * ρ₀) := by positivity
-  have hTe : L⁻¹ * (E₁ s * ρ₀) = 2 * (L⁻¹ * (E₁ s / 2 * ρ₀)) := by ring
   have hincl1 : ∀ ζ ∈ rhoRect μ z₀ α s, {z | dist z ζ < τ z} ⊆ Rh := by
     intro ζ hζ z hz
     have h1 := setOf_dist_lt_subset_ball hτlip (by linarith : η < 1) ζ hz
@@ -463,10 +449,10 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
     exact h
   /- Step 4: Fubini. -/
   have hRhm : MeasurableSet Rh := measurableSet_rhoRect _ _ _ _
-  set w : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹) with hw
+  set w : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹)
   have hwm : Measurable w :=
     ((measurable_const.mul (hτc.measurable.pow_const 2)).inv).ennreal_ofReal
-  set U : Set (ℂ × ℂ) := {p | dist p.1 p.2 < τ p.1} with hU
+  set U : Set (ℂ × ℂ) := {p | dist p.1 p.2 < τ p.1}
   have hUm : MeasurableSet U :=
     (isOpen_lt (continuous_fst.dist continuous_snd) (hτc.comp continuous_fst)).measurableSet
   set F : ℂ → ℂ → ℝ≥0∞ := fun z ζ ↦ Rh.indicator w z * U.indicator 1 (z, ζ) with hF
@@ -540,7 +526,7 @@ theorem theorem43 (Cd : ℝ≥0) (L : ℝ) (hL : 1 ≤ L) {ε : ℝ} (hε : 0 < 
     (h17 _ (le_max_left _ _) x).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hμ.measure_ball_lt_top _ _))⟩⟩
   have : SigmaFinite μ := hμ.sigmaFinite
-  set Rs := rhoRect μ z₀ α s with hRs
+  set Rs := rhoRect μ z₀ α s
   have hRsm : MeasurableSet Rs := measurableSet_rhoRect _ _ _ _
   have hRem : MeasurableSet (rhoRect μ z₀ α (s + E s)) := measurableSet_rhoRect _ _ _ _
   have hmain : ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
@@ -606,9 +592,9 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
     ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
       ((Λ ∩ rhoRect μ z α s).encard : ℝ≥0∞) ≤ θ * μ (rhoRect μ z α s) := by
   /- Reduce to a finite level `θ' ≤ θ`. -/
-  set d := upperDensity μ Λ with hd_def
+  set d := upperDensity μ Λ
   have hd : d < ∞ := hD.trans_le le_top
-  set θ' := min θ (d + 1) with hθ'_def
+  set θ' := min θ (d + 1)
   have hθ'θ : θ' ≤ θ := min_le_left _ _
   have hdθ' : d < θ' := lt_min hD (ENNReal.lt_add_right hd.ne one_ne_zero)
   have hθ'top : θ' ≠ ∞ :=
@@ -619,7 +605,7 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
   /- Step 1: the density bound in discs, for `r ≥ r₀`. -/
   have hlim : limsup (fun r : ℝ ↦ ⨆ z : ℂ, densityQuot μ Λ r z) atTop < θ₁ := hdθ₁
   obtain ⟨r₀', hr₀'⟩ := eventually_atTop.1 (Filter.eventually_lt_of_limsup_lt hlim)
-  set r₀ := max r₀' 1 with hr₀_def
+  set r₀ := max r₀' 1
   have hr₀1 : 1 ≤ r₀ := le_max_right _ _
   have hρ := hμ.massRadius_pos
   have hcount : ∀ r, r₀ ≤ r → ∀ z, ((Λ ∩ closedBall z (r * massRadius μ z)).encard : ℝ≥0∞) <
@@ -645,7 +631,6 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
       rw [mem_closedBall]
       rw [div_le_iff₀ (hρ 0)] at hn
       have h1 : 0 ≤ r₀ * massRadius μ 0 := mul_nonneg (by linarith) (hρ 0).le
-      have h2 : (r₀ + n) * massRadius μ 0 = r₀ * massRadius μ 0 + n * massRadius μ 0 := by ring
       linarith
     refine (countable_iUnion fun n ↦ (hfinb _ ?_ 0).countable).mono hsub
     have := n.cast_nonneg (α := ℝ)
@@ -662,7 +647,7 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
     rw [ENNReal.div_lt_iff (Or.inl hθ'0) (Or.inl hθ'top), one_mul]
     exact hθ₁θ'
   have hqtop : θ₁ / θ' ≠ ∞ := (hq.trans ENNReal.one_lt_top).ne
-  set ε := 1 - (θ₁ / θ').toReal with hε_def
+  set ε := 1 - (θ₁ / θ').toReal
   have hε : 0 < ε := by
     have : (θ₁ / θ').toReal < 1 :=
       ENNReal.toReal_lt_of_lt_ofReal (by rwa [ENNReal.ofReal_one])
@@ -709,7 +694,6 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
             (infDist z {w | g w = 0} / massRadius (ENNReal.ofReal (1 - ε) • μ) z)) := by
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   obtain ⟨δΛ, hδΛ, hΛsep⟩ := (isRhoSeparated_iff μ Λ).1 hsep
-  have hπ := Real.pi_pos
   /- Step 1: the parameters `ε` (weight `(1-ε)φ`) and the density level `1 - ε`. -/
   obtain ⟨x, hx0, hdx, hx1⟩ := ENNReal.lt_iff_exists_real_btwn.1 hD
   have hx1' : ENNReal.ofReal x < ENNReal.ofReal (1 / (2 * Real.pi)) := hx1
@@ -752,14 +736,14 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
           rw [ENNReal.ofReal_lt_ofReal_iff h1ε, div_lt_iff₀ h1ε]
           nlinarith
   /- Step 3: constants, in this order (`m` before `N`). -/
-  obtain ⟨L, a, A, hL, ha, hA, hpart⟩ := remark3 Cd
+  obtain ⟨L, a, A, hL, ha, -, hpart⟩ := remark3 Cd
   obtain ⟨s₀, -, hcnt⟩ := encard_inter_rhoRect_le hμp hDp hL
   obtain ⟨m₀, hm₀⟩ := multiplier_of_balancedCells Cd a ha
-  set m := max m₀ 1 with hm_def
+  set m := max m₀ 1
   obtain ⟨N₀, hN₀1, hl15⟩ := lemma15 Cd m
   set K := (1 - ε) / ε with hK_def
   obtain ⟨B, -, hl15B⟩ := hl15 A K
-  set B' := max A B with hB'_def
+  set B' := max A B
   obtain ⟨c₁, γ₁, hc₁, hγ₁, hgrow⟩ := massRadius_inv_smul_ge Cd
   obtain ⟨N, hN1, hNN₀, hNs₀⟩ : ∃ N : ℕ, 1 ≤ N ∧ (N₀ : ℝ) ≤ ε * N ∧
       s₀ ≤ a * c₁ * (N : ℝ) ^ γ₁ := by
@@ -771,13 +755,13 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
     obtain ⟨n, h1, h2, h3⟩ := ((eventually_ge_atTop 1).and (hev2.and hev1)).exists
     exact ⟨n, h1, h2, h3⟩
   have hN : (0 : ℝ) < N := by exact_mod_cast hN1
-  set c₂ : ℝ := (N : ℝ)⁻¹ * (1 / (2 * Real.pi)) with hc₂_def
+  set c₂ : ℝ := (N : ℝ)⁻¹ * (1 / (2 * Real.pi))
   have hc₂ : 0 < c₂ := by positivity
   obtain ⟨A₀, hA₀, hcmp⟩ := massRadius_smul_comparison Cd c₂ hc₂
   have hA₀0 : 0 < A₀ := by linarith
   obtain ⟨A₃, hA₃, hcmp₃⟩ := massRadius_smul_comparison Cd (1 - ε) h1ε
   have hA₃0 : 0 < A₃ := by linarith
-  set δ := min a (δΛ / (A₀ * A₃)) with hδ_def
+  set δ := min a (δΛ / (A₀ * A₃))
   have hδ : 0 < δ := lt_min ha (div_pos hδΛ (mul_pos hA₀0 hA₃0))
   obtain ⟨c₀, hc₀, hl15c⟩ := hl15B δ N hδ
   obtain ⟨E, hE⟩ := isBalancedCells_of_partition Cd N
@@ -802,7 +786,7 @@ theorem theorem41 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
       _ ≤ A₀ * (A₃ * massRadius μ z) := mul_le_mul_of_nonneg_left (hcmp₃ μ hμ z).2 hA₀0.le
       _ = A₀ * A₃ * massRadius μ z := by ring
   have hρ₁ := hμ₁.massRadius_pos
-  set c : ℕ → ℂ := fun k ↦ (R k).centre with hc_def
+  set c : ℕ → ℂ := fun k ↦ (R k).centre
   /- Steps 5–6: every cell is a large quasi-square, so it contains at most `(1-ε)N` points of
   `Λ`. -/
   have hcell : ∀ k, ((Λ ∩ (R k).toSet).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((1 - ε) * N) := by

@@ -71,10 +71,8 @@ theorem encard_inter_rhoClosedBall_le_one (Cd : ℝ≥0) (R : ℝ) :
     ∃ R' : ℝ, 0 < R' ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Γ : Set ℂ,
       IsRhoSeparatedWith μ R' Γ → ∀ z : ℂ, (Γ ∩ rhoClosedBall μ z R).encard ≤ 1 := by
   obtain ⟨A, δ, η, hA, -, -, hη, hcomp⟩ := massRadius_comparison Cd
-  set Rp := max R 0 with hRpdef
-  have hRp : 0 ≤ Rp := le_max_right _ _
+  set Rp := max R 0
   set K := 2 * Rp * A * (1 + Rp) ^ η with hKdef
-  have hK : 0 ≤ K := by positivity
   refine ⟨K + 1, by positivity, fun μ hμ Γ hΓ z ↦ ?_⟩
   rw [Set.encard_le_one_iff]
   intro a b ha hb
@@ -208,10 +206,10 @@ private theorem lowerDensity_pos_of_covering {μ : Measure ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingMeasure μ Cd) {Γ : Set ℂ} (hΓ : Γ.Countable) {T : ℝ} (hT : 0 ≤ T)
     (hcov : ∀ w, ∃ γ ∈ Γ, dist w γ ≤ T * massRadius μ w) : 0 < lowerDensity μ Γ := by
   obtain ⟨A, δ, η, hA, -, -, hη, hcomp⟩ := massRadius_comparison Cd
-  obtain ⟨γ', A₁, hγ', -, hA₁, hball⟩ := measure_rhoBall_bounds Cd
+  obtain ⟨γ', A₁, -, -, hA₁, hball⟩ := measure_rhoBall_bounds Cd
   set T₄ := T * A * (1 + T) ^ η + 1 with hT₄def
   have hT₄ : 0 < T₄ := by positivity
-  set K := A₁ * max (T₄ ^ γ') (T₄ ^ (1 / γ')) with hKdef
+  set K := A₁ * max (T₄ ^ γ') (T₄ ^ (1 / γ'))
   have hK : 0 < K := mul_pos hA₁ (lt_max_of_lt_left (Real.rpow_pos_of_pos hT₄ _))
   obtain ⟨k, hk⟩ : ∃ k : ℕ, 2 * T + 1 < 2 ^ k := pow_unbounded_of_one_lt _ (by norm_num)
   set L : ℝ := 2 ^ k with hLdef
@@ -306,7 +304,7 @@ theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
   set h : ℝ := c / 8 with hhdef
   have hh : 0 < h := by positivity
   -- the points far from `Λ`
-  set Ω : Set ℂ := {x | ∀ a ∈ Λ, h * massRadius μ x ≤ dist x a} with hΩdef
+  set Ω : Set ℂ := {x | ∀ a ∈ Λ, h * massRadius μ x ≤ dist x a}
   have hfar : ∀ w, ∃ x ∈ Ω, dist x w ≤ c / 2 * massRadius μ w := by
     intro w
     obtain ⟨x, hxw, hxa⟩ := exists_far_point hμ hc hcδ hc1 hΛ w
@@ -320,7 +318,7 @@ theorem exists_sparse_avoiding {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
       _ = c / 4 * massRadius μ w := by rw [hhdef]; ring
       _ ≤ dist x a := h2
   refine ⟨min δ (h / (1 + h)), lt_min hδ (by positivity), fun R ↦ ?_⟩
-  set R₁ := max R 1 with hR₁def
+  set R₁ := max R 1
   have hR₁ : 1 ≤ R₁ := le_max_right _ _
   obtain ⟨Γ, hΓΩ, hΓsep, hΓmax⟩ := exists_maximal_rhoSeparated μ Ω R₁
   obtain ⟨T₁, hT₁, hT₁le⟩ := dist_le_of_lt_mul_max Cd (R := R₁) (by linarith)
@@ -652,9 +650,9 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
           fockNorm φ (densityMeasure w) ∞ f ≤ ENNReal.ofReal (C * Real.exp (-φ zk)) ∧
           ∀ z, ‖f z‖ ≤
             C * Real.exp (φ z - φ zk) * (1 + qdist (densityMeasure w) zk z) ^ (-(m : ℝ)) := by
-  set μ := densityMeasure w with hμdef
+  set μ := densityMeasure w
   have hμ : IsDoublingMeasure μ Cd := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
-  set δ₀ := min δ 1 with hδ₀def
+  set δ₀ := min δ 1
   have hδ₀ : 0 < δ₀ := lt_min hδ one_pos
   have hδ₀1 : δ₀ ≤ 1 := min_le_right _ _
   have hδ₀δ : δ₀ ≤ δ := min_le_left _ _
@@ -665,10 +663,10 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
   have hε₀ : 0 < ε₀ := by positivity
   obtain ⟨M₀, hM₀⟩ := IsInterpolating.exists_isInterpolatingWith hφ.doublingWeight hp hΛ
   obtain ⟨C₃₃, hC₃₃⟩ := lemma33_uniform hφ hp hΛ (q + 1) hε₀
-  set Ms : ℝ≥0 := C₃₃ * (1 + M₀) with hMs
+  set Ms : ℝ≥0 := C₃₃ * (1 + M₀)
   obtain ⟨Ci, hCi, hCi'⟩ := norm_le_fockNorm Cd
   obtain ⟨Cm, hCm, hCm'⟩ := norm_mul_exp_le_of_sphere Cd
-  set C₁ := max Cm 1 with hC₁def
+  set C₁ := max Cm 1
   have hC₁ : 1 ≤ C₁ := le_max_right _ _
   set C : ℝ := C₁ * Ci * ((Ms : ℝ) + 1) * (1 + 4 * s) ^ q * δ₀⁻¹ ^ N with hCdef
   have hC : 0 < C := by positivity
@@ -705,7 +703,6 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
     · linarith
     · have h1 := massRadius_le_add_dist μ b zk
       have h2 := (hSd b hb).2
-      have h3 : s ≤ 1 / 4 := by rw [hsdef]; linarith
       nlinarith
   have hq1 : s / (q + 1) * ρk ≤ s * ρk := by
     have : s / (q + 1) ≤ s := div_le_self hs.le (by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)])
@@ -827,7 +824,7 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
             · exact pow_le_pow_left₀ (by linarith) (by linarith) q
         _ = C₁ * B * (1 + 4 * s) ^ q := rfl
   -- killing the points of `Γ ∩ D̄^R(z_k)`
-  set Sk : Set ℂ := (Γ ∩ rhoClosedBall μ zk R) \ {zk} with hSkdef
+  set Sk : Set ℂ := (Γ ∩ rhoClosedBall μ zk R) \ {zk}
   have hSk : Sk.encard ≤ N := (encard_mono sdiff_subset).trans hcard
   have hSkfin : Sk.Finite := Set.finite_of_encard_le_coe hSk
   set T := hSkfin.toFinset with hTdef
@@ -848,7 +845,6 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
   have hPzk : P zk = 1 := Finset.prod_eq_one fun σ hσ ↦ div_self (hTne σ hσ)
   have hPbound : ∀ z, ‖P z‖ ≤ δ₀⁻¹ ^ N * (1 + qdist μ zk z) ^ N := by
     intro z
-    have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
     calc ‖P z‖ ≤ (δ₀⁻¹ * (1 + dist zk z / ρk)) ^ T.card := norm_prod_div_le hρk hδ₀ hδ₀1 hTd
       _ ≤ (δ₀⁻¹ * (1 + qdist μ zk z)) ^ N := by
           refine pow_le_pow_right₀ ?_ hTcard
@@ -865,7 +861,6 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
     have ht0 : 0 ≤ qdist μ zk z := div_nonneg dist_nonneg hρk.le
     have h1 := hGbound z
     have h2 := hPbound z
-    have hGe : 0 ≤ ‖G z‖ * Real.exp (-φ z) := by positivity
     calc ‖f z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ m
         = ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ m * ‖P z‖ := by
           rw [hfdef, norm_mul]
@@ -948,7 +943,7 @@ private theorem isInterpolating_top_of_family {φ : ℂ → ℝ} {μ : Measure �
     positivity
   have hωs : ∀ z, Summable (fun a : Z ↦ ω a z) ∧ ∑' a : Z, ω a z ≤ C₆ := fun z ↦
     summable_of_tsum_ofReal_le (g := fun a : Z ↦ ω a z) (fun a ↦ hω0 a z) hC₆ (h6 z)
-  set E : (ℂ → ℂ) → ℂ → ℂ := fun v z ↦ ∑' k : Z, v k * f k z with hEdef
+  set E : (ℂ → ℂ) → ℂ → ℂ := fun v z ↦ ∑' k : Z, v k * f k z
   -- the terms of `E v`
   have hterm : ∀ (v : ℂ → ℂ) (B : ℝ), (∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B) →
       ∀ (k : Z) (z : ℂ), ‖v k * f k z‖ ≤ C * B * Real.exp (φ z) * ω k z := by
@@ -1077,15 +1072,14 @@ private theorem isInterpolating_top_of_family {φ : ℂ → ℝ} {μ : Measure �
       _ = B / 2 := by ring
   -- the iteration `v_{n+1} = v_n - E(v_n)`
   intro v hv
-  set B := (seqNorm φ ∞ Z v).toReal with hBdef
-  have hB : 0 ≤ B := ENNReal.toReal_nonneg
+  set B := (seqNorm φ ∞ Z v).toReal
   have hvB : ∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B := fun k hk ↦ by
     have : ENNReal.ofReal (‖v k‖ * Real.exp (-φ k)) ≤ seqNorm φ ∞ Z v := by
       simp only [seqNorm, ↓reduceIte]
       exact le_iSup₂ (f := fun a (_ : a ∈ Z) ↦ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a))) k hk
     exact (ENNReal.ofReal_le_iff_le_toReal hv.ne).1 this
   set u : ℕ → ℂ → ℂ := fun n ↦ Nat.rec (motive := fun _ ↦ ℂ → ℂ) v
-    (fun _ w ↦ fun z ↦ w z - E w z) n with hudef
+    (fun _ w ↦ fun z ↦ w z - E w z) n
   have hu0 : u 0 = v := rfl
   have husucc : ∀ n, u (n + 1) = fun z ↦ u n z - E (u n) z := fun n ↦ rfl
   have hub : ∀ n, ∀ k ∈ Z, ‖u n k‖ * Real.exp (-φ k) ≤ B * (1 / 2) ^ n := by
@@ -1102,7 +1096,7 @@ private theorem isInterpolating_top_of_family {φ : ℂ → ℝ} {μ : Measure �
     have := (hEsum (u n) (B * (1 / 2) ^ n) (by positivity) (hub n) z).2
     calc ‖E (u n) z‖ ≤ C * C₆ * (B * (1 / 2) ^ n) * Real.exp (φ z) := this
       _ = C * C₆ * B * Real.exp (φ z) * (1 / 2) ^ n := by ring
-  set F : ℂ → ℂ := fun z ↦ ∑' n, E (u n) z with hFdef
+  set F : ℂ → ℂ := fun z ↦ ∑' n, E (u n) z
   have hFs : ∀ z, Summable (fun n ↦ ‖E (u n) z‖) := fun z ↦
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hEn · z)
       (summable_geometric_two.mul_left (C * C₆ * B * Real.exp (φ z)))
@@ -1169,12 +1163,12 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
     ∃ R : ℝ, 0 < R ∧ ∀ Γ : Set ℂ, IsRhoSeparatedWith (densityMeasure w) δ (Λ ∪ Γ) →
       (∀ z ∈ Λ ∪ Γ, (Γ ∩ rhoClosedBall (densityMeasure w) z R).encard ≤ N) →
       IsInterpolating φ (densityMeasure w) ∞ (Λ ∪ Γ) := by
-  set μ := densityMeasure w with hμdef
+  set μ := densityMeasure w
   have hμ : IsDoublingMeasure μ Cd := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
   have hφc : Continuous φ := continuousOn_univ.1 hφ.doublingWeight.weight.continuousOn
   obtain ⟨m₆, -, h6⟩ := lemma6 Cd δ hδ
   obtain ⟨m₇, -, h7⟩ := corollary7' Cd δ hδ
-  set m : ℕ := ⌈max m₆ m₇⌉₊ with hmdef
+  set m : ℕ := ⌈max m₆ m₇⌉₊
   have hm : max m₆ m₇ ≤ m := Nat.le_ceil _
   obtain ⟨C₆, hC₆, hC6⟩ := h6 m (le_of_max_le_left hm)
   -- `C` (Lemma 45) before `R` (Corollary 7)
@@ -1199,7 +1193,7 @@ theorem lemma46 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
   · rw [← hrpow]
     exact hfb k hk z
   · -- the error at `j`: only the `k` with `R ρ(k) ≤ |j - k|` contribute (Lemma 45(b))
-    set P : Set ℂ := {a ∈ Λ ∪ Γ | R * massRadius μ a ≤ dist j a} with hPdef
+    set P : Set ℂ := {a ∈ Λ ∪ Γ | R * massRadius μ a ≤ dist j a}
     set g : ℂ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal
       (if k = j then 0 else ‖f k j‖ * Real.exp (φ k - φ j)) with hgdef
     set h : ℂ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal C *

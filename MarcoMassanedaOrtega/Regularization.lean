@@ -377,7 +377,6 @@ theorem smoothedDensity_ge (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
       linarith
     refine le_trans ?_ (OC.le_bumpKernel hs (x - ζ))
     rw [indicator_of_mem hin, Pi.one_apply, mul_one]
-    have hπ := Real.pi_pos
     have hsρ : smoothingRadius μ ζ ≤ massRadius μ x := by linarith
     exact one_div_le_one_div_of_le (by positivity) (by gcongr)
   · rw [indicator_of_notMem hζ]
@@ -387,11 +386,9 @@ theorem smoothedDensity_ge (hμ : IsDoublingMeasure μ Cd) (x : ℂ) :
 theorem smoothedDens_bounds (Cd : ℝ≥0) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ x : ℂ,
       K⁻¹ / massRadius μ x ^ 2 ≤ smoothedDens μ x ∧ smoothedDens μ x ≤ K / massRadius μ x ^ 2 := by
-  obtain ⟨γ, A, hγ, -, hA, hball⟩ := measure_rhoBall_bounds Cd
-  set c₀ := A⁻¹ * min ((1 / 10 : ℝ) ^ γ) ((1 / 10 : ℝ) ^ (1 / γ)) with hc₀def
-  have hc₀ : 0 < c₀ := by positivity
-  have hπ := Real.pi_pos
-  set K := max 1 (max (144 / Real.pi) (Real.pi / c₀)) with hKdef
+  obtain ⟨γ, A, -, -, hA, hball⟩ := measure_rhoBall_bounds Cd
+  set c₀ := A⁻¹ * min ((1 / 10 : ℝ) ^ γ) ((1 / 10 : ℝ) ^ (1 / γ))
+  set K := max 1 (max (144 / Real.pi) (Real.pi / c₀))
   refine ⟨K, le_max_left _ _, fun μ hμ x ↦ ?_⟩
   have hρ := hμ.massRadius_pos x
   have hW := smoothedDensity_ne_top hμ x
@@ -607,7 +604,6 @@ theorem smoothed_rhoBall_sandwich (Cd : ℝ≥0) :
         _ = A / 2 * 4 ^ (1 - δ) * S ^ (-δ) * S := by rw [h2, h3]; ring
   have hρ := hμ.massRadius_pos z
   obtain ⟨hlow, hup⟩ := smoothed_ball_sandwich hμ z (S * massRadius μ z)
-  have hε0 : 0 ≤ ε S := by simp only [hεdef]; positivity
   have key : ∀ ζ, dist z ζ ≤ (1 + 2 * S) * massRadius μ z →
       smoothingRadius μ ζ ≤ ε S * massRadius μ z := by
     intro ζ hd
@@ -631,7 +627,6 @@ theorem smoothed_rhoBall_sandwich (Cd : ℝ≥0) :
     intro ζ hζ
     simp only [rhoBall, mem_ball] at hζ
     simp only [mem_ofPred_eq]
-    have e1 : (S - ε S) * massRadius μ z = S * massRadius μ z - ε S * massRadius μ z := by ring
     have hερ : 0 ≤ ε S * massRadius μ z := by positivity
     have hd : dist z ζ ≤ (1 + 2 * S) * massRadius μ z := by
       rw [dist_comm]
@@ -657,14 +652,13 @@ theorem isDoublingMeasure_smoothed (Cd : ℝ≥0) :
       IsDoublingMeasure (densityMeasure (smoothedDens μ)) Cd' := by
   obtain ⟨K, hK1, hK⟩ := smoothedDens_bounds Cd
   have hK0 : 0 < K := by linarith
-  have hπ := Real.pi_pos
   refine ⟨Cd ^ 4 + Real.toNNReal (64 * K ^ 2) + Cd ^ 3 * Real.toNNReal (64 * K / Real.pi),
     fun μ hμ ↦ ⟨fun a t ht ↦ ?_, fun h0 ↦ ?_, smoothed_ball_lt_top hμ⟩⟩
   rotate_left
   · have h1 := one_le_smoothed_ball hμ 0
     rw [h0, FunLike.coe_zero, Pi.zero_apply] at h1
     exact absurd h1 (by norm_num)
-  set ν := densityMeasure (smoothedDens μ) with hνdef
+  set ν := densityMeasure (smoothedDens μ)
   set Cd' : ℝ≥0 := Cd ^ 4 + Real.toNNReal (64 * K ^ 2) + Cd ^ 3 * Real.toNNReal (64 * K / Real.pi)
   have hρ := hμ.massRadius_pos a
   set ρ := massRadius μ a with hρdef
@@ -743,9 +737,8 @@ theorem massRadius_smoothed (Cd : ℝ≥0) :
         massRadius μ z ≤ C * massRadius (densityMeasure (smoothedDens μ)) z := by
   obtain ⟨K, hK1, hK⟩ := smoothedDens_bounds Cd
   have hK0 : 0 < K := by linarith
-  have hπ := Real.pi_pos
   refine ⟨4 * K, by linarith, fun μ hμ z ↦ ?_⟩
-  set ν := densityMeasure (smoothedDens μ) with hνdef
+  set ν := densityMeasure (smoothedDens μ)
   have hρ := hμ.massRadius_pos z
   have h1 := one_le_smoothed_ball hμ z
   have hbdd : BddBelow {r : ℝ | 0 < r ∧ 1 ≤ ν (ball z r)} := ⟨0, fun r hr ↦ hr.1.le⟩
@@ -799,7 +792,6 @@ theorem exists_lintegral_bumpPot_le (Cd : ℝ≥0) :
       ∫⁻ ζ, ENNReal.ofReal (OC.bumpPot (smoothingRadius μ ζ) (z - ζ)) ∂μ ≤ ENNReal.ofReal C := by
   obtain ⟨C₅, hC₅, h5⟩ := lemma5a Cd
   obtain ⟨C₀, hC₀, hb⟩ := OC.exists_bumpPot_le
-  have hπ := Real.pi_pos
   refine ⟨(2 * Real.pi)⁻¹ * C₅ + (4 * Real.pi)⁻¹ * C₀ + 1, by positivity, fun μ hμ z ↦ ?_⟩
   have hρ := hμ.massRadius_pos z
   set B := ball z (massRadius μ z) with hBdef
@@ -1012,7 +1004,7 @@ theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharm
       (isSubharmonicWeight_iff_oc.1 hφ).integrable_mul isOpen_univ hΔc hΔs (subset_univ _)
     have hi2 : Integrable (fun z ↦ smoothingPot μ z * Laplacian.laplacian χ z) :=
       ((continuous_smoothingPot hμ).mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
-    show ∫ z, (φ z + smoothingPot μ z) * Laplacian.laplacian χ z = _
+    change ∫ z, (φ z + smoothingPot μ z) * Laplacian.laplacian χ z = _
     simp_rw [add_mul]
     rw [integral_add hi1 hi2, hφ.laplacian_eq χ hχ hc (subset_univ _),
       integral_smoothingPot_mul_laplacian hμ hχ2 hc,
@@ -1078,7 +1070,7 @@ theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
     (hw0 : ∀ z, 0 ≤ w z) : ContDiff ℝ (⊤ : ℕ∞) ψ := by
   rw [contDiff_iff_contDiffAt]
   intro z₀
-  set R := ‖z₀‖ + 1 with hRdef
+  set R := ‖z₀‖ + 1
   have hR : 0 < R := by positivity
   let b : ContDiffBump (0 : ℂ) := ⟨R, 2 * R, hR, by linarith⟩
   set g : ℂ → ℝ := fun z ↦ b z * w z with hgdef
@@ -1087,7 +1079,7 @@ theorem contDiff_of_isSubharmonicWeight {ψ w : ℂ → ℝ}
   have hg0 : ∀ z, 0 ≤ g z := fun z ↦ mul_nonneg b.nonneg (hw0 z)
   have hgB : ∀ z ∈ ball (0 : ℂ) R, g z = w z := fun z hz ↦ by
     simp only [hgdef, b.one_of_mem_closedBall (ball_subset_closedBall hz), one_mul]
-  set u := densityLogPot g with hudef
+  set u := densityLogPot g
   have hu : ContDiff ℝ (⊤ : ℕ∞) u := contDiff_densityLogPot hgc hgs
   have hψc : Continuous ψ := continuousOn_univ.mp hψ.continuousOn
   have hweak : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
@@ -1147,17 +1139,16 @@ theorem theorem14_regular (Cd : ℝ≥0) :
             densityMeasure (smoothedDens μ) (rhoBall μ z s) ≤ μ (rhoBall μ z (s + ε s)) := by
   obtain ⟨K, hK1, hK⟩ := smoothedDens_bounds Cd
   obtain ⟨CD, hCD, hD⟩ := smoothedDens_deriv_bounds Cd
-  obtain ⟨CV, hCV, hV⟩ := smoothingPot_le Cd
+  obtain ⟨CV, -, hV⟩ := smoothingPot_le Cd
   obtain ⟨Cρ, hCρ, hρ⟩ := massRadius_smoothed Cd
   obtain ⟨Cd', hd'⟩ := isDoublingMeasure_smoothed Cd
   obtain ⟨ε, hε, hsand⟩ := smoothed_rhoBall_sandwich Cd
   obtain ⟨A, δ, η, hA, hδ, hδ1, hη, hcomp⟩ := massRadius_comparison Cd
   set L := A * (1 + Cρ) ^ η with hLdef
-  have hL : 1 ≤ L := one_le_mul_of_one_le_of_one_le hA (Real.one_le_rpow (by linarith) hη.le)
-  set K' := max 1 (max (K * Cρ ^ 2) (CD * L ^ 3 * Cρ ^ 3)) with hK'def
+  set K' := max 1 (max (K * Cρ ^ 2) (CD * L ^ 3 * Cρ ^ 3))
   have hK'1 : K * Cρ ^ 2 ≤ K' := le_max_of_le_right (le_max_left _ _)
   have hK'2 : CD * L ^ 3 * Cρ ^ 3 ≤ K' := le_max_of_le_right (le_max_right _ _)
-  set C := max 1 (max CV (max Cρ CD)) with hCdef
+  set C := max 1 (max CV (max Cρ CD))
   have hCV' : CV ≤ C := le_max_of_le_right (le_max_left _ _)
   have hCρ' : Cρ ≤ C := le_max_of_le_right (le_max_of_le_right (le_max_left _ _))
   have hCD' : CD ≤ C := le_max_of_le_right (le_max_of_le_right (le_max_right _ _))
@@ -1192,7 +1183,7 @@ theorem theorem14_regular (Cd : ℝ≥0) :
     have hρμ := hμ.massRadius_pos z
     have hρν := hνd.massRadius_pos z
     have h1 := (hρ μ hμ z).1
-    set r := Cρ * massRadius μ z with hrdef
+    set r := Cρ * massRadius μ z
     have hζs : ζ ∈ closedBall z r := by
       rw [mem_closedBall, dist_comm]
       exact hzζ.trans h1
@@ -1274,7 +1265,6 @@ theorem theorem14 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
   obtain ⟨Cd', K, C, ε, -, h⟩ := theorem14_regular Cd
   obtain ⟨hreg, hcomp, hw, hψ, hD, -⟩ := h φ μ hφ hd
   have hμ := hφ.isDoublingMeasure hd
-  have hC1 := hcomp.one_le
   have hK1 := hreg.one_le
   have hKC : K ≤ max K C := le_max_left _ _
   have hCC : C ≤ max K C := le_max_right _ _

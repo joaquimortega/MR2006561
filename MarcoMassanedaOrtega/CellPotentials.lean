@@ -141,9 +141,8 @@ theorem abs_cellPot_le_of_far {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset
     positivity
   have hd : 0 < dist z c := dist_pos.2 hzc
   obtain ⟨p, hp, hT⟩ := exists_poly_taylorPlane hm z c
-  set T := taylorPlane m z c with hTdef
+  set T := taylorPlane m z c
   set ε := 2 * (r / dist z c) ^ m with hε
-  have hε0 : 0 ≤ ε := by positivity
   have hbd : ∀ ζ ∈ closedBall c r, |Real.log ‖z - ζ‖ - T ζ| ≤ ε := by
     intro ζ hζ
     rw [mem_closedBall, dist_eq_norm] at hζ
@@ -315,7 +314,6 @@ private theorem IsBalancedCells.abs_cellPot_le_series {μ : Measure ℂ} {δ A M
   have hq : massRadius μ (c k) / dist z (c k) ≤ 2 * (1 + qdist μ (c k) z)⁻¹ := by
     rw [qdist, dist_comm (c k) z]; exact div_le_two_mul_inv_one_add hρ h2
   have hM := hC.M_nonneg
-  have hA := le_max_right A 0
   calc 6 * M * (max A 0 * massRadius μ (c k) / dist z (c k)) ^ m
       = 6 * M * max A 0 ^ m * (massRadius μ (c k) / dist z (c k)) ^ m := by
         rw [mul_div_assoc, mul_pow]; ring
@@ -383,7 +381,7 @@ private theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Meas
     |cellPot α β Λ k z + ∑ w ∈ Λ k, Real.log (‖z - w‖ / massRadius μ z)| ≤
       2 * (M * max (Real.log B) 0 + max E 0) := by
   have hρ := hμ.massRadius_pos z
-  set ρ := massRadius μ z with hρdef
+  set ρ := massRadius μ z
   have := hC.isFiniteMeasure_α k
   have := hC.isFiniteMeasure_β k
   have hsα : ∀ᵐ ζ ∂(α k), ‖z - ζ‖ ≤ B * ρ := by
@@ -412,7 +410,6 @@ private theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Meas
   rw [e]
   have hα' : (α k).real univ ≤ M := hC.toReal_α_le k
   have hβ' : (β k).real univ ≤ M := hC.toReal_β_le k
-  have hlB := le_max_right (Real.log B) 0
   calc |∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(α k) - ∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(β k)|
       ≤ |∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(α k)| + |∫ ζ, Real.log (‖z - ζ‖ / ρ) ∂(β k)| :=
         abs_sub _ _
@@ -438,31 +435,23 @@ theorem balancedCells_nearField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
   refine ⟨max m₀ 1, fun m hm A M E L hL ↦ ?_⟩
   have hm1 : 1 ≤ m := (le_max_right _ _).trans hm
   obtain ⟨L₀, Cfar, hL₀, hCfar, hfarm⟩ := hfar m ((le_max_left _ _).trans hm) A M E
-  set A' := max A 0 with hA'
-  have hA'0 : 0 ≤ A' := le_max_right _ _
-  obtain ⟨L₁, hL₁1, hL₁⟩ := exists_far_threshold Cd (2 * A')
-  set L' := max (max L₀ L₁) (max (2 * L) 1) with hL'
+  set A' := max A 0
+  obtain ⟨L₁, -, hL₁⟩ := exists_far_threshold Cd (2 * A')
+  set L' := max (max L₀ L₁) (max (2 * L) 1)
   have hL'1 : 1 ≤ L' := (le_max_right (2 * L) 1).trans (le_max_right _ _)
   have hL'0 : L₀ ≤ L' := (le_max_left _ _).trans (le_max_left _ _)
   have hL'1' : L₁ ≤ L' := (le_max_right _ _).trans (le_max_left _ _)
   have hL'2 : 2 * L ≤ L' := (le_max_left _ _).trans (le_max_right _ _)
   set B := L' + A' * (1 + L') with hB
-  have hB0 : 0 < B := by positivity
-  have hLB : L ≤ B := by nlinarith
-  obtain ⟨Cc, sc, hCc, hsc, hcount⟩ := exists_card_le_of_separated Cd δ hδ
-  set N' := Cc * L' ^ sc with hN'
-  have hN'0 : 0 ≤ N' := by positivity
-  set M' := max M 0 with hM'
+  obtain ⟨Cc, sc, hCc, -, hcount⟩ := exists_card_le_of_separated Cd δ hδ
+  set N' := Cc * L' ^ sc
+  set M' := max M 0
   set Dk := 2 * (M' * max (Real.log B) 0 + max E 0) with hDk
-  set G := max |Real.log L| |Real.log B| with hG
-  have hDk0 : 0 ≤ Dk := by
-    have := le_max_right M 0; have := le_max_right (Real.log B) 0; have := le_max_right E 0
-    positivity
-  have hG0 : 0 ≤ G := (abs_nonneg _).trans (le_max_left _ _)
+  set G := max |Real.log L| |Real.log B|
   refine ⟨Cfar + N' * Dk + N' * M' * G + 1, by positivity, fun μ hμ c α β Λ hC z hz ↦ ?_⟩
   have hM : M' = M := max_eq_left hC.M_nonneg
   have hρ := hμ.massRadius_pos z
-  set ρ := massRadius μ z with hρdef
+  set ρ := massRadius μ z
   obtain ⟨hsumabs, htail⟩ := hfarm μ hμ c α β Λ hC z
   have hsum : Summable fun k ↦ cellPot α β Λ k z := hsumabs.of_abs
   -- the near cells
@@ -504,7 +493,7 @@ theorem balancedCells_nearField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       _ = B * ρ := by rw [hB]; ring
   -- the split
   have hsplit := tsum_eq_sum_add_tsum_ite hsum Near
-  set tail := ∑' k, (if k ∈ Near then 0 else cellPot α β Λ k z) with htaildef
+  set tail := ∑' k, (if k ∈ Near then 0 else cellPot α β Λ k z)
   have htailb : |tail| ≤ Cfar := by
     have hb : ∀ k, |if k ∈ Near then 0 else cellPot α β Λ k z| ≤
         {k | L₀ * ρ ≤ dist z (c k)}.indicator (fun k ↦ |cellPot α β Λ k z|) k := fun k ↦ by
@@ -513,7 +502,7 @@ theorem balancedCells_nearField (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       · simp only [hk, ↓reduceIte]
         rw [indicator_of_mem]
         have : L' * ρ < dist z (c k) := by rw [hmemNear] at hk; push Not at hk; exact hk
-        show L₀ * ρ ≤ dist z (c k)
+        change L₀ * ρ ≤ dist z (c k)
         nlinarith
     have hs1 : Summable fun k ↦ |if k ∈ Near then 0 else cellPot α β Λ k z| :=
       hsumabs.of_nonneg_of_le (fun _ ↦ abs_nonneg _) fun k ↦ by
@@ -637,8 +626,7 @@ theorem balancedCells_atomSet_finite {Cd : ℝ≥0} {δ A M E : ℝ} {m : ℕ} {
   have hKc0 : 0 ≤ Kc := by
     have := hμ.massRadius_pos (c k); have := hμ.massRadius_pos w
     by_contra h; push Not at h; nlinarith
-  have hA := le_max_right A 0
-  show dist 0 (c k) ≤ R₂
+  change dist 0 (c k) ≤ R₂
   calc dist 0 (c k) ≤ dist 0 w + dist w (c k) := dist_triangle _ _ _
     _ ≤ max R 0 + max A 0 * (Kc * (massRadius μ 0 + max R 0)) := by
         rw [dist_zero_left]
@@ -693,9 +681,9 @@ private theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
   have hm1 : 1 ≤ m := hm₀1.trans hm
   obtain ⟨C₆, -, h6⟩ := hser m hm
   obtain ⟨hsum, -⟩ := h6 μ hμ c hC.separated z₀
-  set A' := max A 0 with hA'
+  set A' := max A 0
   have hA'0 : 0 ≤ A' := le_max_right _ _
-  obtain ⟨L₀, hL₀1, hL₀⟩ := exists_far_threshold Cd (2 * max (2 * A') 1)
+  obtain ⟨L₀, -, hL₀⟩ := exists_far_threshold Cd (2 * max (2 * A') 1)
   set F : Finset ℕ := (finite_setOf_dist_le hμ hδ hC.separated z₀
     (max (L₀ * massRadius μ z₀) (2 * R))).toFinset with hF
   set K := 6 * M * A' ^ m * 2 ^ m * 2 ^ m with hK
@@ -731,9 +719,6 @@ private theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     have hq0 : 0 < 1 + qdist μ (c k) z₀ := by
       have : 0 ≤ qdist μ (c k) z₀ := div_nonneg dist_nonneg hρ.le
       linarith
-    have hq1 : 0 < 1 + qdist μ (c k) z := by
-      have : 0 ≤ qdist μ (c k) z := div_nonneg dist_nonneg hρ.le
-      linarith
     have hinv : ((1 + qdist μ (c k) z) ^ m)⁻¹ ≤ 2 ^ m * ((1 + qdist μ (c k) z₀) ^ m)⁻¹ := by
       calc ((1 + qdist μ (c k) z) ^ m)⁻¹ = 2 ^ m * ((2 * (1 + qdist μ (c k) z)) ^ m)⁻¹ := by
             rw [mul_pow, mul_inv, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
@@ -745,7 +730,6 @@ private theorem exists_local_bound (Cd : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
       _ = _ := by ring
   · have : A' * massRadius μ (c k) ≤ max (2 * A') 1 * massRadius μ (c k) := by
       gcongr; exact (by linarith : A' ≤ 2 * A').trans (le_max_left _ _)
-    have h2 : max (2 * A') 1 * massRadius μ (c k) ≤ dist z₀ (c k) / 2 := by linarith
     linarith
 
 /-- Local decomposition `U = Σ_{k ∈ F} cellPot k + tail` on a disc, with a continuous tail. -/
@@ -1116,18 +1100,16 @@ theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
   obtain ⟨m₁, hmult⟩ := exists_multiplier_of_balancedCells Cd δ hδ
   obtain ⟨m₂, hnf⟩ := balancedCells_nearField Cd δ hδ
   refine ⟨max m₁ m₂, fun m hm A M E c₁ D hc₁ ↦ ?_⟩
-  set A' := max A 0 with hA'
-  set D' := max D 0 with hD'
-  have hA'0 : 0 ≤ A' := le_max_right _ _
-  have hD'0 : 0 ≤ D' := le_max_right _ _
+  set A' := max A 0
+  set D' := max D 0
   obtain ⟨Kc, hKc1, hKc⟩ := exists_massRadius_le_of_dist_le Cd D'
   set R := (D' + A') * Kc with hR
   have hR0 : 0 ≤ R := by positivity
   set L := R + 1 with hL
   have hL1 : 1 ≤ L := by linarith
-  obtain ⟨Cnf, hCnf, hnf'⟩ := hnf m ((le_max_right _ _).trans hm) A M E L (by linarith)
-  obtain ⟨Cc, sc, hCc, hsc, hcount⟩ := exists_card_le_of_separated Cd c₁ hc₁
-  set NL := Cc * L ^ sc with hNL
+  obtain ⟨Cnf, -, hnf'⟩ := hnf m ((le_max_right _ _).trans hm) A M E L (by linarith)
+  obtain ⟨Cc, sc, hCc, -, hcount⟩ := exists_card_le_of_separated Cd c₁ hc₁
+  set NL := Cc * L ^ sc
   have hNL0 : 0 ≤ NL := by positivity
   set κ := min (c₁ / 2) 1 / 2 with hκ
   have hκ0 : 0 < κ := by positivity
@@ -1204,7 +1186,7 @@ theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
   set f : ℂ → ℝ := fun w ↦ Real.log (‖z - w‖ / ρ) with hf
   have hsplit := Finset.add_sum_erase Tf f hwsT
   have hfws : f ws = Real.log (d / ρ) := by
-    show Real.log (‖z - ws‖ / ρ) = Real.log (d / ρ)
+    change Real.log (‖z - ws‖ / ρ) = Real.log (d / ρ)
     rw [hddef, dist_eq_norm]
   have hup : ∀ w ∈ Tf.erase ws, f w ≤ max (Real.log L) 0 := by
     intro w hw
@@ -1230,7 +1212,6 @@ theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       have := massRadius_le_add_dist μ z ws; rw [← hρdef] at this; exact this
     have hmin1 : min (c₁ / 2) 1 ≤ c₁ / 2 := min_le_left _ _
     have hmin2 : min (c₁ / 2) 1 ≤ 1 := min_le_right _ _
-    have hmin0 : 0 < min (c₁ / 2) 1 := by positivity
     have hρws := hμ.massRadius_pos ws
     have h6 : κ * ρ ≤ dist z w := by
       have e0 : c₁ / 2 * massRadius μ ws ≤ dist z w := by linarith
@@ -1242,10 +1223,9 @@ theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       have e4 : κ * (massRadius μ ws + d) =
           (min (c₁ / 2) 1 * massRadius μ ws + min (c₁ / 2) 1 * d) / 2 := by rw [hκ]; ring
       linarith
-    have hpos : 0 < dist z w := lt_of_lt_of_le (by positivity) h6
     calc -|Real.log κ| ≤ Real.log κ := neg_abs_le _
       _ ≤ f w := by
-        show Real.log κ ≤ Real.log (‖z - w‖ / ρ)
+        change Real.log κ ≤ Real.log (‖z - w‖ / ρ)
         rw [← dist_eq_norm]
         exact Real.log_le_log hκ0 ((le_div_iff₀ hρ).2 h6)
   have hSup : ∑ w ∈ Tf, f w ≤ Real.log (d / ρ) + NL * max (Real.log L) 0 := by
@@ -1324,7 +1304,7 @@ theorem isBalancedCells_of_partition (Cd : ℝ≥0) (K : ℝ) :
       atoms_mem := hΛ
       disjoint_atoms := hdisj
       tame_α := fun k ↦ hE ν hν _ (Measure.restrict_le_self.trans hμν) ⟨_, _, hsupp k⟩
-      tame_β := fun k ↦ isLogTame_zero ν E
+      tame_β := fun _ ↦ isLogTame_zero ν E
       moments := fun k j hj ↦ by simp [hmom k j hj] }
   have h0 := hmom k 0 hm
   simp only [pow_zero, Finset.sum_const, nsmul_eq_mul, mul_one, integral_const,

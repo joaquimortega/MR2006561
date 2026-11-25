@@ -312,7 +312,7 @@ theorem lemma9_gauge (Cd : ℝ≥0) (c : ℝ) :
   have hc : 1 ≤ c := hN.one_le
   have hc0 : 0 < c := hN.pos_const
   rw [max_eq_left hc]
-  set ρ := massRadius μ z with hρdef
+  set ρ := massRadius μ z
   have hρ : 0 < ρ := hμ.massRadius_pos z
   set ε := c ^ 2 * A₁ * r * (1 + s) ^ (1 - δ) with hεdef
   have hε : 0 ≤ ε := by positivity
@@ -586,10 +586,9 @@ theorem interval_decay (K : ℝ≥0) :
       (∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r)) →
       ∀ R h : ℝ, 0 < R → 0 < h → h ≤ R →
         ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
-  set K' : ℝ≥0 := max K 1 with hK'def
+  set K' : ℝ≥0 := max K 1
   have hK' : 1 ≤ K' := le_max_right _ _
-  have hK'r : (1 : ℝ) ≤ K' := hK'
-  set γ : ℝ := ((K' : ℝ) ^ 3)⁻¹ with hγdef
+  set γ : ℝ := ((K' : ℝ) ^ 3)⁻¹
   have hγ : 0 < γ := by positivity
   set A : ℝ := (K' : ℝ) ^ 2 * 8 ^ γ with hAdef
   refine ⟨A, γ, by positivity, hγ, ?_⟩
@@ -609,7 +608,6 @@ theorem interval_decay (K : ℝ≥0) :
     have h2 : Real.log 2 < 1 := by
       have := Real.log_two_lt_d9
       linarith
-    have h3 : 0 < Real.log 2 := Real.log_pos one_lt_two
     nlinarith
   -- large `h`: two doublings at the centre `R/2`
   have hlarge : ∀ h : ℝ, 0 < h → h ≤ R → R ≤ 8 * h →
@@ -710,7 +708,6 @@ theorem annular_decay_gauge (Cd : ℝ≥0) (c : ℝ) :
     exact measure_mono fun ζ hζ ↦ hζ.2
   have hpow : (2 * h / R) ^ γ = 2 ^ γ * (h / R) ^ γ := by
     rw [mul_div_assoc, Real.mul_rpow (by norm_num) (by positivity)]
-  have hAh : 0 ≤ (h / R) ^ γ := by positivity
   by_cases h2 : 2 * h ≤ R
   · -- both annuli lie in `{|N(ζ - z) - R| < 2h}`
     have hmain : μ {ζ | |N (ζ - z) - R| < 2 * h} ≤
@@ -820,7 +817,7 @@ theorem gauge_ratio (Cd : ℝ≥0) (c : ℝ) {η : ℝ} (hη : 0 < η) :
   have hκ : 0 < κ := by positivity
   have hκη : (1 + η) * κ = η := by rw [hκdef]; field_simp
   have hκ1 : κ ≤ η := div_le_self hη.le (by linarith)
-  set θ := min 1 ((κ / A) ^ γ⁻¹) with hθdef
+  set θ := min 1 ((κ / A) ^ γ⁻¹)
   have hθ : 0 < θ := lt_min one_pos (Real.rpow_pos_of_pos (div_pos hκ hA) _)
   refine ⟨θ, hθ, fun μ hμ N hN z R h hR hh ↦ ?_⟩
   have hθ1 : θ ≤ 1 := min_le_left _ _

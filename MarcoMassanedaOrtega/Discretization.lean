@@ -38,13 +38,13 @@ private theorem exists_separated_psum_unit (m : ℕ) :
           (∀ w ∈ Z, ∀ w' ∈ Z, w ≠ w' → c₀ ≤ dist w w') ∧
           ∀ w ∈ Z, ∀ f ∈ F, c₀ ≤ dist w f := by
   classical
-  set m' := max m 1 with hm'
+  set m' := max m 1
   have hm'1 : 1 ≤ m' := le_max_right _ _
   have hmm' : m ≤ m' := le_max_left _ _
   refine ⟨m' ^ 2, Nat.one_le_pow _ _ hm'1, fun K ↦ ?_⟩
-  set K' := max K 0 with hK'
+  set K' := max K 0
   have hK'0 : 0 ≤ K' := le_max_right _ _
-  set ρ₀ : ℝ := 2 * K' + 1 with hρ₀
+  set ρ₀ : ℝ := 2 * K' + 1
   have hρ₀1 : 1 ≤ ρ₀ := by linarith
   have hm'R : (1 : ℝ) ≤ m' := by exact_mod_cast hm'1
   set D : ℝ := 2 * m' * ρ₀ with hD
@@ -56,14 +56,13 @@ private theorem exists_separated_psum_unit (m : ℕ) :
     have : 0 ≤ 3 * D * m' := by positivity
     rw [hB]; linarith
   refine ⟨B, hB1, fun P N₁ ↦ ?_⟩
-  set S₁ := P + m' with hS₁
-  set S₂ := P + 1 with hS₂
+  set S₁ := P + m'
+  set S₂ := P + 1
   have hS₁pos : 0 < S₁ := by omega
   have hS₂pos : 0 < S₂ := by omega
-  have hS₁0 : (0 : ℝ) < S₁ := by exact_mod_cast hS₁pos
   have hS₂0 : (0 : ℝ) < S₂ := by exact_mod_cast hS₂pos
   have hS₁1 : (1 : ℝ) ≤ S₁ := by exact_mod_cast hS₁pos
-  set c₀ : ℝ := min (1 / (4 * S₁)) (4 / ((N₁ + 1) * S₂)) with hc₀
+  set c₀ : ℝ := min (1 / (4 * S₁)) (4 / ((N₁ + 1) * S₂))
   have hc₀0 : 0 < c₀ := lt_min (by positivity) (by positivity)
   have hc₀1 : c₀ ≤ 1 / (4 * S₁) := min_le_left _ _
   have hc₀2 : c₀ ≤ 4 / ((N₁ + 1) * S₂) := min_le_right _ _
@@ -112,7 +111,6 @@ private theorem exists_separated_psum_unit (m : ℕ) :
       have h2 : K' * N + e ≤ m' * ρ₀ * k := by
         have : K' * N ≤ K' * (2 * m' * k) := mul_le_mul_of_nonneg_left hNkR hK'0
         have : (e : ℝ) ≤ m' * k := heR.trans (le_mul_of_one_le_left hkR.le hm'R)
-        have e2 : K' * (2 * m' * k) + m' * k = m' * ρ₀ * k := by rw [hρ₀]; ring
         linarith
       have h3 : m' * ρ₀ * k ≤ m' * ρ₀ ^ j * k := by gcongr
       linarith
@@ -158,7 +156,6 @@ private theorem exists_separated_psum_unit (m : ℕ) :
       linarith
     rw [hnk]
     exact mul_le_mul_of_nonneg_right this hS₂0.le
-  have hn0 : (0 : ℝ) < n := by rw [hnk]; positivity
   have hysep : ∀ i, ∀ j < n, ∀ j' < n, j ≠ j' → 2 * c₀ ≤ dist (y i j) (y i j') := by
     intro i j hj j' hj' hne
     have h1 := four_div_le_norm_rootPt_sub hj hj' hne
@@ -495,7 +492,7 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
       ΓB k ∪ (Finset.range k).biUnion fun j ↦
         (prev j).filter fun w ↦ dist w (c k) ≤ (B + 1) * r k :=
     ⟨_, fun _ _ ↦ rfl⟩
-  obtain ⟨acc, hacc0, haccS⟩ : ∃ acc : ℕ → ℕ → Finset ℂ, acc 0 = (fun _ ↦ ∅) ∧
+  obtain ⟨acc, -, haccS⟩ : ∃ acc : ℕ → ℕ → Finset ℂ, acc 0 = (fun _ ↦ ∅) ∧
       ∀ k, acc (k + 1) = Function.update (acc k) k (Zf k (Fk k (acc k))) :=
     ⟨fun n ↦ Nat.rec (motive := fun _ ↦ ℕ → Finset ℂ) (fun _ ↦ ∅)
       (fun k a ↦ Function.update a k (Zf k (Fk k a))) n, rfl, fun _ ↦ rfl⟩
@@ -526,7 +523,7 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
     have h1 : (ΓB k).card ≤ PΓ := by
       have := hcount μ hμ Γ hΓ (c k) (B + 1) (by linarith) (ΓB k) (by rw [hΓB])
       exact_mod_cast this.trans (Nat.le_ceil _)
-    set J := (Finset.range k).filter fun j ↦ ∃ w ∈ Z j, dist w (c k) ≤ (B + 1) * r k with hJ
+    set J := (Finset.range k).filter fun j ↦ ∃ w ∈ Z j, dist w (c k) ≤ (B + 1) * r k
     have hJcard : J.card ≤ Q := by
       rw [← Finset.card_image_of_injective J hinj]
       have := hcount μ hμ (range c) (isRhoSeparatedWith_range hsep) (c k) L₂ hL₂1 (J.image c) (by
@@ -607,7 +604,6 @@ theorem lemma15 (Cd : ℝ≥0) (m : ℕ) :
     have hmax : max (massRadius μ w) (massRadius μ w') ≤ (1 + B) * r k + dist w w' :=
       max_le (by nlinarith [dist_nonneg (x := w) (y := w')]) (by nlinarith)
     have hc : c₀ ≤ c₀' / (1 + B + c₀') := min_le_right _ _
-    have hc0 : 0 ≤ c₀ := (lt_min hδ (by positivity)).le
     calc c₀ * max (massRadius μ w) (massRadius μ w')
         ≤ c₀' / (1 + B + c₀') * ((1 + B) * r k + dist w w') := by
           gcongr

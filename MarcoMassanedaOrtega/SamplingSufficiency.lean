@@ -175,7 +175,7 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
     ext s
     by_cases hs : ψ s = 0
     · simp [hs]
-    · show max (w s) 0 * ψ s = χ s * max (w s) 0 * ψ s
+    · change max (w s) 0 * ψ s = χ s * max (w s) 0 * ψ s
       rw [hχ1 s (hψU (subset_tsupport ψ hs))]
       ring
   /- the mean value property -/
@@ -191,7 +191,7 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
     continuous_const.add (Real.continuous_posLog.comp (continuous_const.mul
       (continuous_const.sub continuous_id).norm))
   have hcircV : Real.circleAverage V c R = (2 * Real.pi)⁻¹ * ∫ s, g s * A s := by
-    show Real.circleAverage (fun z ↦ (2 * Real.pi)⁻¹ • P z) c R = _
+    change Real.circleAverage (fun z ↦ (2 * Real.pi)⁻¹ • P z) c R = _
     rw [Real.circleAverage_fun_smul (f := P), smul_eq_mul, hP, circleAverage_logPot hgc hgs]
     congr 2
     ext s
@@ -199,7 +199,7 @@ theorem circleAverage_sub_eq_integral_log {φ w : ℂ → ℝ}
   have hdiff : Real.circleAverage V c R - V c =
       (2 * Real.pi)⁻¹ * ∫ s, g s * (A s - Real.log ‖c - s‖) := by
     rw [hcircV]
-    show (2 * Real.pi)⁻¹ * (∫ s, g s * A s) - (2 * Real.pi)⁻¹ * ∫ s, g s * Real.log ‖c - s‖ = _
+    change (2 * Real.pi)⁻¹ * (∫ s, g s * A s) - (2 * Real.pi)⁻¹ * ∫ s, g s * Real.log ‖c - s‖ = _
     rw [← mul_sub]
     congr 1
     simp only [mul_sub]
@@ -332,7 +332,6 @@ theorem sum_log_le_of_norm_le_mul_exp {φ : ℂ → ℝ} (hφ : Continuous φ) {
   have hfc' : 0 < ‖f c‖ := norm_pos_iff.2 hfc
   have hM0 : 0 < M := by
     by_contra h
-    have h := not_lt.1 h
     have := hM c
     nlinarith [Real.exp_pos (φ c)]
   have h1 := sum_log_div_le_circleAverage hf hfc hR Z
@@ -473,12 +472,12 @@ theorem eq_zero_of_lowerDensity_gt {φ w : ℂ → ℝ} (hφ : IsDoublingWeight 
   obtain ⟨c, hfc⟩ : ∃ c, f c ≠ 0 := by
     by_contra h
     exact hne (funext fun z ↦ not_not.1 (not_exists.1 h z))
-  set μ := densityMeasure w with hμ
+  set μ := densityMeasure w
   obtain ⟨Cd, hdm⟩ := hφ.exists_isDoublingMeasure
   have : SigmaFinite μ := hdm.sigmaFinite
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   /- the bound `|f| ≤ M e^φ` -/
-  set M := (fockNorm φ μ ∞ f).toReal with hMdef
+  set M := (fockNorm φ μ ∞ f).toReal
   have hM : ∀ z, ‖f z‖ ≤ M * Real.exp (φ z) := by
     intro z
     have h1 : ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ fockNorm φ μ ∞ f := by

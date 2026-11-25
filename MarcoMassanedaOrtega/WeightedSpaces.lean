@@ -95,7 +95,7 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
   have hK0 : 0 < K := one_pos.trans_le hK1
   set C₁ := CD * K + CD ^ 2 * K ^ 2 with hC₁def
   have hC₁ : 0 ≤ C₁ := add_nonneg (mul_nonneg hCD.le hK0.le) (by positivity)
-  set T := max 1 (C₁ / ε) with hTdef
+  set T := max 1 (C₁ / ε)
   have hT1 : 1 ≤ T := le_max_left _ _
   have hT0 : 0 < T := one_pos.trans_le hT1
   have hTγ : 0 < T ^ (1 / γ) := Real.rpow_pos_of_pos hT0 _
@@ -106,7 +106,7 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
   set μr := ENNReal.ofReal r⁻¹ • μ with hμrdef
   have hμr : IsDoublingMeasure μr Cd :=
     hμ.smul (ENNReal.ofReal_pos.2 (inv_pos.2 hr)).ne' ENNReal.ofReal_ne_top
-  set w := smoothedDens μr with hwdef
+  set w := smoothedDens μr
   have hw : ContDiff ℝ (⊤ : ℕ∞) w := contDiff_smoothedDens hμr
   have hw2 : ContDiff ℝ 2 w := hw.of_le (by norm_cast)
   have hwpos : ∀ x, 0 < w x := fun x ↦
@@ -172,13 +172,12 @@ theorem lemma16 (Cd : ℝ≥0) (ε : ℝ) (hε : 0 < ε) :
         (-(1 / 2) : ℝ) • (fun ζ ↦ Real.log (w ζ)) := by
       funext ζ
       simp only [Real.log_exp, Pi.smul_apply, smul_eq_mul]
-    show |Laplacian.laplacian (fun ζ ↦ Real.log (Real.exp (-(1 / 2) * Real.log (w ζ)))) z| ≤ _
+    change |Laplacian.laplacian (fun ζ ↦ Real.log (Real.exp (-(1 / 2) * Real.log (w ζ)))) z| ≤ _
     rw [hfun, InnerProductSpace.laplacian_smul _ (hw2.log fun x ↦ (hwpos x).ne').contDiffAt,
       smul_eq_mul, abs_mul]
     have hL := abs_laplacian_log_le hw2 hwpos z
     obtain ⟨hD1, hD2⟩ := hD μr hμr z
     obtain ⟨hw1, -⟩ := hK μr hμr z
-    have hwz := hwpos z
     have hKρ : 0 < K⁻¹ / massRadius μr z ^ 2 := div_pos (inv_pos.2 hK0) (pow_pos hρr 2)
     have e1 : ‖iteratedFDeriv ℝ 2 w z‖ / w z ≤ CD * K / massRadius μr z ^ 2 := by
       calc _ ≤ (CD / massRadius μr z ^ 4) / (K⁻¹ / massRadius μr z ^ 2) :=
@@ -241,9 +240,9 @@ theorem lemma16_weight (Cd : ℝ≥0) (K β ε : ℝ) (hε : 0 < ε) :
         massRadius (densityMeasure w) z ≤ C * ρ' z) ∧
       IsSubharmonicWeight univ (fun z ↦ φ z - β * Real.log (ρ' z)) (densityMeasure w') ∧
       ∀ z, (1 - ε) * w z ≤ w' z ∧ w' z ≤ (1 + ε) * w z := by
-  set K₁ := max K 1 with hK₁def
+  set K₁ := max K 1
   have hK₁ : 0 < K₁ := one_pos.trans_le (le_max_right _ _)
-  set ε₁ := min ε (1 / 2) with hε₁def
+  set ε₁ := min ε (1 / 2)
   have hε₁ : 0 < ε₁ := lt_min hε (by norm_num)
   have hε₁ε : ε₁ ≤ ε := min_le_left _ _
   have hβ1 : 0 < 1 + |β| := by positivity
@@ -256,7 +255,7 @@ theorem lemma16_weight (Cd : ℝ≥0) (K β ε : ℝ) (hε : 0 < ε) :
   have hφ := h.doublingWeight.weight
   have hK : 0 < K := one_pos.trans_le h.one_le
   obtain ⟨ρ', hρ'c, hρ'0, hcomp, hlap⟩ := hC _ hμ
-  set L := Laplacian.laplacian (fun ζ ↦ Real.log (ρ' ζ)) with hLdef
+  set L := Laplacian.laplacian (fun ζ ↦ Real.log (ρ' ζ))
   have hlogc : ContDiff ℝ (⊤ : ℕ∞) (fun ζ ↦ Real.log (ρ' ζ)) :=
     hρ'c.log fun x ↦ (hρ'0 x).ne'
   have hlog2 : ContDiff ℝ 2 (fun ζ ↦ Real.log (ρ' ζ)) := hlogc.of_le (by norm_cast)
@@ -321,7 +320,7 @@ theorem lemma16_weight (Cd : ℝ≥0) (K β ε : ℝ) (hε : 0 < ε) :
       (hχ.continuous.mul (continuous_const.mul hLc)).integrable_of_hasCompactSupport hc.mul_right
     have hIP := OC.integral_mul_laplacian_of_contDiffOn isOpen_univ hlog2.contDiffOn hχ2 hc
       (subset_univ _)
-    show ∫ z, (φ z - β * Real.log (ρ' z)) * Laplacian.laplacian χ z = _
+    change ∫ z, (φ z - β * Real.log (ρ' z)) * Laplacian.laplacian χ z = _
     rw [integral_densityMeasure hw'c.measurable hw'0]
     simp_rw [sub_mul, mul_sub]
     rw [integral_sub hi1 hi2, integral_sub hi3 hi4, hφ.laplacian_eq χ hχ hc (subset_univ _),
@@ -379,15 +378,15 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
   -- regularise
   obtain ⟨Cd', K', C₁, _, -, hreg⟩ := theorem14_regular Cd
   obtain ⟨hR, hcomp, -⟩ := hreg φ μ hφ hd
-  set φ₁ : ℂ → ℝ := fun z ↦ φ z + smoothingPot μ z with hφ₁def
-  set ν₁ := densityMeasure (smoothedDens μ) with hν₁def
+  set φ₁ : ℂ → ℝ := fun z ↦ φ z + smoothingPot μ z
+  set ν₁ := densityMeasure (smoothedDens μ)
   have hν₁ : IsDoublingMeasure ν₁ Cd' := hR.doublingWeight.isDoublingMeasure hR.doublingWith
   -- perturb
   set β := (α + 2) / p with hβdef
   obtain ⟨C₂, hC₂1, hC₂⟩ := lemma16_weight Cd' K' β (1 / 2) (by norm_num)
   obtain ⟨ρ', w', -, hρ'0, hρ'comp, hψ, hw'⟩ := hC₂ _ _ hR
   set ψ : ℂ → ℝ := fun z ↦ φ₁ z - β * Real.log (ρ' z) with hψdef
-  set ν := densityMeasure w' with hνdef
+  set ν := densityMeasure w'
   -- `ν` is comparable to `ν₁`, hence doubling
   have h1 : ENNReal.ofReal (1 / 2) • ν₁ ≤ ν :=
     smul_densityMeasure_le (by norm_num) fun z ↦ by have := (hw' z).1; norm_num at this ⊢; linarith
@@ -401,8 +400,8 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
   obtain ⟨C₃, hC₃1, hC₃⟩ := massRadius_comparison_of_comparable_measure Cd' (1 / 2) (3 / 2)
     (by norm_num)
   have hC₁1 := hcomp.one_le
-  set L' := C₁ * C₃ with hL'def
-  set L := C₁ * C₂ with hLdef
+  set L' := C₁ * C₃
+  set L := C₁ * C₂
   have hL'1 : 1 ≤ L' := one_le_mul_of_one_le_of_one_le hC₁1 hC₃1
   have hrad : ∀ z, massRadius ν z ≤ L' * massRadius μ z ∧ massRadius μ z ≤ L' * massRadius ν z := by
     intro z
@@ -433,7 +432,7 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
   set M := p * C₁ + |α + 2| * Real.log L + 2 * Real.log L' with hMdef
   refine ⟨ψ, ν, max L' (Real.exp M), lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _)), hψw,
     fun z ↦ ?_, fun z ↦ ?_⟩
-  · have hρμ := hμ.massRadius_pos z
+  · have _ := hμ.massRadius_pos z
     have hC0 : 0 < max L' (Real.exp M) := lt_of_lt_of_le one_pos (hL'1.trans (le_max_left _ _))
     obtain ⟨r1, r2⟩ := hrad z
     constructor
@@ -475,7 +474,6 @@ theorem weightedSpace (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWei
             gcongr
     rw [eX, eY]
     have hM : Real.exp M ≤ max L' (Real.exp M) := le_max_right _ _
-    have hE := Real.exp_pos X
     obtain ⟨d1, d2⟩ := abs_le.1 hD
     constructor
     · calc (max L' (Real.exp M))⁻¹ * Real.exp X ≤ (Real.exp M)⁻¹ * Real.exp X := by
@@ -561,7 +559,7 @@ theorem weightedSpace_fockNorm (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDo
   have hν : IsDoublingMeasure ν Cd' := hψ.isDoublingMeasure hd'
   have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
   have hψc : Continuous ψ := continuousOn_univ.1 hψ.weight.continuousOn
-  set C' := max C 1 with hC'def
+  set C' := max C 1
   have hC' : 0 < C' := one_pos.trans_le (le_max_right _ _)
   -- the constant `C^{1/p} ≤ C'`
   have hCC' : ENNReal.ofReal C ^ (1 / p) ≤ ENNReal.ofReal C' := by
@@ -613,7 +611,6 @@ theorem weightedSpace_fockNorm (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDo
       (by gcongr)
     rw [norm_mul_exp_rpow, norm_mul_exp_rpow]
     have := (hpt z).2
-    have hf0 : 0 ≤ ‖f z‖ ^ p := Real.rpow_nonneg (norm_nonneg _) p
     calc ‖f z‖ ^ p * Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹
         = ‖f z‖ ^ p * (Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹) := by ring
       _ ≤ ‖f z‖ ^ p * (C * (Real.exp (-p * φ z) * massRadius μ z ^ α)) := by gcongr
@@ -623,7 +620,6 @@ theorem weightedSpace_fockNorm (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDo
     rw [norm_mul_exp_rpow, norm_mul_exp_rpow]
     have := (hpt z).1
     rw [inv_mul_le_iff₀ hC] at this
-    have hf0 : 0 ≤ ‖f z‖ ^ p := Real.rpow_nonneg (norm_nonneg _) p
     calc ‖f z‖ ^ p * Real.exp (-p * φ z) * massRadius μ z ^ α
         = ‖f z‖ ^ p * (Real.exp (-p * φ z) * massRadius μ z ^ α) := by ring
       _ ≤ ‖f z‖ ^ p * (C * (Real.exp (-p * ψ z) * (massRadius ν z ^ 2)⁻¹)) := by gcongr

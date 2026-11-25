@@ -47,7 +47,7 @@ theorem appendixF_eq_zero (hρ : 0 < massRadius μ η) {z : ℂ}
 theorem contDiff_appendixF (hρ : 0 < massRadius μ η)
     (hH : DifferentiableOn ℂ H (ball η (2 * massRadius μ η))) :
     ContDiff ℝ (⊤ : ℕ∞) (appendixF μ H η) := by
-  set ρ := massRadius μ η with hρdef
+  set ρ := massRadius μ η
   rw [contDiff_iff_contDiffAt]
   intro z
   by_cases hz : z ∈ ball η (2 * ρ)
@@ -99,7 +99,7 @@ theorem hasDerivAt_appendixF_self (hρ : 0 < massRadius μ η)
 /-- `|F(z)| ≤ √2 ρ(η) e^{Re H(z)}` where `F(z) ≠ 0`. -/
 theorem norm_appendixF_le (hρ : 0 < massRadius μ η) (z : ℂ) :
     ‖appendixF μ H η z‖ ≤ Real.sqrt 2 * massRadius μ η * Real.exp (H z).re := by
-  set ρ := massRadius μ η with hρdef
+  set ρ := massRadius μ η
   have he := Real.exp_pos (H z).re
   by_cases hz : 2 * ρ ^ 2 ≤ ‖z - η‖ ^ 2
   · rw [appendixF_eq_zero hρ hz, norm_zero]
@@ -124,12 +124,12 @@ theorem dbar_appendixF : ∃ C₁ : ℝ, 0 < C₁ ∧ ∀ (μ : Measure ℂ) (H 
   obtain ⟨B, hB0, hB⟩ := exists_bound_mul_deriv_smoothTransition_two_sub
   have hcut : appendixCutoff = fun t : ℝ ↦ Real.smoothTransition (2 - t) := rfl
   refine ⟨B + 1, by linarith, fun μ H η hρ hH z ↦ ?_⟩
-  set ρ := massRadius μ η with hρdef
+  set ρ := massRadius μ η
   have he := Real.exp_pos (H z).re
   by_cases hz : z ∈ ball η (2 * ρ)
   · have hHz : DifferentiableAt ℂ H z := hH.differentiableAt (isOpen_ball.mem_nhds hz)
     set t := ‖z - η‖ ^ 2 / ρ ^ 2 with htdef
-    set G : ℝ → ℝ := fun s ↦ appendixCutoff (s / ρ ^ 2) with hGdef
+    set G : ℝ → ℝ := fun s ↦ appendixCutoff (s / ρ ^ 2)
     have hGd : ∀ s, HasDerivAt G (deriv appendixCutoff (s / ρ ^ 2) * (1 / ρ ^ 2)) s := by
       intro s
       have h1 : HasDerivAt (fun s : ℝ ↦ s / ρ ^ 2) (1 / ρ ^ 2) s := (hasDerivAt_id' s).div_const _
@@ -262,9 +262,9 @@ theorem exists_R_appendixWeight (Cd : ℝ≥0) (K N : ℝ) (hN : 0 ≤ N) :
       ∀ η z : ℂ, z ≠ η →
         w z / 4 ≤ OC.lap (appendixWeight φ (massRadius (densityMeasure w) η) R N η) z := by
   obtain ⟨A, δ, γ, hA, hδ, hδ1, -, hcomp⟩ := massRadius_comparison Cd
-  set X : ℝ := 16 * K * (2 + N) * A ^ 2 with hXdef
+  set X : ℝ := 16 * K * (2 + N) * A ^ 2
   refine ⟨max 1 (X ^ (2 * δ)⁻¹), le_max_left _ _, fun φ w hφ h2 η z hz ↦ ?_⟩
-  set R := max 1 (X ^ (2 * δ)⁻¹) with hRdef
+  set R := max 1 (X ^ (2 * δ)⁻¹)
   have hR1 : 1 ≤ R := le_max_left _ _
   have hR0 : 0 < R := by linarith
   have hK0 : 0 < K := lt_of_lt_of_le one_pos hφ.one_le
@@ -272,7 +272,7 @@ theorem exists_R_appendixWeight (Cd : ℝ≥0) (K N : ℝ) (hN : 0 ≤ N) :
   have hX : X ≤ R ^ (2 * δ) :=
     calc X = (X ^ (2 * δ)⁻¹) ^ (2 * δ) := (Real.rpow_inv_rpow hX0 (by positivity)).symm
       _ ≤ R ^ (2 * δ) := Real.rpow_le_rpow (by positivity) (le_max_right _ _) (by positivity)
-  set μ := densityMeasure w with hμdef
+  set μ := densityMeasure w
   have hμ : IsDoublingMeasure μ Cd := hφ.doublingWeight.isDoublingMeasure hφ.doublingWith
   set ρ := massRadius μ η with hρdef
   have hρ : 0 < ρ := hμ.massRadius_pos η
