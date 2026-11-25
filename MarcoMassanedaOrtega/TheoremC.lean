@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Peak
 
 /-!
@@ -43,7 +48,7 @@ theorem exists_rhoBall_cover {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubling
   have hTne : T.Nonempty := by
     by_contra h
     rw [not_nonempty_iff_eq_empty] at h
-    simp [h] at hU
+    rw [h, biUnion_empty] at hU
     exact empty_ne_univ hU
   obtain ⟨c, rfl⟩ := hTc.exists_eq_range hTne
   refine ⟨c, ?_⟩

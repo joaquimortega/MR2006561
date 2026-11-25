@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Nets
 
 /-!
@@ -333,7 +338,8 @@ theorem lemma40_general {ψ₁ ψ₂ : ℂ → ℝ} {ν₁ ν₂ : Measure ℂ} 
       have hsum : ∑ i ∈ I₀, (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) ≤ C₆ := by
         rw [← ENNReal.ofReal_le_ofReal_iff hC₆.le, ENNReal.ofReal_sum_of_nonneg
           (fun i _ ↦ Real.rpow_nonneg (by linarith [hq0 i s]) _),
-          ← Finset.tsum_subtype' I₀ (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))))]
+          ← Finset.tsum_subtype' I₀ (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) -
+              1))))]
         exact (tsum_mono_subtype
           (fun i ↦ ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)))) hI₀).trans
           (h6' ν₁ hμ₁ I hIδ₀ s).2

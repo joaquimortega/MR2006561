@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.SampInt.Basic
 
 /-!
@@ -303,7 +308,8 @@ theorem lemma27b_aux {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ 
               _ ≤ 2 ^ (q - 1) * (Fe (b a) ^ q + (ENNReal.ofReal c₀ * L f a) ^ q) :=
                   ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq1
               _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le]
-        _ = 2 ^ (q - 1) * (∑' a : Λ, Fe (b a) ^ q + ENNReal.ofReal c₀ ^ q * ∑' a : Λ, L f a ^ q) := by
+        _ = 2 ^ (q - 1) * (∑' a : Λ, Fe (b a) ^ q + ENNReal.ofReal c₀ ^ q * ∑' a : Λ, L f a ^ q) :=
+            by
             rw [ENNReal.tsum_mul_left, tsum_add, ENNReal.tsum_mul_left]
     -- (b) fibres
     have hb : ∑' a : Λ, Fe (b a) ^ q ≤ N * seqNorm φ p Λ' f ^ q := by

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Corona
 
 /-!
@@ -137,11 +142,13 @@ theorem eLpNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : M
 theorem fockNorm_le_of_ne_top (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : p ≠ ∞) (f : ℂ → ℂ) :
     fockNorm ψ ν p f ≤
-      ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) * fockNorm φ μ p f) := by
+      ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) * fockNorm φ μ p f) :=
+          by
   simp only [fockNorm, hp, ↓reduceIte]
   exact h.eLpNorm_le_of_measurable hφ hψ hp f
 
-/-- `fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`;
+M08 §7.1). -/
 theorem fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℂ → ℂ) :
     fockNorm ψ ν p f ≤ ENNReal.ofReal (Real.exp C * C ^ 2) * fockNorm φ μ p f := by
@@ -162,7 +169,8 @@ theorem fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
         simpa using ENNReal.rpow_le_rpow_of_exponent_le hC2 ht
       _ = _ := by ring
 
-/-- `exists_fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1).  For `p = 0` the
+/-- `exists_fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be
+`∞`; M08 §7.1).  For `p = 0` the
 constant is `1` (not `0`: `eLpNorm g 0 σ = ∞` if `g` is not `AEStronglyMeasurable`). -/
 theorem exists_fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) :
@@ -176,7 +184,8 @@ theorem exists_fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measura
       ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top), mul_assoc]
     exact h.fockNorm_le_of_ne_top hφ hψ hp f
 
-/-- `memFock_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `memFock_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`;
+M08 §7.1). -/
 theorem memFock_iff (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) (f : ℂ → ℂ) : MemFock ψ ν p f ↔ MemFock φ μ p f := by
   obtain ⟨c, hc⟩ := h.exists_fockNorm_le hφ hψ p
@@ -241,7 +250,8 @@ theorem isSampling_of_isSampling_of_measurable (h : IsComparableWeight φ μ ψ 
       _ ≤ K * seqNorm ψ p Λ f := by
           gcongr; exact le_max_of_le_right (le_max_left _ _)
 
-/-- `isSampling_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `isSampling_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`;
+M08 §7.1). -/
 theorem isSampling_iff (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling ψ ν p Λ ↔ IsSampling φ μ p Λ :=
   ⟨h.symm.isSampling_of_isSampling_of_measurable hψ hφ,
@@ -256,7 +266,8 @@ theorem isInterpolating_of_isInterpolating_of_measurable (h : IsComparableWeight
     hi v ((h.symm.seqNorm_le p Λ v).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv))
   exact ⟨f, (h.memFock_iff hφ hψ p f).mpr hf, hfv⟩
 
-/-- `isInterpolating_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `isInterpolating_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be
+`∞`; M08 §7.1). -/
 theorem isInterpolating_iff (h : IsComparableWeight φ μ ψ ν C)
     (hφ : Measurable φ) (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsInterpolating ψ ν p Λ ↔ IsInterpolating φ μ p Λ :=
@@ -356,7 +367,8 @@ theorem massRadius_comparison_of_comparable_measure (Cd : ℝ≥0) (a b : ℝ) (
 
 /-- A measure comparable to a doubling measure is doubling. -/
 theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0}
-    (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤ ENNReal.ofReal b • μ) :
+    (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤
+        ENNReal.ofReal b • μ) :
     IsDoublingWith ν (Cd * Real.toNNReal (b / a)) := by
   intro z r hr
   rcases le_or_gt b 0 with hb | -
@@ -374,7 +386,8 @@ theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0
       _ ≤ ENNReal.ofReal b * (Cd * μ (ball z r)) := by gcongr; exact hμ z r hr
       _ = Cd * ENNReal.ofReal (b / a) * (ENNReal.ofReal a * μ (ball z r)) := by
           rw [ENNReal.ofReal_div_of_pos ha]
-          conv_lhs => rw [← ENNReal.div_mul_cancel ha0 ENNReal.ofReal_ne_top (b := ENNReal.ofReal b)]
+          conv_lhs => rw [← ENNReal.div_mul_cancel ha0 ENNReal.ofReal_ne_top (b := ENNReal.ofReal
+              b)]
           ring
       _ ≤ Cd * ENNReal.ofReal (b / a) * ν (ball z r) := by gcongr
       _ = ((Cd * Real.toNNReal (b / a) : ℝ≥0) : ℝ≥0∞) * ν (ball z r) := by

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.SampInt.Approx
 
 /-!
@@ -515,7 +520,8 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
         have := mem_closedBall.1 hz; rw [dist_zero_right] at this; linarith
       exact (hi z (hK z hzK)).2.1
     · calc ENNReal.ofReal (lam * Real.exp θ * (1 + θ)) * eLpNorm (fun z ↦ f z *
-            (Real.exp (-φ' z) : ℂ)) p ((sigmaMeasure (densityMeasure w')).restrict (closedBall 0 R₂))
+            (Real.exp (-φ' z) : ℂ)) p ((sigmaMeasure (densityMeasure w')).restrict (closedBall 0
+                R₂))
           ≤ ENNReal.ofReal (lam * (1 + ε)) * F := by
             refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_)
               (eLpNorm_restrict_le_fockNorm hφ'c _ p hfc _)
@@ -574,7 +580,8 @@ theorem exists_approx_of_tendstoWeak_aux {ι : Type*} {l : Filter ι} {Λs : ι 
         have := mem_closedBall.1 hz; rw [dist_zero_right] at this; linarith
       exact (hi z (hK z hzK)).2.1
     · calc ENNReal.ofReal (Real.exp θ * (1 + θ)) * eLpNorm (fun z ↦ f z *
-            (Real.exp (-φ' z) : ℂ)) p ((sigmaMeasure (densityMeasure w')).restrict (closedBall 0 R₂))
+            (Real.exp (-φ' z) : ℂ)) p ((sigmaMeasure (densityMeasure w')).restrict (closedBall 0
+                R₂))
           ≤ ENNReal.ofReal (1 + ε) * F :=
             mul_le_mul' (ENNReal.ofReal_le_ofReal hκ) (eLpNorm_restrict_le_fockNorm hφ'c _ p hfc _)
         _ = ENNReal.ofReal ((1 + ε) * Fr) := by

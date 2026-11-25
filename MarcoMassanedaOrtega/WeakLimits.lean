@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Translations
 import MarcoMassanedaOrtega.Corona
 import MarcoMassanedaOrtega.Local
@@ -579,7 +584,8 @@ private theorem tendsto_massRadius_of_tendstoLocallyUniformly {ws : ι → ℂ �
   constructor <;> linarith
 
 /-- `∫ χ d(w dm) = ∫ χ w` for a continuous nonnegative density. -/
-private theorem integral_densityMeasure_of_continuous {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z)
+private theorem integral_densityMeasure_of_continuous {w : ℂ → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0
+    ≤ w z)
     (χ : ℂ → ℝ) : ∫ z, χ z ∂(densityMeasure w) = ∫ z, χ z * w z := by
   rw [densityMeasure, integral_withDensity_eq_integral_toReal_smul
     (f := fun z ↦ ENNReal.ofReal (w z)) (ENNReal.measurable_ofReal.comp hw.measurable)

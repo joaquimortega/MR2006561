@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Bridge
 
 /-!
@@ -141,7 +146,8 @@ theorem exists_norm_iteratedFDeriv_bumpKernel_le (j : ℕ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ t : ℝ, 0 < t → ∀ y : ℂ,
       ‖iteratedFDeriv ℝ j (OC.bumpKernel t) y‖ ≤ M / t ^ (j + 2) := by
   have h1 := OC.contDiff_bumpKernel 1
-  obtain ⟨M, hM⟩ := ((OC.hasCompactSupport_bumpKernel one_pos).iteratedFDeriv (𝕜 := ℝ) j).exists_bound_of_continuous
+  obtain ⟨M, hM⟩ := ((OC.hasCompactSupport_bumpKernel one_pos).iteratedFDeriv (𝕜 := ℝ)
+      j).exists_bound_of_continuous
     (h1.continuous_iteratedFDeriv (by exact_mod_cast le_top))
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
   refine ⟨M, hM0, fun t ht y ↦ ?_⟩

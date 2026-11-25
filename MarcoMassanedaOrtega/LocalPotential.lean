@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Local.MeanValue
@@ -409,7 +414,8 @@ theorem lemma13_decomposition {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDou
     (z : ℂ) :
     ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (rhoBall μ z K) ∧ H z = 0 ∧
       ∀ w ∈ rhoBall μ z K, φ w = φ z + (H w).re +
-        (localPotential μ z (K * massRadius μ z) w - localPotential μ z (K * massRadius μ z) z) := by
+        (localPotential μ z (K * massRadius μ z) w - localPotential μ z (K * massRadius μ z) z) :=
+            by
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   set R := K * massRadius μ z
   have hball : rhoBall μ z K = ball z R := rfl

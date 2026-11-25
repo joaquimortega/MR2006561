@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Defs
 import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
@@ -57,3 +62,9 @@ import MarcoMassanedaOrtega.Appendix.Tools
 import MarcoMassanedaOrtega.Appendix.Basic
 import MarcoMassanedaOrtega.Appendix.Main
 import MarcoMassanedaOrtega.Appendix
+
+/-!
+# Marco–Massaneda–Ortega-Cerdà: interpolating and sampling sequences for entire functions
+
+Root file of the library: imports every module.
+-/

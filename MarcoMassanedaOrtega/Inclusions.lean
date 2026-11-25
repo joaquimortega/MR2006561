@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Peak
 import MarcoMassanedaOrtega.NoSampInt
 import MarcoMassanedaOrtega.Regularization
@@ -258,7 +263,8 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
         rw [← ENNReal.toReal_one]; exact ENNReal.toReal_mono hpt hp
       have hbmeas : ∀ a : Λ, Measurable fun z ↦ ENNReal.ofReal (b a z) := by
         intro a
-        exact (((continuous_const.add ((continuous_id.dist continuous_const).div_const _)).rpow_const
+        exact (((continuous_const.add ((continuous_id.dist continuous_const).div_const
+        _)).rpow_const
           fun z ↦ Or.inl (h1pos z a).ne').measurable).ennreal_ofReal
       have hG : ∀ z, ENNReal.ofReal (‖∑' a : Λ, v a * g a z‖ * Real.exp (-φ z)) ≤
           ENNReal.ofReal (Cp * 2 ^ m) *
@@ -746,7 +752,8 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
     intro a
     have hρc : Continuous (massRadius μ) := hμ.continuous_massRadius
     exact (continuous_const.div (continuous_const.add (((continuous_const.dist
-      continuous_id).div hρc fun z ↦ (hρ z).ne').pow m)) fun z ↦ (hpos a z).ne').measurable.ennreal_ofReal
+      continuous_id).div hρc fun z ↦ (hρ z).ne').pow m)) fun z ↦ (hpos a
+      z).ne').measurable.ennreal_ofReal
   set Cc := max C 1
   have hdom' : ∀ f : ℂ → ℂ, MemFock φ μ ∞ f → ∀ z,
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal Cc *

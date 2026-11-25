@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Local.MeanValue
@@ -529,7 +534,7 @@ theorem fockNorm_le_of_le (Cd : ℝ≥0) :
   · simp only [fockNorm, ↓reduceIte]
     exact iSup_le hpt
   rcases eq_or_ne X ∞ with hXt | hXt
-  · rw [hXt, ENNReal.mul_top (by simp; positivity)]; exact le_top
+  · rw [hXt, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']; exact le_top
   have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
   have hp0 : p ≠ 0 := (lt_of_lt_of_le one_pos hp).ne'
   have hq0 : q ≠ 0 := (lt_of_lt_of_le (lt_of_lt_of_le one_pos hp) hpq).ne'
@@ -729,7 +734,8 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
 theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
-        ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f := by
+        ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f :=
+            by
   obtain ⟨C, hC, h⟩ := bessel_local Cd δ hδ
   refine ⟨C, hC, fun φ μ hφ hd Λ hΛ p hp f hf ↦ ?_⟩
   have h1 := h φ μ hφ hd Λ hΛ p hp univ f hf.differentiableOn
@@ -859,7 +865,7 @@ theorem memFock_complete {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubling
     have hE'0 : 0 < E' := lt_of_lt_of_le one_pos (le_max_right _ _)
     rw [Metric.uniformCauchySeqOn_iff]
     intro ε hε
-    obtain ⟨N, hN⟩ := hc (ENNReal.ofReal (ε / (2 * C₀ * E'))) (by simp; positivity)
+    obtain ⟨N, hN⟩ := hc (ENNReal.ofReal (ε / (2 * C₀ * E'))) (ENNReal.ofReal_pos.2 (by positivity))
     refine ⟨N, fun m hm n hn z hz ↦ ?_⟩
     have h1 := (hpt φ μ hφ hd p hp _ (hdiff m n) z).trans
       (mul_le_mul_right (hN m hm n hn).le _)

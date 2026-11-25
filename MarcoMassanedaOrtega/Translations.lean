@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Bridge
 import MarcoMassanedaOrtega.TranslationsPullback
@@ -12,7 +17,8 @@ See `blueprint/M11_Translations.md`.
   and `pullbackDensity w x s = s² w ∘ τ_{x,s}` its density.  Identity (11) holds for every `s`:
   `ρ_{μ_{x,s}}(z) = ρ_μ(τ_{x,s} z)/s` (`massRadius_pullback`).
 * `kappa q`, `potK q` are the kernel `κ` and the operator `K` of p. 886, with the sign of the
-  Taylor polynomial corrected (NOTEBOOK, B7); `translatedWeight q w x s = K[w_{x,s}] - K[w_{x,s}](0)`
+  Taylor polynomial corrected (NOTEBOOK, B7);
+      `translatedWeight q w x s = K[w_{x,s}] - K[w_{x,s}](0)`
   is the paper's `φ_x` (for `s = ρ(x)`).
 * Lemma 22 and Lemma 23 are stated for any weight `ψ` and any entire `H` with
   `Re H = φ ∘ τ_{x,s} - ψ`.  This covers both `φ_x` and `(1 + ε) φ_x` (with `(1 + ε) H`): §4
@@ -21,7 +27,8 @@ See `blueprint/M11_Translations.md`.
 
 ## Implementation notes
 
-* `lemma22b` assumes `Measurable H` (approved change of the frozen statement, NOTEBOOK I-02: without it
+* `lemma22b` assumes `Measurable H` (approved change of the frozen statement, NOTEBOOK I-02: without
+  it
   the statement is false for `p < ∞`, since `eLpNorm` of a non-measurable function is `∞`; take
   `H = iπ 1_N` with `N` non-measurable).  The paper's `H` is entire.
 * `continuous_potK`: smooth cut-off `χ` (`ContDiffBump`); the near-field logarithmic part is a
@@ -118,7 +125,8 @@ theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) := by
   have h3 := (measurable_kappa q).comp h1
   exact h3
 
-/-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`. -/
+/-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`.
+-/
 theorem abs_kappa_le_far (q : ℕ) {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z ζ : ℂ} (hz : ‖z‖ ≤ R₀)
     (hζ1 : 1 ≤ ‖ζ‖) (hζ2 : 2 * R₀ ≤ ‖ζ‖) :
     |kappa q z ζ| ≤ (2 * R₀) ^ (q + 1) * (1 + ‖ζ‖) ^ (-((q : ℝ) + 1)) := by
@@ -258,7 +266,7 @@ theorem exists_integral_abs_kappa_mul_le {q : ℕ} {f : ℂ → ℝ} {a B : ℝ}
     rw [← integrableOn_univ, ← union_compl_self (closedBall (0 : ℂ) R)]
     exact hnear.union hfar
   refine ⟨hI, ?_⟩
-  rw [← integral_add_compl measurableSet_closedBall hI.abs]
+  rw [← integral_add_compl (measurableSet_closedBall (x := (0 : ℂ)) (ε := R)) hI.abs]
   refine add_le_add ?_ ?_
   · calc ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ * f ζ|
         ≤ ∫ ζ in closedBall (0 : ℂ) R, max Mf 0 * |kappa q z ζ| :=
@@ -647,7 +655,7 @@ theorem tendstoLocallyUniformly_potK {ι : Type*} {l : Filter ι} {q : ℕ} {F :
   have hI : Integrable fun ζ ↦ |kappa q z ζ * f ζ - kappa q z ζ * F i ζ| := (hIf.sub hIF).abs
   rw [Real.dist_eq, potK, potK, ← integral_sub hIf hIF]
   refine (abs_integral_le_integral_abs).trans_lt ?_
-  rw [← integral_add_compl measurableSet_closedBall hI]
+  rw [← integral_add_compl (measurableSet_closedBall (x := (0 : ℂ)) (ε := R)) hI]
   have hnear : ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ * f ζ - kappa q z ζ * F i ζ| ≤
       δ * M := by
     calc ∫ ζ in closedBall (0 : ℂ) R, |kappa q z ζ * f ζ - kappa q z ζ * F i ζ|

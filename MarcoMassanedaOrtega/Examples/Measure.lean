@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Local
 
@@ -494,7 +499,8 @@ theorem alpha_neg_two_le_aux (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoub
   -- the `μ`-mass of `{z : |z - ζ| < ρ(z)}`
   have hset : ∀ ζ : ℂ, μ {z | dist ζ z < massRadius μ z} ≤ ENNReal.ofReal C₂ := by
     intro ζ
-    refine (measure_mono (s := {z | dist ζ z < massRadius μ z}) fun z (hz : dist ζ z < massRadius μ z) ↦ ?_).trans
+    refine (measure_mono (s := {z | dist ζ z < massRadius μ z}) fun z (hz : dist ζ z < massRadius μ
+        z) ↦ ?_).trans
       (hbounds μ hμ ζ R hR0).2
     have hρz := hμ.massRadius_pos z
     have hq : qdist μ z ζ < 1 := by
@@ -667,7 +673,6 @@ theorem lintegral_FG_le {φ : ℂ → ℝ} (hφ : Continuous φ) :
   set V : ℝ := 2 * Real.pi * ((1 : ℝ) ^ (e + 2) / (e + 2)) with hV
   have hV0 : 0 < V := by rw [hV, he]; positivity
   refine ⟨K₂ * V + K₁ + 1, by linarith [mul_pos hK₂0 hV0], fun f hf ↦ ?_⟩
-  have hfc : Continuous f := hf.continuous
   set G : ℂ → ℝ := fun z ↦ ‖f z‖ ^ 2 * Real.exp (-2 * φ z) with hG
   have hG0 : ∀ z, 0 ≤ G z := fun z ↦ by positivity
   set I := ∫⁻ z, ENNReal.ofReal (G z * (1 + ‖z‖) ^ e)
@@ -856,8 +861,8 @@ theorem fockNorm_two_equiv_FG {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDou
   set I := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * (1 + ‖z‖) ^ (-(1 / 2 : ℝ)))
     with hI
   set FG := ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ 2 * Real.exp (-2 * φ z) * ‖z‖ ^ (-(1 / 2 : ℝ)))
-
   have hFI : F ≤ ENNReal.ofReal D * I := by
+    rw [hF, hI, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_mono fun z ↦ ?_
     rw [← ENNReal.ofReal_mul hD0.le]
     refine ENNReal.ofReal_le_ofReal ?_

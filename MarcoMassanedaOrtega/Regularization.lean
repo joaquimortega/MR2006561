@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Bridge
 import MarcoMassanedaOrtega.Regularization.Kernel
@@ -271,7 +276,8 @@ theorem smoothedDensity_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Fi
     refine hF x hx ζ ?_
     by_contra h
     apply hζ
-    rw [OC.bumpKernel_eq_zero (smoothingRadius_pos ζ) (by rw [← dist_eq_norm]; exact (not_le.1 h).le),
+    rw [OC.bumpKernel_eq_zero (smoothingRadius_pos ζ) (by rw [← dist_eq_norm]; exact (not_le.1
+    h).le),
       ENNReal.ofReal_zero]
 
 theorem smoothedDens_eq_sum (hμ : IsDoublingMeasure μ Cd) {R : ℝ} {F : Finset ℤ}
@@ -443,7 +449,8 @@ theorem smoothedDens_deriv_bounds (Cd : ℝ≥0) :
     gcongr
     linarith
 
-/-- **Sandwich for discs**: `μ{ζ : D(ζ, s(ζ)) ⊆ D(a, t)} ≤ ν(D(a, t)) ≤ μ{ζ : D(ζ, s(ζ)) ∩ D(a, t) ≠ ∅}`,
+/-- **Sandwich for discs**:
+`μ{ζ : D(ζ, s(ζ)) ⊆ D(a, t)} ≤ ν(D(a, t)) ≤ μ{ζ : D(ζ, s(ζ)) ∩ D(a, t) ≠ ∅}`,
 with the two sets written as (measurable) inequalities. -/
 theorem smoothed_ball_sandwich (hμ : IsDoublingMeasure μ Cd) (a : ℂ) (t : ℝ) :
     μ {ζ | dist ζ a + smoothingRadius μ ζ ≤ t} ≤ densityMeasure (smoothedDens μ) (ball a t) ∧
@@ -975,7 +982,8 @@ theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ 
   rw [Finset.sum_sub_distrib]
   congr 1
   · rw [← integral_finsetSum F (f := fun k z ↦ χ z * pieceDens μ k z)
-      (fun k _ ↦ (hχ.continuous.mul (contDiff_pieceDens hμ k).continuous).integrable_of_hasCompactSupport
+      (fun k _ ↦ (hχ.continuous.mul (contDiff_pieceDens hμ
+      k).continuous).integrable_of_hasCompactSupport
         hc.mul_right)]
     congr 1
     funext z
@@ -990,7 +998,8 @@ theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ 
 /-- `Δ(φ + V) = w dm`. -/
 theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
     (hμ : IsDoublingMeasure μ Cd) :
-    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) where
+    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ))
+    where
   continuousOn := hφ.continuousOn.add (continuous_smoothingPot hμ).continuousOn
   finite_of_compact := fun K _ hK ↦ by
     obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
@@ -1017,7 +1026,8 @@ Locally `ψ` is the logarithmic potential of a smooth compactly supported cut-of
 harmonic function (Weyl's lemma). -/
 
 /-- The logarithmic potential `(2π)⁻¹ ∫ g(ζ) log |z - ζ| dm(ζ)` of a function `g`.  For `g`
-continuous with compact support, `Δ (densityLogPot g) = g` (`integral_densityLogPot_mul_laplacian`). -/
+continuous with compact support, `Δ (densityLogPot g) = g`
+(`integral_densityLogPot_mul_laplacian`). -/
 def densityLogPot (g : ℂ → ℝ) (z : ℂ) : ℝ :=
   (2 * Real.pi)⁻¹ * ∫ ζ, g ζ * Real.log ‖z - ζ‖
 

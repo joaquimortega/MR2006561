@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.SampInt.Lemma27b
 import MarcoMassanedaOrtega.SampInt.Cutoff
 import MarcoMassanedaOrtega.SampInt.Interp
@@ -423,7 +428,8 @@ theorem lemma27d {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {Λ : Se
         calc C * (1 + qdist μ z a) ^ (-(m : ℝ)) ≤ C * (1 + s)⁻¹ := by gcongr; exact h1.trans h2
           _ = C / (1 + s) := by rw [div_eq_mul_inv]
       have h1 : (1 : ℝ≥0∞) ≤ Cs * ENNReal.ofReal (C / (1 + s)) := by
-        calc (1 : ℝ≥0∞) = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by rw [hfz, ENNReal.ofReal_one]
+        calc (1 : ℝ≥0∞) = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by rw [hfz,
+            ENNReal.ofReal_one]
           _ ≤ fockNorm φ μ ∞ f := by
               rw [fockNorm_top]
               exact le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z

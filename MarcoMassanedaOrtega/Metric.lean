@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Doubling.Basic
 
 /-!
@@ -285,7 +290,8 @@ private theorem rhoDist_bounds {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubli
     have hρc : Continuous fun t : ℝ ↦ (massRadius μ (z + (t : ℂ) * (ζ - z)))⁻¹ :=
       ((continuous_massRadius_any μ).comp (continuous_const.add
         (Complex.continuous_ofReal.mul continuous_const))).inv₀ fun t ↦ (hρ _).ne'
-    have hI := intervalIntegral.integral_mono_on (μ := volume) zero_le_one (hρc.intervalIntegrable _ _)
+    have hI := intervalIntegral.integral_mono_on (μ := volume) zero_le_one (hρc.intervalIntegrable _
+        _)
       intervalIntegrable_const hpt
     rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero, one_mul] at hI
     calc rhoDist μ z ζ ≤ segLength μ z ζ := rhoDist_le_segLength μ z ζ

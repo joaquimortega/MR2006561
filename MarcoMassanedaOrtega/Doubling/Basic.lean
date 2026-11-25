@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
 
@@ -570,7 +575,9 @@ private theorem rpow_le_measure_ball_real (Cd : ℝ≥0) :
         (R / r) ^ δ * (μ (ball z r)).toReal ≤ A * (μ (ball z' R)).toReal := by
   obtain ⟨A, δ, hA, hδ, h⟩ := rpow_le_measure_ball Cd
   refine ⟨A, δ, hA, hδ, fun μ hμ z z' r R hr hsub ↦ ?_⟩
-  have hR : 0 < R := by have := mem_ball.1 (hsub (mem_ball_self hr)); exact (dist_nonneg).trans_lt this
+  have hR : 0 < R := by
+    have := mem_ball.1 (hsub (mem_ball_self hr))
+    exact (dist_nonneg).trans_lt this
   have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (hμ.measure_ball_lt_top z' R).ne) (h μ hμ z z' r R hr hsub)
   rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),

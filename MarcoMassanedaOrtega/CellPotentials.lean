@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Partition
 import OrtegaCerdaMultipliers.LogModulusWeak
 import MarcoMassanedaOrtega.CellPotentials.Geometry
@@ -25,7 +30,8 @@ Results: per-cell Taylor bound (`abs_cellPot_le_of_far`), absolute summability a
 (`balancedCells_farField`), the near-field estimate (`balancedCells_nearField`: `U(z)` equals
 `-Σ_{w ∈ atoms ∩ D(z, Lρ(z))} log(|z - w|/ρ(z))` up to a bounded error), continuity off the atoms,
 local integrability, the distributional Laplacian `ΔU = 2π Σ_k σ_k`, the multiplier
-(`exists_multiplier_of_balancedCells`, via the vendored `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`)
+(`exists_multiplier_of_balancedCells`, via the vendored
+`OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`)
 and its two-sided bound `|g| ≃ e^φ d(z, atoms)/ρ(z)` (`multiplier_of_balancedCells`, the step shared
 by Theorems 17 and 41).
 -/
@@ -1081,7 +1087,8 @@ theorem exists_multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < 
 cell has at least one atom and the atoms are `c₁`-separated, then the multiplier `g` vanishes
 exactly on the atoms, the atoms are `R`-dense, and
 `C⁻¹ e^{φ(z)} d(z, atoms)/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, atoms)/ρ(z)` for all `z`.  The threshold
-`m₀` depends only on `Cd` and the separation `δ` of the centres; `C, R` on `Cd, δ, m, A, M, E, c₁, D`.
+`m₀` depends only on `Cd` and the separation `δ` of the centres; `C, R` on
+`Cd, δ, m, A, M, E, c₁, D`.
 (Without the density hypothesis the bound fails: far from all cells `φ` may be harmonic.) -/
 theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E c₁ D : ℝ), 0 < c₁ → ∃ C R : ℝ, 0 < C ∧

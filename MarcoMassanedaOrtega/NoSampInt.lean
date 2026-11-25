@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.SampInt
 import MarcoMassanedaOrtega.NoSampIntTheorem31
 
@@ -258,7 +263,8 @@ private theorem NSI.isSampling_diff_singleton {φ : ℂ → ℝ} {μ : Measure �
     (fun n ↦ (hgn n).trans (by simp))
   have hGm : MemFock φ μ p G := ⟨hGd, hGn.trans_lt ((liminf_le_of_frequently_le'
     (Frequently.of_forall hgn)).trans_lt ENNReal.one_lt_top)⟩
-  have hpt : ∀ z, Tendsto (fun k ↦ g (ns k) z) atTop (𝓝 (G z)) := fun z ↦ NSI.tendsto_apply_of_tendstoLocallyUniformly hGlim z
+  have hpt : ∀ z, Tendsto (fun k ↦ g (ns k) z) atTop (𝓝 (G z)) := fun z ↦
+      NSI.tendsto_apply_of_tendstoLocallyUniformly hGlim z
   have h2 : Tendsto (fun k ↦ 1 / ((ns k : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat.comp hns_mono.tendsto_atTop
   have hG0 : ∀ a ∈ Λ, a ≠ b → G a = 0 := by

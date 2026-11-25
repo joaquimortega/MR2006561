@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Defs
 
 /-!
@@ -116,7 +121,8 @@ theorem tendstoLocallyUniformlyOn_of_tendsto_of_lipschitz {ι E : Type*} [Pseudo
 
 /-! ## Montel's theorem -/
 
-/-- **Montel, ultrafilter form** (copied from `OCS.exists_tendstoLocallyUniformlyOn_of_ultrafilter`):
+/-- **Montel, ultrafilter form** (copied from
+`OCS.exists_tendstoLocallyUniformlyOn_of_ultrafilter`):
 a family of holomorphic functions on `U` bounded by a continuous function converges locally
 uniformly on `U` along any ultrafilter, to a holomorphic function with the same bound. -/
 theorem exists_tendstoLocallyUniformlyOn_of_ultrafilter {ι : Type*} (𝒰 : Ultrafilter ι)

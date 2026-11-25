@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.SampInt.Limits
 import MarcoMassanedaOrtega.SampInt.Cutoff
 import MarcoMassanedaOrtega.SampInt.Lemma27b
@@ -124,7 +129,8 @@ theorem eventually_close {ι : Type*} {l : Filter ι} {φs : ι → ℂ → ℝ}
 
 /-- **Comparison of local norms** for two weights which are close on `S`. -/
 theorem eLpNorm_compare {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {u₁ u₂ : ℂ → ℂ} (hu₁ : Continuous u₁) (hφ₁ : Continuous φ₁) {S : Set ℂ} (hS : MeasurableSet S) {a b : ℝ} (hb : 1 ≤ b)
+    {u₁ u₂ : ℂ → ℂ} (hu₁ : Continuous u₁) (hφ₁ : Continuous φ₁) {S : Set ℂ} (hS : MeasurableSet S)
+        {a b : ℝ} (hb : 1 ≤ b)
     (hu : ∀ z ∈ S, ‖u₁ z‖ * Real.exp (-φ₁ z) ≤ a * (‖u₂ z‖ * Real.exp (-φ₂ z)))
     (hρ : ∀ z ∈ S, (massRadius μ₁ z ^ 2)⁻¹ ≤ b * (massRadius μ₂ z ^ 2)⁻¹) :
     eLpNorm (fun z ↦ u₁ z * (Real.exp (-φ₁ z) : ℂ)) p ((sigmaMeasure μ₁).restrict S) ≤
@@ -222,7 +228,8 @@ theorem exists_tail_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (h
   refine ⟨N + 1, by positivity, fun r' hr' ↦ ?_⟩
   have hsub : (closedBall (0 : ℂ) r')ᶜ ⊆ s N :=
     compl_subset_compl.2 (closedBall_subset_closedBall (by linarith))
-  have hmeas : MeasurableSet (closedBall (0 : ℂ) r')ᶜ := isClosed_closedBall.isOpen_compl.measurableSet
+  have hmeas : MeasurableSet (closedBall (0 : ℂ) r')ᶜ :=
+      isClosed_closedBall.isOpen_compl.measurableSet
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hm.restrict]
   calc (∫⁻ z in (closedBall 0 r')ᶜ, ‖f z * (Real.exp (-φ z) : ℂ)‖ₑ ^ p.toReal ∂(sigmaMeasure μ)) ^
         (1 / p.toReal) = ν (closedBall 0 r')ᶜ ^ (1 / p.toReal) := by

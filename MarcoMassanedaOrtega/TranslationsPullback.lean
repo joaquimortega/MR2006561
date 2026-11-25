@@ -1,10 +1,16 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Bridge
 
 /-!
 # M11, part 1 — Scaled translations and the regular class
 
-Split off from `MarcoMassanedaOrtega/Translations.lean` to keep files short; see the docstring there.
+Split off from `MarcoMassanedaOrtega/Translations.lean` to keep files short; see the docstring
+there.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

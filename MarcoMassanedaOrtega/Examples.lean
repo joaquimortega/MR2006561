@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.WeightedSpaces
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Examples.Calculus
@@ -19,8 +24,10 @@ checks the claims made about them, and gives concrete instances of the standing 
 * `example_rpow`: the canonical examples `φ(z) = |z|^β`, `β > 0` (p. 863).
 * `example_bounded_density`: `Δφ` bounded above and below ([BOC95], [OCS98]; abstract and p. 866):
   `ρ` is bounded above and below.
-* `example_homogeneous`, `example_homogeneous_sqrt`: `φ(z) = |z| k(arg z)` with `k` trigonometrically
-  strictly convex (abstract, pp. 863 and 866, [LS94], [Lyu88]); `ρ(z) ≃ √|z|` for `|z| ≥ 1` (NOTEBOOK
+* `example_homogeneous`, `example_homogeneous_sqrt`: `φ(z) = |z| k(arg z)` with `k`
+  trigonometrically
+  strictly convex (abstract, pp. 863 and 866, [LS94], [Lyu88]); `ρ(z) ≃ √|z|` for `|z| ≥ 1`
+  (NOTEBOOK
   N-171).
 * `example_FG`: the space `𝓕_G` of the introduction is an `F²_ψ` (p. 863).
 * `alpha_neg_two_le`, `alpha_neg_two_ge`, `alpha_neg_two_regular`: the case `α = -2` (p. 863,
@@ -143,11 +150,14 @@ def homogeneousDensity (k : ℝ → ℝ) : Measure ℂ :=
   volume.withDensity fun z ↦ ENNReal.ofReal ((k (arg z) + deriv (deriv k) (arg z)) / ‖z‖)
 
 /-- **The weights of [LS94]** (p. 863): if `k` is `C²`, `2π`-periodic and `0 < a ≤ k + k'' ≤ b`
-(i.e. `k` is trigonometrically strictly convex, as the paper says on pp. 862 and 866; for the support
-function `k` of a convex `G`, `k + k''` is the radius of curvature of `∂G`, so this is "the curvature
+(i.e. `k` is trigonometrically strictly convex, as the paper says on pp. 862 and 866; for the
+support
+function `k` of a convex `G`, `k + k''` is the radius of curvature of `∂G`, so this is "the
+curvature
 of `∂G` is bounded above and below", NOTEBOOK N-172), then `φ(z) = |z| k(arg z)` is a doubling
 weight with `Δφ = (k + k'')(arg z) |z|^{-1} dm` and `ρ(z) ≃ (1 + |z|)^{1/2}`. -/
-theorem example_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Periodic k (2 * Real.pi))
+theorem example_homogeneous {k : ℝ → ℝ} (hk : ContDiff ℝ 2 k) (hper : Function.Periodic k (2 *
+    Real.pi))
     {a b : ℝ} (ha : 0 < a) (hab : ∀ θ, a ≤ k θ + deriv (deriv k) θ ∧ k θ + deriv (deriv k) θ ≤ b) :
     IsDoublingWeight (homogeneousWeight k) (homogeneousDensity k) ∧
       ∃ A : ℝ, 0 < A ∧ ∀ z : ℂ,

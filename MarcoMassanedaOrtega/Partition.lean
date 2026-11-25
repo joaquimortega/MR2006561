@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Corona
 import OrtegaCerdaMultipliers.Partition.Rectangles
 import MarcoMassanedaOrtega.Partition.Fine
@@ -219,7 +224,8 @@ theorem theorem8 (Cd : ℝ≥0) :
 `s⁻¹ μ`.  The constants depend only on `Cd`; the scale is `ρ_{s⁻¹μ}`. -/
 theorem remark3 (Cd : ℝ≥0) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R := by
+      ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R :=
+          by
   obtain ⟨L, a, A, hL, ha, hA, h8⟩ := theorem8 Cd
   refine ⟨L, a, A, hL, ha, hA, fun μ hμ s hs ↦ ?_⟩
   have hc0 : ENNReal.ofReal s⁻¹ ≠ 0 := (ENNReal.ofReal_pos.2 (inv_pos.2 hs)).ne'

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.WeakLimits
 import MarcoMassanedaOrtega.TheoremC
 
@@ -205,7 +210,8 @@ theorem isClosed_interpSet {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
     hconv.tendsto_comp hg.continuous.continuousAt tendsto_const_nhds
   have hcoord : Tendsto (fun k ↦ (us k : Λ → ℂ) ⟨a, ha⟩) atTop (𝓝 ((u : Λ → ℂ) ⟨a, ha⟩)) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) (tendsto_iff_norm_sub_tendsto_zero.1 hlim)
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) (tendsto_iff_norm_sub_tendsto_zero.1
+    hlim)
     have := lp.norm_apply_le_norm hp0 (us k - u) ⟨a, ha⟩
     rwa [lp.coeFn_sub, Pi.sub_apply] at this
   have h2 : Tendsto (fun k ↦ fs (ns k) a) atTop (𝓝 (lpData φ Λ u a)) := by
@@ -231,7 +237,8 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
     obtain ⟨f, hf, hfi⟩ := h (lpData φ Λ u) (by rw [seqNorm_lpData]; exact ENNReal.ofReal_lt_top)
     obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hf.2.ne
     exact ⟨n, f, hf, hfi, hn.le⟩
-  obtain ⟨n, u₀, hu₀⟩ := nonempty_interior_of_iUnion_of_closed (fun n ↦ isClosed_interpSet hφ n) hcov
+  obtain ⟨n, u₀, hu₀⟩ := nonempty_interior_of_iUnion_of_closed (fun n ↦ isClosed_interpSet hφ n)
+      hcov
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hu₀)
   -- the small ball around `0` is in `A n`
   have hsmall : ∀ u : E, ‖u‖ < r → ∃ f, MemFock φ μ p f ∧
@@ -255,7 +262,8 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
     · rw [fockNorm_const_mul]
       exact ENNReal.mul_lt_top (by simp) (hgle.trans_lt (by simp [ENNReal.mul_lt_top]))
     · simp only [hg, hi₁ a ha, hi₂ a ha]
-      rw [lp.coeFn_add, lp.coeFn_sub, lpData_add, sub_eq_add_neg, lpData_add, ← neg_one_smul ℂ (u : Λ → ℂ),
+      rw [lp.coeFn_add, lp.coeFn_sub, lpData_add, sub_eq_add_neg, lpData_add, ← neg_one_smul ℂ (u :
+          Λ → ℂ),
         lpData_smul]
       ring
     · rw [fockNorm_const_mul]
@@ -285,7 +293,8 @@ theorem exists_isInterpolatingWith_of_isInterpolating {φ : ℂ → ℝ} {μ : M
   · rw [fockNorm_const_mul]
     exact ENNReal.mul_lt_top (by simp) hf'.2
   · change (c : ℂ)⁻¹ * f' a = v a
-    rw [hi' a ha, lp.coeFn_smul, lpData_smul, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hcpos.ne'),
+    rw [hi' a ha, lp.coeFn_smul, lpData_smul, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast
+    hcpos.ne'),
       one_mul, hu a ha]
   · rw [fockNorm_const_mul, hsu]
     calc ‖((c : ℂ)⁻¹)‖ₑ * fockNorm φ μ p f' ≤ ENNReal.ofReal c⁻¹ * n := by
@@ -395,7 +404,8 @@ theorem fockNorm_le_of_le_decay (Cd : ℝ≥0) (p : ℝ≥0∞) (hp : 1 ≤ p) :
   have hq1 : 1 ≤ p.toReal := by
     have := ENNReal.toReal_mono hpt hp
     simpa using this
-  obtain ⟨C₅, hC₅, h5'⟩ := h5 (m * p.toReal) (hmm.trans (le_mul_of_one_le_right (by positivity) hq1))
+  obtain ⟨C₅, hC₅, h5'⟩ := h5 (m * p.toReal) (hmm.trans (le_mul_of_one_le_right (by positivity)
+      hq1))
   refine ⟨(C ^ p.toReal * C₅) ^ (1 / p.toReal) + 1, by positivity,
     fun φ μ hφ hd z f hf hdec ↦ ?_⟩
   have hμ := hφ.isDoublingMeasure hd
