@@ -679,6 +679,11 @@ Nothing from M05 (partition) or M06 (Lemma 15, cell potentials) is used.
 ### 6.1 `MarcoMassanedaOrtega/Transfer.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Corona
 
 /-!
@@ -763,23 +768,28 @@ theorem eLpNorm_le_of_measurable (h : IsComparableWeight φ μ ψ ν C) (hφ : M
 theorem fockNorm_le_of_ne_top (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : p ≠ ∞) (f : ℂ → ℂ) :
     fockNorm ψ ν p f ≤
-      ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) * fockNorm φ μ p f) := by
-  …
+      ENNReal.ofReal (C ^ 2) ^ (1 / p).toReal * (ENNReal.ofReal (Real.exp C) * fockNorm φ μ p f) :=
+          by
+  simp only [fockNorm, hp, ↓reduceIte]
+  exact h.eLpNorm_le_of_measurable hφ hψ hp f
 
-/-- `fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`;
+M08 §7.1). -/
 theorem fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℂ → ℂ) :
     fockNorm ψ ν p f ≤ ENNReal.ofReal (Real.exp C * C ^ 2) * fockNorm φ μ p f := by
   …
 
-/-- `exists_fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1).  For `p = 0` the
+/-- `exists_fockNorm_le` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be
+`∞`; M08 §7.1).  For `p = 0` the
 constant is `1` (not `0`: `eLpNorm g 0 σ = ∞` if `g` is not `AEStronglyMeasurable`). -/
 theorem exists_fockNorm_le (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) :
     ∃ c : ℝ≥0, ∀ f : ℂ → ℂ, fockNorm ψ ν p f ≤ c * fockNorm φ μ p f := by
   …
 
-/-- `memFock_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `memFock_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`;
+M08 §7.1). -/
 theorem memFock_iff (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) (f : ℂ → ℂ) : MemFock ψ ν p f ↔ MemFock φ μ p f := by
   …
@@ -794,7 +804,8 @@ theorem isSampling_of_isSampling_of_measurable (h : IsComparableWeight φ μ ψ 
     (hs : IsSampling φ μ p Λ) : IsSampling ψ ν p Λ := by
   …
 
-/-- `isSampling_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `isSampling_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`;
+M08 §7.1). -/
 theorem isSampling_iff (h : IsComparableWeight φ μ ψ ν C) (hφ : Measurable φ)
     (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) : IsSampling ψ ν p Λ ↔ IsSampling φ μ p Λ :=
   ⟨h.symm.isSampling_of_isSampling_of_measurable hψ hφ,
@@ -806,7 +817,8 @@ theorem isInterpolating_of_isInterpolating_of_measurable (h : IsComparableWeight
     (hi : IsInterpolating φ μ p Λ) : IsInterpolating ψ ν p Λ := by
   …
 
-/-- `isInterpolating_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be `∞`; M08 §7.1). -/
+/-- `isInterpolating_iff` (the weights must be measurable: without it `eLpNorm` of `f e^{-ψ}` may be
+`∞`; M08 §7.1). -/
 theorem isInterpolating_iff (h : IsComparableWeight φ μ ψ ν C)
     (hφ : Measurable φ) (hψ : Measurable ψ) (p : ℝ≥0∞) (Λ : Set ℂ) :
     IsInterpolating ψ ν p Λ ↔ IsInterpolating φ μ p Λ :=
@@ -844,7 +856,8 @@ theorem massRadius_comparison_of_comparable_measure (Cd : ℝ≥0) (a b : ℝ) (
 
 /-- A measure comparable to a doubling measure is doubling. -/
 theorem isDoublingWith_of_comparable_measure {μ ν : Measure ℂ} {Cd : ℝ≥0}
-    (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤ ENNReal.ofReal b • μ) :
+    (hμ : IsDoublingWith μ Cd) {a b : ℝ} (ha : 0 < a) (h₁ : ENNReal.ofReal a • μ ≤ ν) (h₂ : ν ≤
+        ENNReal.ofReal b • μ) :
     IsDoublingWith ν (Cd * Real.toNNReal (b / a)) := by
   …
 
@@ -998,6 +1011,11 @@ end MMO
 ### 6.2 `MarcoMassanedaOrtega/Regularization.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Bridge
 import MarcoMassanedaOrtega.Regularization.Kernel
@@ -1207,7 +1225,8 @@ theorem smoothedDens_deriv_bounds (Cd : ℝ≥0) :
         ‖iteratedFDeriv ℝ 2 (smoothedDens μ) x‖ ≤ C / massRadius μ x ^ 4 := by
   …
 
-/-- **Sandwich for discs**: `μ{ζ : D(ζ, s(ζ)) ⊆ D(a, t)} ≤ ν(D(a, t)) ≤ μ{ζ : D(ζ, s(ζ)) ∩ D(a, t) ≠ ∅}`,
+/-- **Sandwich for discs**:
+`μ{ζ : D(ζ, s(ζ)) ⊆ D(a, t)} ≤ ν(D(a, t)) ≤ μ{ζ : D(ζ, s(ζ)) ∩ D(a, t) ≠ ∅}`,
 with the two sets written as (measurable) inequalities. -/
 theorem smoothed_ball_sandwich (hμ : IsDoublingMeasure μ Cd) (a : ℂ) (t : ℝ) :
     μ {ζ | dist ζ a + smoothingRadius μ ζ ≤ t} ≤ densityMeasure (smoothedDens μ) (ball a t) ∧
@@ -1334,7 +1353,8 @@ theorem integral_smoothingPot_mul_laplacian (hμ : IsDoublingMeasure μ Cd) {χ 
 /-- `Δ(φ + V) = w dm`. -/
 theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight univ φ μ)
     (hμ : IsDoublingMeasure μ Cd) :
-    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ)) where
+    IsSubharmonicWeight univ (fun z ↦ φ z + smoothingPot μ z) (densityMeasure (smoothedDens μ))
+    where
   continuousOn := hφ.continuousOn.add (continuous_smoothingPot hμ).continuousOn
   finite_of_compact := fun K _ hK ↦ by
     obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
@@ -1348,7 +1368,7 @@ theorem isSubharmonicWeight_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharm
       (isSubharmonicWeight_iff_oc.1 hφ).integrable_mul isOpen_univ hΔc hΔs (subset_univ _)
     have hi2 : Integrable (fun z ↦ smoothingPot μ z * Laplacian.laplacian χ z) :=
       ((continuous_smoothingPot hμ).mul hΔc).integrable_of_hasCompactSupport hΔs.mul_left
-    show ∫ z, (φ z + smoothingPot μ z) * Laplacian.laplacian χ z = _
+    change ∫ z, (φ z + smoothingPot μ z) * Laplacian.laplacian χ z = _
     simp_rw [add_mul]
     rw [integral_add hi1 hi2, hφ.laplacian_eq χ hχ hc (subset_univ _),
       integral_smoothingPot_mul_laplacian hμ hχ2 hc,
@@ -1361,7 +1381,8 @@ Locally `ψ` is the logarithmic potential of a smooth compactly supported cut-of
 harmonic function (Weyl's lemma). -/
 
 /-- The logarithmic potential `(2π)⁻¹ ∫ g(ζ) log |z - ζ| dm(ζ)` of a function `g`.  For `g`
-continuous with compact support, `Δ (densityLogPot g) = g` (`integral_densityLogPot_mul_laplacian`). -/
+continuous with compact support, `Δ (densityLogPot g) = g`
+(`integral_densityLogPot_mul_laplacian`). -/
 def densityLogPot (g : ℂ → ℝ) (z : ℂ) : ℝ :=
   (2 * Real.pi)⁻¹ * ∫ ζ, g ζ * Real.log ‖z - ζ‖
 
@@ -1393,6 +1414,20 @@ theorem contDiff_add_smoothingPot {φ : ℂ → ℝ} (hφ : IsSubharmonicWeight 
     (contDiff_smoothedDens hμ) smoothedDens_nonneg
 
 /-! ## Theorem 14 and Remark 5 -/
+
+/-- The Lipschitz bound of the smoothed density at the scale `ρ_ν` (in `theorem14_regular`). -/
+private theorem theorem14_regular_lipschitz {μ : Measure ℂ} {Cd Cd' : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) (hνd : IsDoublingMeasure (densityMeasure (smoothedDens μ)) Cd')
+    {A η Cρ CD L K' : ℝ} (hA : 0 < A) (hη : 0 < η) (hCρ : 0 < Cρ) (hCD : 0 < CD)
+    (hwc : ContDiff ℝ (⊤ : ℕ∞) (smoothedDens μ))
+    (hD : ∀ y, ‖fderiv ℝ (smoothedDens μ) y‖ ≤ CD / massRadius μ y ^ 3)
+    {z ζ : ℂ} (hcomp : ∀ y, massRadius μ z ≤ A * massRadius μ y * (1 + qdist μ z y) ^ η)
+    (h1 : massRadius (densityMeasure (smoothedDens μ)) z ≤ Cρ * massRadius μ z)
+    (hLdef : L = A * (1 + Cρ) ^ η) (hK'2 : CD * L ^ 3 * Cρ ^ 3 ≤ K')
+    (hzζ : dist z ζ ≤ massRadius (densityMeasure (smoothedDens μ)) z) :
+    |smoothedDens μ z - smoothedDens μ ζ| ≤
+      K' * dist z ζ / massRadius (densityMeasure (smoothedDens μ)) z ^ 3 := by
+  …
 
 /-- **Theorem 14, uniform regular-class form**: `ψ = φ + V` is a regular weight whose constants
 `Cd', K` depend only on `Cd`; `(φ, μ)` and `(ψ, w dm)` are comparable with a constant `C(Cd)`;

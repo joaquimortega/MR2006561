@@ -492,6 +492,11 @@ Let `Γ` with `Z := Λ ∪ Γ` `δ`-separated and `#(Γ ∩ D̄^R(z)) ≤ N` on 
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationNecessity.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.NoSampInt
 import MarcoMassanedaOrtega.SamplingNecessity
 import MarcoMassanedaOrtega.Transfer
@@ -557,13 +562,6 @@ private theorem dist_le_of_lt_mul_max (Cd : ℝ≥0) {R : ℝ} (hR : 0 ≤ R) :
       dist x y < R * max (massRadius μ x) (massRadius μ y) → dist x y ≤ T * massRadius μ x := by
   …
 
-/-- A maximal `R`-separated subset of `Ω` (Zorn): every point of `Ω` is in it or
-`R max ρ`-close to one of its points. -/
-private theorem exists_maximal_rhoSeparated (μ : Measure ℂ) (Ω : Set ℂ) (R : ℝ) :
-    ∃ Γ ⊆ Ω, IsRhoSeparatedWith μ R Γ ∧
-      ∀ x ∈ Ω, x ∈ Γ ∨ ∃ γ ∈ Γ, dist x γ < R * max (massRadius μ x) (massRadius μ γ) := by
-  …
-
 /-- A countable set `Γ` with a point within `T ρ(w)` of every `w` has positive lower density
 (each `D^t(z)` is covered by the discs `D^{T'}(γ)`, `γ ∈ Γ ∩ D̄^{Lt}(z)`, of bounded mass). -/
 private theorem lowerDensity_pos_of_covering {μ : Measure ℂ} {Cd : ℝ≥0}
@@ -613,13 +611,6 @@ private theorem exists_cluster (q : ℕ) (z : ℂ) {r : ℝ} (hr : 0 < r) :
       ∀ c ∈ S, ∀ c' ∈ S, c ≠ c' → r / (q + 1) ≤ dist c c' := by
   …
 
-/-- **Division by finitely many zeros**: an entire function vanishing on a finite set `S` is
-`Π_{σ ∈ S} (z - σ)` times an entire function.  (Copied from `Peak.lean`, where it is private.) -/
-private theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F)
-    (S : Finset ℂ) (hS : ∀ σ ∈ S, F σ = 0) :
-    ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = (∏ σ ∈ S, (z - σ)) * Q z := by
-  …
-
 /-- `g · Π_{c ∈ S} (z_k - c)/(z - c)` as an entire function, for `g` vanishing on `S`. -/
 private theorem exists_divided {g : ℂ → ℂ} (hg : Differentiable ℂ g) (S : Finset ℂ)
     (hS : ∀ c ∈ S, g c = 0) (zk : ℂ) :
@@ -643,15 +634,73 @@ private theorem norm_prod_div_le {T : Finset ℂ} {zk z : ℂ} {ρ δ₀ : ℝ} 
     ‖∏ σ ∈ T, (z - σ) / (zk - σ)‖ ≤ (δ₀⁻¹ * (1 + dist zk z / ρ)) ^ T.card := by
   …
 
-/-- `‖v|Λ‖ ≤ ‖v|S‖` when `v` vanishes on `Λ ∖ S` (copied from `NoSampInt.lean`, where it is
-private). -/
-private theorem seqNorm_le_of_eq_zero' {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ S : Set ℂ}
-    {v : ℂ → ℂ} (hv : ∀ a ∈ Λ, a ∉ S → v a = 0) : seqNorm φ p Λ v ≤ seqNorm φ p S v := by
-  …
-
 /-- The `ℓ^p_φ` norm of the datum `δ_{a}` is `≤ e^{-φ(a)}`. -/
 private theorem seqNorm_ite_le {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (Λ : Set ℂ) (a : ℂ) :
     seqNorm φ p Λ (fun z ↦ if z = a then 1 else 0) ≤ ENNReal.ofReal (Real.exp (-φ a)) := by
+  …
+
+/-- The points of the cluster `S` around `z_k` and the point `z_k` itself form a set `F` that is
+`ε₀`-separated from `Λ ∪ F` at the scale `ρ` (Lemma 45, first step). -/
+private lemma lemma45_cluster {μ : Measure ℂ} {Λ Γ : Set ℂ} {zk : ℂ} {δ₀ s ε₀ : ℝ} {q : ℕ}
+    (hs : 0 < s) (hρk : 0 < massRadius μ zk) (hδ₀1 : δ₀ ≤ 1) (hsdef : s = δ₀ / 4)
+    (hε₀def : ε₀ = s / (2 * (q + 1)))
+    (hD1 : ∀ x ∈ Λ ∪ Γ, x ≠ zk → δ₀ * massRadius μ zk ≤ dist x zk) :
+    ∃ S : Finset ℂ, S.card = q ∧ zk ∉ S ∧ (∀ c ∈ S, dist c zk ≤ 2 * s * massRadius μ zk) ∧
+      (∀ x ∈ Λ ∪ Γ, x ≠ zk → x ∉ S) ∧
+      ∀ b ∈ insert zk S, ∀ a ∈ Λ ∪ ((insert zk S : Finset ℂ) : Set ℂ), a ≠ b →
+        ε₀ * massRadius μ b ≤ dist a b := by
+  …
+
+/-- The function `g_k ∈ F^p_φ`, interpolating the datum `δ_{z_k}` on `Λ ∪ F` (Lemma 33 applied
+to `F ∋ z_k`), with the pointwise bound `|g_k| e^{-φ} ≤ C_i M_s e^{-φ(z_k)}`. -/
+private lemma lemma45_g {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ}
+    {F : Finset ℂ} {zk : ℂ} (hzk : zk ∈ F) {Ms : ℝ≥0} {Ci : ℝ} (hCi : 0 < Ci)
+    (hCi' : ∀ g : ℂ → ℂ, Differentiable ℂ g → ∀ z,
+      ENNReal.ofReal (‖g z‖ * Real.exp (-φ z)) ≤ ENNReal.ofReal Ci * fockNorm φ μ p g)
+    (hIF : IsInterpolatingWith φ μ p (Λ ∪ ↑F) Ms) :
+    ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ g zk = 1 ∧ (∀ a ∈ Λ, a ≠ zk → g a = 0) ∧
+      (∀ c ∈ F, c ≠ zk → g c = 0) ∧
+      ∀ z, ‖g z‖ * Real.exp (-φ z) ≤ Ci * Ms * Real.exp (-φ zk) := by
+  …
+
+/-- The divided function `G = g Π (z_k - c)/(z - c)` satisfies the weighted bound
+`|G| e^{-φ} (1 + |z - z_k|/ρ)^q ≤ C₁ B (1 + 4s)^q` (far from `z_k` by the cluster estimate, near
+`z_k` by the weighted maximum principle). -/
+private lemma lemma45_G_bound {φ : ℂ → ℝ} {μ : Measure ℂ} {zk : ℂ} {δ₀ s B C₁ Cm : ℝ} {q : ℕ}
+    {S : Finset ℂ} {g G : ℂ → ℂ} (hρk : 0 < massRadius μ zk) (hδ₀ : 0 < δ₀) (hδ₀1 : δ₀ ≤ 1)
+    (hsdef : s = δ₀ / 4) (hs : 0 < s) (hB : 0 ≤ B) (hC₁ : 1 ≤ C₁) (hCm : Cm ≤ C₁)
+    (hmp : ∀ G : ℂ → ℂ, Differentiable ℂ G → ∀ r B : ℝ, 0 < r → r ≤ 1 →
+      (∀ w ∈ sphere zk (r * massRadius μ zk), ‖G w‖ * Real.exp (-φ w) ≤ B) →
+        ∀ z ∈ closedBall zk (r * massRadius μ zk), ‖G z‖ * Real.exp (-φ z) ≤ Cm * B)
+    (hG : Differentiable ℂ G) (hScard : S.card = q)
+    (hS2 : ∀ c ∈ S, dist c zk ≤ 2 * s * massRadius μ zk)
+    (hGeq : ∀ z, G z * ∏ c ∈ S, (z - c) = g z * ∏ c ∈ S, (zk - c))
+    (hgbound : ∀ z, ‖g z‖ * Real.exp (-φ z) ≤ B) (z : ℂ) :
+    ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ q ≤ C₁ * B * (1 + 4 * s) ^ q := by
+  …
+
+/-- The polynomial factor `P = Π_{σ ∈ Γ ∩ D̄^R(z_k) ∖ {z_k}} (z - σ)/(z_k - σ)` killing the
+points of `Γ` near `z_k`. -/
+private lemma lemma45_P {μ : Measure ℂ} {Γ : Set ℂ} {zk : ℂ} {δ₀ R : ℝ} {N : ℕ}
+    (hρk : 0 < massRadius μ zk) (hδ₀ : 0 < δ₀) (hδ₀1 : δ₀ ≤ 1)
+    (hcard : (Γ ∩ rhoClosedBall μ zk R).encard ≤ N)
+    (hD1 : ∀ x ∈ Γ, x ≠ zk → δ₀ * massRadius μ zk ≤ dist x zk) :
+    ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P zk = 1 ∧
+      (∀ a ∈ Γ ∩ rhoClosedBall μ zk R, a ≠ zk → P a = 0) ∧
+      ∀ z, ‖P z‖ ≤ δ₀⁻¹ ^ N * (1 + qdist μ zk z) ^ N := by
+  …
+
+/-- The product `f = G P` satisfies the pointwise and `F^∞_φ` bounds of Lemma 45. -/
+private lemma lemma45_combine {φ : ℂ → ℝ} {μ : Measure ℂ} {zk : ℂ} {G P : ℂ → ℂ}
+    {C D Cg : ℝ} {m N q : ℕ} (hq : q = m + N) (hρk : 0 < massRadius μ zk) (hD : 0 ≤ D)
+    (hG : Differentiable ℂ G) (hP : Differentiable ℂ P)
+    (hGb : ∀ z, ‖G z‖ * Real.exp (-φ z) * (1 + qdist μ zk z) ^ q ≤ Cg)
+    (hPb : ∀ z, ‖P z‖ ≤ D * (1 + qdist μ zk z) ^ N)
+    (hDC : D * Cg ≤ C * Real.exp (-φ zk)) :
+    Differentiable ℂ (fun z ↦ G z * P z) ∧
+      fockNorm φ μ ∞ (fun z ↦ G z * P z) ≤ ENNReal.ofReal (C * Real.exp (-φ zk)) ∧
+      ∀ z, ‖G z * P z‖ ≤
+        C * Real.exp (φ z - φ zk) * (1 + qdist μ zk z) ^ (-(m : ℝ)) := by
   …
 
 /-- **Lemma 45** (p. 909), corrected.  Let `Λ ∈ Int F^p_φ`, `δ > 0` and `m, N ∈ ℕ`.  There is `C`
@@ -677,6 +726,65 @@ theorem lemma45 {φ w : ℂ → ℝ} {Cd : ℝ≥0} {K : ℝ} (hφ : IsRegularWe
 private theorem summable_of_tsum_ofReal_le {ι : Type*} {g : ι → ℝ} (hg : ∀ i, 0 ≤ g i) {c : ℝ}
     (hc : 0 ≤ c) (h : ∑' i, ENNReal.ofReal (g i) ≤ ENNReal.ofReal c) :
     Summable g ∧ ∑' i, g i ≤ c := by
+  …
+
+/-- The kernel weights `((1 + |a - z|/ρ(a))^m)⁻¹` are comparable at nearby points. -/
+private lemma iTF_hcomp {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) (m : ℕ)
+    (a z₀ w : ℂ) (hw : w ∈ ball z₀ (massRadius μ z₀ / 2)) :
+    ((1 + qdist μ a w) ^ m)⁻¹ ≤ 2 ^ m * ((1 + qdist μ a z₀) ^ m)⁻¹ := by
+  …
+
+/-- The terms of the pseudo-extension `E(v) = Σ_k v(k) f_k` are dominated, and the sum is
+summable and bounded by `C C₆ B e^{φ(z)}`. -/
+private lemma iTF_Esum {φ : ℂ → ℝ} {Z : Set ℂ} {ω : ℂ → ℂ → ℝ} {C C₆ : ℝ} (hC : 0 < C)
+    (hωs : ∀ z, Summable (fun a : Z ↦ ω a z) ∧ ∑' a : Z, ω a z ≤ C₆) {f : ℂ → ℂ → ℂ}
+    (hfb : ∀ k ∈ Z, ∀ z, ‖f k z‖ ≤ C * Real.exp (φ z - φ k) * ω k z) (v : ℂ → ℂ) {B : ℝ}
+    (hB : 0 ≤ B) (hv : ∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B) :
+    (∀ (k : Z) (z : ℂ), ‖v k * f k z‖ ≤ C * B * Real.exp (φ z) * ω k z) ∧ ∀ z,
+      Summable (fun k : Z ↦ ‖v k * f k z‖) ∧
+        ‖∑' k : Z, v k * f k z‖ ≤ C * C₆ * B * Real.exp (φ z) := by
+  …
+
+/-- `E v` is entire: locally uniform domination on `D(z₀, ρ(z₀)/2)`. -/
+private lemma iTF_Ediff {φ : ℂ → ℝ} {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    (hφc : Continuous φ) {Z : Set ℂ} {m : ℕ} {ω : ℂ → ℂ → ℝ} {C : ℝ} (hC : 0 < C)
+    (hωs : ∀ z, Summable (fun a : Z ↦ ω a z)) (hω0 : ∀ a z, 0 ≤ ω a z)
+    (hcomp : ∀ a z₀ w, w ∈ ball z₀ (massRadius μ z₀ / 2) → ω a w ≤ 2 ^ m * ω a z₀)
+    {f : ℂ → ℂ → ℂ} (hfd : ∀ k ∈ Z, Differentiable ℂ (f k)) {v : ℂ → ℂ} {B : ℝ} (hB : 0 ≤ B)
+    (hterm : ∀ (k : Z) (z : ℂ), ‖v k * f k z‖ ≤ C * B * Real.exp (φ z) * ω k z) :
+    Differentiable ℂ (fun z ↦ ∑' k : Z, v k * f k z) := by
+  …
+
+/-- The error `v - E(v)` on `Z` is at most `B/2` (weighted). -/
+private lemma iTF_Eerr {φ : ℂ → ℝ} {Z : Set ℂ} {f : ℂ → ℂ → ℂ} (hf1 : ∀ k ∈ Z, f k k = 1)
+    (herr : ∀ j ∈ Z, ∑' k : Z, ENNReal.ofReal
+        (if (k : ℂ) = j then 0 else ‖f k j‖ * Real.exp (φ k - φ j)) ≤ ENNReal.ofReal (1 / 2))
+    (v : ℂ → ℂ) {B : ℝ} (hB : 0 ≤ B) (hv : ∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B) {j : ℂ}
+    (hj : j ∈ Z) (hs : Summable (fun k : Z ↦ ‖v k * f k j‖)) :
+    ‖v j - ∑' k : Z, v k * f k j‖ * Real.exp (-φ j) ≤ B / 2 := by
+  …
+
+/-- A series of entire functions dominated by `K e^{φ} 2⁻ⁿ` is entire. -/
+private lemma iTF_diff_tsum {φ : ℂ → ℝ} (hφc : Continuous φ) {e : ℕ → ℂ → ℂ} {K : ℝ}
+    (hK : 0 ≤ K) (hd : ∀ n, Differentiable ℂ (e n))
+    (hb : ∀ n z, ‖e n z‖ ≤ K * Real.exp (φ z) * (1 / 2) ^ n) :
+    Differentiable ℂ (fun z ↦ ∑' n, e n z) := by
+  …
+
+/-- The iteration `v_{n+1} = v_n - E(v_n)`: if `E` maps weighted-bounded data to entire functions
+with `|E v| ≤ K B e^φ` and `‖v - E v‖ ≤ B/2` on `Z`, then every datum is interpolated by
+`Σ_n E(v_n)`. -/
+private lemma iTF_iterate {φ : ℂ → ℝ} (hφc : Continuous φ) {Z : Set ℂ} {K : ℝ} (hK : 0 ≤ K)
+    (E : (ℂ → ℂ) → ℂ → ℂ)
+    (hEd : ∀ (v : ℂ → ℂ) (B : ℝ), 0 ≤ B → (∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B) →
+      Differentiable ℂ (E v))
+    (hEb : ∀ (v : ℂ → ℂ) (B : ℝ), 0 ≤ B → (∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B) → ∀ z,
+      ‖E v z‖ ≤ K * B * Real.exp (φ z))
+    (hEe : ∀ (v : ℂ → ℂ) (B : ℝ), 0 ≤ B → (∀ k ∈ Z, ‖v k‖ * Real.exp (-φ k) ≤ B) →
+      ∀ j ∈ Z, ‖v j - E v j‖ * Real.exp (-φ j) ≤ B / 2)
+    (v : ℂ → ℂ) (hv : seqNorm φ ∞ Z v < ∞) :
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
+      (∀ z, ‖F z‖ * Real.exp (-φ z) ≤ 2 * K * (seqNorm φ ∞ Z v).toReal) ∧ ∀ j ∈ Z, F j = v j := by
   …
 
 /-- **The proof of Lemma 46** (pp. 909–910), abstractly: if the functions `f_k`, `k ∈ Z`, are

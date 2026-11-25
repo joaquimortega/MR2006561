@@ -262,6 +262,11 @@ where `hφψ : ∀ z, |φ z - ψ z| ≤ C` (`abs_sub_comm`, `hψφ`). ∎
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/SamplingSufficiency.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Inclusions
 
 /-!
@@ -319,6 +324,11 @@ private lemma circleAverage_logPot {g : ℂ → ℝ} (hg : Continuous g) (hgs : 
     (c : ℂ) (R : ℝ) :
     Real.circleAverage (fun z ↦ ∫ s, g s * Real.log ‖z - s‖) c R =
       ∫ s, g s * Real.circleAverage (fun z ↦ Real.log ‖z - s‖) c R := by
+  …
+
+/-- Integration against the density measure `w⁺ dm` of a continuous `w`. -/
+private theorem integral_densityMeasure_eq_max {w : ℂ → ℝ} (hw : Continuous w) (F : ℂ → ℝ) :
+    ∫ s, F s ∂(densityMeasure w) = ∫ s, max (w s) 0 * F s := by
   …
 
 /-- **Riesz–Jensen formula** (the "Green's identity" of p. 903) for a weight whose Laplacian has a
@@ -400,6 +410,46 @@ theorem lintegral_log_eq_lintegral_measure {μ : Measure ℂ} [SFinite μ] {c : 
   …
 
 /-! ## Uniqueness and sufficiency -/
+
+/-- A function in `F^∞_φ` satisfies `|f| ≤ ‖f‖ e^φ`. -/
+private theorem norm_le_fockNorm_top_mul_exp {φ : ℂ → ℝ} {μ : Measure ℂ} {f : ℂ → ℂ}
+    (hf : MemFock φ μ ∞ f) (z : ℂ) :
+    ‖f z‖ ≤ (fockNorm φ μ ∞ f).toReal * Real.exp (φ z) := by
+  …
+
+/-- Finiteness of `∫_{D̄(c,R)} log(R/|c - ζ|) dμ` (Lemma 5(a)). -/
+private theorem lintegral_log_closedBall_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hdm : IsDoublingMeasure μ Cd) (c : ℂ) {R : ℝ} (hR : 0 < R) :
+    ∫⁻ ζ in closedBall c R, ENNReal.ofReal (Real.log (R / dist c ζ)) ∂μ < ∞ := by
+  …
+
+/-- The Riesz–Jensen integral as the layer-cake integral, for a measure without mass on
+`{c}` and on the circle `∂D(c, R)`. -/
+private theorem integral_ball_log_eq_toReal {μ : Measure ℂ} [SFinite μ] {c : ℂ} {R : ℝ}
+    (hc : μ {c} = 0) (hs : μ (sphere c R) = 0) :
+    ∫ ζ in ball c R, Real.log (R / dist c ζ) ∂μ =
+      (∫⁻ t in Ioc 0 R, μ (closedBall c t) / ENNReal.ofReal t).toReal := by
+  …
+
+/-- Lower bound for the Jensen sum over the zeros `Z` of `f` in `D̄(c, R)`, from a lower bound
+`a` for the density of `Λ` beyond `t₀`. -/
+private theorem ofReal_mul_lintegral_le_sum_log {μ : Measure ℂ} {c : ℂ} {Λ : Set ℂ}
+    {a t₀ R : ℝ} (ht₀pos : 0 < t₀) (Z : Finset ℂ)
+    (hZmem : ∀ u, u ∈ Z ↔ u ∈ Λ ∧ u ∈ closedBall c R)
+    (hZc : ∀ u ∈ Z, u ≠ c ∧ dist c u ≤ R)
+    (hdens : ∀ t, t₀ ≤ t →
+      ENNReal.ofReal a * μ (closedBall c t) ≤ ((Λ ∩ closedBall c t).encard : ℝ≥0∞)) :
+    ENNReal.ofReal a * ∫⁻ t in Ioc t₀ R, μ (closedBall c t) / ENNReal.ofReal t ≤
+      ENNReal.ofReal (∑ u ∈ Z, Real.log (R / dist c u)) := by
+  …
+
+/-- The zeros of `f` in `D̄(c, R)` form a finite set `Z`, not containing `c`, when `f(c) ≠ 0`
+and `f` vanishes on `Λ`. -/
+private theorem exists_zero_finset {f : ℂ → ℂ} (hf : Differentiable ℂ f) {c : ℂ}
+    (hfc : f c ≠ 0) {Λ : Set ℂ} (hfΛ : ∀ a ∈ Λ, f a = 0) (R : ℝ) :
+    ∃ Z : Finset ℂ, (∀ u, u ∈ Z ↔ u ∈ Λ ∧ u ∈ closedBall c R) ∧
+      ∀ u ∈ Z, u ≠ c ∧ dist c u ≤ R := by
+  …
 
 /-- **Uniqueness** (paper, p. 903): if the Laplacian of `φ` has a continuous density and
 `D⁻_{Δφ}(Λ) > 1/2π`, then every `f ∈ F^∞_φ` vanishing on `Λ` is `0`. -/

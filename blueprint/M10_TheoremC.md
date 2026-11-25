@@ -409,6 +409,11 @@ Exactly §4.6 with `dbar_kernel_operator_sigma`:
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/TheoremC.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Peak
 
 /-!
@@ -585,6 +590,24 @@ private theorem kernel_enorm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hρ : ∀
     ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ ≤
       ENNReal.ofReal (A / Real.pi * Real.exp (φ z)) *
         (rhoKernel μ M z ζ * ‖f ζ * ((Real.exp (-φ ζ) * massRadius μ ζ : ℝ) : ℂ)‖ₑ) := by
+  …
+
+/-- Local integrability of `f` from the finiteness of `∫⁻_K ‖f e^{-φ} ρ‖ₑ` on compact sets. -/
+private theorem kernel_operator_core_locInt {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc : Continuous φ)
+    (hρ : ∀ z, 0 < massRadius μ z) {f : ℂ → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hFl : ∀ K : Set ℂ, IsCompact K →
+      ∫⁻ z in K, ‖f z * (Real.exp (-φ z) * massRadius μ z : ℝ)‖ₑ < ∞) :
+    LocallyIntegrableOn f univ := by
+  …
+
+/-- Integrability of the kernel integral over compact sets, from that of `TF`. -/
+private theorem kernel_operator_core_loc {φ : ℂ → ℝ} (hφc : Continuous φ) {A : ℝ}
+    (hAπ : 0 ≤ A / Real.pi) {H : ℂ → ℂ → ℂ} {f : ℂ → ℂ} {TF : ℂ → ℝ≥0∞}
+    (hKP : ∀ z, ∫⁻ ζ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ ≤
+      ENNReal.ofReal (A / Real.pi * Real.exp (φ z)) * TF z)
+    (hTF : ∀ K : Set ℂ, IsCompact K → ∫⁻ z in K, TF z < ∞) :
+    ∀ K ⊆ (univ : Set ℂ), IsCompact K →
+      ∫⁻ z in K, ∫⁻ ζ in univ, ‖H z ζ / ((Real.pi : ℂ) * (z - ζ))‖ₑ * ‖f ζ‖ₑ < ∞ := by
   …
 
 /-- **The core of the kernel operator**, for a measure `ν ≪ dm` on which the positive operator

@@ -315,15 +315,14 @@ theorem sum_massRadius_mul_div_sq_le {φ : ℂ → ℝ} {μ : Measure ℂ} {p : 
   have hsum0 : 0 ≤ ∑ a ∈ F, massRadius μ a / ‖a - b‖ ^ 2 :=
     Finset.sum_nonneg fun a _ ↦ div_nonneg (massRadius_nonneg μ a) (by positivity)
   have h5 := h20 φ μ hφ hμ.doublingWith p hp FE b hFE.differentiableOn (by simp [FE])
-  have h5' := h5.trans (mul_le_mul_right (SampIntAux.eLpNorm_restrict_le_fockNorm
-    (continuousOn_univ.1 hφ.weight.continuousOn) μ p hFE.continuous _) _)
+  have h5' := h5.trans
+    (mul_le_mul_right (SampIntAux.eLpNorm_restrict_le_fockNorm hφc μ p hFE.continuous _) _)
   rw [hderiv, hhb, Complex.norm_real, Real.norm_of_nonneg hsum0] at h5'
   have hfin := h5'.trans (mul_le_mul_right hstep4 _)
   have hE := Real.exp_pos (-φ b)
   rw [NSI.ofReal_mul_chain hC1 hC2 Cs M, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hfin
   rw [NSI.sum_mul_massRadius_div_sq]
-  refine le_of_mul_le_mul_right ?_ hE
-  linarith
+  exact le_of_mul_le_mul_right (by linarith) hE
 
 /-- The contribution of one disc to the sum (15) in `NSI.geom_scale`. -/
 private theorem NSI.geom_term {r t ρs ρa d : ℝ} (hr : 0 < r) (ht : 0 < t) (hρa0 : 0 ≤ ρa)

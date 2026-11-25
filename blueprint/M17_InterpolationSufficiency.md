@@ -572,6 +572,11 @@ elsewhere). Then `seqNorm φ p Λ' v' < ∞`:
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/InterpolationSufficiency.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Discretization
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Nets
@@ -686,6 +691,80 @@ private theorem mem_rhoRect_add_of_dist_lt {μ : Measure ℂ} {z w w' : ℂ} {L 
     (hd : dist w' w < L⁻¹ * (e * massRadius μ z)) : w' ∈ rhoRect μ z α (t + e) := by
   …
 
+/-- The error function `E(s) = 2 E₁(s)` of Theorem 43 is sublinear. -/
+private lemma theorem43_E_tendsto {L K δ₂ : ℝ} (hL : 1 ≤ L) (hK : 0 ≤ K) (hδ₂ : 0 < δ₂)
+    (hδ₂1 : δ₂ ≤ 1) :
+    Tendsto (fun s : ℝ ↦ 2 * (2 * L * K * (1 + 4 * L * s) ^ (1 - δ₂)) / s) atTop (𝓝 0) := by
+  …
+
+/-- Step 1 of Theorem 43: the radius function `τ = ρ_{e^{-r}μ} / r` is `1/r`-Lipschitz, and (17)
+gives `ν(D(z, τ(z))) ≤ (1 - ε) μ(D(z, τ(z)))` (★). -/
+private lemma theorem43_tau {Cd : ℝ≥0} {μ ν : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {ε r r₀ : ℝ} (hr0 : 0 < r)
+    (h16 : ∀ z, r₀ * r * massRadius μ z ≤ massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z)
+    (h17 : ∀ r' : ℝ, r₀ ≤ r' → ∀ z : ℂ,
+      ν (rhoBall μ z r') ≤ ENNReal.ofReal (1 - ε) * μ (rhoBall μ z r')) :
+    ∃ τ : ℂ → ℝ, (∀ z, τ z = massRadius (ENNReal.ofReal (Real.exp (-r)) • μ) z / r) ∧
+      (∀ z, 0 < τ z) ∧ (∀ z ζ, |τ z - τ ζ| ≤ 1 / r * dist z ζ) ∧ Continuous τ ∧
+      ∀ z, ν (ball z (τ z)) ≤ ENNReal.ofReal (1 - ε) * μ (ball z (τ z)) := by
+  …
+
+/-- Steps 2–3 of Theorem 43 (inclusions): if `τ ≤ L⁻¹ (e/2) ρ(z₀)` on `R^{2s}_α(z₀)`, then the
+discs `D(ζ, τ)` through points of `R^s` stay in `R^{s+e}`, and those through points of `R^{s+e}`
+stay in `R^{s+2e}`. -/
+private lemma theorem43_incl {μ : Measure ℂ} {z₀ : ℂ} {L α s e η : ℝ} {τ : ℂ → ℝ} (hL : 1 ≤ L)
+    (hα1 : L⁻¹ ≤ α) (hα0 : 0 < α) (hη0 : 0 < η) (hη8 : η ≤ 1 / 8) (hτpos : ∀ z, 0 < τ z)
+    (hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hs0 : 0 < s) (hes : e ≤ s)
+    (hT : ∀ ζ ∈ rhoRect μ z₀ α (2 * s), τ ζ ≤ L⁻¹ * (e / 2 * massRadius μ z₀)) :
+    (∀ ζ ∈ rhoRect μ z₀ α s, {z | dist z ζ < τ z} ⊆ rhoRect μ z₀ α (s + e)) ∧
+      ∀ z ζ, z ∈ rhoRect μ z₀ α (s + e) → dist z ζ < τ z →
+        ζ ∈ rhoRect μ z₀ α (s + 2 * e) := by
+  …
+
+/-- The weight `(π τ²)⁻¹` of the Fubini argument in Theorem 43. -/
+private noncomputable def t43w (τ : ℂ → ℝ) (z : ℂ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((Real.pi * τ z ^ 2)⁻¹)
+
+/-- The set `{(z, ζ) : |z - ζ| < τ(z)}`. -/
+private def t43U (τ : ℂ → ℝ) : Set (ℂ × ℂ) := {p | dist p.1 p.2 < τ p.1}
+
+/-- The integrand `1_{Rh}(z) w(z) 1_{|z-ζ|<τ(z)}` of the Fubini argument in Theorem 43. -/
+private noncomputable def t43F (τ : ℂ → ℝ) (Rh : Set ℂ) (z ζ : ℂ) : ℝ≥0∞ :=
+  Rh.indicator (t43w τ) z * (t43U τ).indicator 1 (z, ζ)
+
+/-- Lemma 42 for the integrand `t43F`: lower bound on `R^s`, upper bound `1 + 16 η` on the
+quasi-square `Re` containing all the relevant `ζ`. -/
+private lemma theorem43_pt_bounds {τ : ℂ → ℝ} {η : ℝ} (hη0 : 0 < η) (hη2 : η ≤ 1 / 2)
+    (hτpos : ∀ z, 0 < τ z) (hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hτc : Continuous τ)
+    {Rs Rh Re : Set ℂ} (hincl1 : ∀ ζ ∈ Rs, {z | dist z ζ < τ z} ⊆ Rh)
+    (hincl2 : ∀ z ζ, z ∈ Rh → dist z ζ < τ z → ζ ∈ Re) :
+    (∀ ζ ∈ Rs, ENNReal.ofReal (1 - 4 * η) ≤ ∫⁻ z, t43F τ Rh z ζ) ∧
+      ∀ ζ, ∫⁻ z, t43F τ Rh z ζ ≤
+        Re.indicator (fun _ ↦ ENNReal.ofReal (1 + 16 * η)) ζ := by
+  …
+
+/-- The Fubini argument of Theorem 43: `(★)` for the discs `D(z, τ(z))` transfers to the
+quasi-squares. -/
+private lemma theorem43_fubini {μ ν : Measure ℂ} [IsLocallyFiniteMeasure ν] [SigmaFinite μ]
+    {τ : ℂ → ℝ} {η ε : ℝ} (hη0 : 0 < η) (hη2 : η ≤ 1 / 2) (hτpos : ∀ z, 0 < τ z)
+    (hτlip : ∀ z ζ, |τ z - τ ζ| ≤ η * dist z ζ) (hτc : Continuous τ)
+    (hstar : ∀ z, ν (ball z (τ z)) ≤ ENNReal.ofReal (1 - ε) * μ (ball z (τ z)))
+    {Rs Rh Re : Set ℂ} (hRsm : MeasurableSet Rs) (hRhm : MeasurableSet Rh)
+    (hRem : MeasurableSet Re) (hincl1 : ∀ ζ ∈ Rs, {z | dist z ζ < τ z} ⊆ Rh)
+    (hincl2 : ∀ z ζ, z ∈ Rh → dist z ζ < τ z → ζ ∈ Re) :
+    ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
+      ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * μ Re) := by
+  …
+
+/-- The numerics at the end of Theorem 43. -/
+private lemma theorem43_conclude {μ ν : Measure ℂ} {ε η : ℝ} {Rs Re : Set ℂ} (hε : 0 < ε)
+    (hη0 : 0 < η) (hη8 : η ≤ 1 / 8) (hηε : η ≤ ε / 200)
+    (hmain : ENNReal.ofReal (1 - 4 * η) * ν Rs ≤
+      ENNReal.ofReal (1 - ε) * (ENNReal.ofReal (1 + 16 * η) * μ Re))
+    (hR4s : μ Re ≤ ENNReal.ofReal (1 + ε / 8) * μ Rs) :
+    ν Rs ≤ ENNReal.ofReal (1 - ε / 2) * μ Rs := by
+  …
+
 /-- **Theorem 43** (p. 906).  Let `μ` be doubling and `ν` a positive measure with
 `ν(D^r(z)) ≤ (1-ε) μ(D^r(z))` for all `r ≥ r₀` and all `z` (17).  There is `s₀` such that
 `ν(R^s_α(z)) ≤ (1 - ε/2) μ(R^s_α(z))` for all `s ≥ s₀`, all ratios `α ∈ [L⁻¹, L]` and all `z`.
@@ -707,6 +786,114 @@ theorem encard_inter_rhoRect_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoubl
   …
 
 /-! ## Theorem 41 -/
+
+/-- Step 1 of Theorem 41: the parameter `ε` with `D⁺(Λ) < (1 - ε)` for the measure
+`((1 - ε)/2π) μ`. -/
+private lemma theorem41_eps {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {Λ : Set ℂ} (hD : upperDensity μ Λ < criticalDensity) :
+    ∃ ε : ℝ, 0 < ε ∧ ε < 1 ∧
+      upperDensity (ENNReal.ofReal (1 / (2 * Real.pi)) • ENNReal.ofReal (1 - ε) • μ) Λ <
+        ENNReal.ofReal (1 - ε) := by
+  …
+
+/-- Steps 5–6 of Theorem 41: every cell of the partition is a large quasi-square, so it
+contains at most `(1 - ε) N` points of `Λ`. -/
+private lemma theorem41_cell_bound {Cd : ℝ≥0} {μp : Measure ℂ} (hμp : IsDoublingMeasure μp Cd)
+    {Λ : Set ℂ} {ε a A c₁ γ₁ s₀ L : ℝ} {N : ℕ} {R : ℕ → Box}
+    (hR : IsQuasiSquarePartition μp (ENNReal.ofReal (N : ℝ)⁻¹ • μp) (N : ℝ) L a A R)
+    (hcnt : ∀ s : ℝ, s₀ ≤ s → ∀ α : ℝ, L⁻¹ ≤ α → α ≤ L → ∀ z : ℂ,
+      ((Λ ∩ rhoRect μp z α s).encard : ℝ≥0∞) ≤ ENNReal.ofReal (1 - ε) * μp (rhoRect μp z α s))
+    (hgrow : ∀ z, c₁ * (N : ℝ) ^ γ₁ * massRadius μp z ≤
+      massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • μp) z)
+    (ha : 0 < a) (hNs₀ : s₀ ≤ a * c₁ * (N : ℝ) ^ γ₁) (h1ε : 0 < 1 - ε) (k : ℕ) :
+    ((Λ ∩ (R k).toSet).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((1 - ε) * N) := by
+  …
+
+/-- The finite sets of atoms `Λ ∩ S k`. -/
+private lemma theorem41_atoms {Λ : Set ℂ} {S : ℕ → Set ℂ} {x : ℝ} (hx : 0 ≤ x)
+    (hcell : ∀ k, ((Λ ∩ S k).encard : ℝ≥0∞) ≤ ENNReal.ofReal x) :
+    ∃ Λ' : ℕ → Finset ℂ, (∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ S k) ∧ ∀ k, ((Λ' k).card : ℝ) ≤ x := by
+  …
+
+/-- The numbers `N_k = N - #Λ'_k` of new points per cell. -/
+private lemma theorem41_counts {ε : ℝ} {N N₀ : ℕ} {Λ' : ℕ → Finset ℂ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hNN₀ : (N₀ : ℝ) ≤ ε * N) (hΛ'card : ∀ k, ((Λ' k).card : ℝ) ≤ (1 - ε) * N) :
+    ∃ Nk : ℕ → ℕ, (∀ k, N₀ ≤ Nk k ∧ Nk k ≤ N) ∧ (∀ k, Nk k + (Λ' k).card = N) ∧
+      ∀ k, ((Λ' k).card : ℝ) ≤ (1 - ε) / ε * Nk k := by
+  …
+
+/-- The Laplacian identity for `μ₁` in terms of the cells of the partition of `μp`. -/
+private lemma theorem41_hlap {μ₁ μp ν : Measure ℂ} [IsLocallyFiniteMeasure μp] {s L a A : ℝ}
+    {R : ℕ → Box} (hR : IsQuasiSquarePartition μp ν s L a A R)
+    (hμp_def : μp = ENNReal.ofReal (1 / (2 * Real.pi)) • μ₁) (h2π : 0 < 1 / (2 * Real.pi)) :
+    ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      ∫ ζ, χ ζ ∂μ₁ = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂((fun k ↦ μp.restrict (R k).toSet) k) -
+        ∫ ζ, χ ζ ∂((0 : ℕ → Measure ℂ) k)) := by
+  …
+
+/-- The atoms `Λ'_k ∪ Z_k` lie in `Λ ∪ ⋃ Z_k` and exhaust `Λ`. -/
+private lemma theorem41_atom_sets {Λ : Set ℂ} {R : ℕ → Box} {Λ' Z : ℕ → Finset ℂ}
+    (hΛ'mem : ∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ (R k).toSet) (hcover : ⋃ k, (R k).toSet = univ) :
+    atomSet (fun k ↦ Λ' k ∪ Z k) ⊆ Λ ∪ ⋃ k, (Z k : Set ℂ) ∧
+      Λ ⊆ atomSet (fun k ↦ Λ' k ∪ Z k) := by
+  …
+
+/-- Step 10 of Theorem 41: from the scale `ρ_ν` back to the scale `ρ_{μ₁}`. -/
+private lemma theorem41_rescale {Cd : ℝ≥0} {μ₁ ν : Measure ℂ} (hμ₁ : IsDoublingMeasure μ₁ Cd)
+    {A₀ Cg Rg : ℝ} {S : Set ℂ} {g : ℂ → ℂ} {P : ℂ → ℝ} (hA₀0 : 0 < A₀) (hCg : 0 < Cg)
+    (hP : ∀ z, 0 < P z)
+    (hρν : ∀ z, A₀⁻¹ * massRadius μ₁ z ≤ massRadius ν z ∧ massRadius ν z ≤ A₀ * massRadius μ₁ z)
+    (hν0 : ∀ z, 0 < massRadius ν z) (hZset : {w | g w = 0} = S)
+    (hgdense : ∀ z, ∃ w ∈ S, dist z w ≤ Rg * massRadius ν z)
+    (hgb : ∀ z, Cg⁻¹ * (P z * (infDist z S / massRadius ν z)) ≤ ‖g z‖ ∧
+      ‖g z‖ ≤ Cg * (P z * (infDist z S / massRadius ν z))) :
+    (∀ z, ∃ w, g w = 0 ∧ dist z w ≤ (max Rg 0 * A₀ + 1) * massRadius μ₁ z) ∧
+      ∀ z, (Cg * A₀)⁻¹ * (P z * (infDist z {w | g w = 0} / massRadius μ₁ z)) ≤ ‖g z‖ ∧
+        ‖g z‖ ≤ Cg * A₀ * (P z * (infDist z {w | g w = 0} / massRadius μ₁ z)) := by
+  …
+
+/-- Step 8 of Theorem 41: the atoms `Λ'_k ∪ Z_k` of the cells are disjoint, carry the moments of
+`μp|R_k`, and lie in `D̄(c_k, B' ρ_ν(c_k))`. -/
+private lemma theorem41_cell_facts {μp ν : Measure ℂ} {Λ : Set ℂ} {s L a A B B' : ℝ} {m : ℕ}
+    {R : ℕ → Box} {Λ' Z : ℕ → Finset ℂ} (hR : IsQuasiSquarePartition μp ν s L a A R)
+    (hΛ'mem : ∀ k w, w ∈ Λ' k ↔ w ∈ Λ ∧ w ∈ (R k).toSet) (hZΛ : ∀ k, Disjoint (Z k : Set ℂ) Λ)
+    (hZdisj : Pairwise (Function.onFun Disjoint Z))
+    (hZmom : ∀ k, ∀ j < m, ∑ w ∈ Z k, w ^ j =
+      ∫ ζ, ζ ^ j ∂(μp.restrict (R k).toSet) - ∑ w ∈ Λ' k, w ^ j)
+    (hZdist : ∀ k, ∀ w ∈ Z k, dist w (R k).centre ≤ B * massRadius ν (R k).centre)
+    (hAB : A ≤ B') (hBB : B ≤ B') :
+    Pairwise (Function.onFun Disjoint fun k ↦ Λ' k ∪ Z k) ∧
+      (∀ k, ∀ j < m, ∫ ζ in (R k).toSet, ζ ^ j ∂μp = ∑ w ∈ Λ' k ∪ Z k, w ^ j) ∧
+      ∀ k, ∀ w ∈ Λ' k ∪ Z k, dist w (R k).centre ≤ B' * massRadius ν (R k).centre := by
+  …
+
+/-- The mass radius of `ofReal N⁻¹ • μp` and the partition cells (the cells are dense). -/
+private lemma theorem41_dense {μp ν : Measure ℂ} {s L a A : ℝ} {R : ℕ → Box}
+    (hR : IsQuasiSquarePartition μp ν s L a A R) :
+    ∀ z, ∃ k, dist z (R k).centre ≤ A * massRadius ν (R k).centre := fun z ↦ by
+  obtain ⟨k, hk⟩ := mem_iUnion.1 (hR.iUnion_eq.symm ▸ mem_univ z : z ∈ ⋃ k, (R k).toSet)
+  exact ⟨k, hR.subset_closedBall k hk⟩
+
+/-- A large `N` for Theorem 41. -/
+private lemma theorem41_exists_N {ε a c₁ γ₁ s₀ : ℝ} {N₀ : ℕ} (hε : 0 < ε) (ha : 0 < a)
+    (hc₁ : 0 < c₁) (hγ₁ : 0 < γ₁) :
+    ∃ N : ℕ, 1 ≤ N ∧ (N₀ : ℝ) ≤ ε * N ∧ s₀ ≤ a * c₁ * (N : ℝ) ^ γ₁ := by
+  …
+
+/-- The comparison of the scales of `μ₁ = (1-ε) μ`, `μp = μ₁/2π` and `ν = μp/N`. -/
+private lemma theorem41_scales (Cd : ℝ≥0) {ε : ℝ} (h1ε : 0 < 1 - ε) {N : ℕ} (hN : (0 : ℝ) < N) :
+    ∃ A₀ A₃ : ℝ, 0 < A₀ ∧ 0 < A₃ ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
+      (∀ z, A₀⁻¹ * massRadius (ENNReal.ofReal (1 - ε) • μ) z ≤
+          massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z ∧
+        massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z ≤ A₀ * massRadius (ENNReal.ofReal (1 - ε) • μ) z) ∧
+      (∀ z, massRadius (ENNReal.ofReal (1 - ε) • μ) z ≤ A₀ * massRadius
+          (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z) ∧
+      ∀ z, massRadius (ENNReal.ofReal (N : ℝ)⁻¹ • ENNReal.ofReal (1 / (2 * Real.pi)) •
+            ENNReal.ofReal (1 - ε) • μ) z ≤ A₀ * A₃ * massRadius μ z := by
+  …
 
 /-- **Theorem 41** (p. 905).  If `Λ` is `ρ`-separated and `D⁺_{Δφ}(Λ) < 1/2π`, there are `ε > 0`
 and a sequence `Σ` such that `Λ ∪ Σ` is a `ρ`-separated net associated to `(1-ε)φ`: here

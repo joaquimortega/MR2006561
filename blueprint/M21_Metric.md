@@ -163,6 +163,11 @@ holds with `ρ(b)`. So Λ is ρ-separated with `δ₀ := min(1, ε/C₁)`.
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Metric.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Doubling.Basic
 
 /-!

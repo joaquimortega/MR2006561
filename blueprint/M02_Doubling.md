@@ -453,6 +453,11 @@ combine this with `qdist μ w ζ ≤ R` for bounded `R`.)
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Doubling/Basic.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Basic
 import MarcoMassanedaOrtega.Bridge
 

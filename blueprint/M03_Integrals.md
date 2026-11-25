@@ -302,6 +302,11 @@ inequality for the pair `(z, a)`), `t_a := qdist μ z a`. Hence `1 + t_a < (1 + 
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Integrals.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Doubling.Basic
 
 /-!

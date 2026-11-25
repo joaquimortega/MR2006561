@@ -18,9 +18,9 @@ LEAN = root / "MarcoMassanedaOrtega"
 FILES = {
     "M01": ["Foundations/NormalFamily.lean"], "M02": ["Doubling/Basic.lean"], "M03": ["Integrals.lean"],
     "M04": ["Corona.lean"], "M05": ["Partition.lean"], "M06": ["CellPotentials.lean", "Discretization.lean"],
-    "M07": ["Local.lean"], "M08": ["Transfer.lean", "Regularization.lean"],
-    "M09": ["Multiplier.lean", "Peak.lean"], "M10": ["TheoremC.lean"], "M11": ["Translations.lean"],
-    "M12": ["WeakLimits.lean"], "M13": ["SampInt.lean", "NoSampInt.lean"],
+    "M07": ["LocalPotential.lean", "Local.lean"], "M08": ["Transfer.lean", "Regularization.lean"],
+    "M09": ["Multiplier.lean", "Peak.lean"], "M10": ["TheoremC.lean"], "M11": ["TranslationsPullback.lean", "Translations.lean"],
+    "M12": ["WeakLimits.lean"], "M13": ["SampInt.lean", "NoSampIntTheorem31.lean", "NoSampInt.lean"],
     "M14": ["Inclusions.lean", "Nets.lean"], "M15": ["SamplingSufficiency.lean"],
     "M16": ["SamplingNecessity.lean"], "M17": ["InterpolationSufficiency.lean"],
     "M18": ["InterpolationNecessity.lean"], "M19": ["Main.lean"], "M20": ["WeightedSpaces.lean"],

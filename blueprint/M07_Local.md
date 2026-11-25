@@ -638,45 +638,25 @@ whose hypotheses and conclusion coincide with ours.
 
 ---
 
-## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Local.lean`, proofs omitted)
+## 5. Lean statements (verbatim copies of the scaffold files)
+
+### 5.1 `MarcoMassanedaOrtega/LocalPotential.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Foundations.NormalFamily
 import MarcoMassanedaOrtega.Local.MeanValue
 import MarcoMassanedaOrtega.Local.LogEstimates
 
 /-!
-# M07 — Local estimates for functions in `F^p_φ` (paper, §2.2 and §3.1, pp. 875, 883–884)
+# M07, part 1 — Norm API and the local potential (Lemma 13)
 
-Blueprint: `blueprint/M07_Local.md`.
-
-* **Lemma 13** (`lemma13`, `lemma13_holomorphic`, `lemma13_decomposition`): on `D^K(z)`,
-  `φ = φ(z) + Re H_z + (p_z - p_z(z))` with `H_z` holomorphic, `H_z(z) = 0`, and `p_z` the
-  logarithmic potential of `μ|D^K(z)` (`localPotential`), which is bounded and Hölder
-  continuous at scale `ρ` with constants depending only on `Cd` (and `K`).
-* **Lemma 19 (a), (c)** (`lemma19a`, `lemma19a_pow`, `lemma19c`), in root form, uniform in
-  `p ∈ [1, ∞]` and in `Cd`.
-* **Oscillation** (`oscillation`, `oscillation_small`): replaces the gradient estimate of
-  Lemma 19(b); valid for every doubling weight.
-* **Lemma 20** (`lemma20`, and `lemma20_radius` at any radius `s`).
-* The weighted local maximum principle (`norm_mul_exp_le_of_sphere`).
-* `F^p_φ ⊆ F^q_φ` for `p ≤ q` (`norm_le_fockNorm`, `fockNorm_top_le`, `fockNorm_le_of_le`,
-  `MemFock.of_le`), domination (`MemFock.of_norm_le`), the Bessel inequality for `ρ`-separated
-  sets (`bessel`, local form `bessel_local`, per-weight form `bessel_inequality`), completeness
-  (`memFock_complete`), Fatou and normal families (`fockNorm_le_liminf`,
-  `exists_subseq_tendsto_fock`).
-* Basic API of `fockNorm` (`fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm`) and
-  of `seqNorm` (`seqNorm_mono`, `seqNorm_iUnion_le`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
-  `seqNorm_eq_zero_iff`, `seqNorm_const_mul`).
-
-Every quantitative statement is uniform: the constants depend only on the doubling constant
-`Cd` and the explicit parameters (README §2.6), so that §4 can apply them to the translated
-weights `φ_x` and to `(1 + ε)φ`.
-
-Auxiliary files: `Local/MeanValue.lean` (the mean value inequality on discs and annuli, Step 0 of
-Lemma 19) and `Local/LogEstimates.lean` (logarithmic estimates for the local potential and the
-measure `σ`).
+Split off from `MarcoMassanedaOrtega/Local.lean` to keep files short; see the docstring there.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -747,6 +727,11 @@ theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {
     seqNorm φ p Λ v = 0 ↔ ∀ a ∈ Λ, v a = 0 := by
   …
 
+/-- `seqNorm` only depends on the values on `Λ`. -/
+theorem seqNorm_congr {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {v w : ℂ → ℂ}
+    (h : ∀ a ∈ Λ, v a = w a) : seqNorm φ p Λ v = seqNorm φ p Λ w := by
+  …
+
 /-- Homogeneity of `seqNorm` (`p ≠ 0`). -/
 theorem seqNorm_const_mul {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (Λ : Set ℂ) (c : ℂ) (v : ℂ → ℂ) :
     seqNorm φ p Λ (fun z ↦ c * v z) = ‖c‖ₑ * seqNorm φ p Λ v := by
@@ -772,6 +757,22 @@ theorem abs_localPotential_sub_le (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ (z w : ℂ) (R : ℝ),
       w ∈ ball z R →
         |localPotential μ z R w - localPotential μ z R z| ≤ C * (μ (ball z R)).toReal := by
+  …
+
+/-- The far part of the estimate for `localPotential`: `|log|w - η| - log|x - η|| ≤ 2u` for
+`η` outside `D(x, L)`, where `|w - x| = t = u L`. -/
+private theorem lintegral_abs_log_far_le {μ : Measure ℂ} {B : Set ℂ} {x w : ℂ} {t L u : ℝ}
+    (hL0 : 0 < L) (h2tL : 2 * t ≤ L) (htL : t = u * L) (hdist : dist w x = t) (hu0 : 0 < u) :
+    ∫⁻ η in B \ ball x L, ENNReal.ofReal |Real.log ‖w - η‖ - Real.log ‖x - η‖| ∂μ ≤
+      ENNReal.ofReal (2 * u) * μ B := by
+  …
+
+/-- The final arithmetic of the Hölder estimate for `localPotential`. -/
+private theorem localPotential_total {μ : Measure ℂ} {B : Set ℂ} {A C₀ γ s u : ℝ}
+    (hC₀ : 0 < C₀) (hA : 0 < A) (hγ1 : γ ≤ 1) (hs0 : 0 < s) (hs4 : s ≤ 1 / 4)
+    (hu : u = Real.sqrt s) (hBfin : μ B ≠ ∞) :
+    ENNReal.ofReal C₀ * ENNReal.ofReal (2 * A * u ^ γ) + ENNReal.ofReal (2 * u) * μ B ≤
+      ENNReal.ofReal (max 2 (2 * A * C₀) * (1 + (μ B).toReal) * s ^ (γ / 2)) := by
   …
 
 /-- **Hölder modulus of continuity of the local potential at scale `ρ`**: for `|w - x| ≤ ρ(x)/4`,
@@ -802,7 +803,21 @@ theorem lemma13_decomposition {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDou
     (z : ℂ) :
     ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (rhoBall μ z K) ∧ H z = 0 ∧
       ∀ w ∈ rhoBall μ z K, φ w = φ z + (H w).re +
-        (localPotential μ z (K * massRadius μ z) w - localPotential μ z (K * massRadius μ z) z) := by
+        (localPotential μ z (K * massRadius μ z) w - localPotential μ z (K * massRadius μ z) z) :=
+            by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  set R := K * massRadius μ z
+  have hball : rhoBall μ z K = ball z R := rfl
+  rw [hball]
+  rcases le_or_gt R 0 with hR | hR
+  · refine ⟨0, ?_, rfl, ?_⟩
+    · rw [ball_eq_empty.2 hR]; exact differentiableOn_empty
+    · intro w hw; rw [ball_eq_empty.2 hR] at hw; exact absurd hw (notMem_empty w)
+  set p := localPotential μ z R
+  have hpc : Continuous p := continuous_localPotential hμ z R
+  have hφc : Continuous φ := continuousOn_univ.1 hφ.weight.continuousOn
+  have hweak : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      tsupport χ ⊆ ball z R → ∫ w, (φ w - p w) * Laplacian.laplacian χ w = 0 := by
   …
 
 /-- **Lemma 13, holomorphic form** (used in the proof of Lemma 19): `h_z = Re H_z` with `H_z`
@@ -830,6 +845,63 @@ theorem norm_mul_exp_le_of_sphere (Cd : ℝ≥0) :
         r ≤ 1 → (∀ w ∈ sphere z₀ (r * massRadius μ z₀), ‖f w‖ * Real.exp (-φ w) ≤ B) →
         ∀ z ∈ closedBall z₀ (r * massRadius μ z₀), ‖f z‖ * Real.exp (-φ z) ≤ C * B := by
   …
+
+end MMO
+```
+
+### 5.2 `MarcoMassanedaOrtega/Local.lean`
+
+```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Foundations.NormalFamily
+import MarcoMassanedaOrtega.Local.MeanValue
+import MarcoMassanedaOrtega.Local.LogEstimates
+import MarcoMassanedaOrtega.LocalPotential
+
+/-!
+# M07 — Local estimates for functions in `F^p_φ` (paper, §2.2 and §3.1, pp. 875, 883–884)
+
+Blueprint: `blueprint/M07_Local.md`.
+
+* **Lemma 13** (`lemma13`, `lemma13_holomorphic`, `lemma13_decomposition`): on `D^K(z)`,
+  `φ = φ(z) + Re H_z + (p_z - p_z(z))` with `H_z` holomorphic, `H_z(z) = 0`, and `p_z` the
+  logarithmic potential of `μ|D^K(z)` (`localPotential`), which is bounded and Hölder
+  continuous at scale `ρ` with constants depending only on `Cd` (and `K`).
+* **Lemma 19 (a), (c)** (`lemma19a`, `lemma19a_pow`, `lemma19c`), in root form, uniform in
+  `p ∈ [1, ∞]` and in `Cd`.
+* **Oscillation** (`oscillation`, `oscillation_small`): replaces the gradient estimate of
+  Lemma 19(b); valid for every doubling weight.
+* **Lemma 20** (`lemma20`, and `lemma20_radius` at any radius `s`).
+* The weighted local maximum principle (`norm_mul_exp_le_of_sphere`).
+* `F^p_φ ⊆ F^q_φ` for `p ≤ q` (`norm_le_fockNorm`, `fockNorm_top_le`, `fockNorm_le_of_le`,
+  `MemFock.of_le`), domination (`MemFock.of_norm_le`), the Bessel inequality for `ρ`-separated
+  sets (`bessel`, local form `bessel_local`, per-weight form `bessel_inequality`), completeness
+  (`memFock_complete`), Fatou and normal families (`fockNorm_le_liminf`,
+  `exists_subseq_tendsto_fock`).
+* Basic API of `fockNorm` (`fockNorm_const_mul`, `fockNorm_add_le`, `fockNorm_top_eq_eLpNorm`) and
+  of `seqNorm` (`seqNorm_mono`, `seqNorm_iUnion_le`, `seqNorm_union_le`, `ofReal_le_seqNorm`,
+  `seqNorm_eq_zero_iff`, `seqNorm_const_mul`).
+
+Every quantitative statement is uniform: the constants depend only on the doubling constant
+`Cd` and the explicit parameters (README §2.6), so that §4 can apply them to the translated
+weights `φ_x` and to `(1 + ε)φ`.
+
+Auxiliary files: `Local/MeanValue.lean` (the mean value inequality on discs and annuli, Step 0 of
+Lemma 19) and `Local/LogEstimates.lean` (logarithmic estimates for the local potential and the
+measure `σ`).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
 
 /-! ## Lemma 19 (a), (c): pointwise estimates -/
 
@@ -867,6 +939,80 @@ theorem lemma19a_pow (Cd : ℝ≥0) (r : ℝ) (hr : 0 < r) (p : ℝ) (hp : 1 ≤
 
 /-- `|e^x - 1| ≤ e^{|x|} |x|`. -/
 theorem abs_exp_sub_one_le_exp_abs_mul (x : ℝ) : |Real.exp x - 1| ≤ Real.exp |x| * |x| := by
+  …
+
+/-- Cauchy estimate and mean value theorem for a function holomorphic on `D(z, rρ)` and bounded
+by `M` on `D̄(z, (r/2)ρ)`: `‖G w - G z‖ ≤ M / ((r/4)ρ) · |w - z|` when `|w - z| ≤ τ₀ ρ`,
+`τ₀ ≤ r/4`. -/
+private theorem oscillation_mvt {G : ℂ → ℂ} {z w : ℂ} {r ρ τ₀ M : ℝ} (hr : 0 < r) (hρ : 0 < ρ)
+    (hτ₀0 : 0 < τ₀) (hτ1 : τ₀ ≤ r / 4) (hGd : DifferentiableOn ℂ G (ball z (r * ρ)))
+    (hGbd : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ M) (hτ : dist w z ≤ τ₀ * ρ) :
+    ‖G w - G z‖ ≤ M / (r / 4 * ρ) * dist w z := by
+  …
+
+/-- Near case of the oscillation estimate: the real-variable computation. -/
+private theorem oscillation_near {G : ℂ → ℂ} {z w : ℂ} {r ρ τ₀ V Cb n C₂ mr t φz κ vw : ℝ}
+    (hr : 0 < r) (hρ : 0 < ρ) (hτ₀0 : 0 < τ₀) (hτ1 : τ₀ ≤ r / 4) (hτ2 : τ₀ ≤ 1 / 4)
+    (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hCb : 0 < Cb)
+    (hGd : DifferentiableOn ℂ G (ball z (r * ρ)))
+    (hGbd : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ Real.exp φz * (Real.exp V * (Cb * n)))
+    (hb : ‖G z‖ * Real.exp (-φz) ≤ Cb * n) (hb0 : 0 ≤ ‖G z‖ * Real.exp (-φz))
+    (ht : dist w z = t) (hτ : t ≤ τ₀ * ρ)
+    (hvw : |vw| ≤ C₂ * (1 + mr) * (t / ρ) ^ κ) (hvwV : |vw| ≤ V) (hn : 0 ≤ n) :
+    |‖G w‖ * Real.exp (-φz) * Real.exp (-vw) - ‖G z‖ * Real.exp (-φz)| ≤
+      (4 * Real.exp (2 * V) * Cb / r + Cb * Real.exp V * (C₂ * (1 + mr))) * (t / ρ) ^ κ * n := by
+  …
+
+/-- The norm of `G = f e^{-H}` in terms of that of `f e^{-φ}` and the potential `v`. -/
+private theorem oscillation_Gnorm {f H : ℂ → ℂ} {φ v : ℂ → ℝ} {z : ℂ} {D : Set ℂ}
+    (hdec : ∀ ζ ∈ D, φ ζ = φ z + (H ζ).re + v ζ) {ζ : ℂ} (hζ : ζ ∈ D) :
+    ‖f ζ * Complex.exp (-H ζ)‖ * Real.exp (-φ z) =
+      ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (v ζ) := by
+  …
+
+/-- The sup bound for `G = f e^{-H}` near the centre. -/
+private theorem oscillation_Gbd {G f : ℂ → ℂ} {φ v : ℂ → ℝ} {z : ℂ} {D : Set ℂ}
+    {V Cb n ρ r : ℝ}
+    (hGnorm : ∀ ζ ∈ D, ‖G ζ‖ * Real.exp (-φ z) = ‖f ζ‖ * Real.exp (-φ ζ) * Real.exp (v ζ))
+    (hvV : ∀ ζ ∈ D, |v ζ| ≤ V)
+    (hsup : ∀ ξ, dist ξ z ≤ r / 2 * ρ → ‖f ξ‖ * Real.exp (-φ ξ) ≤ Cb * n)
+    (hD : ∀ ζ, dist ζ z ≤ r / 2 * ρ → ζ ∈ D) :
+    ∀ ζ, dist ζ z ≤ r / 2 * ρ → ‖G ζ‖ ≤ Real.exp (φ z) * (Real.exp V * (Cb * n)) := by
+  …
+
+/-- Geometry for the oscillation estimate: `D^{r/(2+r)}(ξ) ⊆ D^r(z)` when
+`|ξ - z| ≤ (r/2) ρ(z)`. -/
+private theorem oscillation_rhoBall_sub (μ : Measure ℂ) {r : ℝ} (hr : 0 < r) (z ξ : ℂ)
+    (hρ : 0 < massRadius μ z)
+    (hξ : dist ξ z ≤ r / 2 * massRadius μ z) : rhoBall μ ξ (r / (2 + r)) ⊆ rhoBall μ z r := by
+  …
+
+/-- Far case of the oscillation estimate: both terms are bounded by `Cb n`. -/
+private theorem oscillation_far {a b τ₀ κ C t ρ n Cb : ℝ} (hτ₀0 : 0 < τ₀) (hρ : 0 < ρ)
+    (hκ : 0 < κ) (hCb : 0 ≤ Cb) (hn : 0 ≤ n) (ha : 0 ≤ a) (haM : a ≤ Cb * n) (hb : 0 ≤ b)
+    (hbM : b ≤ Cb * n) (hτ : τ₀ * ρ < t) (hC : 2 * Cb * (τ₀ ^ κ)⁻¹ ≤ C) :
+    |a - b| ≤ C * (t / ρ) ^ κ * n := by
+  …
+
+/-- The case of an infinite norm in the oscillation estimate. -/
+private theorem oscillation_top {a b C κ t ρ : ℝ} (hC : 0 < C) (hρ : 0 < ρ) (ht0 : 0 ≤ t)
+    (h0 : t = 0 → a = b) :
+    ENNReal.ofReal |a - b| ≤ ENNReal.ofReal (C * (t / ρ) ^ κ) * ∞ := by
+  …
+
+/-- The local sup bound in the oscillation estimate (from Lemma 19(a) at the smaller radius). -/
+private theorem oscillation_hsup {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} {f : ℂ → ℂ} {z : ℂ}
+    {r Cb : ℝ} (hr : 0 < r) (hρ : 0 < massRadius μ z) (hCb : 0 < Cb)
+    (hNt : eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
+      ((sigmaMeasure μ).restrict (rhoBall μ z r)) ≠ ∞)
+    (h19 : ∀ ξ : ℂ, DifferentiableOn ℂ f (rhoBall μ ξ (r / (2 + r))) →
+      ENNReal.ofReal (‖f ξ‖ * Real.exp (-φ ξ)) ≤ ENNReal.ofReal Cb *
+        eLpNorm (fun w ↦ f w * (Real.exp (-φ w) : ℂ)) p
+          ((sigmaMeasure μ).restrict (rhoBall μ ξ (r / (2 + r)))))
+    (hf : DifferentiableOn ℂ f (rhoBall μ z r)) :
+    ∀ ξ, dist ξ z ≤ r / 2 * massRadius μ z → ‖f ξ‖ * Real.exp (-φ ξ) ≤
+      Cb * (eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) p
+        ((sigmaMeasure μ).restrict (rhoBall μ z r))).toReal := by
   …
 
 /-- **Oscillation estimate** (replaces Lemma 19(b), README §2.9): for `|w - z| ≤ (r/2) ρ(z)`,
@@ -970,8 +1116,17 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
 theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
       ∀ Λ : Set ℂ, IsRhoSeparatedWith μ δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
-        ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f := by
-  …
+        ∀ f : ℂ → ℂ, Differentiable ℂ f → seqNorm φ p Λ f ≤ ENNReal.ofReal C * fockNorm φ μ p f :=
+            by
+  obtain ⟨C, hC, h⟩ := bessel_local Cd δ hδ
+  refine ⟨C, hC, fun φ μ hφ hd Λ hΛ p hp f hf ↦ ?_⟩
+  have h1 := h φ μ hφ hd Λ hΛ p hp univ f hf.differentiableOn
+  have hset : {a ∈ Λ | rhoBall μ a (δ / 2) ⊆ univ} = Λ := by simp
+  rw [hset, Measure.restrict_univ] at h1
+  refine h1.trans ?_
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · rw [fockNorm_top_eq_eLpNorm hφ hf.continuous]
+  · rw [fockNorm_of_ne_top hpt]
 
 /-- **Bessel (Carleson) inequality, per weight** (form used by M14, M16, M19). -/
 theorem bessel_inequality {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}

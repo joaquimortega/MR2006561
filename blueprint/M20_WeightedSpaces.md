@@ -240,6 +240,11 @@ Resolved; signatures as in the scaffold files.
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/WeightedSpaces.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Regularization
 
 /-!
@@ -282,6 +287,22 @@ private theorem abs_laplacian_log_le {w : ℂ → ℝ} (hw : ContDiff ℝ 2 w) (
 /-- `ρ'^2 = w⁻¹` for `ρ' = exp(-½ log w)`. -/
 private theorem exp_neg_half_log_sq {x : ℝ} (hx : 0 < x) :
     Real.exp (-(1 / 2) * Real.log x) ^ 2 = x⁻¹ := by
+  …
+
+/-- Two-sided comparison between `ρ' = exp(-½ log w)` and the radius `ρ_r` when
+`K⁻¹/ρ_r² ≤ w ≤ K/ρ_r²`. -/
+private theorem lemma16_two_sided {K w ρr : ℝ} (hK1 : 1 ≤ K) (hρr : 0 < ρr) (hwz : 0 < w)
+    (hw1 : K⁻¹ / ρr ^ 2 ≤ w) (hw2 : w ≤ K / ρr ^ 2) :
+    Real.exp (-(1 / 2) * Real.log w) ≤ K * ρr ∧ ρr ≤ K * Real.exp (-(1 / 2) * Real.log w) := by
+  …
+
+/-- The radius of `r⁻¹ μ` is at least `T` times the radius of `μ`, when `μ(D^T(z)) ≤ A T^{1/γ}`
+and `r = 2 A T^{1/γ}`. -/
+private theorem lemma16_hlow {μ : Measure ℂ} {Cd : ℝ≥0} {r T A γ : ℝ}
+    (hμr : IsDoublingMeasure (ENNReal.ofReal r⁻¹ • μ) Cd) (hr : r = 2 * A * T ^ (1 / γ))
+    (hr0 : 0 < r) (hA : 0 < A) (hT1 : 1 ≤ T) (hγ : 0 < γ) (hγ1 : γ ≤ 1)
+    (hball : ∀ z, μ (rhoBall μ z T) ≤ ENNReal.ofReal (A * max (T ^ γ) (T ^ (1 / γ)))) (z : ℂ) :
+    T * massRadius μ z ≤ massRadius (ENNReal.ofReal r⁻¹ • μ) z := by
   …
 
 /-- **Lemma 16** (p. 879): for every `ε > 0` there is a smooth `ρ' ≃ ρ_μ` with
@@ -328,6 +349,12 @@ private theorem abs_log_sub_log_le {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (h1 :
 /-- A measure squeezed between two positive multiples of a nonzero measure is nonzero. -/
 private theorem ne_zero_of_smul_le {μ ν : Measure ℂ} (hμ : μ ≠ 0) {a : ℝ} (ha : 0 < a)
     (h : ENNReal.ofReal a • μ ≤ ν) : ν ≠ 0 := by
+  …
+
+/-- Transitivity of two-sided comparisons: `x ≍_C y` and `y ≍_D z` give `x ≍_{D C} z`. -/
+private theorem two_sided_trans {x y z C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
+    (h1 : x ≤ C * y ∧ y ≤ C * x) (h2 : y ≤ D * z ∧ z ≤ D * y) :
+    x ≤ D * C * z ∧ z ≤ D * C * x := by
   …
 
 /-- **§2.3, generalized weighted spaces** (paper, pp. 863 and 879, with the normalisation

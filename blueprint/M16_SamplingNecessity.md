@@ -250,6 +250,11 @@ so `S ∈ Samp F²_{(1+ε)φ}`, and applies `lemma40_general` with `ψ₁ = φ`,
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/SamplingNecessity.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Nets
 
 /-!
@@ -293,6 +298,28 @@ private theorem encard_le_of_forall_finset {s : Set ℂ} {n : ℕ}
     (h : ∀ u : Finset ℂ, ↑u ⊆ s → u.card ≤ n) : s.encard ≤ n := by
   …
 
+/-- The tail estimate in the dimension argument: the `ℓ²` norm of `F` on `S` is at most
+`R` times its norm on `I₀`, if `F` vanishes on `S₀` and the pointwise bound `hsq` holds. -/
+private theorem card_le_card_of_tail_tail {ψ : ℂ → ℝ} {S : Set ℂ} {K : ℂ → ℂ → ℝ} {R : ℝ}
+    (hR : 0 ≤ R) {I₀ S₀ : Finset ℂ} {F : ℂ → ℂ}
+    (hK0 : ∀ i ∈ I₀, ∀ z, 0 ≤ K i z) (hFS : ∀ s ∈ S₀, F s = 0)
+    (hsq : ∀ s ∈ S, s ∉ S₀ → (‖F s‖ * Real.exp (-ψ s)) ^ 2 ≤
+      R * ∑ i ∈ I₀, (‖F i‖ * Real.exp (-ψ i)) ^ 2 * K i s)
+    (hcol : ∀ i ∈ I₀, ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) ≤
+      ENNReal.ofReal R) :
+    seqNorm ψ 2 S F ^ 2 ≤ ENNReal.ofReal R ^ 2 * seqNorm ψ 2 (↑I₀) F ^ 2 := by
+  …
+
+/-- The contraction argument of the dimension argument: if `‖F|S‖² ≤ R² ‖F|I₀‖²`, `B L R < 1`,
+`‖F|I₀‖ ≤ B ‖F‖` and `‖F‖ ≤ L ‖F|S‖`, then `F` vanishes on `I₀`. -/
+private theorem card_le_card_of_tail_contract {ψ : ℂ → ℝ} {ν : Measure ℂ} {S : Set ℂ} {T : Set ℂ}
+    {B L : ℝ≥0} {R : ℝ} {F : ℂ → ℂ} (hsmall : (B : ℝ) * L * R < 1)
+    (hFmem : MemFock ψ ν 2 F) (hI₀I : seqNorm ψ 2 T F ≤ B * fockNorm ψ ν 2 F)
+    (hSam : fockNorm ψ ν 2 F ≤ L * seqNorm ψ 2 S F)
+    (htail : seqNorm ψ 2 S F ^ 2 ≤ ENNReal.ofReal R ^ 2 * seqNorm ψ 2 T F ^ 2) :
+    seqNorm ψ 2 T F = 0 := by
+  …
+
 /-- **The dimension argument** (core of Lemma 40).  Let `g_a ∈ F²_ψ`, `a ∈ I`, satisfy
 `g_a(b) = δ_{ab}` on `I` and `|g_a(z)| e^{-ψ(z)} ≤ e^{-ψ(a)} K(a, z)`, let `I` satisfy the Bessel
 inequality with constant `B` and `S` the sampling inequality with constant `L`.  If, for finite
@@ -314,11 +341,6 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
     I₀.card ≤ S₀.card := by
   …
 
-/-- (E') `1/(1 + x^m) ≤ 2^m (1+x)^{-m}` for `x ≥ 0`. -/
-private theorem one_div_one_add_pow_le {x : ℝ} (hx : 0 ≤ x) (m : ℕ) :
-    1 / (1 + x ^ m) ≤ 2 ^ m * (1 + x) ^ (-(m : ℝ)) := by
-  …
-
 /-- (E''') `(1+q)^{-m} ≤ (1+R)^{-1} (1+q)^{-(m-1)}` for `q ≥ R ≥ 0`. -/
 private theorem rpow_neg_le_inv_mul {q R : ℝ} (hR : 0 ≤ R) (hq : R ≤ q) (m : ℝ) :
     (1 + q) ^ (-m) ≤ (1 + R)⁻¹ * (1 + q) ^ (-(m - 1)) := by
@@ -329,6 +351,58 @@ private theorem rpow_neg_le_inv_mul {q R : ℝ} (hR : 0 ≤ R) (hq : R ≤ q) (m
 private theorem le_dist_div_of_far {z i s : ℂ} {ρz ρi t A₀ R e : ℝ} (hρi : 0 < ρi)
     (hR : 0 ≤ R) (hi : dist i z ≤ t * ρz) (hs : (t + A₀ * (R + 1) * e) * ρz < dist s z)
     (hρ : ρi ≤ A₀ * ρz * e) : R ≤ dist i s / ρi := by
+  …
+
+/-- The pointwise bound for the peak functions of Lemma 34, with the kernel
+`K(a, z) = C₃₄ 2^m (1 + |z - a|/ρ(a))^{-m}`. -/
+private theorem lemma40_bound {ψ₁ : ℂ → ℝ} {ν₁ : Measure ℂ} {I : Set ℂ} {g : ℂ → ℂ → ℂ}
+    {c C₃₄ : ℝ} {m : ℕ} (hC₃₄ : 0 ≤ C₃₄)
+    (hgbound : ∀ a ∈ I, ∀ z, ‖g a z‖ ≤
+      C₃₄ * Real.exp (c * (ψ₁ z - ψ₁ a)) / (1 + (dist z a / massRadius ν₁ a) ^ m)) :
+    ∀ a ∈ I, ∀ z, ‖g a z‖ * Real.exp (-(c * ψ₁ z)) ≤
+      Real.exp (-(c * ψ₁ a)) * (C₃₄ * 2 ^ m * (1 + qdist ν₁ a z) ^ (-(m : ℝ))) := by
+  …
+
+/-- From the cardinality inequality for finite subsets to the counting functions, for the discs
+of any `ν` whose radius function is comparable to that of `ν₁`. -/
+private theorem lemma40_count {ν₁ : Measure ℂ} {Cd : ℝ≥0} (hμ₁ : IsDoublingMeasure ν₁ Cd)
+    {I S : Set ℂ} {R' Ac A₁ δ₁ : ℝ} (hR'0 : 0 ≤ R') (hAc : 0 ≤ Ac) (hA₁ : 0 ≤ A₁)
+    (hδ₁1 : δ₁ < 1)
+    (hcard : ∀ I₀ S₀ : Finset ℂ, ↑I₀ ⊆ I →
+      (∀ i ∈ I₀, ∀ s ∈ S, s ∉ S₀ → R' ≤ qdist ν₁ i s) → I₀.card ≤ S₀.card)
+    (ν : Measure ℂ) (hρ : ∀ z, 0 < massRadius ν z)
+    (hcmpν : ∀ z i, massRadius ν₁ i ≤
+      Ac * A₁ * massRadius ν z * (1 + dist z i / massRadius ν z) ^ (1 - δ₁))
+    (z : ℂ) (t : ℝ) :
+    countRho ν I z t ≤ countRho ν S z (t + Ac * A₁ * (R' + 1) * (1 + t) ^ (1 - δ₁)) := by
+  …
+
+/-- The kernel `K(a, z) = C₃₄ 2^m (1 + q)^{-m}` is bounded by `C' (1 + q)^{-(m-1)}` for
+`q ≥ R'`, with `C' = C₃₄ 2^m (1 + R')⁻¹`. -/
+private theorem lemma40_Kfar {C₃₄ R' q : ℝ} {m : ℕ} (hC₃₄ : 0 ≤ C₃₄) (hR'0 : 0 ≤ R')
+    (haz : R' ≤ q) :
+    C₃₄ * 2 ^ m * (1 + q) ^ (-(m : ℝ)) ≤
+      C₃₄ * 2 ^ m * (1 + R')⁻¹ * (1 + q) ^ (-((m : ℝ) - 1)) := by
+  …
+
+/-- A finite partial sum of the kernel `(1 + q)^{-(m-1)}` is bounded by the constant of
+Lemma 6. -/
+private theorem lemma40_sum_le {ν₁ : Measure ℂ} {I : Set ℂ} {I₀ : Finset ℂ} {s : ℂ} {C₆ : ℝ}
+    {m : ℕ} (hC₆ : 0 < C₆) (hq0 : ∀ i, 0 ≤ qdist ν₁ i s) (hI₀ : ↑I₀ ⊆ I)
+    (h6 : ∑' i : I, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) ≤
+      ENNReal.ofReal C₆) :
+    ∑ i ∈ I₀, (1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1)) ≤ C₆ := by
+  …
+
+/-- The column sums of the kernel `K` outside `S₀`, from the sum bound of Lemma 6. -/
+private theorem lemma40_col {ν₁ : Measure ℂ} {S : Set ℂ} {S₀ : Finset ℂ} {i : ℂ} {C' C₆ R' : ℝ}
+    {m : ℕ} {K : ℂ → ℂ → ℝ} (hC'0 : 0 ≤ C')
+    (hKfar : ∀ a z, R' ≤ qdist ν₁ a z → K a z ≤ C' * (1 + qdist ν₁ a z) ^ (-((m : ℝ) - 1)))
+    (hfar : ∀ s ∈ S, s ∉ S₀ → R' ≤ qdist ν₁ i s)
+    (h6 : ∑' s : S, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) ≤
+      ENNReal.ofReal C₆) :
+    ∑' s : S, (if (s : ℂ) ∈ S₀ then 0 else ENNReal.ofReal (K i s)) ≤
+      ENNReal.ofReal (C' * C₆) := by
   …
 
 /-- **Lemma 40, general form, by a dimension argument** (paper, p. 903; used in §6 with

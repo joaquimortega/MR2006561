@@ -517,6 +517,11 @@ at present: M18 (Theorem 44) applies `exists_isNet`, `lemma37`, `lemma38` direct
 ### 5.1 `MarcoMassanedaOrtega/Inclusions.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Peak
 import MarcoMassanedaOrtega.NoSampInt
 import MarcoMassanedaOrtega.Regularization
@@ -562,6 +567,108 @@ theorem exists_differentiable_eq_mul_of_simple_zeros {F g : ℂ → ℂ} (hF : D
   …
 
 /-! ## Synthesis with families of fast decay -/
+
+/-- `∑_a v_a g_a(b) = v_b` at `b ∈ Λ` when `g_a(b) = δ_{ab}` on `Λ`. -/
+private theorem tsum_dual_eval {Λ : Set ℂ} {g : ℂ → ℂ → ℂ}
+    (hgδ : ∀ a ∈ Λ, ∀ b ∈ Λ, g a b = if a = b then 1 else 0) (v : ℂ → ℂ) {b : ℂ} (hb : b ∈ Λ) :
+    ∑' a : Λ, v a * g a b = v b := by
+  …
+
+/-- Comparison of the peak bounds for `μ` and `(1 + ε) μ`: the decay of a peak family with
+respect to `ρ_μ` transfers to `ρ_{(1+ε)μ}`, at the price of the factor `A^m`. -/
+private theorem peakBound_smul {φ : ℂ → ℝ} {μ : Measure ℂ} {ε A C₁ : ℝ} {m : ℕ} {Λ : Set ℂ}
+    {g : ℂ → ℂ → ℂ} (hA1 : 1 ≤ A) (hρ : ∀ a, 0 < massRadius μ a) (hC₁ : 0 ≤ C₁)
+    (hA : ∀ a, A⁻¹ * massRadius μ a ≤ massRadius (ENNReal.ofReal (1 + ε) • μ) a)
+    (hgb : ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤
+      C₁ * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m)) :
+    ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤ (C₁ * A ^ m) *
+      Real.exp ((1 + ε) * φ z - (1 + ε) * φ a) /
+        (1 + (dist z a / massRadius (ENNReal.ofReal (1 + ε) • μ) a) ^ m) := by
+  …
+
+/-- Lemma 34, the individual peak functions: from the synthesis estimate applied to the
+indicator of `{a}`. -/
+private theorem lemma34_unit {ψ : ℂ → ℝ} {ν : Measure ℂ} {p : ℝ≥0∞} {Λ : Set ℂ}
+    {g : ℂ → ℂ → ℂ} {Cs : ℝ} (hp0 : p ≠ 0)
+    (hsyn : ∀ v : ℂ → ℂ, seqNorm ψ p Λ v < ∞ →
+      (∀ z, Summable fun a : Λ ↦ v a * g a z) ∧
+      MemFock ψ ν p (fun z ↦ ∑' a : Λ, v a * g a z) ∧
+      fockNorm ψ ν p (fun z ↦ ∑' a : Λ, v a * g a z) ≤ ENNReal.ofReal Cs * seqNorm ψ p Λ v) :
+    ∀ a ∈ Λ, MemFock ψ ν p (g a) ∧
+      fockNorm ψ ν p (g a) ≤ ENNReal.ofReal Cs * ENNReal.ofReal (Real.exp (-ψ a)) := by
+  …
+
+/-- Lemma 34, constants: `X ≤ K N` and `K ≤ C` give `C⁻¹ X ≤ N`. -/
+private theorem ofReal_inv_mul_le {X N : ℝ≥0∞} {K C : ℝ} (hC0 : 0 < C) (hK : K ≤ C)
+    (h : X ≤ ENNReal.ofReal K * N) : ENNReal.ofReal C⁻¹ * X ≤ N := by
+  …
+
+/-- Lemma 34(c): the decay bound with exponent `m ≤ m'`. -/
+private theorem lemma34_c {φ : ℂ → ℝ} {μ : Measure ℂ} {ε C₁ C : ℝ} {m m' : ℕ} {Λ : Set ℂ}
+    {g : ℂ → ℂ → ℂ} (hmm' : m ≤ m') (hC₁ : 0 ≤ C₁) (hC : 2 * C₁ ≤ C)
+    (hgb : ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤
+      C₁ * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m')) :
+    ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤
+      C * Real.exp ((1 + ε) * (φ z - φ a)) / (1 + (dist z a / massRadius μ a) ^ m) := by
+  …
+
+/-- Synthesis helper: the decay weights `b_a(z) = (1 + |z - a|/ρ(a))^{-m}` are summable in `a`,
+with the sum bounded by `C₆`. -/
+private theorem synthesis_sums {Λ : Set ℂ} {b : ℂ → ℂ → ℝ} {C₆ : ℝ} (hC₆ : 0 < C₆)
+    (hb0 : ∀ a z, 0 ≤ b a z)
+    (hsumb : ∀ z, ∑' a : Λ, ENNReal.ofReal (b a z) ≤ ENNReal.ofReal C₆) :
+    (∀ z, Summable fun a : Λ ↦ b a z) ∧ ∀ z, ∑' a : Λ, b a z ≤ C₆ := by
+  …
+
+/-- Synthesis helper: the termwise bound for `g_a` in terms of `b_a`. -/
+private theorem synthesis_gb {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set ℂ} {m : ℕ} {C : ℝ}
+    {g : ℂ → ℂ → ℂ} {b : ℂ → ℂ → ℝ} (hρ : ∀ z, 0 < massRadius μ z)
+    (hb : ∀ a z, b a z = (1 + dist z a / massRadius μ a) ^ (-(m : ℝ)))
+    (hgb : ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤
+      C * Real.exp (φ z - φ a) / (1 + (dist z a / massRadius μ a) ^ m)) :
+    ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤ max C 0 * 2 ^ m * Real.exp (φ z - φ a) * b a z := by
+  …
+
+/-- Synthesis helper: termwise bounds for `‖v_a g_a(z)‖` from the bound for `g_a`. -/
+private theorem synthesis_terms {φ : ℂ → ℝ} {K β : ℝ} {va gz : ℂ} {a z : ℂ}
+    (hgb : ‖gz‖ ≤ K * Real.exp (φ z - φ a) * β) :
+    ‖va * gz‖ * Real.exp (-φ z) ≤ K * (‖va‖ * Real.exp (-φ a) * β) ∧
+      ‖va * gz‖ ≤ K * Real.exp (φ z) * (‖va‖ * Real.exp (-φ a) * β) := by
+  …
+
+/-- Synthesis helper: the sum `∑ v_a g_a` is entire. -/
+private theorem synthesis_diff {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set ℂ} {m : ℕ} {K Sr : ℝ}
+    {v : ℂ → ℂ} {g : ℂ → ℂ → ℂ} {α : ℂ → ℝ} {b : ℂ → ℂ → ℝ} (hφc : Continuous φ)
+    (hρ : ∀ z, 0 < massRadius μ z) (hK : 0 ≤ K) (hSr0 : 0 ≤ Sr) (hb0 : ∀ a z, 0 ≤ b a z)
+    (hα0 : ∀ a, 0 ≤ α a) (hb : ∀ a z, b a z = (1 + dist z a / massRadius μ a) ^ (-(m : ℝ)))
+    (hgd : ∀ a ∈ Λ, Differentiable ℂ (g a)) (hbsum : ∀ z, Summable fun a : Λ ↦ b a z)
+    (hαS : ∀ a ∈ Λ, α a ≤ Sr)
+    (hterm' : ∀ (a : Λ) z, ‖v a * g a z‖ ≤ K * Real.exp (φ z) * (α a * b a z)) :
+    Differentiable ℂ (fun z ↦ ∑' a : Λ, v a * g a z) := by
+  …
+
+/-- Synthesis helper: the `F^∞_φ`-norm of the sum. -/
+private theorem synthesis_bound_top {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set ℂ} {K C₆ Cfin : ℝ}
+    {S : ℝ≥0∞} {α : ℂ → ℝ} {b : ℂ → ℂ → ℝ} {F : ℂ → ℂ} (hv : S ≠ ∞) (hK : 0 ≤ K)
+    (hC₆ : 0 < C₆) (hCfin : K * C₆ ≤ Cfin)
+    (hFle : ∀ z, ‖F z‖ * Real.exp (-φ z) ≤ K * ∑' a : Λ, α a * b a z)
+    (hαbtsum : ∀ z, ∑' a : Λ, α a * b a z ≤ S.toReal * C₆) :
+    fockNorm φ μ ∞ F ≤ ENNReal.ofReal Cfin * S := by
+  …
+
+/-- Synthesis helper: the `F^p_φ`-norm of the sum for `p < ∞` (a Schur-type estimate). -/
+private theorem synthesis_bound_fin {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set ℂ} [Countable Λ]
+    {K C₆ C₅ Cfin : ℝ} {p : ℝ≥0∞} {α : ℂ → ℝ} {b : ℂ → ℂ → ℝ} {F : ℂ → ℂ}
+    (hp : 1 ≤ p) (hpt : p ≠ ∞) (hFc : Continuous F) (hφc : Continuous φ) (hK : 0 ≤ K)
+    (hCfin : K * max C₆ 1 * max C₅ 1 ≤ Cfin) (hα0 : ∀ a, 0 ≤ α a) (hb0 : ∀ a z, 0 ≤ b a z)
+    (hbmeas : ∀ a : Λ, Measurable fun z ↦ ENNReal.ofReal (b a z))
+    (hsumb : ∀ z, ∑' a : Λ, ENNReal.ofReal (b a z) ≤ ENNReal.ofReal C₆)
+    (hintb : ∀ a : Λ, ∫⁻ z, ENNReal.ofReal (b a z) ∂(sigmaMeasure μ) ≤ ENNReal.ofReal C₅)
+    (hFle : ∀ z, ‖F z‖ * Real.exp (-φ z) ≤ K * ∑' a : Λ, α a * b a z)
+    (hαbsum : ∀ z, Summable fun a : Λ ↦ α a * b a z) :
+    fockNorm φ μ p F ≤ ENNReal.ofReal Cfin *
+      (∑' a : Λ, ENNReal.ofReal (α a) ^ p.toReal) ^ (1 / p.toReal) := by
+  …
 
 /-- **Synthesis estimate** (proofs of Lemma 34(d) and Theorem 35).  Let `Λ` be `ρ`-separated.
 For `m` large, if the entire functions `g a` (`a ∈ Λ`) satisfy
@@ -620,6 +727,34 @@ private theorem exists_dualFamily_of_isInterpolating {φ : ℂ → ℝ} {μ : Me
       ∀ a ∈ Λ, ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a) := by
   …
 
+/-- Lemma 34, tail estimate (numerical core): pointwise bound of the `p`-th power of a peak
+function far from its centre. -/
+private theorem lemma34_num {u w x R A C₁ q G : ℝ} {m' k : ℕ} (hq : 1 ≤ q) (hA0 : 0 < A)
+    (hC₁ : 0 < C₁) (hx0 : 0 ≤ x) (hxR : R / A ≤ x) (hR0 : 0 < R) (hk' : k + 1 ≤ m')
+    (hG0 : 0 ≤ G) (hG : G ≤ C₁ * A ^ m' * Real.exp (w - u) / (1 + x ^ m')) :
+    ENNReal.ofReal (Real.exp (q * u)) * ENNReal.ofReal (G * Real.exp (-w)) ^ q ≤
+      ENNReal.ofReal ((C₁ * A ^ m' * 2 ^ m') ^ q * (1 + R / A)⁻¹) *
+        ENNReal.ofReal ((1 + x) ^ (-(k : ℝ))) := by
+  …
+
+/-- Lemma 34(e): uniform smallness of the tails of the peak functions. -/
+private theorem lemma34_tail {φ : ℂ → ℝ} {μ : Measure ℂ} {ε A C₁ C₅ : ℝ} {k m' : ℕ}
+    {Λ : Set ℂ} {g : ℂ → ℂ → ℂ} {p : ℝ≥0∞} {Cd : ℝ≥0}
+    (hν : IsDoublingMeasure (ENNReal.ofReal (1 + ε) • μ) Cd) (hA1 : 1 ≤ A)
+    (hA : ∀ a, massRadius (ENNReal.ofReal (1 + ε) • μ) a ≤ A * massRadius μ a)
+    (hC₁ : 0 < C₁) (hC₅ : 0 < C₅) (hk' : k + 1 ≤ m')
+    (hgb' : ∀ a ∈ Λ, ∀ z, ‖g a z‖ ≤ (C₁ * A ^ m') * Real.exp ((1 + ε) * φ z - (1 + ε) * φ a) /
+      (1 + (dist z a / massRadius (ENNReal.ofReal (1 + ε) • μ) a) ^ m'))
+    (h5m : ∀ a : ℂ, ∫⁻ z, ENNReal.ofReal ((1 + qdist (ENNReal.ofReal (1 + ε) • μ) a z) ^
+      (-(k : ℝ))) ∂(sigmaMeasure (ENNReal.ofReal (1 + ε) • μ)) ≤ ENNReal.ofReal C₅)
+    (hp : 1 ≤ p) (hpt : p ≠ ∞) {η : ℝ} (hη : 0 < η) :
+    ∃ R : ℝ, 0 < R ∧ ∀ a ∈ Λ,
+      ENNReal.ofReal (Real.exp (p.toReal * ((1 + ε) * φ a))) *
+        ∫⁻ z in (rhoBall μ a R)ᶜ,
+          ENNReal.ofReal (‖g a z‖ * Real.exp (-((1 + ε) * φ z))) ^ p.toReal
+            ∂(sigmaMeasure (ENNReal.ofReal (1 + ε) • μ)) ≤ ENNReal.ofReal η := by
+  …
+
 /-- **Lemma 34** (paper, p. 897): peak functions for an interpolating sequence.  Let
 `Λ ∈ Int F^p_φ`, `1 ≤ p ≤ ∞`.  Given `ε > 0` and `m ∈ ℕ` there are `C > 0` and
 `g_λ ∈ F^p_{(1+ε)φ}` with
@@ -673,6 +808,18 @@ theorem theorem35 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
 
 /-! ## Sampling from a pointwise domination; uniqueness -/
 
+/-- Helper for `isSampling_of_forall_le_tsum`: the kernels `β_a(z) = 1/(1 + (|a - z|/ρ(z))^m)`
+satisfy the two Schur-type bounds. -/
+private theorem isSampling_beta_bounds {μ : Measure ℂ} {Λ : Set ℂ} {m : ℕ} {C₆ C₅ : ℝ}
+    {β : ℂ → ℂ → ℝ≥0∞} (hρ : ∀ z, 0 < massRadius μ z)
+    (hβ : ∀ a z, β a z = ENNReal.ofReal (1 / (1 + (dist a z / massRadius μ z) ^ m)))
+    (h6 : ∀ z, ∑' a : Λ, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) ≤ ENNReal.ofReal C₆)
+    (h5 : ∀ a : Λ, ∫⁻ z, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(m : ℝ))) ∂(sigmaMeasure μ) ≤
+      ENNReal.ofReal C₅) :
+    (∀ z, ∑' a : Λ, β a z ≤ ENNReal.ofReal (2 ^ m * C₆)) ∧
+      ∀ a : Λ, ∫⁻ z, β a z ∂(sigmaMeasure μ) ≤ ENNReal.ofReal (2 ^ m * C₅) := by
+  …
+
 /-- **Sampling from a pointwise domination** (proofs of Theorem 36(c) and Lemma 38).  Let `Λ` be
 `ρ`-separated and suppose that for every `m` there is `C` with
 `|f(z)| e^{-φ(z)} ≤ C ∑_{a ∈ Λ} |f(a)| e^{-φ(a)} / (1 + (|a - z|/ρ(z))^m)` for all `f ∈ F^∞_φ`
@@ -693,6 +840,27 @@ private theorem exists_eq_prod_mul {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hf0 : ∀ a ∈ Λ, f a = 0) (t : Finset ℂ) (ht : ↑t ⊆ Λ) :
     ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ (∀ z, f z = (∏ s ∈ t, (z - s)) * Q z) ∧
       ∀ b ∈ Λ, b ∉ t → Q b = 0 := by
+  …
+
+/-- Helper for `IsSampling.isUniquenessSet_top`: decay of the quotient `Q = f/∏(z - s)`. -/
+private theorem uniqueness_hstar {φ : ℂ → ℝ} {f Q : ℂ → ℂ} {t : Finset ℂ} {m : ℕ}
+    {H Mp R₀ ρ₀ : ℝ} (htcard : t.card = m) (hfQ : ∀ z, f z = (∏ s ∈ t, (z - s)) * Q z)
+    (hfH : ∀ z, ‖f z‖ ≤ H * Real.exp (φ z)) (hH0 : 0 ≤ H) (hMp0 : 0 ≤ Mp)
+    (hR₀ : R₀ = 1 + 2 * ∑ s ∈ t, ‖s‖) (hρ₀0 : 0 < ρ₀)
+    (hM : ∀ z, ‖z‖ ≤ R₀ → ‖Q z‖ * Real.exp (-φ z) ≤ Mp) (z : ℂ) :
+    ‖Q z‖ * Real.exp (-φ z) ≤
+      (Mp * (1 + R₀ / ρ₀) ^ (m : ℝ) + H * 2 ^ m * (1 + 1 / ρ₀) ^ (m : ℝ)) *
+        (1 + ‖z‖ / ρ₀) ^ (-(m : ℝ)) := by
+  …
+
+/-- Helper for `IsSampling.isUniquenessSet_top`: the `F^p_φ` integral of the quotient `Q`. -/
+private theorem uniqueness_hint {φ : ℂ → ℝ} {μ : Measure ℂ} {Q : ℂ → ℂ} {p : ℝ≥0∞} {m : ℕ}
+    {K C₅ : ℝ} (hq : 1 ≤ p.toReal) (hK0 : 0 ≤ K) (hρ₀ : 0 < massRadius μ 0)
+    (hstar : ∀ z, ‖Q z‖ * Real.exp (-φ z) ≤ K * (1 + ‖z‖ / massRadius μ 0) ^ (-(m : ℝ)))
+    (h5 : ∫⁻ z, ENNReal.ofReal ((1 + qdist μ 0 z) ^ (-(m : ℝ))) ∂(sigmaMeasure μ) ≤
+      ENNReal.ofReal C₅) :
+    ∫⁻ z, ENNReal.ofReal (‖Q z‖ * Real.exp (-φ z)) ^ p.toReal ∂(sigmaMeasure μ) ≤
+      ENNReal.ofReal (K ^ p.toReal) * ENNReal.ofReal C₅ := by
   …
 
 /-- A sampling set for `F^p_φ` is a uniqueness set for `F^∞_φ` (proof of Theorem 36(a); for
@@ -765,6 +933,11 @@ end MMO
 ### 5.2 `MarcoMassanedaOrtega/Nets.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Inclusions
 import MarcoMassanedaOrtega.Corona
 
@@ -844,6 +1017,224 @@ theorem IsMultiplierWith.exists_dualFamily {φ : ℂ → ℝ} {μ : Measure ℂ}
     ∃ (M : ℝ) (f : ℂ → ℂ → ℂ), 0 < M ∧ (∀ a, g a = 0 → Differentiable ℂ (f a)) ∧
       (∀ a, g a = 0 → ∀ b, g b = 0 → f a b = if a = b then 1 else 0) ∧
       ∀ a, g a = 0 → ∀ z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a) := by
+  …
+
+/-- Norm-lemma helper: the decay weights `b_z(ζ) = 1/(1 + (|ζ - z|/ρ(z))^{m'})` are summable on a
+separated set (with `(1 + x)`-weight as well), with explicit bounds on the sums. -/
+private theorem normLeTsum_decay {μ : Measure ℂ} {Z : Set ℂ} {z : ℂ} {m' k : ℕ} {C₆ : ℝ}
+    {x bz : ℂ → ℝ} (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z) (hρz0 : 0 < massRadius μ z)
+    (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m')) (hkm' : k + 1 ≤ m') (hC₆ : 0 < C₆)
+    (hwsumE : ∑' a : Z, ENNReal.ofReal ((1 + qdist μ z a) ^ (-(k : ℝ))) ≤ ENNReal.ofReal C₆) :
+    (∀ ζ, 0 ≤ x ζ) ∧ (∀ ζ, 0 ≤ bz ζ) ∧ (∀ ζ, bz ζ ≤ 1) ∧ Summable (fun a : Z ↦ bz a) ∧
+      Summable (fun a : Z ↦ (1 + x a) * bz a) ∧ ∑' a : Z, bz a ≤ 2 ^ m' * C₆ ∧
+      ∑' a : Z, (1 + x a) * bz a ≤ 2 ^ m' * C₆ := by
+  …
+
+/-- Norm-lemma helper: a function of finite `F^∞` norm is bounded by `H e^{(1-ε)φ}`. -/
+private theorem normLeTsum_bound_h {φ : ℂ → ℝ} {μ : Measure ℂ} {ε : ℝ} {h : ℂ → ℂ}
+    (hh : MemFock (fun z ↦ (1 - ε) * φ z) (ENNReal.ofReal (1 - ε) • μ) ∞ h) :
+    ∃ H : ℝ, 0 ≤ H ∧ ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ) := by
+  …
+
+/-- Norm-lemma helper: the series `L(ζ) = ∑_{λ ∈ Z} u(λ) f_λ(ζ)` is entire and interpolates `u`
+on `Z`. -/
+private theorem normLeTsum_series {φ : ℂ → ℝ} {Z : Set ℂ} {u : ℂ → ℂ} {f : ℂ → ℂ → ℂ}
+    {bz : ℂ → ℝ} {K : ℝ} (hK : 0 ≤ K) (hφc : Continuous φ) (hfd : ∀ a ∈ Z, Differentiable ℂ (f a))
+    (hfδ : ∀ a ∈ Z, ∀ b ∈ Z, f a b = if a = b then 1 else 0) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : Z ↦ bz a)
+    (hT2 : ∀ a ∈ Z, ∀ ζ, ‖u a * f a ζ‖ ≤ K * Real.exp (φ ζ) * bz a) :
+    Differentiable ℂ (fun ζ ↦ ∑' a : Z, u a * f a ζ) ∧
+      ∀ b ∈ Z, ∑' a : Z, u a * f a b = u b := by
+  …
+
+/-- Norm-lemma helper: a point at distance `< c₀ ρ(ζ)` from `Z` is within `δ ρ(a)/2` of some
+`a ∈ Z`. -/
+private theorem normLeTsum_notF {μ : Measure ℂ} {Z : Set ℂ} {δ c₀ : ℝ} (hδ : 0 < δ)
+    (hc₀0 : 0 < c₀) (hc₀δ : c₀ * (2 + δ) = δ) (hZne : Z.Nonempty) {ζ : ℂ}
+    (hζ : ¬ c₀ * massRadius μ ζ ≤ infDist ζ Z) :
+    ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2 := by
+  …
+
+/-- Norm-lemma helper: the circles of radius `δ ρ(a)/2` around the points of `Z` lie in `F`. -/
+private theorem normLeTsum_sphere {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hδ : 0 < δ) (hρ : ∀ z, 0 < massRadius μ z) {c₀ : ℝ}
+    (hc₀ : c₀ = δ / (2 + δ)) (hZne : {w | g w = 0}.Nonempty) {a : ℂ} (ha : g a = 0) {w : ℂ}
+    (hw : w ∈ sphere a (δ * massRadius μ a / 2)) :
+    c₀ * massRadius μ w ≤ infDist w {w | g w = 0} := by
+  …
+
+/-- Norm-lemma helper: `F` contains points arbitrarily far from `z`. -/
+private theorem normLeTsum_far {μ : Measure ℂ} {Z : Set ℂ} {δ : ℝ} {z : ℂ} {F : Set ℂ}
+    (hδ : 0 < δ) (hρ : ∀ z, 0 < massRadius μ z)
+    (hnotF : ∀ ζ ∉ F, ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2)
+    (hsph : ∀ a ∈ Z, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F) :
+    ∀ D : ℝ, 0 < D → ∃ ζ ∈ F, D < dist ζ z := by
+  …
+
+/-- Norm-lemma helper (maximum principle and Liouville): an entire `Q`, bounded on `F` and
+decaying like `1/|ζ - z|` there, vanishes at `z`. -/
+private theorem normLeTsum_Q_zero {μ : Measure ℂ} {Z : Set ℂ} {δ MQ K₂ : ℝ} {z : ℂ}
+    {F : Set ℂ} {Q : ℂ → ℂ} (hδ : 0 < δ) (hK₂ : 0 ≤ K₂) (hρ : ∀ z, 0 < massRadius μ z)
+    (hQd : Differentiable ℂ Q) (hnotF : ∀ ζ ∉ F, ∃ a ∈ Z, dist ζ a < δ * massRadius μ a / 2)
+    (hsph : ∀ a ∈ Z, ∀ w ∈ sphere a (δ * massRadius μ a / 2), w ∈ F)
+    (hQbF : ∀ ζ ∈ F, ‖Q ζ‖ ≤ MQ)
+    (hQdec : ∀ ζ ∈ F, 0 < dist ζ z → ‖Q ζ‖ ≤ K₂ * (massRadius μ z / dist ζ z)) :
+    Q z = 0 := by
+  …
+
+/-- Norm-lemma helper: for `ζ` at distance `≥ c₀ ρ(ζ)` from `Z` and `a ∈ Z`: `ρ(a)/|ζ - a|` is
+bounded by `1/c₀ + 1`. -/
+private theorem normLeTsum_G1 {μ : Measure ℂ} {Z : Set ℂ} {c₀ : ℝ} (hρ : ∀ z, 0 < massRadius μ z)
+    (hc₀0 : 0 < c₀) {ζ : ℂ} (hζ : c₀ * massRadius μ ζ ≤ infDist ζ Z) {a : ℂ} (ha : a ∈ Z) :
+    0 < dist ζ a ∧ massRadius μ a / dist ζ a ≤ 1 / c₀ + 1 := by
+  …
+
+/-- Norm-lemma helper: the refined bound for `ρ(a)/|ζ - a|` with decay in `|a - z|`. -/
+private theorem normLeTsum_G2 {μ : Measure ℂ} {K₁ : ℝ} {z ζ a : ℂ} (hρz0 : 0 < massRadius μ z)
+    (hK₁ : 1 ≤ K₁) (hD : 0 < dist ζ z) (hG1 : massRadius μ a / dist ζ a ≤ K₁) :
+    massRadius μ a / dist ζ a ≤
+      2 * K₁ * (1 + dist a z / massRadius μ z) * (massRadius μ z / dist ζ z) := by
+  …
+
+/-- Norm-lemma helper: bound for the dual functions `f_a(ζ) = g(ζ)/((ζ - a) g'(a))`. -/
+private theorem normLeTsum_fz {μ : Measure ℂ} {φ : ℂ → ℝ} {C : ℝ} {g : ℂ → ℂ} {f : ℂ → ℂ → ℂ}
+    {ζ a : ℂ} (hinv : ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a))
+    (hform : f a ζ = g ζ / ((ζ - a) * deriv g a)) (hd : 0 < dist ζ a) :
+    ‖f a ζ‖ ≤ ‖g ζ‖ * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a := by
+  …
+
+/-- Norm-lemma helper: bounds for the sums `S(ζ) = ∑_{a ∈ Z} b_z(a) ρ(a)/|ζ - a|`. -/
+private theorem normLeTsum_S {μ : Measure ℂ} {Z : Set ℂ} {z ζ : ℂ} {bz x : ℂ → ℝ}
+    {K₁ C₆' : ℝ} (hρ : ∀ z, 0 < massRadius μ z) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : Z ↦ bz a) (hxbsum : Summable fun a : Z ↦ (1 + x a) * bz a)
+    (hbtsum : ∑' a : Z, bz a ≤ C₆') (hxbtsum : ∑' a : Z, (1 + x a) * bz a ≤ C₆')
+    (hK₁0 : 0 ≤ K₁) (hG1 : ∀ a ∈ Z, massRadius μ a / dist ζ a ≤ K₁)
+    (hG2 : 0 < dist ζ z → ∀ a ∈ Z, massRadius μ a / dist ζ a ≤
+      2 * K₁ * (1 + x a) * (massRadius μ z / dist ζ z)) :
+    Summable (fun a : Z ↦ bz a * (massRadius μ a / dist ζ a)) ∧
+      ∑' a : Z, bz a * (massRadius μ a / dist ζ a) ≤ K₁ * C₆' ∧
+      (0 < dist ζ z → ∑' a : Z, bz a * (massRadius μ a / dist ζ a) ≤
+        2 * K₁ * C₆' * (massRadius μ z / dist ζ z)) := by
+  …
+
+/-- Norm-lemma helper: the series `L` is bounded by `|g(ζ)|` times the sum `S(ζ)`. -/
+private theorem normLeTsum_L_bound {μ : Measure ℂ} {φ : ℂ → ℝ} {Z : Set ℂ} {u : ℂ → ℂ}
+    {f : ℂ → ℂ → ℂ} {bz : ℂ → ℝ} {K₀ C G : ℝ} {ζ : ℂ} (hK₀0 : 0 ≤ K₀)
+    (hbz0 : ∀ ζ, 0 ≤ bz ζ) (hu : ∀ a ∈ Z, ‖u a‖ ≤ K₀ * Real.exp (φ a) * bz a)
+    (hfz : ∀ a ∈ Z, ‖f a ζ‖ ≤ G * (C * massRadius μ a * Real.exp (-φ a)) / dist ζ a)
+    (hsumT : Summable fun a : Z ↦ ‖u a * f a ζ‖)
+    (hSsum : Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a)) :
+    ‖∑' a : Z, u a * f a ζ‖ ≤ G * (K₀ * C * ∑' a : Z, bz a * (massRadius μ a / dist ζ a)) := by
+  …
+
+/-- Norm-lemma helper: the pointwise bound for `Q = (h P - L)/g` on `F`. -/
+private theorem normLeTsum_QF {C c₀ K₀ bz S E : ℝ} {Q Gv hv Pv L : ℂ} (hC : 0 < C)
+    (hc₀0 : 0 < c₀) (hK₀0 : 0 ≤ K₀) (hbz0 : 0 ≤ bz) (hg0 : 0 < ‖Gv‖)
+    (hFg : C⁻¹ * c₀ * E ≤ ‖Gv‖) (hΦQ : hv * Pv - L = Q * Gv)
+    (hhP : ‖hv‖ * ‖Pv‖ ≤ K₀ * E * bz) (hLF : ‖L‖ ≤ ‖Gv‖ * (K₀ * C * S)) :
+    ‖Q‖ ≤ K₀ * C * (bz / c₀ + S) := by
+  …
+
+/-- Norm-lemma helper: the peak function inherits the bound `C_p e^{ε(φ - φ(z))} b_z`. -/
+private theorem normLeTsum_Pbound {φ : ℂ → ℝ} {ε C₁₈ Cp : ℝ} {z : ℂ} {P : ℂ → ℂ}
+    {x bz : ℂ → ℝ} {m' : ℕ} (hCp : C₁₈ ≤ Cp) (hx0 : ∀ ζ, 0 ≤ x ζ)
+    (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m'))
+    (hPb : ∀ ζ, ‖P ζ‖ ≤ C₁₈ * Real.exp (ε * (φ ζ - φ z)) / (1 + x ζ ^ m')) (ζ : ℂ) :
+    ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ := by
+  …
+
+/-- Norm-lemma helper: `|h(ζ)| |P(ζ)| ≤ K₀ e^{φ(ζ)} b_z(ζ)`. -/
+private theorem normLeTsum_hhP {φ : ℂ → ℝ} {ε H Cp : ℝ} {z : ℂ} {h P : ℂ → ℂ} {bz : ℂ → ℝ}
+    (hH0 : 0 ≤ H) (hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ))
+    (hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ) (ζ : ℂ) :
+    ‖h ζ‖ * ‖P ζ‖ ≤ H * Cp * Real.exp (-(ε * φ z)) * Real.exp (φ ζ) * bz ζ := by
+  …
+
+/-- Norm-lemma helper: the terms of the interpolation series are dominated by `b_z(a)`. -/
+private theorem normLeTsum_T2 {φ : ℂ → ℝ} {K₀ M : ℝ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ}
+    {bz : ℂ → ℝ} {a : ℂ} (hK₀0 : 0 ≤ K₀) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ) (ζ : ℂ)
+    (hfM : ‖f a ζ‖ ≤ M * Real.exp (φ ζ - φ a)) :
+    ‖h a * P a * f a ζ‖ ≤ K₀ * M * Real.exp (φ ζ) * bz a := by
+  …
+
+/-- Norm-lemma helper: `‖Q‖` is bounded on `F`. -/
+private theorem normLeTsum_Qbdd {K₀ C c₀ K₁ C₆' b S q : ℝ} (hc₀0 : 0 < c₀) (hb : b ≤ 1)
+    (hS : S ≤ K₁ * C₆') (hK₀C : 0 ≤ K₀ * C)
+    (hq : q ≤ K₀ * C * (b / c₀ + S)) : q ≤ K₀ * C * (1 / c₀ + K₁ * C₆') := by
+  …
+
+/-- Norm-lemma helper: `‖Q‖` decays on `F`. -/
+private theorem normLeTsum_Qdec {K₀ C c₀ K₁ C₆' b S q r : ℝ} (hc₀0 : 0 < c₀) (hb : b ≤ r)
+    (hS : S ≤ 2 * K₁ * C₆' * r) (hK₀C : 0 ≤ K₀ * C)
+    (hq : q ≤ K₀ * C * (b / c₀ + S)) : q ≤ K₀ * C * (1 / c₀ + 2 * K₁ * C₆') * r := by
+  …
+
+/-- Norm-lemma helper: lower bound `|g| ≥ C⁻¹ c₀ e^φ` on `F`, in particular `g ≠ 0` there. -/
+private theorem normLeTsum_Fg {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ c₀ : ℝ} {g : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hC : 0 < C) (hρ : ∀ z, 0 < massRadius μ z)
+    (hc₀0 : 0 < c₀) {ζ : ℂ} (hζ : c₀ * massRadius μ ζ ≤ infDist ζ {w | g w = 0}) :
+    C⁻¹ * c₀ * Real.exp (φ ζ) ≤ ‖g ζ‖ ∧ 0 < ‖g ζ‖ := by
+  …
+
+/-- Norm-lemma helper: the final estimate, from the representation `h(z) = ∑ h(λ) P(λ) f_λ(z)`. -/
+private theorem normLeTsum_final {φ : ℂ → ℝ} {μ : Measure ℂ} {Z : Set ℂ} {ε Cp M H : ℝ}
+    {z : ℂ} {m m' : ℕ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ} {x bz : ℂ → ℝ} (hCp : 0 ≤ Cp)
+    (hM : 0 ≤ M) (hmm' : m ≤ m') (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z)
+    (hx0 : ∀ ζ, 0 ≤ x ζ) (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m')) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : Z ↦ bz a)
+    (hhH : ∀ ζ, ‖h ζ‖ ≤ H * Real.exp ((1 - ε) * φ ζ))
+    (hPb' : ∀ ζ, ‖P ζ‖ ≤ Cp * Real.exp (ε * (φ ζ - φ z)) * bz ζ)
+    (hfM : ∀ a ∈ Z, ‖f a z‖ ≤ M * Real.exp (φ z - φ a))
+    (hsumT : Summable fun a : Z ↦ ‖h a * P a * f a z‖)
+    (hrep : h z = ∑' a : Z, h a * P a * f a z) :
+    ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z))) ≤ ENNReal.ofReal (2 * Cp * M + 1) *
+      ∑' a : Z, ENNReal.ofReal
+        (‖h a‖ * Real.exp (-((1 - ε) * φ a)) / (1 + (dist (a : ℂ) z / massRadius μ z) ^ m)) := by
+  …
+
+/-- Norm-lemma helper: at a point `ζ` of `F`, the series `L` and the sum `S(ζ)` satisfy
+`|L(ζ)| ≤ |g(ζ)| K₀ C S(ζ)` and `S` is bounded, resp. decays like `ρ(z)/|ζ - z|`. -/
+private theorem normLeTsum_LS {φ : ℂ → ℝ} {μ : Measure ℂ} {C c₀ K₀ C₆' : ℝ} {g : ℂ → ℂ}
+    {z ζ : ℂ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ} {x bz : ℂ → ℝ}
+    (hρ : ∀ z, 0 < massRadius μ z) (hc₀0 : 0 < c₀)
+    (hinv : ∀ a, g a = 0 → ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a))
+    (hform : ∀ a, g a = 0 → ∀ ζ, ζ ≠ a → f a ζ = g ζ / ((ζ - a) * deriv g a))
+    (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z) (hbz0 : ∀ ζ, 0 ≤ bz ζ)
+    (hbsum : Summable fun a : {w | g w = 0} ↦ bz a)
+    (hxbsum : Summable fun a : {w | g w = 0} ↦ (1 + x a) * bz a)
+    (hbtsum : ∑' a : {w | g w = 0}, bz a ≤ C₆')
+    (hxbtsum : ∑' a : {w | g w = 0}, (1 + x a) * bz a ≤ C₆') (hK₀0 : 0 ≤ K₀)
+    (hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ)
+    (hsumT : Summable fun a : {w | g w = 0} ↦ ‖h a * P a * f a ζ‖)
+    (hζ : c₀ * massRadius μ ζ ≤ infDist ζ {w | g w = 0}) :
+    ‖∑' a : {w | g w = 0}, h a * P a * f a ζ‖ ≤
+        ‖g ζ‖ * (K₀ * C * ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a)) ∧
+      ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a) ≤ (1 / c₀ + 1) * C₆' ∧
+      (0 < dist ζ z → ∑' a : {w | g w = 0}, bz a * (massRadius μ a / dist ζ a) ≤
+        2 * (1 / c₀ + 1) * C₆' * (massRadius μ z / dist ζ z)) := by
+  …
+
+/-- Norm-lemma helper: the entire function `Q = (h P - L)/g` vanishes at `z`
+(estimates on `F`, then the maximum principle and Liouville's theorem). -/
+private theorem normLeTsum_Q_vanish {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ c₀ K₀ C₆' : ℝ}
+    {g : ℂ → ℂ} {z : ℂ} {m' : ℕ} {h P : ℂ → ℂ} {f : ℂ → ℂ → ℂ} {x bz : ℂ → ℝ} {Q : ℂ → ℂ}
+    (hg : IsMultiplierWith φ μ C R δ g) (hC : 0 < C) (hδ : 0 < δ)
+    (hρ : ∀ z, 0 < massRadius μ z) (hc₀ : c₀ = δ / (2 + δ)) (hm'1 : 1 ≤ m')
+    (hinv : ∀ a, g a = 0 → ‖deriv g a‖⁻¹ ≤ C * massRadius μ a * Real.exp (-φ a))
+    (hform : ∀ a, g a = 0 → ∀ ζ, ζ ≠ a → f a ζ = g ζ / ((ζ - a) * deriv g a))
+    (hx : ∀ ζ, x ζ = dist ζ z / massRadius μ z)
+    (hbz : ∀ ζ, bz ζ = 1 / (1 + x ζ ^ m')) (hbz0 : ∀ ζ, 0 ≤ bz ζ) (hbz1 : ∀ ζ, bz ζ ≤ 1)
+    (hbsum : Summable fun a : {w | g w = 0} ↦ bz a)
+    (hxbsum : Summable fun a : {w | g w = 0} ↦ (1 + x a) * bz a)
+    (hbtsum : ∑' a : {w | g w = 0}, bz a ≤ C₆')
+    (hxbtsum : ∑' a : {w | g w = 0}, (1 + x a) * bz a ≤ C₆') (hC₆' : 0 ≤ C₆')
+    (hK₀0 : 0 ≤ K₀)
+    (hhP : ∀ ζ, ‖h ζ‖ * ‖P ζ‖ ≤ K₀ * Real.exp (φ ζ) * bz ζ)
+    (hsumT : ∀ ζ, Summable fun a : {w | g w = 0} ↦ ‖h a * P a * f a ζ‖)
+    (hQd : Differentiable ℂ Q)
+    (hΦQ : ∀ ζ, h ζ * P ζ - ∑' a : {w | g w = 0}, h a * P a * f a ζ = Q ζ * g ζ) :
+    Q z = 0 := by
   …
 
 /-- **Pointwise domination on the zero set of a multiplier** (proof of Lemma 38, sampling part).

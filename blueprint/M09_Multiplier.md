@@ -488,6 +488,11 @@ All constants depend only on `(Cd, ε, m)`.
 ### 5.1 `MarcoMassanedaOrtega/Multiplier.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Discretization
 
@@ -528,7 +533,8 @@ namespace MMO
 
 /-- `g` is a **multiplier** for the weight `φ` (paper, Theorem 17 and p. 880), with explicit
 constants: `g` is entire, its zero set `Z(g)` is `ρ`-separated with constant `δ` and `ρ`-dense
-(`d(z, Z(g)) ≤ R ρ(z)`), and `C⁻¹ e^{φ(z)} d(z, Z(g))/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, Z(g))/ρ(z)`. -/
+(`d(z, Z(g)) ≤ R ρ(z)`), and `C⁻¹ e^{φ(z)} d(z, Z(g))/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, Z(g))/ρ(z)`.
+-/
 structure IsMultiplierWith (φ : ℂ → ℝ) (μ : Measure ℂ) (C R δ : ℝ) (g : ℂ → ℂ) : Prop where
   differentiable : Differentiable ℂ g
   separated : IsRhoSeparatedWith μ δ {w | g w = 0}
@@ -613,12 +619,108 @@ private theorem IsRhoSeparatedWith.of_massRadius_le {μ ν : Measure ℂ} {δ K 
     (hρ : ∀ z, massRadius μ z ≤ K * massRadius ν z) : IsRhoSeparatedWith μ (δ / K) S := by
   …
 
+/-- Theorem 17 (strong form): the multiplier bounds for `μ` from those for the rescaled
+measure `ν` (comparable radii). -/
+private theorem theorem17_strong_fields {φ : ℂ → ℝ} {μ ν : Measure ℂ} {g : ℂ → ℂ} {S : Set ℂ}
+    {Cg Rg A₀ : ℝ} (hρ : ∀ z, 0 < massRadius μ z) (hCg : 0 < Cg) (hA₀0 : 0 < A₀)
+    (hρν : ∀ z, A₀⁻¹ * massRadius μ z ≤ massRadius ν z ∧
+      massRadius ν z ≤ A₀ * massRadius μ z) (hν : ∀ z, 0 < massRadius ν z)
+    (hgdense : ∀ z, ∃ w ∈ S, dist z w ≤ Rg * massRadius ν z)
+    (hgb : ∀ z, Cg⁻¹ * (Real.exp (φ z) * (infDist z S / massRadius ν z)) ≤ ‖g z‖ ∧
+      ‖g z‖ ≤ Cg * (Real.exp (φ z) * (infDist z S / massRadius ν z))) :
+    (∀ z, ∃ w ∈ S, dist z w ≤ (max Rg 0 * A₀ + 1) * massRadius μ z) ∧
+      (∀ z, (Cg * A₀)⁻¹ * (Real.exp (φ z) * (infDist z S / massRadius μ z)) ≤ ‖g z‖) ∧
+      ∀ z, ‖g z‖ ≤ Cg * A₀ * (Real.exp (φ z) * (infDist z S / massRadius μ z)) := by
+  …
+
+/-- Theorem 17 (strong form), counting bound: each cell `R_k` carries as many zeros as its mass
+(`μ'(R_k) = N`), and unions of cells compare with discs (Corollary 10). -/
+private theorem theorem17_strong_count {μ μ' ν : Measure ℂ} {Gset : Set ℂ} {Rb : ℕ → Set ℂ}
+    {Z : ℕ → Finset ℂ} {A₁ C₁ κ B' A₀ : ℝ} {c : ℕ → ℂ} (hρ : ∀ z, 0 < massRadius μ z)
+    (hκ0 : 0 < κ) (hA₁ : 0 < A₁) (hC₁ : C₁ = 1 + 2 ^ κ * A₁)
+    (hkey : ∀ I : Set ℕ, Measure.count (⋃ k ∈ I, (Z k : Set ℂ)) = μ' (⋃ k ∈ I, Rb k))
+    (hcount_eq : ∀ z t, (countRho μ Gset z t : ℝ≥0∞) =
+      Measure.count (Gset ∩ rhoClosedBall μ z t))
+    (hZset : Gset = atomSet Z) (hμ'_def : μ' = ENNReal.ofReal (1 / (2 * Real.pi)) • μ)
+    (hB' : 0 < B') (hρν : ∀ z, massRadius ν z ≤ A₀ * massRadius μ z)
+    (hRB : ∀ k, Rb k ⊆ closedBall (c k) (B' * massRadius ν (c k)))
+    (hZB : ∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B' * massRadius ν (c k)) (hRuniv : (⋃ k, Rb k) = univ)
+    (hcor : ∀ (R S : ℕ → Set ℂ) (c : ℕ → ℂ), (⋃ k, R k) = univ → (∀ k, R k ⊆ S k) →
+      (∀ k, S k ⊆ closedBall (c k) (B' * A₀ * massRadius μ (c k))) → ∀ (z : ℂ) (s : ℝ), 0 ≤ s →
+      (⋃ k ∈ {k | (S k ∩ rhoBall μ z s).Nonempty}, S k) ⊆
+          rhoBall μ z (s + A₁ * (1 + s) ^ κ) ∧
+        rhoBall μ z (s - A₁ * (1 + s) ^ κ) ⊆ ⋃ k ∈ {k | S k ⊆ rhoBall μ z s}, R k)
+    (z : ℂ) (t : ℝ) (ht : 0 ≤ t) :
+    ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t - C₁ * (1 + t) ^ κ)) ≤
+        (countRho μ Gset z t : ℝ≥0∞) ∧
+      (countRho μ Gset z t : ℝ≥0∞) ≤
+        ENNReal.ofReal (1 / (2 * Real.pi)) * μ (rhoBall μ z (t + C₁ * (1 + t) ^ κ)) := by
+  …
+
+/-- Theorem 17 (strong form): the distributional identity `∫ χ dμ = 2π ∑_k ∫ χ d(μ'|R_k)` for the
+rescaled measure `μ' = (2π)⁻¹ μ` and a partition `(R_k)`. -/
+private theorem theorem17_strong_hlap {μ μ' : Measure ℂ} {Rb : ℕ → Set ℂ}
+    [IsLocallyFiniteMeasure μ'] (h2π : 0 < 1 / (2 * Real.pi))
+    (hμ'_def : μ' = ENNReal.ofReal (1 / (2 * Real.pi)) • μ)
+    (hsum : Measure.sum (fun k ↦ μ'.restrict (Rb k)) = μ') :
+    ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+      ∫ ζ, χ ζ ∂μ = 2 * Real.pi * ∑' k, (∫ ζ, χ ζ ∂((fun k ↦ μ'.restrict (Rb k)) k) -
+        ∫ ζ, χ ζ ∂((0 : ℕ → Measure ℂ) k)) := by
+  …
+
+/-- Theorem 17 (strong form): comparison of the radii of `μ` and of `ν = c₂ μ`. -/
+private theorem theorem17_strong_rescale {μ ν : Measure ℂ} {A₀ : ℝ} (hA₀0 : 0 < A₀)
+    (hρν : ∀ z, A₀⁻¹ * massRadius μ z ≤ massRadius ν z ∧
+      massRadius ν z ≤ A₀ * massRadius μ z) :
+    ∀ z, massRadius μ z ≤ A₀ * massRadius ν z := fun z ↦ by
+  have h := (hρν z).1
+  rw [inv_mul_le_iff₀ hA₀0] at h
+  exact h
+
+/-- Theorem 17 (strong form): each cell `R_k` carries as many zeros as its `μ'`-mass. -/
+private theorem theorem17_strong_hkey {μ' : Measure ℂ} {N : ℕ} {Z : ℕ → Finset ℂ}
+    {Rb : ℕ → Set ℂ} (hZcard : ∀ k, (Z k).card = N)
+    (hZdisj : Pairwise (Function.onFun Disjoint Z))
+    (hRdisj : Pairwise (Function.onFun Disjoint Rb)) (hRm : ∀ k, MeasurableSet (Rb k))
+    (hRmass : ∀ k, μ' (Rb k) = ENNReal.ofReal (N : ℝ)) (I : Set ℕ) :
+    Measure.count (⋃ k ∈ I, (Z k : Set ℂ)) = μ' (⋃ k ∈ I, Rb k) := by
+  …
+
+/-- Theorem 17 (strong form): the counting function of the zero set of a continuous `g`. -/
+private theorem theorem17_strong_count_eq {μ : Measure ℂ} {g : ℂ → ℂ} (hg : Continuous g)
+    (z : ℂ) (t : ℝ) :
+    (countRho μ {w | g w = 0} z t : ℝ≥0∞) =
+      Measure.count ({w | g w = 0} ∩ rhoClosedBall μ z t) := by
+  …
+
+/-- Theorem 17 (strong form), conclusion: the multiplier `g` with zero set `atomSet Z` is a
+multiplier for `μ`, its zeros avoid `Λ₀`, and `Z(g) ∪ Λ₀` is separated. -/
+private theorem theorem17_strong_finish {φ : ℂ → ℝ} {μ ν : Measure ℂ} {g : ℂ → ℂ} {Λ₀ : Set ℂ}
+    {Z : ℕ → Finset ℂ} {Cg Rg A₀ c₀ : ℝ} (hρ : ∀ z, 0 < massRadius μ z) (hCg : 0 < Cg)
+    (hA₀0 : 0 < A₀) (hc₀ : 0 < c₀)
+    (hρν : ∀ z, A₀⁻¹ * massRadius μ z ≤ massRadius ν z ∧ massRadius ν z ≤ A₀ * massRadius μ z)
+    (hν : ∀ z, 0 < massRadius ν z) (hgd : Differentiable ℂ g)
+    (hZset : {w | g w = 0} = atomSet Z)
+    (hgdense : ∀ z, ∃ w ∈ atomSet Z, dist z w ≤ Rg * massRadius ν z)
+    (hgb : ∀ z, Cg⁻¹ * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius ν z)) ≤ ‖g z‖ ∧
+      ‖g z‖ ≤ Cg * (Real.exp (φ z) * (infDist z (atomSet Z) / massRadius ν z)))
+    (hZΛ₀ : ∀ k, Disjoint (Z k : Set ℂ) Λ₀)
+    (hZsep : IsRhoSeparatedWith ν c₀ (Λ₀ ∪ ⋃ k, (Z k : Set ℂ))) :
+    IsMultiplierWith φ μ (Cg * A₀) (max Rg 0 * A₀ + 1) (c₀ / A₀) g ∧
+      Disjoint {w | g w = 0} Λ₀ ∧ IsRhoSeparatedWith μ (c₀ / A₀) ({w | g w = 0} ∪ Λ₀) := by
+  …
+
 /-- **Theorem 17, uniform strong form.**  Given `δ₀ > 0`, with constants depending only on
 `(Cd, δ₀)`: for every set `Λ₀` that is `ρ`-separated with constant `δ₀` there is a multiplier `g`
 for `φ` whose zeros avoid `Λ₀`, such that `Z(g) ∪ Λ₀` is `ρ`-separated with constant `δ`
 (depending only on `Cd, δ₀`), and whose zeros satisfy the counting bound
 `(1/2π) μ(D^{t - ε(t)}(z)) ≤ #(Z(g) ∩ D̄^t(z)) ≤ (1/2π) μ(D^{t + ε(t)}(z))` with
-`ε(t) = C₁ (1 + t)^κ`, `κ < 1`. -/
+`ε(t) = C₁ (1 + t)^κ`, `κ < 1`.
+
+Proof: the cells `R_k` of a quasi-square partition for `μ'` are filled with the zeros given by
+Lemma 15 (avoiding `Λ₀`), these zeros form balanced cells, and the multiplier comes from
+`multiplier_of_balancedCells`; the counting bound compares unions of cells with discs
+(Corollary 10). -/
 theorem theorem17_strong (Cd : ℝ≥0) (δ₀ : ℝ) (hδ₀ : 0 < δ₀) :
     ∃ (C R δ C₁ κ : ℝ), 0 < C ∧ 0 < R ∧ 0 < δ ∧ 0 < C₁ ∧ 0 < κ ∧ κ < 1 ∧
       ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -643,6 +745,22 @@ theorem theorem17_counting {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
             criticalDensity * μ (rhoBall μ z ((1 + θ) * t)) := by
   …
 
+/-- Geometry of moving one zero, first inequality: `|z - w| d(z, Z) ≤ G₀ |z - a| d(z, Z̃)`. -/
+private theorem infDist_replace_left {μ : Measure ℂ} {Z : Set ℂ} {a w : ℂ} {δ K G₀ : ℝ}
+    (hδ : 0 < δ) (hK : 0 ≤ K) (hG2 : 2 ≤ G₀) (hGδ : 6 * K ≤ G₀ * δ) (ha : a ∈ Z)
+    (hsep : IsRhoSeparatedWith μ δ Z) (hwa : dist w a ≤ K * massRadius μ a) (z : ℂ) :
+    dist z w * infDist z Z ≤ G₀ * dist z a * infDist z (insert w (Z \ {a})) := by
+  …
+
+/-- Geometry of moving one zero, second inequality: `|z - a| d(z, Z̃) ≤ G₀ |z - w| d(z, Z)`. -/
+private theorem infDist_replace_right {μ : Measure ℂ} {Z : Set ℂ} {a w : ℂ} {δ' K Λ G₀ : ℝ}
+    (hδ' : 0 < δ') (hK : 0 ≤ K) (hΛ : 0 ≤ Λ) (hG2 : 2 ≤ G₀) (hGδ' : 4 * K * Λ ≤ G₀ * δ')
+    (ha : a ∈ Z) (hsep' : IsRhoSeparatedWith μ δ' (insert w (Z \ {a})))
+    (hwZ : w ∈ Z → w = a) (hwa : dist w a ≤ K * massRadius μ a)
+    (hρw : massRadius μ a ≤ Λ * massRadius μ w) (z : ℂ) :
+    dist z a * infDist z (insert w (Z \ {a})) ≤ G₀ * dist z w * infDist z Z := by
+  …
+
 /-- **Geometry of moving one zero**: if `a ∈ Z` is moved to `w` with `|w - a| ≤ K ρ(a)`, then
 `|z - w| d(z, Z) ≤ G₀ |z - a| d(z, Z̃)` and `|z - a| d(z, Z̃) ≤ G₀ |z - w| d(z, Z)`, with
 `Z̃ = (Z \ {a}) ∪ {w}`. -/
@@ -654,7 +772,38 @@ private theorem infDist_replace_point_bounds {μ : Measure ℂ} {Z : Set ℂ} {a
     (hwZ : w ∈ Z → w = a) (hwa : dist w a ≤ K * massRadius μ a)
     (hρw : massRadius μ a ≤ Λ * massRadius μ w) (z : ℂ) :
     dist z w * infDist z Z ≤ G₀ * dist z a * infDist z (insert w (Z \ {a})) ∧
-      dist z a * infDist z (insert w (Z \ {a})) ≤ G₀ * dist z w * infDist z Z := by
+      dist z a * infDist z (insert w (Z \ {a})) ≤ G₀ * dist z w * infDist z Z :=
+  ⟨infDist_replace_left hδ hK hG2 hGδ ha hsep hwa z,
+    infDist_replace_right hδ' hK hΛ hG2 hGδ' ha hsep' hwZ hwa hρw z⟩
+
+/-- Moving one zero: `g̃(z) |z - a| = |z - w| |g(z)|` with `g̃ = (z - w) · dslope g a`. -/
+private theorem replace_zero_hoff {g : ℂ → ℂ} {a w : ℂ} (ha : g a = 0) (z : ℂ) :
+    ‖(z - w) * dslope g a z‖ * dist z a = dist z w * ‖g z‖ := by
+  …
+
+/-- Moving one zero: the lower bound for `g̃` off `a`. -/
+private theorem replace_zero_hlow {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ G₀ : ℝ} {g : ℂ → ℂ}
+    {a w : ℂ} {Z' : Set ℂ} (hg : IsMultiplierWith φ μ C R δ g) (hρ : ∀ z, 0 < massRadius μ z)
+    (hC : 0 < C) (hG0 : 0 < G₀) (ha : g a = 0)
+    (hgeom : ∀ z, dist z a * infDist z Z' ≤ G₀ * dist z w * infDist z {z | g z = 0}) (z : ℂ)
+    (hza : z ≠ a) :
+    (max C 1 * G₀)⁻¹ * (Real.exp (φ z) * (infDist z Z' / massRadius μ z)) ≤
+      ‖(z - w) * dslope g a z‖ := by
+  …
+
+/-- Moving one zero: the upper bound for `g̃` off `a`. -/
+private theorem replace_zero_hup {φ : ℂ → ℝ} {μ : Measure ℂ} {C R δ G₀ : ℝ} {g : ℂ → ℂ}
+    {a w : ℂ} {Z' : Set ℂ} (hg : IsMultiplierWith φ μ C R δ g) (hρ : ∀ z, 0 < massRadius μ z)
+    (hC : 0 < C) (hG0 : 0 < G₀) (ha : g a = 0)
+    (hgeom : ∀ z, dist z w * infDist z {z | g z = 0} ≤ G₀ * dist z a * infDist z Z') (z : ℂ)
+    (hza : z ≠ a) :
+    ‖(z - w) * dslope g a z‖ ≤
+      max C 1 * G₀ * (Real.exp (φ z) * (infDist z Z' / massRadius μ z)) := by
+  …
+
+/-- Moving one zero: the zero set of `(z - w) · dslope g a`. -/
+private theorem replace_zero_mem {g : ℂ → ℂ} {a w : ℂ} (ha : g a = 0) (hderiv : deriv g a ≠ 0)
+    (x : ℂ) : (x - w) * dslope g a x = 0 ↔ x ∈ insert w ({z | g z = 0} \ {a}) := by
   …
 
 /-- **Moving one zero of a multiplier.**  If `g` is a multiplier, `a` a zero of `g`, `w` a point
@@ -693,6 +842,11 @@ end MMO
 ### 5.2 `MarcoMassanedaOrtega/Peak.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Multiplier
 
 /-!
@@ -720,7 +874,7 @@ namespace MMO
 
 /-- **Division by finitely many zeros**: an entire function vanishing on a finite set `S` is
 `Π_{σ ∈ S} (z - σ)` times an entire function. -/
-private theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F) (S : Finset ℂ)
+theorem exists_eq_prod_mul_of_eq_zero {F : ℂ → ℂ} (hF : Differentiable ℂ F) (S : Finset ℂ)
     (hS : ∀ σ ∈ S, F σ = 0) :
     ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ ∀ z, F z = (∏ σ ∈ S, (z - σ)) * Q z := by
   …
@@ -748,6 +902,36 @@ private theorem peak_geom (Cd : ℝ≥0) (R δ r : ℝ) (m : ℕ) (hR : 0 < R) (
       ∀ S : Finset ℂ, S.card = m → (∀ σ ∈ S, σ ∈ Z ∧ dist σ η ≤ r * massRadius ν η) →
       ∀ z, infDist z Z * massRadius ν η ^ m * (1 + dist z η / massRadius ν η) ^ m ≤
         K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖ := by
+  …
+
+/-- Off the finite set `S`, the upper bound for `‖Q z / Q η‖ (1 + |z - η|/s)^m` (first half of
+`peak_of_multiplier`). -/
+private theorem peak_of_multiplier_off {Cd : ℝ≥0} {ν : Measure ℂ} {ψ : ℂ → ℝ}
+    {C δ r K : ℝ} {m : ℕ} {h : ℂ → ℂ} {R : ℝ} (hC : 0 < C) (hδ : 0 < δ) (hr : 0 < r)
+    (hK : 0 < K) (hν : IsDoublingMeasure ν Cd) (hh : IsMultiplierWith ψ ν C R δ h) {η : ℂ}
+    {S : Finset ℂ} {Q : ℂ → ℂ}
+    (hnormh : ∀ z, ‖h z‖ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖) (hQη0 : 0 < ‖Q η‖)
+    (hQη_ge : C⁻¹ * Real.exp (ψ η) * δ / (r * massRadius ν η) ^ m ≤ ‖Q η‖)
+    (hgeom' : ∀ z, infDist z {w | h w = 0} * massRadius ν η ^ m *
+      (1 + dist z η / massRadius ν η) ^ m ≤ K * massRadius ν z * ∏ σ ∈ S, ‖z - σ‖)
+    (z : ℂ) (hz : z ∉ (S : Set ℂ)) :
+    ‖Q z / Q η‖ * (1 + dist z η / massRadius ν η) ^ m ≤
+      C * C * K * r ^ m / δ * Real.exp (ψ z - ψ η) := by
+  …
+
+/-- Near `η`, the lower bound for `‖Q z / Q η‖` (second half of `peak_of_multiplier`). -/
+private theorem peak_of_multiplier_lower {Cd : ℝ≥0} {ν : Measure ℂ} {ψ : ℂ → ℝ}
+    {C R δ r : ℝ} {m : ℕ} {h : ℂ → ℂ} (hC : 0 < C) (hR : 0 < R) (hδ : 0 < δ) (hr : 0 < r)
+    (hν : IsDoublingMeasure ν Cd) (hh : IsMultiplierWith ψ ν C R δ h) {η : ℂ} {S : Finset ℂ}
+    {Q : ℂ → ℂ} (hS : S.card = m)
+    (hSZ : ∀ σ ∈ S, h σ = 0 ∧ dist σ η ≤ r * massRadius ν η)
+    (hZη : ∀ σ ∈ {w | h w = 0}, δ * massRadius ν η ≤ dist σ η)
+    (hZne : {w | h w = 0}.Nonempty)
+    (hnormh : ∀ z, ‖h z‖ = (∏ σ ∈ S, ‖z - σ‖) * ‖Q z‖) (hQη0 : 0 < ‖Q η‖)
+    (hQη_le : ‖Q η‖ ≤ C * Real.exp (ψ η) * R / (δ * massRadius ν η) ^ m)
+    (z : ℂ) (hz : dist z η < δ / 2 * massRadius ν η) :
+    C⁻¹ * C⁻¹ * R⁻¹ * ((δ / 2) / (1 + δ / 2)) * (δ / (δ / 2 + r)) ^ m *
+      Real.exp (ψ z - ψ η) ≤ ‖Q z / Q η‖ := by
   …
 
 /-- **Peak functions from a multiplier** (single scale): if `h` is a multiplier for `ψ` (at the
@@ -789,6 +973,19 @@ theorem theorem18 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight 
     (m : ℕ) :
     ∃ C : ℝ, ∀ η : ℂ, ∃ P : ℂ → ℂ, Differentiable ℂ P ∧ P η = 1 ∧
       ∀ z, ‖P z‖ ≤ C * Real.exp (ε * (φ z - φ η)) / (1 + (dist z η / massRadius μ η) ^ m) := by
+  …
+
+/-- The `F^p_φ` norm of the peak function of `remark6_uniform` is at most `1`
+(norm estimate step). -/
+private theorem remark6_uniform_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφc : Continuous φ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {z : ℂ} {M : ℕ} {f : ℂ → ℂ} (hfd : Differentiable ℂ f)
+    {c₀ CP Cσ' : ℝ} (hc₀ : 0 < c₀) (hCP : 0 < CP) (hCσ' : 1 ≤ Cσ') (hc₀CP : c₀ * CP * Cσ' = 1)
+    (hc₀CP1 : c₀ * CP ≤ 1)
+    (hfb : ∀ ζ, ‖f ζ‖ * Real.exp (-φ ζ) ≤ c₀ * CP * ((1 + qdist μ z ζ) ^ M)⁻¹)
+    (hqb : ∀ ζ, ((1 + qdist μ z ζ) ^ M)⁻¹ ≤ 1)
+    (hσM : ∫⁻ ζ, ENNReal.ofReal ((1 + qdist μ z ζ) ^ (-(M : ℝ))) ∂(sigmaMeasure μ) ≤
+      ENNReal.ofReal Cσ') :
+    fockNorm φ μ p f ≤ 1 := by
   …
 
 /-- **Lemma 21 and Remark 6, uniform form**: one constant `C = C(Cd)` for all doubling weights

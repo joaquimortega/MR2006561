@@ -391,7 +391,7 @@ theorem approx_values_top {ψ φ' : ℂ → ℝ} {Λi Λ' : Set ℂ} {f G ũ : �
 
 /-- Numerical bookkeeping for the case `p < ∞` of estimate (c). -/
 theorem approx_hreal {ε e₀ Sr η Fr CBL : ℝ} (hε : 0 < ε) (hCBL : 0 < CBL) (he₀ε : e₀ ≤ ε)
-    (hεε : ε * ε ≤ ε * 1) (hεFr0 : 0 ≤ ε * Fr) (hεC0 : 0 ≤ ε * CBL)
+    (hεε : ε * ε ≤ ε * 1) (hεFr0 : 0 ≤ ε * Fr)
     (hεexp : 2 * (ε * Fr) + 5 * ε + ε * Sr + 5 * (ε * CBL) ≤ η) :
     (1 + ε) * (Sr + ε) + CBL * e₀ + (CBL * ((1 + ε) * ε + e₀) + CBL * e₀) ≤ Sr + η := by
   have e1 : CBL * e₀ ≤ CBL * ε := mul_le_mul_of_nonneg_left he₀ε hCBL.le
@@ -401,7 +401,7 @@ theorem approx_hreal {ε e₀ Sr η Fr CBL : ℝ} (hε : 0 < ε) (hCBL : 0 < CBL
         CBL * e₀ := by ring
   have e4 : CBL * (ε * 1) = ε * CBL := by ring
   have e5 : CBL * ε = ε * CBL := by ring
-  linarith only [e1, e2, e3, e4, e5, hεε, hεexp, hεFr0, hεC0, hε, he₀ε]
+  linarith only [e1, e2, e3, e4, e5, hεε, hεexp, hεFr0, hε, he₀ε]
 
 /-- Key estimate for the lower bound on `‖G‖`: `F ≤ (1 + ε)(‖G‖ + ‖ũ‖) + ε`. -/
 theorem approx_common {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p)
@@ -932,7 +932,7 @@ theorem approx_step_values {ψ φ' : ℂ → ℝ} {ν μ' : Measure ℂ} {Λi Λ
       (fun a ha haR ↦ hi3 a ha haR) (fun a ha z hz hd ↦ huc a ha z hz hd) hfS
       hexp1 hεε hεFr hεFr0 hεC0 hεexp
   · -- `p < ∞`
-    have hreal := approx_hreal hε hCBL he₀ε hεε hεFr0 hεC0 hεexp
+    have hreal := approx_hreal hε hCBL he₀ε hεε hεFr0 hεexp
     rw [hS'Sr]
     exact approx_values_fin hp hpt hψc hδ'1 hCBL
       hBL hfc hG hXs.continuous hX01 hX1

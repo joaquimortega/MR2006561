@@ -584,6 +584,11 @@ these `S_k` gives the counting bound of Theorem 17 (M09, `theorem17_strong`), fr
 ### 6.1 `MarcoMassanedaOrtega/CellPotentials.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Partition
 import OrtegaCerdaMultipliers.LogModulusWeak
 import MarcoMassanedaOrtega.CellPotentials.Geometry
@@ -611,7 +616,8 @@ Results: per-cell Taylor bound (`abs_cellPot_le_of_far`), absolute summability a
 (`balancedCells_farField`), the near-field estimate (`balancedCells_nearField`: `U(z)` equals
 `-Σ_{w ∈ atoms ∩ D(z, Lρ(z))} log(|z - w|/ρ(z))` up to a bounded error), continuity off the atoms,
 local integrability, the distributional Laplacian `ΔU = 2π Σ_k σ_k`, the multiplier
-(`exists_multiplier_of_balancedCells`, via the vendored `OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`)
+(`exists_multiplier_of_balancedCells`, via the vendored
+`OC.exists_analytic_norm_eq_exp_of_isWeakLogModulus`)
 and its two-sided bound `|g| ≃ e^φ d(z, atoms)/ρ(z)` (`multiplier_of_balancedCells`, the step shared
 by Theorems 17 and 41).
 -/
@@ -678,6 +684,23 @@ def cellSum (α β : ℕ → Measure ℂ) (Λ : ℕ → Finset ℂ) (z : ℂ) : 
 /-- The set of all atoms `⋃_k Λ_k`. -/
 def atomSet (Λ : ℕ → Finset ℂ) : Set ℂ :=
   ⋃ k, (Λ k : Set ℂ)
+
+/-- Degenerate case `r < 0` of `abs_cellPot_le_of_far`. -/
+private theorem abs_cellPot_le_of_far_neg {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
+    {k m : ℕ} {c z : ℂ} {r : ℝ} (hα : α k (closedBall c r)ᶜ = 0)
+    (hβ : β k (closedBall c r)ᶜ = 0) (hΛ : ∀ w ∈ Λ k, dist w c ≤ r) (hr : r < 0) :
+    |cellPot α β Λ k z| ≤
+      2 * ((α k univ).toReal + (β k univ).toReal + (Λ k).card) * (r / dist z c) ^ m := by
+  …
+
+/-- Degenerate case `z = c` of `abs_cellPot_le_of_far`. -/
+private theorem abs_cellPot_le_of_far_self {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
+    {k m : ℕ} {c z : ℂ} {r : ℝ} (hα : α k (closedBall c r)ᶜ = 0)
+    (hβ : β k (closedBall c r)ᶜ = 0) (hΛ : ∀ w ∈ Λ k, dist w c ≤ r)
+    (hz : 2 * r ≤ dist z c) (hr : 0 ≤ r) (hzc : z = c) :
+    |cellPot α β Λ k z| ≤
+      2 * ((α k univ).toReal + (β k univ).toReal + (Λ k).card) * (r / dist z c) ^ m := by
+  …
 
 /-- **Per-cell far-field bound** (Taylor expansion of `log|z - ζ|` at `c` plus moment
 cancellation): if the cell is carried by `D̄(c, r)` and `2r ≤ |z - c|`, then
@@ -791,6 +814,52 @@ private theorem IsBalancedCells.abs_cellPot_add_sum_le {Cd : ℝ≥0} {μ : Meas
       2 * (M * max (Real.log B) 0 + max E 0) := by
   …
 
+/-- Tail estimate: if the terms off a finite set `Near` all lie in a set on which the
+absolute values have tsum at most `C`, then so does the tail. -/
+private theorem nearField_tail_bound {f : ℕ → ℝ} {Near : Finset ℕ} {P : ℕ → Prop} {C : ℝ}
+    (hsumabs : Summable fun k ↦ |f k|) (hP : ∀ k, k ∉ Near → P k)
+    (htail : ∑' k, {k | P k}.indicator (fun k ↦ |f k|) k ≤ C) :
+    |∑' k, (if k ∈ Near then 0 else f k)| ≤ C := by
+  …
+
+open scoped Classical in
+/-- The atoms of the near cells that lie outside `D(z, Lρ(z))` contribute a bounded amount. -/
+private theorem nearField_rest_bound {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ} {c : ℕ → ℂ}
+    {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hC : IsBalancedCells μ δ A M E m c α β Λ)
+    {z : ℂ} {L B N' : ℝ} (hL : 0 < L) (hρ : 0 < massRadius μ z) (Near : Finset ℕ)
+    (hcardNear : (Near.card : ℝ) ≤ N')
+    (hnearB : ∀ k, k ∈ Near → ∀ ζ ∈ closedBall (c k) (max A 0 * massRadius μ (c k)),
+      ‖z - ζ‖ ≤ B * massRadius μ z) :
+    |∑ w ∈ (Near.biUnion Λ).filter (fun w ↦ w ∉ ball z (L * massRadius μ z)),
+        Real.log (‖z - w‖ / massRadius μ z)| ≤
+      N' * max M 0 * max |Real.log L| |Real.log B| := by
+  …
+
+/-- The diffuse parts plus atoms of the near cells, summed. -/
+private theorem nearField_near_bound {Cd : ℝ≥0} {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ}
+    {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hμ : IsDoublingMeasure μ Cd)
+    (hC : IsBalancedCells μ δ A M E m c α β Λ) (hm1 : 1 ≤ m) {z : ℂ} {B N' : ℝ}
+    (hz : z ∉ atomSet Λ) (Near : Finset ℕ) (hcardNear : (Near.card : ℝ) ≤ N')
+    (hnearB : ∀ k, k ∈ Near → ∀ ζ ∈ closedBall (c k) (max A 0 * massRadius μ (c k)),
+      ‖z - ζ‖ ≤ B * massRadius μ z) :
+    |∑ k ∈ Near, (cellPot α β Λ k z + ∑ w ∈ Λ k, Real.log (‖z - w‖ / massRadius μ z))| ≤
+      N' * (2 * (M * max (Real.log B) 0 + max E 0)) := by
+  …
+
+open scoped Classical in
+/-- The atoms in a ball are those of the near cells, when the other atoms are far away. -/
+private theorem atomSet_inter_ball_eq {Λ : ℕ → Finset ℂ} {Near : Finset ℕ} {z : ℂ} {r : ℝ}
+    (hfarw : ∀ k, k ∉ Near → ∀ w ∈ Λ k, r ≤ dist w z) :
+    atomSet Λ ∩ ball z r = ↑((Near.biUnion Λ).filter fun w ↦ w ∈ ball z r) := by
+  …
+
+/-- Points of the carrier disc of a near cell lie in `D̄(z, Bρ(z))`. -/
+private theorem nearField_mem_closedBall {μ : Measure ℂ} {z c ζ : ℂ} {A' L' : ℝ}
+    (hA' : 0 ≤ A') (hk : dist z c ≤ L' * massRadius μ z)
+    (hζ : ζ ∈ closedBall c (A' * massRadius μ c)) :
+    ‖z - ζ‖ ≤ (L' + A' * (1 + L')) * massRadius μ z := by
+  …
+
 /-- **Near field** (the paper's `I₂`, `S₂`; pp. 879, 881, 908): off the atoms,
 `U(z) = -Σ_{w ∈ atoms, |z - w| < Lρ(z)} log(|z - w|/ρ(z)) + O(1)`, with a bound depending only on
 `Cd, δ, m, A, M, E, L`.  In particular `|U| ≤ C` when there are no atoms. -/
@@ -878,6 +947,14 @@ theorem balancedCells_locallyIntegrable (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ)
         IsBalancedCells μ δ A M E m c α β Λ → LocallyIntegrable (cellSum α β Λ) := by
   …
 
+/-- A test function vanishing on the carrier disc of the `k`-th cell has zero cell term. -/
+private theorem balancedCells_term_zero {μ : Measure ℂ} {δ A M E : ℝ} {m : ℕ} {c : ℕ → ℂ}
+    {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ} (hC : IsBalancedCells μ δ A M E m c α β Λ)
+    {χ : ℂ → ℝ} {k : ℕ}
+    (hfarχ : ∀ ζ ∈ closedBall (c k) (max A 0 * massRadius μ (c k)), χ ζ = 0) :
+    ∫ ζ, χ ζ ∂(α k) - ∫ ζ, χ ζ ∂(β k) - ∑ w ∈ Λ k, χ w = 0 := by
+  …
+
 /-- **The distributional Laplacian** `ΔU = 2π Σ_k σ_k`:
 `∫ U Δχ = 2π Σ_k (∫ χ dα_k - ∫ χ dβ_k - Σ_{w ∈ Λ_k} χ(w))` for test functions `χ`. -/
 theorem balancedCells_laplacian (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
@@ -920,12 +997,54 @@ theorem exists_multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < 
           ∀ z, z ∉ atomSet Λ → Real.log ‖g z‖ = φ z - cellSum α β Λ z := by
   …
 
+/-- The atoms of a balanced-cell system are `R`-dense when the cells are dense. -/
+private theorem multiplier_of_balancedCells_dense {μ : Measure ℂ} {δ A M E D Kc : ℝ}
+    {m : ℕ} {c : ℕ → ℂ} {α β : ℕ → Measure ℂ} {Λ : ℕ → Finset ℂ}
+    (hC : IsBalancedCells μ δ A M E m c α β Λ)
+    (hdense : ∀ z, ∃ k, dist z (c k) ≤ D * massRadius μ (c k)) (hne : ∀ k, (Λ k).Nonempty)
+    (hKc : ∀ x y : ℂ, dist x y ≤ max D 0 * massRadius μ x → massRadius μ x ≤ Kc * massRadius μ y) :
+    ∀ z, ∃ w ∈ atomSet Λ, dist z w ≤ (max D 0 + max A 0) * Kc * massRadius μ z := by
+  …
+
+/-- The nearest atom `ws` (inside a ball containing an atom) among a locally finite set. -/
+private theorem exists_nearest_of_finite {Z : Set ℂ} {z : ℂ} {r : ℝ}
+    (hfin : (closedBall z r ∩ Z).Finite) (hex : ∃ w ∈ Z, dist z w ≤ r) :
+    ∃ ws ∈ Z, dist z ws ≤ r ∧ ∀ y ∈ Z, dist z ws ≤ dist z y := by
+  …
+
+/-- Lower bound for `log (|z - w| / ρ(z))` at the other atoms near `z`, from separation. -/
+private theorem multiplier_of_balancedCells_low {{Cd : ℝ≥0}} {{μ : Measure ℂ}}
+    (hμ : IsDoublingMeasure μ Cd) {{c₁ : ℝ}} (hc₁ : 0 < c₁) {{Z : Set ℂ}}
+    (hsep : IsRhoSeparatedWith μ c₁ Z) {{z ws w : ℂ}} (hwZ : w ∈ Z) (hwsZ : ws ∈ Z) (hwne : w ≠ ws)
+    (hmin : ∀ y ∈ Z, dist z ws ≤ dist z y) (hd0 : 0 < dist z ws) :
+    -|Real.log (min (c₁ / 2) 1 / 2)| ≤ Real.log (‖z - w‖ / massRadius μ z) := by
+  …
+
+/-- Upper bound for a finite sum of which one term is singled out. -/
+private theorem sum_le_of_erase {ι : Type*} [DecidableEq ι] {Tf : Finset ι} {ws : ι}
+    (hws : ws ∈ Tf) (f : ι → ℝ) {N U : ℝ} (hcard : ((Tf.erase ws).card : ℝ) ≤ N)
+    (hup : ∀ w ∈ Tf.erase ws, f w ≤ U) (hU : 0 ≤ U) : ∑ w ∈ Tf, f w ≤ f ws + N * U := by
+  …
+
+/-- Lower bound for a finite sum of which one term is singled out. -/
+private theorem le_sum_of_erase {ι : Type*} [DecidableEq ι] {Tf : Finset ι} {ws : ι}
+    (hws : ws ∈ Tf) (f : ι → ℝ) {N V : ℝ} (hcard : ((Tf.erase ws).card : ℝ) ≤ N)
+    (hlow : ∀ w ∈ Tf.erase ws, -V ≤ f w) (hV : 0 ≤ V) : f ws - N * V ≤ ∑ w ∈ Tf, f w := by
+  …
+
+/-- Exponentiating two-sided logarithmic bounds. -/
+private theorem exp_two_sided {y φ q X : ℝ} (hgpos : 0 < y) (hq : 0 < q)
+    (hupper : Real.log y ≤ φ + Real.log q + X) (hlower : φ + Real.log q - X ≤ Real.log y) :
+    (Real.exp X)⁻¹ * (Real.exp φ * q) ≤ y ∧ y ≤ Real.exp X * (Real.exp φ * q) := by
+  …
+
 /-- **The multiplier with its two-sided bound** (the last step of Theorems 17 and 41, pp. 881,
 908): if moreover the centres are `D`-dense (every `z` is within `D ρ(c_k)` of some `c_k`), every
 cell has at least one atom and the atoms are `c₁`-separated, then the multiplier `g` vanishes
 exactly on the atoms, the atoms are `R`-dense, and
 `C⁻¹ e^{φ(z)} d(z, atoms)/ρ(z) ≤ |g(z)| ≤ C e^{φ(z)} d(z, atoms)/ρ(z)` for all `z`.  The threshold
-`m₀` depends only on `Cd` and the separation `δ` of the centres; `C, R` on `Cd, δ, m, A, M, E, c₁, D`.
+`m₀` depends only on `Cd` and the separation `δ` of the centres; `C, R` on
+`Cd, δ, m, A, M, E, c₁, D`.
 (Without the density hypothesis the bound fails: far from all cells `φ` may be harmonic.) -/
 theorem multiplier_of_balancedCells (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ (A M E c₁ D : ℝ), 0 < c₁ → ∃ C R : ℝ, 0 < C ∧
@@ -962,6 +1081,11 @@ end MMO
 ### 6.2 `MarcoMassanedaOrtega/Discretization.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.CellPotentials
 import OrtegaCerdaMultipliers.Quadrature
 import MarcoMassanedaOrtega.Discretization.OneCell
@@ -992,6 +1116,64 @@ noncomputable section
 
 namespace MMO
 
+/-- Norm bound for the base points of one cell: after removing the `e` extra points `E`
+(of norm `≤ 1`), the prescribed power sums divided by `k` are bounded as in
+`OC.exists_multiset_psum`. -/
+private lemma unit_base_norm {m m' k e N : ℕ} {K' ρ₀ : ℝ} (hK'0 : 0 ≤ K') (hρ₀ : ρ₀ = 2 * K' + 1)
+    (hm'1 : 1 ≤ m') (hk : m' ≤ k) (he : e < m') (hNk : m' * k + e = N) (q : ℕ → ℂ)
+    (hq : ∀ t, 1 ≤ t → t < m → ‖q t‖ ≤ K' * N) (E : Finset ℂ) (hEcard : E.card = e)
+    (hEnorm : ∀ x ∈ E, ‖x‖ ≤ 1) (j : ℕ) :
+    ‖(if 1 ≤ j ∧ j < m then (q j - ∑ x ∈ E, x ^ j) / k else 0 : ℂ)‖ ≤ m' * ρ₀ ^ j := by
+  …
+
+/-- Turn the multiset of `OC.exists_multiset_psum` into a family indexed by `Fin m'`. -/
+private lemma unit_fin_family {m m' : ℕ} (hmm' : m ≤ m') (p : ℕ → ℂ) {ρ₀ : ℝ} (hρ₀ : 0 ≤ ρ₀)
+    (hpb : ∀ j, ‖p j‖ ≤ m' * ρ₀ ^ j) :
+    ∃ w : Fin m' → ℂ, (∀ i, ‖w i‖ ≤ 2 * m' * ρ₀) ∧
+      ∀ t, 1 ≤ t → t < m → ∑ i, w i ^ t = p t := by
+  …
+
+/-- The sum over a circle of `k` equally spaced points (a sub-lattice of the `k S`-th roots of
+unity, shifted by `s`) of the `t`-th powers, `t < k`, is `k` times the `t`-th power of the
+centre. -/
+private lemma unit_circle_psum {k S s : ℕ} (hk0 : 0 < k) (hS : 0 < S) (w τ : ℂ) {t : ℕ}
+    (ht : t < k) :
+    ∑ l : Fin k, (w + τ * rootPt (k * S) (s + S * (l : ℕ))) ^ t = k * w ^ t := by
+  …
+
+/-- Points on different concentric circles (radii `2 + 3 D (i + 1)` around centres of norm
+`≤ D`) are `D`-separated. -/
+private lemma unit_circle_sep_of_ne {M k : ℕ} {D : ℝ} (hD : 0 < D) (w : Fin M → ℂ)
+    (hw : ∀ i, ‖w i‖ ≤ D) (Q : Fin M × Fin k → ℂ)
+    (hQw : ∀ il, ‖Q il - w il.1‖ = 2 + 3 * D * ((il.1 : ℕ) + 1)) {il il' : Fin M × Fin k}
+    (hi : il.1 ≠ il'.1) : D ≤ dist (Q il) (Q il') := by
+  …
+
+/-- Concentric circles around the points `w i`: for each `i` a set of `k` equally spaced points on
+the circle of radius `2 + 3 D (i + 1)` around `w i`, rotated so as to avoid the finite set `F`;
+the union of all circles is `c₀`-separated, far from the origin, and has the power sums
+`k Σ w i ^ t` for `t < k`. -/
+private lemma unit_circles {M k S₂ : ℕ} {D c₀ : ℝ} (hD2 : 2 ≤ D) (hk0 : 0 < k) (hS₂ : 0 < S₂)
+    (hc₀0 : 0 < c₀) (hc₀1 : c₀ ≤ 1) (hc₀ : c₀ ≤ 4 / ((k * S₂ : ℕ) : ℝ)) (w : Fin M → ℂ)
+    (hw : ∀ i, ‖w i‖ ≤ D) (F : Finset ℂ) (hF : F.card < S₂) :
+    ∃ Zc : Finset ℂ, Zc.card = M * k ∧
+      (∀ x ∈ Zc, 2 + 2 * D ≤ ‖x‖ ∧ ‖x‖ ≤ 2 + 3 * D * M + D) ∧
+      (∀ t, 1 ≤ t → t < k → ∑ x ∈ Zc, x ^ t = k * ∑ i, w i ^ t) ∧
+      (∀ x ∈ Zc, ∀ x' ∈ Zc, x ≠ x' → c₀ ≤ dist x x') ∧
+      ∀ x ∈ Zc, ∀ f ∈ F, c₀ ≤ dist x f := by
+  …
+
+/-- Gluing the extra points `E` (inside the unit disc) with the far circles `Zc`. -/
+private lemma unit_union {E Zc F : Finset ℂ} {B c₀ : ℝ} (hc₀ : c₀ ≤ 1)
+    (hEn : ∀ x ∈ E, ‖x‖ ≤ 1) (hEsep : ∀ x ∈ E, ∀ x' ∈ E, x ≠ x' → c₀ ≤ dist x x')
+    (hEF : ∀ x ∈ E, ∀ f ∈ F, c₀ ≤ dist x f) (hZn : ∀ x ∈ Zc, 2 ≤ ‖x‖ ∧ ‖x‖ ≤ B)
+    (hB1 : 1 ≤ B) (hZsep : ∀ x ∈ Zc, ∀ x' ∈ Zc, x ≠ x' → c₀ ≤ dist x x')
+    (hZF : ∀ x ∈ Zc, ∀ f ∈ F, c₀ ≤ dist x f) :
+    Disjoint E Zc ∧ (∀ x ∈ E ∪ Zc, ‖x‖ ≤ B) ∧
+      (∀ x ∈ E ∪ Zc, ∀ x' ∈ E ∪ Zc, x ≠ x' → c₀ ≤ dist x x') ∧
+      ∀ x ∈ E ∪ Zc, ∀ f ∈ F, c₀ ≤ dist x f := by
+  …
+
 /-- The one-cell construction at the unit scale (`c = 0`, `r = 1`). -/
 private theorem exists_separated_psum_unit (m : ℕ) :
     ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ K : ℝ, ∃ B : ℝ, 1 ≤ B ∧ ∀ P N₁ : ℕ, ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ 1 ∧
@@ -1019,6 +1201,90 @@ theorem exists_separated_psum (m : ℕ) :
           (∀ t, 1 ≤ t → t < m → ∑ w ∈ Z, (w - c) ^ t = q t) ∧
           (∀ w ∈ Z, ∀ w' ∈ Z, w ≠ w' → c₀ * r ≤ dist w w') ∧
           ∀ w ∈ Z, ∀ f ∈ F, c₀ * r ≤ dist w f := by
+  …
+
+/-- Moment bound for the centred data of one cell of `lemma15`. -/
+private lemma lemma15_qk_bound {α : Measure ℂ} [IsFiniteMeasure α] {c : ℂ} {r A' K' : ℝ}
+    {Λ' : Finset ℂ} {N m t : ℕ} (hA'0 : 0 ≤ A') (hr : 0 < r)
+    (hsupp' : α (closedBall c (A' * r))ᶜ = 0) (hreal : α.real univ = N + Λ'.card)
+    (hΛA' : ∀ w ∈ Λ', dist w c ≤ A' * r) (hΛK : (Λ'.card : ℝ) ≤ K' * N) (ht : t < m) :
+    ‖∫ ζ, (ζ - c) ^ t ∂α - ∑ w ∈ Λ', (w - c) ^ t‖ ≤ (1 + 2 * K') * max 1 A' ^ m * N * r ^ t := by
+  …
+
+/-- Fallback of the one-cell oracle when the forbidden set is too large: any `N` points in the
+disc. -/
+private lemma lemma15_fallback {c : ℂ} {r B : ℝ} {N : ℕ} (hr : 0 < r) (hB1 : 1 ≤ B) (hN : 0 < N) :
+    ∃ Zk : Finset ℂ, Zk.card = N ∧ ∀ w ∈ Zk, dist w c ≤ B * r := by
+  …
+
+/-- Recursive construction: if `G k Z` only depends on `Z j` for `j < k`, there is a fixed point
+`Z k = G k Z`. -/
+private lemma lemma15_recursion (G : ℕ → (ℕ → Finset ℂ) → Finset ℂ)
+    (hG : ∀ k Z Z', (∀ j < k, Z j = Z' j) → G k Z = G k Z') :
+    ∃ Z : ℕ → Finset ℂ, ∀ k, Z k = G k Z := by
+  …
+
+/-- The number of earlier cells whose points come within `(B + 1) ρ` of the centre `c k`. -/
+private lemma lemma15_centre_count {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {δ B Kc Cc sc : ℝ} (hKc1 : 1 ≤ Kc) (hB1 : 1 ≤ B)
+    (hKc : ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ c ζ : ℂ,
+      dist c ζ ≤ B * massRadius μ c → massRadius μ c ≤ Kc * massRadius μ ζ)
+    (hcount : ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ,
+      IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r → ∀ S : Finset ℂ,
+        (S : Set ℂ) ⊆ Λ ∩ closedBall z (r * massRadius μ z) → (S.card : ℝ) ≤ Cc * r ^ sc)
+    {c : ℕ → ℂ} (hinj : Function.Injective c)
+    (hsep : ∀ k l, k ≠ l → δ * max (massRadius μ (c k)) (massRadius μ (c l)) ≤ dist (c k) (c l))
+    {Z : ℕ → Finset ℂ} (hZB : ∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B * massRadius μ (c k)) (k : ℕ) :
+    (((Finset.range k).filter fun j ↦
+      ∃ w ∈ Z j, dist w (c k) ≤ (B + 1) * massRadius μ (c k)).card : ℝ) ≤
+        Cc * (B * (Kc * (B + 2)) + B + 1) ^ sc := by
+  …
+
+/-- The greedy construction of `lemma15`: the cells are processed one after the other, each time
+avoiding `Γ` and the points already placed near the cell. -/
+private lemma lemma15_construct {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {δ B c₀' Kc Cc sc : ℝ} {N₁ m Q PΓ : ℕ} (hδ : 0 < δ) (hB1 : 1 ≤ B) (hKc1 : 1 ≤ Kc)
+    (hKc : ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ c ζ : ℂ,
+      dist c ζ ≤ B * massRadius μ c → massRadius μ c ≤ Kc * massRadius μ ζ)
+    (hcount : ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ Λ : Set ℂ,
+      IsRhoSeparatedWith μ δ Λ → ∀ (z : ℂ) (r : ℝ), 1 ≤ r → ∀ S : Finset ℂ,
+        (S : Set ℂ) ⊆ Λ ∩ closedBall z (r * massRadius μ z) → (S.card : ℝ) ≤ Cc * r ^ sc)
+    (hQ : Cc * (B * (Kc * (B + 2)) + B + 1) ^ sc ≤ Q) (hPΓ : Cc * (B + 1) ^ sc ≤ PΓ)
+    {c : ℕ → ℂ} {Γ : Set ℂ} {N : ℕ → ℕ} {q : ℕ → ℕ → ℂ}
+    (hsep : ∀ k l, k ≠ l → δ * max (massRadius μ (c k)) (massRadius μ (c l)) ≤ dist (c k) (c l))
+    (hΓ : IsRhoSeparatedWith μ δ Γ) (hN : ∀ k, N k ≤ N₁)
+    (hex : ∀ (k : ℕ) (F : Finset ℂ), ∃ Zk : Finset ℂ, Zk.card = N k ∧
+      (∀ w ∈ Zk, dist w (c k) ≤ B * massRadius μ (c k)) ∧ (F.card ≤ Q * N₁ + PΓ →
+        (∀ t, 1 ≤ t → t < m → ∑ w ∈ Zk, (w - c k) ^ t = q k t) ∧
+        (∀ w ∈ Zk, ∀ w' ∈ Zk, w ≠ w' → c₀' * massRadius μ (c k) ≤ dist w w') ∧
+        ∀ w ∈ Zk, ∀ f ∈ F, c₀' * massRadius μ (c k) ≤ dist w f)) :
+    ∃ Z : ℕ → Finset ℂ, (∀ k, (Z k).card = N k) ∧
+      (∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B * massRadius μ (c k)) ∧
+      (∀ k t, 1 ≤ t → t < m → ∑ w ∈ Z k, (w - c k) ^ t = q k t) ∧
+      (∀ k, ∀ w ∈ Z k, ∀ w' ∈ Z k, w ≠ w' → c₀' * massRadius μ (c k) ≤ dist w w') ∧
+      ∀ k, ∀ w ∈ Z k, ∀ w', dist w' (c k) ≤ (B + 1) * massRadius μ (c k) →
+        (w' ∈ Γ ∨ ∃ j < k, w' ∈ Z j) → c₀' * massRadius μ (c k) ≤ dist w w' := by
+  …
+
+/-- Comparison of the scales: a point `w` of a cell, at distance `≥ c₀' ρ(x)` from `w'`, satisfies
+the `c₀`-separation in the metric `ρ`. -/
+private lemma lemma15_conv {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {B c₀' c₀ : ℝ} (hB1 : 1 ≤ B) (hc₀'0 : 0 < c₀') (hc : c₀ ≤ c₀' / (1 + B + c₀'))
+    {x w w' : ℂ} (h3 : dist w x ≤ B * massRadius μ x) (hd : c₀' * massRadius μ x ≤ dist w w') :
+    c₀ * max (massRadius μ w) (massRadius μ w') ≤ dist w w' := by
+  …
+
+/-- The cells `Z k` are pairwise disjoint, disjoint from `Γ`, and `Γ ∪ ⋃ Z k` is `c₀`-separated. -/
+private lemma lemma15_assemble {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd)
+    {δ B c₀' c₀ : ℝ} (hB1 : 1 ≤ B) (hc₀'0 : 0 < c₀') (hc₀'1 : c₀' ≤ 1) (hcδ : c₀ ≤ δ)
+    (hc : c₀ ≤ c₀' / (1 + B + c₀')) {c : ℕ → ℂ} {Γ : Set ℂ} {Z : ℕ → Finset ℂ}
+    (hΓ : IsRhoSeparatedWith μ δ Γ)
+    (hZB : ∀ k, ∀ w ∈ Z k, dist w (c k) ≤ B * massRadius μ (c k))
+    (hsepZ : ∀ k, ∀ w ∈ Z k, ∀ w' ∈ Z k, w ≠ w' → c₀' * massRadius μ (c k) ≤ dist w w')
+    (havoid : ∀ k, ∀ w ∈ Z k, ∀ w', dist w' (c k) ≤ (B + 1) * massRadius μ (c k) →
+      (w' ∈ Γ ∨ ∃ j < k, w' ∈ Z j) → c₀' * massRadius μ (c k) ≤ dist w w') :
+    Pairwise (Function.onFun Disjoint Z) ∧ (∀ k, Disjoint (Z k : Set ℂ) Γ) ∧
+      IsRhoSeparatedWith μ c₀ (Γ ∪ ⋃ k, (Z k : Set ℂ)) := by
   …
 
 /-- **Lemma 15** (p. 876), signed and avoiding form.  Fix `m`.  There is `N₀ = N₀(m)`; given the

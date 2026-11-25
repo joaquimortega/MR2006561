@@ -462,39 +462,24 @@ to `ℝ≥0∞` in the norm bound). (⇒) Let `‖v‖_{ℓ^p_φ(Λ)} < ∞`; `v
   `0`); only the continuity and the uniform bound of the approximating densities are required, the
   limit density inherits them.
 
-## 6. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Translations.lean`, proofs omitted)
+## 6. Lean statements (verbatim copies of the scaffold files)
+
+### 6.1 `MarcoMassanedaOrtega/TranslationsPullback.lean`
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 import MarcoMassanedaOrtega.Bridge
 
 /-!
-# M11 — Scaled translations and invariance (paper, §3.4, pp. 886–888)
+# M11, part 1 — Scaled translations and the regular class
 
-See `blueprint/M11_Translations.md`.
-
-* `tau x s z = x + s z` is the scaled translation, for an **arbitrary** scale `s > 0` (the paper
-  only uses `s = ρ_φ(x)`); `pullback μ x s = (τ_{x,s}⁻¹)_* μ` is the Laplacian of `φ ∘ τ_{x,s}`,
-  and `pullbackDensity w x s = s² w ∘ τ_{x,s}` its density.  Identity (11) holds for every `s`:
-  `ρ_{μ_{x,s}}(z) = ρ_μ(τ_{x,s} z)/s` (`massRadius_pullback`).
-* `kappa q`, `potK q` are the kernel `κ` and the operator `K` of p. 886, with the sign of the
-  Taylor polynomial corrected (NOTEBOOK, B7); `translatedWeight q w x s = K[w_{x,s}] - K[w_{x,s}](0)`
-  is the paper's `φ_x` (for `s = ρ(x)`).
-* Lemma 22 and Lemma 23 are stated for any weight `ψ` and any entire `H` with
-  `Re H = φ ∘ τ_{x,s} - ψ`.  This covers both `φ_x` and `(1 + ε) φ_x` (with `(1 + ε) H`): §4
-  (Lemma 29, Theorem 36(b)) must translate `(1 + ε) φ` with the scale `ρ_φ(x)` of `φ`, not with
-  `ρ_{(1+ε)φ}(x)` (NOTEBOOK).
-
-## Implementation notes
-
-* `lemma22b` assumes `Measurable H` (approved change of the frozen statement, NOTEBOOK I-02: without it
-  the statement is false for `p < ∞`, since `eLpNorm` of a non-measurable function is `∞`; take
-  `H = iπ 1_N` with `N` non-measurable).  The paper's `H` is entire.
-* `continuous_potK`: smooth cut-off `χ` (`ContDiffBump`); the near-field logarithmic part is a
-  convolution of `χ f` with `log |·|` (`HasCompactSupport.continuous_convolution_left`), the rest is
-  handled by dominated convergence (`kappaReg` is the part of the kernel regular on the diagonal).
-* `exists_isRegularWeight_const_mul`: no chaining along segments is needed (for
-  `ρ(z) < |z - ζ| ≤ Bρ(z)` the trivial bound `|w(z) - w(ζ)| ≤ w(z) + w(ζ) ≲ ρ(z)⁻²` suffices).
+Split off from `MarcoMassanedaOrtega/Translations.lean` to keep files short; see the docstring
+there.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -707,6 +692,59 @@ theorem exists_density_growth (Cd : ℝ≥0) :
         ∀ z, w z ≤ B * (1 + ‖z‖) ^ a := by
   …
 
+end MMO
+```
+
+### 6.2 `MarcoMassanedaOrtega/Translations.lean`
+
+```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+import MarcoMassanedaOrtega.Integrals
+import MarcoMassanedaOrtega.Bridge
+import MarcoMassanedaOrtega.TranslationsPullback
+
+/-!
+# M11 — Scaled translations and invariance (paper, §3.4, pp. 886–888)
+
+See `blueprint/M11_Translations.md`.
+
+* `tau x s z = x + s z` is the scaled translation, for an **arbitrary** scale `s > 0` (the paper
+  only uses `s = ρ_φ(x)`); `pullback μ x s = (τ_{x,s}⁻¹)_* μ` is the Laplacian of `φ ∘ τ_{x,s}`,
+  and `pullbackDensity w x s = s² w ∘ τ_{x,s}` its density.  Identity (11) holds for every `s`:
+  `ρ_{μ_{x,s}}(z) = ρ_μ(τ_{x,s} z)/s` (`massRadius_pullback`).
+* `kappa q`, `potK q` are the kernel `κ` and the operator `K` of p. 886, with the sign of the
+  Taylor polynomial corrected (NOTEBOOK, B7);
+      `translatedWeight q w x s = K[w_{x,s}] - K[w_{x,s}](0)`
+  is the paper's `φ_x` (for `s = ρ(x)`).
+* Lemma 22 and Lemma 23 are stated for any weight `ψ` and any entire `H` with
+  `Re H = φ ∘ τ_{x,s} - ψ`.  This covers both `φ_x` and `(1 + ε) φ_x` (with `(1 + ε) H`): §4
+  (Lemma 29, Theorem 36(b)) must translate `(1 + ε) φ` with the scale `ρ_φ(x)` of `φ`, not with
+  `ρ_{(1+ε)φ}(x)` (NOTEBOOK).
+
+## Implementation notes
+
+* `lemma22b` assumes `Measurable H` (approved change of the frozen statement, NOTEBOOK I-02: without
+  it
+  the statement is false for `p < ∞`, since `eLpNorm` of a non-measurable function is `∞`; take
+  `H = iπ 1_N` with `N` non-measurable).  The paper's `H` is entire.
+* `continuous_potK`: smooth cut-off `χ` (`ContDiffBump`); the near-field logarithmic part is a
+  convolution of `χ f` with `log |·|` (`HasCompactSupport.continuous_convolution_left`), the rest is
+  handled by dominated convergence (`kappaReg` is the part of the kernel regular on the diagonal).
+* `exists_isRegularWeight_const_mul`: no chaining along segments is needed (for
+  `ρ(z) < |z - ζ| ≤ Bρ(z)` the trivial bound `|w(z) - w(ζ)| ≤ w(z) + w(ζ) ≲ ρ(z)⁻²` suffices).
+-/
+
+open MeasureTheory Metric Set Complex Filter Topology
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace MMO
+
 /-! ## The kernel `κ` and the operator `K` (p. 886) -/
 
 /-- The kernel `κ_q` of p. 886, with the sign of the Taylor polynomial corrected (NOTEBOOK, B7):
@@ -740,10 +778,11 @@ theorem norm_logTaylor_le (n : ℕ) (w : ℂ) : ‖logTaylor n w‖ ≤ n * (1 +
 theorem measurable_kappa (q : ℕ) : Measurable fun p : ℂ × ℂ ↦ kappa q p.1 p.2 := by
   …
 
-theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) :=
-  (measurable_kappa q).comp (measurable_const.prodMk measurable_id)
+theorem measurable_kappa_left (q : ℕ) (z : ℂ) : Measurable (kappa q z) := by
+  …
 
-/-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`. -/
+/-- Far field: `|κ_q(z, ζ)| ≤ (2R₀)^{q+1} (1 + |ζ|)^{-(q+1)}` for `|z| ≤ R₀`, `|ζ| ≥ max(1, 2R₀)`.
+-/
 theorem abs_kappa_le_far (q : ℕ) {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z ζ : ℂ} (hz : ‖z‖ ≤ R₀)
     (hζ1 : 1 ≤ ‖ζ‖) (hζ2 : 2 * R₀ ≤ ‖ζ‖) :
     |kappa q z ζ| ≤ (2 * R₀) ^ (q + 1) * (1 + ‖ζ‖) ^ (-((q : ℝ) + 1)) := by
@@ -815,6 +854,21 @@ theorem continuousAt_kappa_far (q : ℕ) {z₀ ζ : ℂ} (hζ1 : 1 ≤ ‖ζ‖)
     ContinuousAt (fun z ↦ kappa q z ζ) z₀ := by
   …
 
+/-- A smooth cut-off equal to `1` on `D̄(0, R)` and supported in `D(0, 2R)`, `0 ≤ χ ≤ 1`. -/
+private theorem exists_cutoff_two_mul {R : ℝ} (hR : 0 < R) :
+    ∃ χ : ℂ → ℝ, Continuous χ ∧ (∀ ζ, ‖ζ‖ ≤ R → χ ζ = 1) ∧ (∀ ζ, 0 ≤ χ ζ) ∧
+      (∀ ζ, χ ζ ≤ 1) ∧ HasCompactSupport χ ∧ ∀ ζ, ¬ ‖ζ‖ ≤ 2 * R → χ ζ = 0 := by
+  …
+
+/-- Bound for the far part of the kernel integral in `continuous_potK`. -/
+private theorem abs_kappa_cut_le {q : ℕ} {f : ℂ → ℝ} {a B R₀ R : ℝ} {χ : ℂ → ℝ}
+    (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hR₀ : 0 ≤ R₀) (hR1 : 1 ≤ R) (hR2 : 2 * R₀ ≤ R)
+    (hχ1 : ∀ ζ, ‖ζ‖ ≤ R → χ ζ = 1) (hχ0 : ∀ ζ, 0 ≤ χ ζ) (hχle : ∀ ζ, χ ζ ≤ 1) {z : ℂ}
+    (hz : ‖z‖ ≤ R₀) (ζ : ℂ) :
+    |kappa q z ζ * ((1 - χ ζ) * f ζ)| ≤
+      (2 * R₀) ^ (q + 1) * B * (1 + ‖ζ‖) ^ (a - ((q : ℝ) + 1)) := by
+  …
+
 theorem continuous_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : Continuous f)
     (hfB : ∀ ζ, |f ζ| ≤ B * (1 + ‖ζ‖) ^ a) (hq : a + 1 < q) : Continuous (potK q f) := by
   …
@@ -845,6 +899,11 @@ theorem isSubharmonicWeight_potK {q : ℕ} {f : ℂ → ℝ} {a B : ℝ} (hf : C
 
 theorem potK_const_mul (q : ℕ) (c : ℝ) (f : ℂ → ℝ) :
     potK q (fun ζ ↦ c * f ζ) = fun z ↦ c * potK q f z := by
+  …
+
+/-- The tail integrals of an integrable function over `ℂ ∖ D̄(0, N)` tend to `0`. -/
+private theorem exists_closedBall_tail_lt {G : ℂ → ℝ} (hGi : Integrable G) (ε' : ℝ)
+    (hε' : 0 < ε') : ∃ N : ℕ, ∫ ζ in (closedBall (0 : ℂ) N)ᶜ, G ζ < ε' := by
   …
 
 /-- **Continuity of `K`** (used in Lemma 24, M12): locally uniform convergence of the densities,

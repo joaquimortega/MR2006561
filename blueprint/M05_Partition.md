@@ -316,6 +316,11 @@ Notation: `b` a box, `W := b.width = x₂ − x₁`, `H := b.height = y₂ − y
 ## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Partition.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Corona
 import OrtegaCerdaMultipliers.Partition.Rectangles
 import MarcoMassanedaOrtega.Partition.Fine
@@ -357,9 +362,13 @@ namespace MMO
 /-- An axis-parallel rectangle, given by its sides; its set is the half-open
 `[x₁, x₂) × [y₁, y₂)`. -/
 structure Box where
+  /-- The left side. -/
   x₁ : ℝ
+  /-- The right side. -/
   x₂ : ℝ
+  /-- The bottom side. -/
   y₁ : ℝ
+  /-- The top side. -/
   y₂ : ℝ
 
 namespace Box
@@ -439,8 +448,17 @@ theorem theorem8 (Cd : ℝ≥0) :
 `s⁻¹ μ`.  The constants depend only on `Cd`; the scale is `ρ_{s⁻¹μ}`. -/
 theorem remark3 (Cd : ℝ≥0) :
     ∃ L a A : ℝ, 1 ≤ L ∧ 0 < a ∧ 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd →
-      ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R := by
-  …
+      ∀ s : ℝ, 0 < s → ∃ R : ℕ → Box, IsQuasiSquarePartition μ (ENNReal.ofReal s⁻¹ • μ) s L a A R :=
+          by
+  obtain ⟨L, a, A, hL, ha, hA, h8⟩ := theorem8 Cd
+  refine ⟨L, a, A, hL, ha, hA, fun μ hμ s hs ↦ ?_⟩
+  have hc0 : ENNReal.ofReal s⁻¹ ≠ 0 := (ENNReal.ofReal_pos.2 (inv_pos.2 hs)).ne'
+  obtain ⟨R, hR⟩ := h8 _ (hμ.smul hc0 ENNReal.ofReal_ne_top)
+  refine ⟨R, ⟨hR.ratio, hR.pairwise_disjoint, hR.iUnion_eq, fun k ↦ ?_, hR.ball_subset,
+    hR.subset_closedBall⟩⟩
+  have h1 := hR.measure_eq k
+  rw [smul_apply, smul_eq_mul, ENNReal.ofReal_one, mul_comm] at h1
+  rw [ENNReal.eq_inv_of_mul_eq_one_left h1, ENNReal.ofReal_inv_of_pos hs, inv_inv]
 
 /-- **Remark 3** at the scale `ρ_μ`: the constants depend on `Cd` and `s`. -/
 theorem remark3' (Cd : ℝ≥0) (s : ℝ) (hs : 0 < s) :

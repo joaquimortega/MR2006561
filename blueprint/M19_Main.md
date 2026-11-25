@@ -231,6 +231,11 @@ from a `(1±ε)` perturbation; sampling — from Theorem 36 (`Λ' ∈ Samp F²_{
 ## 5. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Main.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Local
 import MarcoMassanedaOrtega.Transfer
 import MarcoMassanedaOrtega.Regularization

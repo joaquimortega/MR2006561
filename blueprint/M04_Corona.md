@@ -374,6 +374,11 @@ and `h/R = t/r` (`mul_div_mul_right`, `ρ ≠ 0`). Since `ball z (R+h) ⊆ ball 
 ## 4. Lean statements (verbatim copy of `MarcoMassanedaOrtega/Corona.lean`, proofs omitted)
 
 ```lean
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
 import MarcoMassanedaOrtega.Integrals
 
 /-!
@@ -647,6 +652,18 @@ theorem interval_decay (K : ℝ≥0) :
       (∀ x r : ℝ, 0 ≤ x → 0 < r → ν (ball x (2 * r)) ≤ K * ν (ball x r)) →
       ∀ R h : ℝ, 0 < R → 0 < h → h ≤ R →
         ν (ball R h) ≤ ENNReal.ofReal (A * (h / R) ^ γ) * ν (Ioo 0 R) := by
+  …
+
+/-- Gauge-projected balls have finite measure. -/
+private theorem annular_decay_gauge_proj_lt_top {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {N : ℂ → ℝ} {c : ℝ} (hN : IsComparableGauge N c) (z : ℂ)
+    (x t : ℝ) : gaugeProj μ N z (ball x t) < ∞ := by
+  …
+
+/-- Both gauge annuli of width `h` lie in `{|N(ζ - z) - R| < 2h}`. -/
+private theorem annular_decay_gauge_subset (N : ℂ → ℝ) (z : ℂ) (R : ℝ) {h : ℝ} (hh : 0 < h) :
+    gaugeBall N z (R + h) \ gaugeBall N z R ⊆ {ζ | |N (ζ - z) - R| < 2 * h} ∧
+      gaugeBall N z R \ gaugeBall N z (R - h) ⊆ {ζ | |N (ζ - z) - R| < 2 * h} := by
   …
 
 /-- **Annular decay for gauge balls** (quantitative Lemma 11 / Remark 4): for `0 ≤ h ≤ R`, the
