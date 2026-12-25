@@ -666,7 +666,7 @@ theorem IsRhoSeparatedWith.tsum_setLIntegral_le {μ : Measure ℂ} {Cd : ℝ≥0
   have := (hS.countable hμ hδ).to_subtype
   rw [← lintegral_iUnion (s := fun a : S ↦ rhoBall μ a (δ / 2)) (fun _ ↦ measurableSet_ball)
     (hS.pairwiseDisjoint.subtype _ _)]
-  exact lintegral_mono_set (iUnion_subset fun a ↦ hST a a.2)
+  exact lintegral_mono_set (iUnion_subset fun a ↦ hST a a.property)
 
 /-- **Averaging over disjoint discs**: if `μ(D^{δ/2}(a)) ≥ c > 0` and `F(a) ≤ K g(ζ)` on
 `D^{δ/2}(a) ⊆ T` for every `a ∈ S`, then `∑_{a ∈ S} F(a) ≤ (K/c) ∫_T g dμ`. -/
@@ -681,10 +681,10 @@ theorem IsRhoSeparatedWith.tsum_le {μ : Measure ℂ} {Cd : ℝ≥0} {δ c K : �
     intro a
     calc ENNReal.ofReal c * F a ≤ μ (rhoBall μ a (δ / 2)) * F a := by
           gcongr
-          exact hμc a a.2
+          exact hμc a a.property
       _ = ∫⁻ _ in rhoBall μ a (δ / 2), F a ∂μ := by rw [setLIntegral_const, mul_comm]
       _ ≤ ∫⁻ ζ in rhoBall μ a (δ / 2), ENNReal.ofReal K * g ζ ∂μ :=
-          setLIntegral_mono' measurableSet_ball fun ζ hζ ↦ hFg a a.2 ζ hζ
+          setLIntegral_mono' measurableSet_ball fun ζ hζ ↦ hFg a a.property ζ hζ
       _ = ENNReal.ofReal K * ∫⁻ ζ in rhoBall μ a (δ / 2), g ζ ∂μ :=
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
   have h2 : ENNReal.ofReal c * ∑' a : S, F a ≤ ENNReal.ofReal K * ∫⁻ ζ in T, g ζ ∂μ := by

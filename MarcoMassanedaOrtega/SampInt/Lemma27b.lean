@@ -44,8 +44,8 @@ theorem tsum_comp_le_of_mem_rhoBall {μ : Measure ℂ} {Λ Λ' : Set ℂ} {r : �
   calc ∑' a : Λ, G (b a)
       ≤ ∑' a : Λ, ∑' c : Λ', (if (a : ℂ) ∈ rhoBall μ c r then G c else 0) := by
         refine tsum_le_tsum fun a ↦ ?_
-        refine le_trans ?_ (le_tsum _ ⟨b a, (hb a a.2).1⟩)
-        simp [(hb a a.2).2]
+        refine le_trans ?_ (le_tsum _ ⟨b a, (hb a a.property).1⟩)
+        simp [(hb a a.property).2]
     _ = ∑' c : Λ', ∑' a : Λ, (if (a : ℂ) ∈ rhoBall μ c r then G c else 0) := tsum_comm
     _ = ∑' c : Λ', (Λ ∩ rhoBall μ c r).encard * G c := by
         refine tsum_congr fun c ↦ ?_
@@ -324,7 +324,7 @@ private theorem lemma27b_aux_fin {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ�
         ≤ ∑' a : Λ, 2 ^ (q - 1) * (Fe (b a) ^ q + ENNReal.ofReal c₀ ^ q * L a ^ q) := by
           refine tsum_le_tsum fun a ↦ ?_
           calc Fe a ^ q ≤ (Fe (b a) + ENNReal.ofReal c₀ * L a) ^ q := by
-                gcongr; exact hosc a a.2
+                gcongr; exact hosc a a.property
             _ ≤ 2 ^ (q - 1) * (Fe (b a) ^ q + (ENNReal.ofReal c₀ * L a) ^ q) :=
                 ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq1
             _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le]

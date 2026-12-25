@@ -82,7 +82,7 @@ private theorem abs_laplacian_log_le {w : ℂ → ℝ} (hw : ContDiff ℝ 2 w) (
 /-- `ρ'^2 = w⁻¹` for `ρ' = exp(-½ log w)`. -/
 private theorem exp_neg_half_log_sq {x : ℝ} (hx : 0 < x) :
     Real.exp (-(1 / 2) * Real.log x) ^ 2 = x⁻¹ := by
-  rw [← Real.exp_nat_mul, ← Real.exp_log (inv_pos.2 hx), Real.log_inv]
+  rw [← Real.exp_natCast_mul, ← Real.exp_log (inv_pos.2 hx), Real.log_inv]
   congr 1
   push_cast
   ring

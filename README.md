@@ -43,7 +43,7 @@ interpolating sequences of the generalized Fock spaces `F^p_φ` by Beurling-type
 
 ## Building
 
-Lean `v4.36.0`, Mathlib `v4.36.0`:
+Lean `v4.37.0-rc2`, Mathlib commit `a7bad5a`:
 
 ```sh
 lake exe cache get
@@ -55,7 +55,7 @@ Formalized with Claude (Anthropic) in Claude Code, directed by J. Ortega-Cerdà.
 
 ## Quality pass (Tau Ceti filters)
 
-Final pass (November 2026, after the port to Lean/Mathlib v4.36.0). Mechanical filters, all passing on the final tree: no `sorry`, `admit`, `axiom`, `native_decide`,
+Final pass (November 2026, after the port to Lean/Mathlib v4.36.0). Mechanical filters, all passing on the final tree and again after the port to Lean v4.37.0-rc2 (25 December 2026): no `sorry`, `admit`, `axiom`, `native_decide`,
 `set_option`, `nolint` or `have _ := h` workarounds in `MarcoMassanedaOrtega/` (`grep`); axioms of
 all 13 main results: `propext`, `Classical.choice`, `Quot.sound`; `lake build` with the Mathlib
 standard linter set (`weak.linter.mathlibStandardSet`, `unusedVariables.analyzeTactics`,

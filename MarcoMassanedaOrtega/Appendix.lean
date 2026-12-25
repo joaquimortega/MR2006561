@@ -277,7 +277,7 @@ theorem appendix_reduction (φ : ℂ → ℝ) (μ : Measure ℂ)
   have h1q : (1 : ℝ) ≤ 1 + q := by linarith
   have e1 : (C * Real.exp (ε / N * (φ z - φ η)) * (1 + q) ^ (-δ)) ^ N =
       C ^ N * Real.exp (ε * (φ z - φ η)) * (1 + q) ^ (-(N * δ)) := by
-    rw [mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.rpow_natCast ((1 + q) ^ (-δ)),
+    rw [mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.rpow_natCast ((1 + q) ^ (-δ)),
       ← Real.rpow_mul (by linarith)]
     congr 2
     · field_simp

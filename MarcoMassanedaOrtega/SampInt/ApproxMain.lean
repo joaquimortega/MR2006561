@@ -61,7 +61,7 @@ theorem approx_values_fin_inner {ψ φ' : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 
         ≤ ∑' a : Sin, ENNReal.ofReal (Real.exp θ) ^ p.toReal * ENNReal.ofReal (g' a) := by
           refine tsum_le_tsum fun a ↦ ?_
           have haK : ‖(a : ℂ)‖ ≤ 10 * R₁ := by
-            have := a.2.2; rw [mem_closedBall, dist_zero_right] at this
+            have := a.property.2; rw [mem_closedBall, dist_zero_right] at this
             linarith only [this, hR₁0]
           rw [hg', ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,
             ← ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.ofReal_mul (Real.exp_pos _).le]

@@ -114,7 +114,7 @@ private theorem NSI.seqNorm_le_of_local {φ : ℂ → ℝ} {μ : Measure ℂ} {C
         ≤ (∑' a : S, (C * eLpNorm G p ((sigmaMeasure μ).restrict
             (rhoBall μ a (δ / 2)))) ^ p.toReal) ^ (1 / p.toReal) := by
           gcongr with a
-          exact hloc a a.2
+          exact hloc a a.property
       _ = (C ^ p.toReal * ∑' a : S, ∫⁻ ζ in rhoBall μ a (δ / 2), ‖G ζ‖ₑ ^ p.toReal
             ∂(sigmaMeasure μ)) ^ (1 / p.toReal) := by
           rw [← ENNReal.tsum_mul_left]

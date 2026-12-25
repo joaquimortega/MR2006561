@@ -100,7 +100,7 @@ theorem lpData_mem {φ : ℂ → ℝ} {Λ : Set ℂ} (u : Λ → ℂ) {a : ℂ} 
 
 theorem norm_lpData_mul_exp {φ : ℂ → ℝ} {Λ : Set ℂ} (u : Λ → ℂ) (a : Λ) :
     ‖lpData φ Λ u a‖ * Real.exp (-φ a) = ‖u a‖ := by
-  rw [lpData_mem u a.2, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+  rw [lpData_mem u a.property, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
     mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
 
 theorem lpData_add {φ : ℂ → ℝ} {Λ : Set ℂ} (u u' : Λ → ℂ) (z : ℂ) :
@@ -156,7 +156,8 @@ theorem exists_lp_of_seqNorm_lt_top {φ : ℂ → ℝ} {p : ℝ≥0∞} [Fact (1
       rintro _ ⟨a, rfl⟩
       dsimp only
       rw [hnorm, ← ENNReal.ofReal_le_iff_le_toReal hv.ne]
-      exact le_iSup₂ (f := fun a (_ : a ∈ Λ) ↦ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a))) a a.2
+      exact le_iSup₂ (f := fun a (_ : a ∈ Λ) ↦ ENNReal.ofReal (‖v a‖ * Real.exp (-φ a))) a
+        a.property
     · have hp : 0 < p.toReal := ENNReal.toReal_pos (by positivity) htop
       rw [memℓp_gen_iff hp]
       have hfin : ∑' a : Λ, ENNReal.ofReal (‖v a‖ * Real.exp (-φ a)) ^ p.toReal ≠ ∞ := by
@@ -314,10 +315,12 @@ theorem seqNorm_le_of_eq_zero_of_ne {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p 
       by_cases ha : a ∈ Λ
       · rw [tsum_eq_single ⟨a, ha⟩ fun b hb ↦ ?_]
         have hba : (b : ℂ) ≠ a := fun h ↦ hb (Subtype.ext h)
-        rw [hv b b.2 hba, norm_zero, zero_mul, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_pos hq]
+        rw [hv b b.property hba, norm_zero, zero_mul, ENNReal.ofReal_zero,
+            ENNReal.zero_rpow_of_pos hq]
       · have : ∀ b : Λ, ENNReal.ofReal (‖v b‖ * Real.exp (-φ b)) ^ p.toReal = 0 := fun b ↦ by
-          have hba : (b : ℂ) ≠ a := fun h ↦ ha (h ▸ b.2)
-          rw [hv b b.2 hba, norm_zero, zero_mul, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_pos hq]
+          have hba : (b : ℂ) ≠ a := fun h ↦ ha (h ▸ b.property)
+          rw [hv b b.property hba, norm_zero, zero_mul, ENNReal.ofReal_zero,
+            ENNReal.zero_rpow_of_pos hq]
         rw [tsum_congr this, tsum_zero]
         exact bot_le
     calc (∑' z : Λ, ENNReal.ofReal (‖v z‖ * Real.exp (-φ z)) ^ p.toReal) ^ (1 / p.toReal)

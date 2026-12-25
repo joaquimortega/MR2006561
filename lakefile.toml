@@ -10,7 +10,7 @@ relaxedAutoImplicit = false
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.36.0"
+rev = "a7bad5ae42e320dcf36ebf887120108d5239c727"
 
 # Vendored subset of the library of the companion project (Ortega-Cerdà 2002,
 # github.com/joaquimortega/MR1949832, commit 0b811f4): ∂̄ calculus, Pompeiu, Weyl, potentials,

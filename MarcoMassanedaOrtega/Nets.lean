@@ -304,11 +304,11 @@ private theorem normLeTsum_series {φ : ℂ → ℝ} {Z : Set ℂ} {u : ℂ → 
     Differentiable ℂ (fun ζ ↦ ∑' a : Z, u a * f a ζ) ∧
       ∀ b ∈ Z, ∑' a : Z, u a * f a b = u b := by
   refine ⟨?_, fun b hb ↦ ?_⟩
-  · refine Incl.differentiable_tsum (fun a : Z ↦ (hfd a a.2).const_mul (u a)) fun ζ₀ ↦ ?_
+  · refine Incl.differentiable_tsum (fun a : Z ↦ (hfd a a.property).const_mul (u a)) fun ζ₀ ↦ ?_
     obtain ⟨Kb, hKb⟩ := (isCompact_closedBall ζ₀ 1).exists_bound_of_continuousOn
       hφc.continuousOn
     refine ⟨1, one_pos, fun a : Z ↦ K * Real.exp Kb * bz a, hbsum.mul_left _,
-      fun a ζ hζ ↦ (hT2 a a.2 ζ).trans ?_⟩
+      fun a ζ hζ ↦ (hT2 a a.property ζ).trans ?_⟩
     have : φ ζ ≤ Kb := (le_abs_self _).trans
       (by simpa [Real.norm_eq_abs] using hKb ζ (ball_subset_closedBall hζ))
     change K * Real.exp (φ ζ) * bz a ≤ K * Real.exp Kb * bz a
@@ -318,7 +318,7 @@ private theorem normLeTsum_series {φ : ℂ → ℝ} {Z : Set ℂ} {u : ℂ → 
     · simp only [hfδ b hb b hb, ↓reduceIte, mul_one]
     · intro a ha
       have : (a : ℂ) ≠ b := fun h ↦ ha (Subtype.ext h)
-      simp only [hfδ a a.2 b hb, this, ↓reduceIte, mul_zero]
+      simp only [hfδ a a.property b hb, this, ↓reduceIte, mul_zero]
 
 /-- Norm-lemma helper: a point at distance `< c₀ ρ(ζ)` from `Z` is within `δ ρ(a)/2` of some
 `a ∈ Z`. -/
@@ -497,7 +497,7 @@ private theorem normLeTsum_S {μ : Measure ℂ} {Z : Set ℂ} {z ζ : ℂ} {bz x
       (0 < dist ζ z → ∑' a : Z, bz a * (massRadius μ a / dist ζ a) ≤
         2 * K₁ * C₆' * (massRadius μ z / dist ζ z)) := by
   have hle1 : ∀ a : Z, bz a * (massRadius μ a / dist ζ a) ≤ K₁ * bz a := fun a ↦
-    (mul_le_mul_of_nonneg_left (hG1 a a.2) (hbz0 _)).trans_eq (mul_comm _ _)
+    (mul_le_mul_of_nonneg_left (hG1 a a.property) (hbz0 _)).trans_eq (mul_comm _ _)
   have hSsum : Summable fun a : Z ↦ bz a * (massRadius μ a / dist ζ a) :=
     Summable.of_nonneg_of_le
       (fun a ↦ mul_nonneg (hbz0 _) (div_nonneg (hρ a).le dist_nonneg)) hle1
@@ -506,7 +506,7 @@ private theorem normLeTsum_S {μ : Measure ℂ} {Z : Set ℂ} {z ζ : ℂ} {bz x
     (by rw [tsum_mul_left]; exact mul_le_mul_of_nonneg_left hbtsum hK₁0), fun hD ↦ ?_⟩
   have hle : ∀ a : Z, bz a * (massRadius μ a / dist ζ a) ≤
       2 * K₁ * (massRadius μ z / dist ζ z) * ((1 + x a) * bz a) := fun a ↦
-    (mul_le_mul_of_nonneg_left (hG2 hD a a.2) (hbz0 _)).trans_eq (by ring)
+    (mul_le_mul_of_nonneg_left (hG2 hD a a.property) (hbz0 _)).trans_eq (by ring)
   have hρz := hρ z
   calc ∑' a : Z, bz a * (massRadius μ a / dist ζ a)
       ≤ ∑' a : Z, 2 * K₁ * (massRadius μ z / dist ζ z) * ((1 + x a) * bz a) :=
@@ -536,7 +536,7 @@ private theorem normLeTsum_L_bound {μ : Measure ℂ} {φ : ℂ → ℝ} {Z : Se
           rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
   calc ‖∑' a : Z, u a * f a ζ‖ ≤ ∑' a : Z, ‖u a * f a ζ‖ := norm_tsum_le_tsum_norm hsumT
     _ ≤ ∑' a : Z, G * (K₀ * C * (bz a * (massRadius μ a / dist ζ a))) :=
-        hsumT.tsum_le_tsum (fun a ↦ hT3 a a.2) ((hSsum.mul_left (K₀ * C)).mul_left _)
+        hsumT.tsum_le_tsum (fun a ↦ hT3 a a.property) ((hSsum.mul_left (K₀ * C)).mul_left _)
     _ = _ := by rw [tsum_mul_left, tsum_mul_left]
 
 /-- Norm-lemma helper: the pointwise bound for `Q = (h P - L)/g` on `F`. -/
@@ -678,7 +678,7 @@ private theorem normLeTsum_final {φ : ℂ → ℝ} {μ : Measure ℂ} {Z : Set 
         ≤ (∑' a : Z, ‖h a * P a * f a z‖) * Real.exp (-((1 - ε) * φ z)) := by
           gcongr; exact norm_tsum_le_tsum_norm hsumT
       _ = ∑' a : Z, ‖h a * P a * f a z‖ * Real.exp (-((1 - ε) * φ z)) := tsum_mul_right.symm
-      _ ≤ _ := (hsumT.mul_right _).tsum_le_tsum (fun a ↦ hc a a.2) hcsum
+      _ ≤ _ := (hsumT.mul_right _).tsum_le_tsum (fun a ↦ hc a a.property) hcsum
   calc ENNReal.ofReal (‖h z‖ * Real.exp (-((1 - ε) * φ z)))
       ≤ ENNReal.ofReal (∑' a : Z, Cp * M * (‖h a‖ * Real.exp (-((1 - ε) * φ a)) * bz a)) :=
         ENNReal.ofReal_le_ofReal hreal
@@ -840,7 +840,7 @@ theorem IsMultiplierWith.norm_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} {C R
   have hT2 : ∀ a ∈ Z, ∀ ζ, ‖h a * P a * f a ζ‖ ≤ K₀ * M * Real.exp (φ ζ) * bz a :=
     fun a ha ζ ↦ normLeTsum_T2 hK₀0 hbz0 hhP ζ (hfM a ha ζ)
   have hsumT : ∀ ζ, Summable fun a : Z ↦ ‖h a * P a * f a ζ‖ := fun ζ ↦
-    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ hT2 a a.2 ζ) (hbsum.mul_left _)
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ hT2 a a.property ζ) (hbsum.mul_left _)
   obtain ⟨hLd, hLZ⟩ := normLeTsum_series (mul_nonneg hK₀0 (by positivity))
     (continuousOn_univ.1 hφ.weight.continuousOn) (fun a _ ↦ hfd a)
     (fun a ha b hb ↦ hfδ a ha b hb) hbz0 hbsum hT2

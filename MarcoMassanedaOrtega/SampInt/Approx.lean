@@ -70,7 +70,7 @@ theorem seqNorm_le_add {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {S : S
   · have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono htop hp
     refine le_trans ?_ (tsum_rpow_add_le _ _ hq1)
     gcongr with a
-    exact hpt a a.2
+    exact hpt a a.property
 
 /-! ## Comparison of local norms for close weights -/
 

@@ -871,7 +871,7 @@ theorem fockNorm_two_sq {ψ : ℂ → ℝ} (hψ : Continuous ψ) (ν : Measure �
   norm_num
   refine lintegral_congr fun z ↦ ?_
   congr 2
-  rw [mul_pow, ← Real.exp_nat_mul]
+  rw [mul_pow, ← Real.exp_natCast_mul]
   push_cast
   ring_nf
 

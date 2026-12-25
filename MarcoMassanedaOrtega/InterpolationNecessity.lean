@@ -969,10 +969,10 @@ private lemma iTF_Esum {φ : ℂ → ℝ} {Z : Set ℂ} {ω : ℂ → ℂ → �
     have hvk : ‖v k‖ ≤ B * Real.exp (φ k) := by
       calc ‖v k‖ = ‖v k‖ * Real.exp (-φ k) * Real.exp (φ k) := by
             rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-        _ ≤ B * Real.exp (φ k) := mul_le_mul_of_nonneg_right (hv k k.2) (Real.exp_pos _).le
+        _ ≤ B * Real.exp (φ k) := mul_le_mul_of_nonneg_right (hv k k.property) (Real.exp_pos _).le
     rw [norm_mul]
     calc ‖v k‖ * ‖f k z‖ ≤ (B * Real.exp (φ k)) * (C * Real.exp (φ z - φ k) * ω k z) :=
-          mul_le_mul hvk (hfb k k.2 z) (norm_nonneg _) ((norm_nonneg _).trans hvk)
+          mul_le_mul hvk (hfb k k.property z) (norm_nonneg _) ((norm_nonneg _).trans hvk)
       _ = C * B * Real.exp (φ z) * ω k z := by
           rw [Real.exp_sub]
           field_simp
@@ -1007,7 +1007,7 @@ private lemma iTF_Ediff {φ : ℂ → ℝ} {μ : Measure ℂ} {Cd : ℝ≥0} (h�
   have hU : DifferentiableOn ℂ (fun z ↦ ∑' k : Z, v k * f k z) (ball z₀ (massRadius μ z₀ / 2)) := by
     refine differentiableOn_tsum_of_summable_norm
       (u := fun k : Z ↦ C * B * MU * 2 ^ m * ω k z₀) ((hωs z₀).mul_left _)
-      (fun k ↦ ((differentiable_const _).mul (hfd k k.2)).differentiableOn) isOpen_ball
+      (fun k ↦ ((differentiable_const _).mul (hfd k k.property)).differentiableOn) isOpen_ball
       fun k w hw ↦ ?_
     calc ‖v k * f k w‖ ≤ C * B * Real.exp (φ w) * ω k w := hterm k w
       _ ≤ C * B * MU * (2 ^ m * ω k z₀) :=
@@ -1047,7 +1047,7 @@ private lemma iTF_Eerr {φ : ℂ → ℝ} {Z : Set ℂ} {f : ℂ → ℂ → ℂ
       have hvk : ‖v k‖ ≤ B * Real.exp (φ k) := by
         calc ‖v k‖ = ‖v k‖ * Real.exp (-φ k) * Real.exp (φ k) := by
               rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-          _ ≤ B * Real.exp (φ k) := mul_le_mul_of_nonneg_right (hv k k.2) (Real.exp_pos _).le
+          _ ≤ B * Real.exp (φ k) := mul_le_mul_of_nonneg_right (hv k k.property) (Real.exp_pos _).le
       calc ‖v k‖ * ‖f k j‖ ≤ B * Real.exp (φ k) * ‖f k j‖ :=
             mul_le_mul_of_nonneg_right hvk (norm_nonneg _)
         _ = B * Real.exp (φ j) * (‖f k j‖ * Real.exp (φ k - φ j)) := by

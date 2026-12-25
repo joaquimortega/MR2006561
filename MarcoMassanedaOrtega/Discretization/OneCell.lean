@@ -91,7 +91,7 @@ theorem four_div_le_norm_rootPt_sub {n a b : ℕ} (ha : a < n) (hb : b < n) (hab
 theorem rootPt_add_mul {k S : ℕ} (hk : k ≠ 0) (hS : S ≠ 0) (s l : ℕ) :
     rootPt (k * S) (s + S * l) =
       rootPt (k * S) s * Complex.exp (2 * Real.pi * Complex.I / k) ^ l := by
-  rw [rootPt, rootPt, ← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [rootPt, rootPt, ← Complex.exp_natCast_mul, ← Complex.exp_add]
   congr 1
   have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
   have hS' : (S : ℂ) ≠ 0 := by exact_mod_cast hS

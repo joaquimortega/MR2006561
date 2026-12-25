@@ -93,7 +93,7 @@ private theorem card_le_card_of_tail_tail {ψ : ℂ → ℝ} {S : Set ℂ} {K : 
           rw [← ENNReal.ofReal_pow (by positivity)]
           calc ENNReal.ofReal ((‖F s‖ * Real.exp (-ψ s)) ^ 2)
               ≤ ENNReal.ofReal (R * ∑ i ∈ I₀, x i ^ 2 * K i s) :=
-                ENNReal.ofReal_le_ofReal (hsq s s.2 hs)
+                ENNReal.ofReal_le_ofReal (hsq s s.property hs)
             _ = _ := by
               rw [ENNReal.ofReal_mul hR, ENNReal.ofReal_sum_of_nonneg
                 (fun i hi ↦ mul_nonneg (sq_nonneg _) (hK0 i hi s))]
@@ -178,17 +178,17 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
       intro j
       change ∑ i : I₀, b i * g i j = b j
       rw [Finset.sum_eq_single j]
-      · simp [hdelta j (hI₀ j.2) j (hI₀ j.2)]
+      · simp [hdelta j (hI₀ j.property) j (hI₀ j.property)]
       · intro i _ hij
         have hne : (i : ℂ) ≠ j := fun h ↦ hij (Subtype.ext h)
-        simp [hdelta i (hI₀ i.2) j (hI₀ j.2), hne]
+        simp [hdelta i (hI₀ i.property) j (hI₀ j.property), hne]
       · intro h; exact absurd (Finset.mem_univ j) h
     have hFmem : MemFock ψ ν 2 F := by
-      refine ⟨Differentiable.fun_sum fun i _ ↦ (hmem i (hI₀ i.2)).1.const_mul (b i), ?_⟩
+      refine ⟨Differentiable.fun_sum fun i _ ↦ (hmem i (hI₀ i.property)).1.const_mul (b i), ?_⟩
       refine (fockNorm_finset_sum_le (by norm_num) _ _).trans_lt (ENNReal.sum_lt_top.2 ?_)
       intro i _
       rw [fockNorm_const_mul]
-      exact ENNReal.mul_lt_top eNorm_lt_top (hmem i (hI₀ i.2)).2
+      exact ENNReal.mul_lt_top eNorm_lt_top (hmem i (hI₀ i.property)).2
     set x : ℂ → ℝ := fun a ↦ ‖F a‖ * Real.exp (-ψ a) with hx
     have hpt : ∀ s, ‖F s‖ * Real.exp (-ψ s) ≤ ∑ i ∈ I₀, x i * K i s := by
       intro s
@@ -200,7 +200,7 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
             rw [Finset.sum_mul]; simp only [mul_assoc]
         _ ≤ ∑ i : I₀, ‖b i‖ * (Real.exp (-ψ i) * K i s) := by
             exact Finset.sum_le_sum fun i _ ↦
-              mul_le_mul_of_nonneg_left (hbound i (hI₀ i.2) s) (norm_nonneg _)
+              mul_le_mul_of_nonneg_left (hbound i (hI₀ i.property) s) (norm_nonneg _)
         _ = ∑ i : I₀, x i * K i s := by
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             simp only [hx, hFI i]; ring
@@ -226,7 +226,7 @@ private theorem card_le_card_of_tail {ψ : ℂ → ℝ} {ν : Measure ℂ} {I S 
     rw [seqNorm_eq_zero_iff (by norm_num)] at hs0
     funext j
     rw [← hFI j]
-    exact hs0 j (Finset.mem_coe.2 j.2)
+    exact hs0 j (Finset.mem_coe.2 j.property)
   have := LinearMap.finrank_le_finrank_of_injective hinj
   simpa [Module.finrank_fintype_fun_eq_card] using this
 
@@ -353,7 +353,7 @@ private theorem lemma40_col {ν₁ : Measure ℂ} {S : Set ℂ} {S₀ : Finset �
         split_ifs with hs
         · exact bot_le
         · rw [← ENNReal.ofReal_mul hC'0]
-          exact ENNReal.ofReal_le_ofReal (hKfar i s (hfar s s.2 hs))
+          exact ENNReal.ofReal_le_ofReal (hKfar i s (hfar s s.property hs))
     _ = ENNReal.ofReal C' *
           ∑' s : S, ENNReal.ofReal ((1 + qdist ν₁ i s) ^ (-((m : ℝ) - 1))) :=
         ENNReal.tsum_mul_left

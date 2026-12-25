@@ -11,7 +11,7 @@ doi:10.1007/s00039-003-0434-7, MR2006561.
   formulas**: check every formula against the PDF (render pages with the `Read` tool, `pages: "N"`, where
   PDF page `N` = journal page `861 + N`).
 
-**Lean project.** Library `MarcoMassanedaOrtega`, namespace `MMO`, Lean/Mathlib v4.36.0 (the blueprint was written for v4.35.0; the final quality pass split long proofs and files and merged duplicated auxiliary lemmas; `scripts/sync_blueprint_statements.py` keeps the quoted statements in sync, and the code is authoritative).
+**Lean project.** Library `MarcoMassanedaOrtega`, namespace `MMO`, Lean v4.37.0-rc2, Mathlib `a7bad5a` (the blueprint was written for v4.35.0; the final quality pass split long proofs and files and merged duplicated auxiliary lemmas; `scripts/sync_blueprint_statements.py` keeps the quoted statements in sync, and the code is authoritative).
 - `MarcoMassanedaOrtega/Defs.lean`: statement-level definitions (imports only Mathlib).
 - `MarcoMassanedaOrtega/Basic.lean`: shared internal definitions (`rhoBall`, `countRho`, `densityMeasure`, `IsRegularWeight`).
 - `comparator/statements.lean`: the main statements (copied into `MMOChallenge.lean`).

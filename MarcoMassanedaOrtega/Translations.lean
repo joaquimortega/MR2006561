@@ -945,8 +945,8 @@ theorem seqNorm_transOp {φ ψ : ℂ → ℝ} (x : ℂ) {s : ℝ} (hs : 0 < s) {
   · conv_rhs => rw [← image_preimage_eq Λ (tau_surjective x hs.ne'), iSup_image]
   · congr 1
     let e : ↥(tau x s ⁻¹' Λ) ≃ ↥Λ :=
-      { toFun := fun a ↦ ⟨tau x s a, a.2⟩
-        invFun := fun b ↦ ⟨tauInv x s b, by simp [tau_tauInv x hs.ne', b.2]⟩
+      { toFun := fun a ↦ ⟨tau x s a, a.property⟩
+        invFun := fun b ↦ ⟨tauInv x s b, by simp [tau_tauInv x hs.ne', b.property]⟩
         left_inv := fun a ↦ Subtype.ext (tauInv_tau x hs.ne' a)
         right_inv := fun b ↦ Subtype.ext (tau_tauInv x hs.ne' b) }
     exact e.tsum_eq fun b : ↥Λ ↦ ENNReal.ofReal (‖v b‖ * Real.exp (-φ b)) ^ p.toReal

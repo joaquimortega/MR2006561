@@ -42,7 +42,7 @@ private theorem NSI.seqNorm_le_of_norm_le {φ : ℂ → ℝ} {p : ℝ≥0∞} {�
   split_ifs with hpt
   · exact iSup₂_mono hle
   · exact ENNReal.rpow_le_rpow (tsum_le_tsum fun a ↦
-      ENNReal.rpow_le_rpow (hle a a.2) ENNReal.toReal_nonneg) (by positivity)
+      ENNReal.rpow_le_rpow (hle a a.property) ENNReal.toReal_nonneg) (by positivity)
 
 /-- Finite sums of functions of `F^p_φ` are in `F^p_φ` (`1 ≤ p`). -/
 private theorem NSI.memFock_sum {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0∞} (hp : 1 ≤ p) {ι : Type*}
@@ -198,7 +198,7 @@ private theorem NSI.isSampling_diff_singleton_small {φ : ℂ → ℝ} {μ : Mea
   have hCn : (n + 1 : ℝ) ≤ C := by
     rw [hC]
     push_cast
-    linarith [Cs.2]
+    linarith [Cs.property]
   have hsmall' : N.toReal⁻¹ * s.toReal ≤ 1 / (n + 1) := by
     rw [inv_mul_le_iff₀ hNr]
     have h1 : (n + 1 : ℝ) * s.toReal ≤ C * s.toReal :=

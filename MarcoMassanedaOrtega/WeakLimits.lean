@@ -293,13 +293,13 @@ theorem TendstoCompactwise.eventually_tsum_le {Λs : ι → Set ℂ} {l : Filter
     (hg : TendstoUniformlyOn g g' l (closedBall 0 (R + 1))) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ i in l, ∑' a : ↥(Λs i ∩ closedBall 0 R), ENNReal.ofReal (g i a) ≤
       ∑' z : ↥(Λ' ∩ closedBall 0 (R + 1)), ENNReal.ofReal (g' z) + ENNReal.ofReal η := by
-  set B := Λ' ∩ closedBall (0 : ℂ) (R + 1) with hB
+  set B := Λ' ∩ closedBall (0 : ℂ) (R + 1)
   set N := hfin.toFinset.card with hN
   set η' := η / (2 * ((N : ℝ) + 1)) with hη'
   have hη'0 : 0 < η' := by positivity
   obtain ⟨θ₀, hθ₀, hunif⟩ := Metric.uniformContinuousOn_iff.1
     ((isCompact_closedBall (0 : ℂ) (R + 1)).uniformContinuousOn_of_continuous hg') η' hη'0
-  set θ := min (min θ₀ 1) (s / 2) with hθ
+  set θ := min (min θ₀ 1) (s / 2)
   have hθ0 : 0 < θ := lt_min (lt_min hθ₀ one_pos) (half_pos hs)
   have hθθ₀ : θ ≤ θ₀ := (min_le_left _ _).trans (min_le_left _ _)
   have hθ1 : θ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
@@ -308,32 +308,32 @@ theorem TendstoCompactwise.eventually_tsum_le {Λs : ι → Set ℂ} {l : Filter
     with i h1 h2 h3
   choose! π hπΛ hπd using h1
   have hπB : ∀ a : ↥(Λs i ∩ closedBall 0 R), π a ∈ B := fun a ↦ by
-    have ha := mem_closedBall_zero_iff.1 a.2.2
-    refine ⟨hπΛ a a.2.1 ha, mem_closedBall_zero_iff.2 ?_⟩
-    have := hπd a a.2.1 ha
+    have ha := mem_closedBall_zero_iff.1 a.property.2
+    refine ⟨hπΛ a a.property.1 ha, mem_closedBall_zero_iff.2 ?_⟩
+    have := hπd a a.property.1 ha
     have h' := norm_le_norm_add_norm_sub' (π a) (a : ℂ)
     rw [← dist_eq_norm, dist_comm] at h'
     linarith
-  set πA : ↥(Λs i ∩ closedBall 0 R) → ↥B := fun a ↦ ⟨π a, hπB a⟩ with hπA
+  set πA : ↥(Λs i ∩ closedBall 0 R) → ↥B := fun a ↦ ⟨π a, hπB a⟩
   have hinj : Function.Injective πA := by
     intro a a' haa'
     have he : π a = π a' := congrArg Subtype.val haa'
     by_contra hne
     have hne' : (a : ℂ) ≠ a' := fun h ↦ hne (Subtype.ext h)
-    have ha := mem_closedBall_zero_iff.1 a.2.2
-    have ha' := mem_closedBall_zero_iff.1 a'.2.2
-    have hs' := h2 a a.2.1 a' a'.2.1 hne' (by linarith) (by linarith)
-    have d1 := hπd a a.2.1 ha
-    have d2 := hπd a' a'.2.1 ha'
+    have ha := mem_closedBall_zero_iff.1 a.property.2
+    have ha' := mem_closedBall_zero_iff.1 a'.property.2
+    have hs' := h2 a a.property.1 a' a'.property.1 hne' (by linarith) (by linarith)
+    have d1 := hπd a a.property.1 ha
+    have d2 := hπd a' a'.property.1 ha'
     have := dist_triangle_right (a : ℂ) a' (π a)
     rw [he] at this d1
     linarith
-  set F : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (g' z) + ENNReal.ofReal (2 * η') with hF
+  set F : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (g' z) + ENNReal.ofReal (2 * η')
   have hle : ∀ a : ↥(Λs i ∩ closedBall 0 R), ENNReal.ofReal (g i a) ≤ F (πA a) := fun a ↦ by
-    have ha := mem_closedBall_zero_iff.1 a.2.2
+    have ha := mem_closedBall_zero_iff.1 a.property.2
     have haB : (a : ℂ) ∈ closedBall (0 : ℂ) (R + 1) := mem_closedBall_zero_iff.2 (by linarith)
     have e1 := h3 a haB
-    have e2 := hunif a haB (π a) (hπB a).2 ((hπd a a.2.1 ha).trans_le hθθ₀)
+    have e2 := hunif a haB (π a) (hπB a).2 ((hπd a a.property.1 ha).trans_le hθθ₀)
     rw [Real.dist_eq, abs_lt] at e1 e2
     refine (ENNReal.ofReal_le_ofReal (?_ : g i a ≤ g' (π a) + 2 * η')).trans
       ENNReal.ofReal_add_le

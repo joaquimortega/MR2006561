@@ -88,7 +88,7 @@ theorem appendix_one_add_rpow_neg_le {t M N : ℝ} (ht : 0 ≤ t) (hMN : M ≤ N
 
 /-- `(e^{-x})² = e^{-2x}`. -/
 theorem appendix_exp_neg_sq (x : ℝ) : Real.exp (-x) ^ 2 = Real.exp (-2 * x) := by
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   ring_nf
 
 /-! ## The singular weight `Ψ` -/

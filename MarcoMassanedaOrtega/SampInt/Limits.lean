@@ -129,14 +129,16 @@ theorem seqNorm_le_of_injOn {p : ℝ≥0∞} (hp : p ≠ 0) {φ₁ φ₂ : ℂ �
       by_cases hz : z ∈ Λ₁ <;> by_cases hv : v₁ z = 0 <;>
         simp [indicator, S, G, hz, hv, ENNReal.zero_rpow_of_pos hq]
     rw [h1]
-    let e : S → Λ₂ := fun a ↦ ⟨g a, (hmap a a.2.1 a.2.2).1⟩
+    let e : S → Λ₂ := fun a ↦ ⟨g a, (hmap a a.property.1 a.property.2).1⟩
     have he : Function.Injective e := fun a b hab ↦
-      Subtype.ext (hinj a a.2.1 b b.2.1 a.2.2 b.2.2 (congrArg Subtype.val hab))
+      Subtype.ext (hinj a a.property.1 b b.property.1 a.property.2 b.property.2
+        (congrArg Subtype.val hab))
     calc ∑' a : S, G a
         ≤ ∑' a : S, ENNReal.ofReal (‖v₂ (e a)‖ * Real.exp (-φ₂ (e a))) ^ p.toReal :=
           tsum_le_tsum fun a ↦ by
             change ENNReal.ofReal (‖v₁ a‖ * Real.exp (-φ₁ a)) ^ p.toReal ≤ _
-            exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hmap a a.2.1 a.2.2).2) hq.le
+            exact ENNReal.rpow_le_rpow
+              (ENNReal.ofReal_le_ofReal (hmap a a.property.1 a.property.2).2) hq.le
       _ ≤ ∑' b : Λ₂, ENNReal.ofReal (‖v₂ b‖ * Real.exp (-φ₂ b)) ^ p.toReal :=
           tsum_comp_le_tsum_of_injective he
             (fun b : Λ₂ ↦ ENNReal.ofReal (‖v₂ b‖ * Real.exp (-φ₂ b)) ^ p.toReal)

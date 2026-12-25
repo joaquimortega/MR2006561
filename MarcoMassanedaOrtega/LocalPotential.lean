@@ -173,7 +173,7 @@ theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {
   · simp only [ENNReal.iSup_eq_zero, hx]
   · have ht : 0 < p.toReal := ENNReal.toReal_pos hp htop
     rw [ENNReal.rpow_eq_zero_iff]
-    simp only [one_div, inv_pos, ht, and_true, inv_neg'', not_lt.2 ht.le, and_false, or_false]
+    simp only [one_div, inv_pos, ht, and_true, inv_neg_iff, not_lt.2 ht.le, and_false, or_false]
     constructor
     · intro h a ha
       have := tsum_eq_zero_iff.1 h ⟨a, ha⟩
@@ -182,7 +182,7 @@ theorem seqNorm_eq_zero_iff {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) {
       exact (hx a).1 this
     · intro h
       refine tsum_eq_zero_iff.2 fun a ↦ ?_
-      rw [(hx a).2 (h a a.2), ENNReal.zero_rpow_of_pos ht]
+      rw [(hx a).2 (h a a.property), ENNReal.zero_rpow_of_pos ht]
 
 /-- `seqNorm` only depends on the values on `Λ`. -/
 theorem seqNorm_congr {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {v w : ℂ → ℂ}
@@ -191,7 +191,7 @@ theorem seqNorm_congr {φ : ℂ → ℝ} {p : ℝ≥0∞} {Λ : Set ℂ} {v w : 
   split_ifs
   · exact iSup_congr fun a ↦ iSup_congr fun ha ↦ by rw [h a ha]
   · congr 1
-    exact tsum_congr fun a ↦ by rw [h a a.2]
+    exact tsum_congr fun a ↦ by rw [h a a.property]
 
 /-- Homogeneity of `seqNorm` (`p ≠ 0`). -/
 theorem seqNorm_const_mul {φ : ℂ → ℝ} {p : ℝ≥0∞} (hp : p ≠ 0) (Λ : Set ℂ) (c : ℂ) (v : ℂ → ℂ) :

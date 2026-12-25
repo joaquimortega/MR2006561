@@ -105,3 +105,9 @@ changes listed above), and the port of `BerndtssonOrtegaCerda/Dbar/{Duality,Horm
 in the companion project MR1655834 was merged into the two `Dbar/` files. The changes are
 mechanical (deprecation renames, elaboration-order and timeout fixes, the `apriori_identity'`
 helper split of `Dbar/Hormander.lean`); no statement changed.
+
+## Port to Lean v4.37.0-rc2 (25 December 2026)
+
+The files compile with Lean v4.37.0-rc2 / Mathlib `a7bad5a`. Two files changed, only inside proofs: in `Dbar/Duality.lean`
+renamed lemmas and `memLp_iff_eLpNorm_of_ne_zero` instead of `memLp_iff`, and in `Doubling/HypDisc.lean`
+`MeasurableEmbedding.subtypeVal` instead of `MeasurableEmbedding.subtype_coe`. No statement changed.

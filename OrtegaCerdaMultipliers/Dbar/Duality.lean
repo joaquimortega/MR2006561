@@ -33,7 +33,7 @@ theorem exists_inner_eq_of_bound {H : Type*} [NormedAddCommGroup H] [InnerProduc
     (LinearMap.ker A).liftQ ℓ hker ∘ₗ A.quotKerEquivRange.symm.toLinearMap
   have hf₀ : ∀ d, f₀ ⟨A d, LinearMap.mem_range_self A d⟩ = ℓ d := by
     intro d
-    simp only [f₀, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [f₀, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply]
   have hbound : ∀ v : LinearMap.range A, ‖f₀ v‖ ≤ C * ‖v‖ := by
     rintro ⟨_, d, rfl⟩
@@ -128,7 +128,7 @@ theorem locallyIntegrableOn_of_lintegral_lt_top {Ω : Set ℂ} (hΩ : IsOpen Ω)
   have : IsFiniteMeasure (volume.restrict k) := isFiniteMeasure_restrict.2 hk.measure_lt_top.ne
   have hfk : AEStronglyMeasurable f (volume.restrict k) := hf.mono_set hkΩ
   have h2 : MemLp f 2 (volume.restrict k) := by
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
       eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hfk]
     calc ∫⁻ z in k, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal
         ≤ ∫⁻ z in k, ENNReal.ofReal (v z₀)⁻¹ * ENNReal.ofReal (‖f z‖ ^ 2 * v z) := by

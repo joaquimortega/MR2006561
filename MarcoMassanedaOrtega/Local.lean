@@ -736,7 +736,9 @@ theorem MemFock.of_norm_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
       ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf2⟩)
   · have hf2 := hf.2
     rw [fockNorm_of_ne_top hpt'] at hf2 ⊢
-    have hfL : MemLp F p (sigmaMeasure μ) := hf2
+    rcases eq_or_ne p 0 with rfl | hp0
+    · exact (eLpNorm_exponent_zero hGc.aestronglyMeasurable).trans_lt ENNReal.zero_lt_top
+    have hfL : MemLp F p (sigmaMeasure μ) := (memLp_iff_eLpNorm_of_ne_zero hp0).2 hf2
     have hσD : sigmaMeasure μ D ≠ ∞ :=
       (lt_of_le_of_lt (measure_mono ((closedBall_subset_closedBall (le_abs_self R)).trans
         (closedBall_subset_ball (lt_add_one |R|))))
@@ -800,15 +802,15 @@ theorem bessel_local (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
       calc ∑ a ∈ S, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t
           ≤ ∑ a ∈ S, ENNReal.ofReal C₀ ^ t *
               ∫⁻ z in rhoBall μ a (δ / 2), ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) :=
-            Finset.sum_le_sum fun a _ ↦ hterm a a.2
+            Finset.sum_le_sum fun a _ ↦ hterm a a.property
         _ = ENNReal.ofReal C₀ ^ t * ∫⁻ z in ⋃ a ∈ S, rhoBall μ (a : ℂ) (δ / 2),
               ‖F z‖ₑ ^ t ∂(sigmaMeasure μ) := by
             rw [lintegral_biUnion_finset (t := fun a : ↥ΛU ↦ rhoBall μ (a : ℂ) (δ / 2))
-              (fun (a : ↥ΛU) _ (b : ↥ΛU) _ hab ↦ hΛ.pairwiseDisjoint a.2.1 b.2.1
+              (fun (a : ↥ΛU) _ (b : ↥ΛU) _ hab ↦ hΛ.pairwiseDisjoint a.property.1 b.property.1
               (Subtype.coe_injective.ne hab)) (fun _ _ ↦ measurableSet_ball), Finset.mul_sum]
         _ ≤ _ := by
             gcongr
-            exact iUnion₂_subset fun a _ ↦ a.2.2
+            exact iUnion₂_subset fun a _ ↦ a.property.2
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 htop hFm]
     calc (∑' a : ΛU, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) ^ t) ^ (1 / t)
         ≤ (ENNReal.ofReal C₀ ^ t * ∫⁻ z in U, ‖F z‖ₑ ^ t ∂(sigmaMeasure μ)) ^ (1 / t) :=

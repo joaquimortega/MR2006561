@@ -2536,6 +2536,11 @@ Found while implementing M13 (`NoSampInt.lean`). After I-03, the hypothesis `Con
 `beurling_insert` (Beurling's inequality `M(Λ ∪ {z}) ≤ M + (1 + C₀M)/σ`) became unused; it was removed (approved
 change). No change to the paper.
 
+### I-05 (D) — Port to Lean v4.37.0-rc2 (25 December 2026)
+The project was moved from Lean / Mathlib v4.36.0 to Lean v4.37.0-rc2 and Mathlib `a7bad5a`. No statement of a main theorem
+and no definition changed: `MMOChallenge.lean` is the same file. The statements use `eLpNorm`, whose definition is the same in
+the two versions of Mathlib (`MemLp`, which changed for `p = 0`, does not appear in them). No change to the paper.
+
 ### Blueprint corrections
 
 Errors in the blueprint text, not in the paper, found during the implementation. The original blueprint sections are

@@ -141,7 +141,7 @@ status:
         functions misuses Lemma 2, NOTEBOOK N-168, with a Lean counterexample).
       - 34,900 lines in MarcoMassanedaOrtega/ (59 files) plus 14,200 lines vendored from the companion projects
         MR1949832 and MR1340337 (OrtegaCerdaMultipliers/); no sorry, no axiom, no native_decide; warning-free build
-        with Lean/Mathlib v4.36.0 and the Mathlib standard linter set (final Tau Ceti quality pass, see README).
+        with Lean v4.37.0-rc2, Mathlib a7bad5a and the Mathlib standard linter set (final Tau Ceti quality pass, see README).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]

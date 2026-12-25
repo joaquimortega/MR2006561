@@ -1158,7 +1158,7 @@ theorem IsInterpolating.mono {φ : ℂ → ℝ} {μ : Measure ℂ} {p : ℝ≥0�
         rw [tsum_subtype_eq_of_support_subset (f := G) (hsupp.trans hsub),
           ← tsum_subtype_eq_of_support_subset (f := G) hsupp]
         refine tsum_congr fun a ↦ ?_
-        simp only [hG, Set.indicator_of_mem a.2]
+        simp only [hG, Set.indicator_of_mem a.property]
   obtain ⟨f, hf, hfv⟩ := h (Λ.indicator v) (hle.trans_lt hv)
   exact ⟨f, hf, fun a ha ↦ by rw [hfv a (hsub ha), Set.indicator_of_mem ha]⟩
 

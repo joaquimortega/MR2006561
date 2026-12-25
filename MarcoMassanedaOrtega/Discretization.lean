@@ -79,7 +79,7 @@ private lemma unit_fin_family {m m' : ℕ} (hmm' : m ≤ m') (p : ℕ → ℂ) {
   obtain ⟨W, hWcard, hWpsum, hWnorm⟩ := OC.exists_multiset_psum m' p ρ₀ hρ₀ hpb
   set wl := W.toList with hwl
   have hwllen : wl.length = m' := by rw [hwl, Multiset.length_toList, hWcard]
-  set w0 : Fin wl.length → ℂ := fun i ↦ wl[i.1] with hw
+  set w0 : Fin wl.length → ℂ := fun i ↦ wl[i.val] with hw
   refine ⟨fun i ↦ w0 (Fin.cast hwllen.symm i), fun i ↦ ?_, fun t ht1 ht2 ↦ ?_⟩
   · exact hWnorm _ (by rw [← Multiset.mem_toList]; exact List.getElem_mem _)
   · have := hWpsum t ht1 (by omega)
@@ -163,16 +163,16 @@ private lemma unit_circles {M k S₂ : ℕ} {D c₀ : ℝ} (hD2 : 2 ≤ D) (hk0 
       ∀ x ∈ Zc, ∀ f ∈ F, c₀ ≤ dist x f := by
   classical
   set n := k * S₂ with hn
-  set τ : Fin M → ℝ := fun i ↦ 2 + 3 * D * (i.1 + 1) with hτ
+  set τ : Fin M → ℝ := fun i ↦ 2 + 3 * D * (i.val + 1) with hτ
   have hτ2 : ∀ i, 2 + 3 * D ≤ τ i := fun i ↦ by
     rw [hτ]
-    have h1 : (1 : ℝ) ≤ i.1 + 1 := by have := Nat.cast_nonneg (α := ℝ) i.1; linarith
+    have h1 : (1 : ℝ) ≤ i.val + 1 := by have := Nat.cast_nonneg (α := ℝ) i.val; linarith
     have := mul_le_mul_of_nonneg_left h1 (by linarith : (0 : ℝ) ≤ 3 * D)
     linarith
   have hτm : ∀ i, τ i ≤ 2 + 3 * D * M := fun i ↦ by
     rw [hτ]
-    have : (i.1 : ℝ) + 1 ≤ M := by
-      have : i.1 + 1 ≤ M := by have := i.2; omega
+    have : (i.val : ℝ) + 1 ≤ M := by
+      have : i.val + 1 ≤ M := by have := i.isLt; omega
       exact_mod_cast this
     have := mul_le_mul_of_nonneg_left this (by linarith : (0 : ℝ) ≤ 3 * D)
     linarith
@@ -202,19 +202,19 @@ private lemma unit_circles {M k S₂ : ℕ} {D c₀ : ℝ} (hD2 : 2 ≤ D) (hk0 
     have h3 := norm_sub_le (Q il) (w il.1)
     have h4 := norm_le_insert' (Q il) (w il.1)
     constructor <;> linarith
-  have hjlt : ∀ (i : Fin M) (l : Fin k), s i + S₂ * l.1 < n := by
+  have hjlt : ∀ (i : Fin M) (l : Fin k), s i + S₂ * l.val < n := by
     intro i l
     have := hs i
-    have := l.2
-    calc s i + S₂ * l.1 < S₂ + S₂ * l.1 := by omega
-      _ = S₂ * (l.1 + 1) := by ring
+    have := l.isLt
+    calc s i + S₂ * l.val < S₂ + S₂ * l.val := by omega
+      _ = S₂ * (l.val + 1) := by ring
       _ ≤ S₂ * k := Nat.mul_le_mul_left _ this
       _ = n := by rw [hn]; ring
   have hQsep : ∀ il il' : Fin M × Fin k, il ≠ il' → c₀ ≤ dist (Q il) (Q il') := by
     intro il il' hne
     by_cases hi : il.1 = il'.1
     · have hl : il.2 ≠ il'.2 := fun h ↦ hne (Prod.ext hi h)
-      have hjne : s il.1 + S₂ * il.2.1 ≠ s il.1 + S₂ * il'.2.1 := by
+      have hjne : s il.1 + S₂ * il.2.val ≠ s il.1 + S₂ * il'.2.val := by
         intro h
         apply hl
         exact Fin.ext (Nat.eq_of_mul_eq_mul_left hS₂ (by omega))
@@ -249,7 +249,7 @@ private lemma unit_circles {M k S₂ : ℕ} {D c₀ : ℝ} (hD2 : 2 ≤ D) (hk0 
     exact hQsep il il' fun h ↦ hne (congrArg Q h)
   · intro x hx f hf
     obtain ⟨il, -, rfl⟩ := Finset.mem_image.1 hx
-    exact hsgood il.1 il.2.1 il.2.2 f hf
+    exact hsgood il.1 il.2.val il.2.isLt f hf
 
 /-- Gluing the extra points `E` (inside the unit disc) with the far circles `Zc`. -/
 private lemma unit_union {E Zc F : Finset ℂ} {B c₀ : ℝ} (hc₀ : c₀ ≤ 1)

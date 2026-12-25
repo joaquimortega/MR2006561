@@ -78,7 +78,7 @@ theorem val_mem (a : HDisc) : a.val ∈ 𝔻 := a.2
 
 theorem measurableEmbedding_val : MeasurableEmbedding val :=
   show MeasurableEmbedding (Subtype.val : {z : ℂ // z ∈ 𝔻} → ℂ) from
-    MeasurableEmbedding.subtype_coe measurableSet_ball
+    MeasurableEmbedding.subtypeVal measurableSet_ball
 
 theorem image_ball (a : HDisc) (r : ℝ) : val '' ball a r = hypBall a.val r := by
   ext w

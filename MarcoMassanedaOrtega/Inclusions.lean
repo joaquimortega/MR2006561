@@ -97,7 +97,7 @@ private theorem tsum_dual_eval {Λ : Set ℂ} {g : ℂ → ℂ → ℂ}
   · simp [hgδ b hb b hb]
   · intro a ha
     have : (a : ℂ) ≠ b := fun h ↦ ha (Subtype.ext h)
-    simp [hgδ a a.2 b hb, this]
+    simp [hgδ a a.property b hb, this]
 
 /-- Comparison of the peak bounds for `μ` and `(1 + ε) μ`: the decay of a peak family with
 respect to `ρ_μ` transfers to `ρ_{(1+ε)μ}`, at the price of the factor `A^m`. -/
@@ -250,7 +250,7 @@ private theorem synthesis_diff {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set �
     Differentiable ℂ (fun z ↦ ∑' a : Λ, v a * g a z) := by
   have h1pos : ∀ x y : ℂ, 0 < 1 + dist x y / massRadius μ y := fun x y ↦ by
     have := div_nonneg (dist_nonneg (x := x) (y := y)) (hρ y).le; linarith
-  refine Incl.differentiable_tsum (fun a ↦ (hgd a a.2).const_mul _) fun z₀ ↦ ?_
+  refine Incl.differentiable_tsum (fun a ↦ (hgd a a.property).const_mul _) fun z₀ ↦ ?_
   obtain ⟨Kb, hK⟩ := (isCompact_closedBall z₀ (massRadius μ z₀ / 4)).exists_bound_of_continuousOn
     hφc.continuousOn
   refine ⟨massRadius μ z₀ / 4, by have := hρ z₀; positivity,
@@ -277,7 +277,7 @@ private theorem synthesis_diff {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set �
   calc ‖v a * g a z‖ ≤ K * Real.exp (φ z) * (α a * b a z) := hterm' a z
     _ ≤ K * Real.exp Kb * (Sr * (2 ^ m * b a z₀)) := by
         gcongr
-        exact hαS a a.2
+        exact hαS a a.property
 
 /-- Synthesis helper: the `F^∞_φ`-norm of the sum. -/
 private theorem synthesis_bound_top {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set ℂ} {K C₆ Cfin : ℝ}
@@ -376,13 +376,13 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   refine ⟨2 ^ m * max C 1 * max C₆ 1 * max C₅ 1, by positivity, fun v hv ↦ ?_⟩
   set α : ℂ → ℝ := fun a ↦ ‖v a‖ * Real.exp (-φ a)
   have hα0 : ∀ a, 0 ≤ α a := fun a ↦ by positivity
-  have hterm := fun (a : Λ) z ↦ synthesis_terms (φ := φ) (va := v a) (hgb' a a.2 z)
+  have hterm := fun (a : Λ) z ↦ synthesis_terms (φ := φ) (va := v a) (hgb' a a.property z)
   set S := seqNorm φ p Λ v with hS
   have hαS : ∀ a ∈ Λ, α a ≤ S.toReal := fun a ha ↦
     (ENNReal.ofReal_le_iff_le_toReal hv.ne).1 (ofReal_le_seqNorm hp0 ha v)
   have hαbsum : ∀ z, Summable fun a : Λ ↦ α a * b a z := fun z ↦
     Summable.of_nonneg_of_le (fun a ↦ mul_nonneg (hα0 _) (hb0 _ _))
-      (fun a ↦ mul_le_mul_of_nonneg_right (hαS a a.2) (hb0 _ _)) ((hbsum z).mul_left _)
+      (fun a ↦ mul_le_mul_of_nonneg_right (hαS a a.property) (hb0 _ _)) ((hbsum z).mul_left _)
   have hnsum : ∀ z, Summable fun a : Λ ↦ ‖v a * g a z‖ := fun z ↦
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ (hterm a z).2)
       ((hαbsum z).mul_left _)
@@ -392,7 +392,7 @@ theorem synthesis {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   have hαbtsum : ∀ z, ∑' a : Λ, α a * b a z ≤ S.toReal * C₆ := by
     intro z
     calc ∑' a : Λ, α a * b a z ≤ ∑' a : Λ, S.toReal * b a z :=
-          (hαbsum z).tsum_le_tsum (fun a ↦ mul_le_mul_of_nonneg_right (hαS a a.2) (hb0 _ _))
+          (hαbsum z).tsum_le_tsum (fun a ↦ mul_le_mul_of_nonneg_right (hαS a a.property) (hb0 _ _))
             ((hbsum z).mul_left _)
       _ = S.toReal * ∑' a : Λ, b a z := tsum_mul_left
       _ ≤ S.toReal * C₆ := mul_le_mul_of_nonneg_left (hbtsum z) ENNReal.toReal_nonneg
@@ -878,7 +878,7 @@ theorem isSampling_of_forall_le_tsum {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
       calc ENNReal.ofReal Cc * ∑' a : Λ, ENNReal.ofReal (‖f a‖ * Real.exp (-φ a)) * β a z
           ≤ ENNReal.ofReal Cc * ∑' a : Λ, S * β a z := by
             gcongr with a
-            exact ofReal_le_seqNorm hp0 a.2 f
+            exact ofReal_le_seqNorm hp0 a.property f
         _ = ENNReal.ofReal Cc * S * ∑' a : Λ, β a z := by
             rw [ENNReal.tsum_mul_left, mul_assoc]
         _ ≤ ENNReal.ofReal Cc * S * ENNReal.ofReal (max (2 ^ m * C₆) 1 * max (2 ^ m * C₅) 1) := by

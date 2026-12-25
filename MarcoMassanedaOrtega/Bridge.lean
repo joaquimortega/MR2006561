@@ -25,7 +25,8 @@ theorem massRadius_eq_oc : massRadius = OC.massRadius := rfl
 
 theorem isSubharmonicWeight_iff_oc {Ω : Set ℂ} {φ : ℂ → ℝ} {μ : Measure ℂ} :
     IsSubharmonicWeight Ω φ μ ↔ OC.IsSubharmonicWeight Ω φ μ :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun h ↦ ⟨h.1, h.2, h.3, h.4⟩⟩
+  ⟨fun h ↦ ⟨h.continuousOn, h.finite_of_compact, h.carried, h.laplacian_eq⟩,
+    fun h ↦ ⟨h.continuousOn, h.finite_of_compact, h.carried, h.laplacian_eq⟩⟩
 
 theorem isDoubling_iff_oc {μ : Measure ℂ} : IsDoubling μ ↔ OC.IsDoubling μ := Iff.rfl
 

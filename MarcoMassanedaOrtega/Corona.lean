@@ -482,7 +482,7 @@ theorem gaugeProj_ball_two_mul_le {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDou
       _ ≤ (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := hμ.measure_ball_two_pow_le b ε₀ k
   calc μ {ζ | |N (ζ - z) - x| < 2 * r} ≤ μ (⋃ b ∈ u, ball b (3 * c * r)) := measure_mono hcov
     _ ≤ ∑' b : u, μ (ball b (3 * c * r)) := measure_biUnion_le μ hucount _
-    _ ≤ ∑' b : u, (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := tsum_le_tsum fun b ↦ hball b b.2
+    _ ≤ ∑' b : u, (Cd : ℝ≥0∞) ^ k * μ (ball b ε₀) := tsum_le_tsum fun b ↦ hball b b.property
     _ = (Cd : ℝ≥0∞) ^ k * ∑' b : u, μ (ball b ε₀) := ENNReal.tsum_mul_left
     _ = (Cd : ℝ≥0∞) ^ k * μ (⋃ b ∈ u, ball b ε₀) := by
         rw [measure_biUnion hucount hudisj (fun _ _ ↦ measurableSet_ball)]
